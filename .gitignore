@@ -9,3 +9,4 @@
 /crates/rustmpeg-formats-wav/tests/stereo_oracle.wav/crates/rustmpeg-formats-raw/tests/test_oracle.yuv
 /crates/rustmpeg-formats-raw/tests/frame_oracle.ppm
 /crates/rustmpeg-codecs-image/tests/*.png
+/crates/rustmpeg-formats-matroska/tests/av_oracle.mkv

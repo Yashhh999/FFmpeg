@@ -11,6 +11,7 @@ members = [
     "crates/rustmpeg-formats-raw",
     "crates/rustmpeg-filter",
     "crates/rustmpeg-codecs-image",
+    "crates/rustmpeg-formats-matroska",
     "crates/rustmpeg-codecs-video",
     "crates/rustmpeg-codecs-audio",
     "crates/rustmpeg-swscale",

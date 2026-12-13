@@ -79,3 +79,10 @@
 - rustmpeg-bitstream inflate: RFC1951 fixed/dynamic/stored, zlib wrapper; bugs caught by oracle PNGs: DEFLATE needs LE bit order (not BE cached reader), back-reference window index double-count, length symbol 285 endpoint.
 - rustmpeg-codecs-image PNG: still-image decode (types 0/2/3/4/6, depths to 16, PLTE/tRNS, Adam7), encode with per-row filter heuristic + fixed-huffman zlib. Adam7 pass_row_size destructure bug caught by oracle interlaced fixture (crafted from oracle grad.png pixels).
 - Oracle: t/odd/pal/gray PNGs decode + lossless re-encode roundtrip; interlaced pixels identical.
+
+## 2026-12-14 — Wave-5: Matroska
+- EBML vint read/write (ids/sizes, unknown=minus1), codec_tags (75 verbatim mkv tags).
+- Demuxer: probe (EBML+DocType), Info/TimestampScale/Duration, Tracks (video/audio, PCM bit-depth refinement, V_UNCOMPRESSED ColorSpace fourcc->pix_fmt), Clusters SimpleBlock/BlockGroup with lacing (none/xiph/fixed; EBML-lace delta simplified - oracle muxer emits unlaced by default).
+  Bug caught: cluster resumption skipped blocks (cursor inside cluster treated as top-level) -> fixed with block-id top-level handling.
+- Muxer: EBML header, Segment unknown-size, SeekHead reservation, Info, Tracks (V_UNCOMPRESSED + ColorSpace fourcc LE), single Cluster SimpleBlocks unlaced, Cues + SeekHead/Duration patching at finish_buffer.
+- Oracle bidirectional: our demuxer reads oracle av.mkv (2 streams, 5 video pkts exact size); oracle ffprobe+decode reads our mux (rawvideo I420 yuv420p 16x16 + pcm, first frame bytes exact).

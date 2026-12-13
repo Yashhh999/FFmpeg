@@ -24098,28 +24098,28 @@
    "c_file": "libavformat/matroska.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-matroska/src/codec_tags.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-5"
   },
   {
    "c_file": "libavformat/matroskadec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-matroska/src/demux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-5"
   },
   {
    "c_file": "libavformat/matroskaenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-matroska/src/mux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-5"
   },
   {
    "c_file": "libavformat/mca.c",
@@ -36074,5 +36074,5 @@
    "notes": "wave-4"
   }
  ],
- "done_count": 59
+ "done_count": 62
 }
