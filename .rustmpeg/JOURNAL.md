@@ -1,0 +1,53 @@
+# Rustmpeg Journal (append-only)
+
+## 2026-12-14 — Bootstrap
+- Workspace was empty (not a git repo). Initialized control plane in `.rustmpeg/`.
+- Host rustc toolchain was corrupt (`missing manifest`); uninstalled/reinstalled
+  `stable-x86_64-pc-windows-msvc` → rustc 1.100.1. Cargo usable.
+- System `ffmpeg` NOT installed on this Windows host. Oracle differential runs
+  are BLOCKED until installed (winget/choco/static build). Wave-0 verification
+  = upstream-derived unit vectors + known-answer tests instead.
+- Cloned `FFmpeg/FFmpeg@6f15ff6` (blobless, tree-only) for registry generation;
+  partial blob fetch failed (lazy promisor unreachable), so reference sources
+  are fetched per-file from raw.githubusercontent.com into `upstream-refs/`
+  (gitignored, never committed).
+- Generated `.rustmpeg/PROGRESS.json`: 3,977 tracked entries (3,557 `.c` +
+  420 asm), every file PENDING. Module counts: libavcodec 1,677 .c / 296 asm;
+  libavformat 633; libavfilter 607 / 51 asm; libavutil 225 / 31 asm;
+  libswscale 91 / 35 asm; libavdevice 51; libswresample 30 / 7 asm; fftools 32.
+- Fetched exact upstream references: error.h/.c, rational.h/.c, mathematics.h/.c,
+  crc.h/.c, cpu.h, common.h helpers, get_bits.h, put_bits.h.
+- Target repo `Yashhh999/FFmpeg` did not exist; created via `gh repo create`
+  and set as origin. First push = wave-0 scaffold + real implementations of
+  AVERROR (incl. full strerror table), AVRational/av_reduce/av_d2q family,
+  av_gcd/av_rescale_rnd family (bit-exact port incl. overflow sentinels),
+  CRC init/compute (all 8 standard tables, const-generated), cache-free
+  bit reader/writer matching GetBitContext semantics, CPU-flags detection.
+- Wave-0 crates: rustmpeg-util, rustmpeg-bitstream, rustmpeg-simd (scalar
+  verified kernels + runtime dispatch skeleton).
+
+## 2026-12-14 — Wave-0 landed (52 tests green)
+- `rustmpeg-util` DONE for: error (AVERROR tags + full av_strerror table incl.
+  POSIX fallbacks and INPUT|OUTPUT_CHANGED precedence), rational (av_reduce
+  continued-fraction, av_d2q via frexp-bits, av_q2intfloat), mathematics
+  (av_gcd Stein, av_rescale_rnd literal port incl. limb path + INT64_MIN
+  overflow sentinel + PASS_MINMAX, av_compare_ts/mod, av_rescale_delta,
+  av_add_stable, av_bessel_i0), crc (const-generated tables verified vs
+  upstream constants + 0xCBF43926 check value; 257-vs-1024 ctx[256] dispatch
+  semantics), cpu (flag constants + detection + force/mask/count/align),
+  intreadwrite (all widths/ends), frame (Arc AVBuffer CoW, AVPacket, AVFrame).
+  Bug found & fixed during bring-up: NEGATIVE-input NEAR_INF rescale uses
+  magnitude rounding then negation (half away from zero) — reference is C recursion.
+- `rustmpeg-bitstream` DONE for: reader (BE/LE cache built from 64-bit loads
+  — 4-byte loads were WRONG for odd bit offsets; checked clamp at
+  size_in_bits_plus8; get_xbits via NEG_USR32 = a>>(32-s) from mathops.h),
+  writer (BE/LE accumulators byte-identical to C; put_bits_count pre-flush
+  semantics documented), golomb (ue/se/long/31/interleaved/dirac with verbatim
+  tables; FFmpeg se mapping is POSITIVE-FIRST 0,1,-1,2,-2... — opposite of
+  H.264; interleaved fast-path mask is `buf & 0xAA800000`, slow path is the
+  ret-accumulation loop, NOT a plain-ue fallback).
+- `rustmpeg-simd` wave-0: dispatch honoring util force/mask; AVX2 invert_luma,
+  sad_u8 (psadbw), avg_u8 with scalar-oracle equality tests at odd lengths.
+  Lane-pack bug in avg caught by tests (halves swapped) and fixed.
+- FATE differential vs system ffmpeg still BLOCKED (no oracle binary on host).
+  Next wave: swresample core + codec-core traits, then first container (matroska/isobmff).

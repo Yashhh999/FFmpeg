@@ -1,0 +1,14 @@
+[package]
+name = "rustmpeg-bitstream"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Zero-copy bit/byte readers & writers porting libavcodec get_bits/put_bits"
+
+[dependencies]
+rustmpeg-util = { path = "../rustmpeg-util" }
+
+[lints]
+workspace = true

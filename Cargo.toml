@@ -1,0 +1,23 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rustmpeg-util",
+    "crates/rustmpeg-bitstream",
+    "crates/rustmpeg-simd",
+]
+
+[workspace.package]
+edition = "2024"
+license = "LGPL-2.1-or-later"
+repository = "https://github.com/Yashhh999/FFmpeg"
+rust-version = "1.85"
+
+[workspace.lints.clippy]
+# Keep the bar high but pragmatic for a bit-exactness-first codebase.
+all = "warn"
+pedantic = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"

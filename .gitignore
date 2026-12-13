@@ -1,0 +1,6 @@
+/target
+# Upstream reference material (fetched per-file for consultation; never committed)
+/upstream-refs
+/upstream-ffmpeg
+*.pdb
+.DS_Store

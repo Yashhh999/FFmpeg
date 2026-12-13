@@ -1,0 +1,22 @@
+//! `rustmpeg-bitstream` — zero-copy bit/byte readers and writers.
+//!
+//! Ports of the `libavcodec/get_bits.h` / `put_bits.h` cache machines and
+//! the Exp-Golomb readers in `golomb.h`, with upstream-exact checked-mode
+//! clamping/zero-fill semantics. A two-level VLC decode (`vlc.rs`) lands
+//! with the first codec wave; the table construction rules are documented
+//! in `.rustmpeg/contexts/ctx_bitstream.md`.
+
+#![forbid(unsafe_code)]
+
+pub mod golomb;
+pub mod golomb_tables;
+pub mod reader;
+pub mod writer;
+
+pub use golomb::{
+    dirac_get_se_golomb, dirac_se_from_ue, get_interleaved_se_golomb, get_interleaved_ue_golomb,
+    get_se_golomb, get_se_golomb_long, get_ue_golomb, get_ue_golomb_31, get_ue_golomb_long,
+    put_se_golomb, put_ue_golomb, se_from_ue,
+};
+pub use reader::{sign_extend32, GetBitContext};
+pub use writer::{PutBitContext, BUF_BITS};
