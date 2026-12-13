@@ -10,6 +10,8 @@ pub mod cpu;
 pub mod crc;
 pub mod error;
 pub mod frame;
+pub mod imgutils;
+pub mod pixdesc_data;
 pub mod intreadwrite;
 pub mod mathematics;
 pub mod pixfmt;
@@ -60,3 +62,9 @@ pub use samplefmt::{
     AV_SAMPLE_FMT_NB, AV_SAMPLE_FMT_NONE, AV_SAMPLE_FMT_S16, AV_SAMPLE_FMT_S16P, AV_SAMPLE_FMT_S32,
     AV_SAMPLE_FMT_S32P, AV_SAMPLE_FMT_S64, AV_SAMPLE_FMT_S64P, AV_SAMPLE_FMT_U8, AV_SAMPLE_FMT_U8P,
 };
+
+pub use imgutils::{
+    av_image_fill_linesizes, av_image_fill_plane_sizes, av_image_get_buffer_size,
+    av_image_get_linesize, av_image_get_linesize2, av_pix_fmt_count_planes,
+};
+pub use pixdesc_data::{av_pix_fmt_desc_get, PixDesc};

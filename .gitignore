@@ -6,4 +6,5 @@
 .DS_Store
 
 /.tools
-/crates/rustmpeg-formats-wav/tests/stereo_oracle.wav
+/crates/rustmpeg-formats-wav/tests/stereo_oracle.wav/crates/rustmpeg-formats-raw/tests/test_oracle.yuv
+/crates/rustmpeg-formats-raw/tests/frame_oracle.ppm

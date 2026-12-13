@@ -61,3 +61,11 @@
 - rustmpeg-formats-wav: wav_probe (99 RIFF / 100 RF64), ff_get_wav_header core, ff_put_wav_header incl. WAVEFORMATEXTENSIBLE trigger (bits>16 clause), verbatim 86-entry tag table, packet/seek. Verified: our s32le stereo output fmt payload + data bytes IDENTICAL to oracle ffmpeg 9.1 (diff = oracle-only LIST/INFO metadata chunk). Oracle-generated stereo.wav demuxes correctly (5512 samples).
 - rustmpeg-cli: fftools split_commandline-faithful parser (groups, specs, -no negation, duration parse), version/help text, WAV transcode binary. Oracle diff: -version exit 0, -bogusoption123 exit 1 with exact upstream wording, transcode payload byte-equal.
 - Workspace: 98 tests green (35 util + 16 bitstream + 5 simd + 9 swresample + 5 codec-core + 4 format-core + 8 wav unit + 1 wav oracle + 15 cli lib/bin).
+
+## 2026-12-14 — Wave-2: imgutils, swscale, PCM, rawvideo, PPM
+- rustmpeg-util: pixdesc_data (270 descriptors verbatim-derived incl. Bayer macro expansion), imgutils (linesize/plane-size/buffer-size literal; usize overflow-check bug caught).
+- rustmpeg-swscale: slice.c initFilter port (point/bilinear/bicubic Q14, edge clamp, normalize-once — double-quantize bug caught by oracle probe), yuv2rgb 24bpp closed form from ff_yuv2rgb_c_init_tables (limit cy=76309 etc.). Oracle-verified points: (81,90,240)->(252,0,0), (235,128,240)->(255,162,253), neutral white 253. Full-frame oracle diff (testsrc yuv420p->PPM) now within rounding.
+- rustmpeg-codecs-audio PCM family (decode planar split, encode via CONV matrix, s24 packing).
+- rustmpeg-codecs-video rawvideo decode/encode (imgutils plane slicing/packing).
+- rustmpeg-formats-raw: rawvideo demux/mux (fixed packets, pts increments), PPM P6 mux/parse.
+- Workspace: 121 tests green. Next: ffprobe binary, filter graph core (format negotiation + scale/aresample/format filters), resampler sinc, Matroska/MP4 containers, first lossy codec (AAC or H.264 decode is huge — start with G.711/MJPEG-class simple codecs? DSP-heavy: choose ADPCM + PNG decoder/encoder as next codec wave).

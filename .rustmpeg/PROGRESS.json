@@ -2,7 +2,7 @@
  "upstream_head": "6f15ff604593a812df10eb506960fe870557fc76",
  "upstream_repo": "https://github.com/FFmpeg/FFmpeg",
  "generated": "2026-12-14",
- "total_tracked": 3996,
+ "total_tracked": 3999,
  "c_files": 3557,
  "asm_files": 420,
  "status_values": [
@@ -10265,10 +10265,10 @@
    "c_file": "libavcodec/pcm.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/pcm.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   },
   {
    "c_file": "libavcodec/pcm_tablegen.c",
@@ -11381,19 +11381,19 @@
    "c_file": "libavcodec/rawdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/rawvideo.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   },
   {
    "c_file": "libavcodec/rawenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/rawvideo.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   },
   {
    "c_file": "libavcodec/realtextdec.c",
@@ -25124,19 +25124,19 @@
    "c_file": "libavformat/rawdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/rawvideo.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   },
   {
    "c_file": "libavformat/rawenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/rawvideo.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   },
   {
    "c_file": "libavformat/rawutils.c",
@@ -27977,10 +27977,10 @@
    "c_file": "libavutil/imgutils.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/imgutils.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   },
   {
    "c_file": "libavutil/integer.c",
@@ -28166,10 +28166,10 @@
    "c_file": "libavutil/pixdesc.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": "rustmpeg-util/src/pixfmt.rs (names+flags subset)",
+   "rust_module": "rustmpeg-util/src/pixdesc_data.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-1"
+   "notes": "wave-2"
   },
   {
    "c_file": "libavutil/pixelutils.c",
@@ -30191,19 +30191,19 @@
    "c_file": "libswscale/slice.c",
    "library": "libswscale",
    "target_crate": "rustmpeg-swscale",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-swscale/src/scale.rs (initFilter bilinear/bicubic/point)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   },
   {
    "c_file": "libswscale/swscale.c",
    "library": "libswscale",
    "target_crate": "rustmpeg-swscale",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-swscale (scale+convert subset)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   },
   {
    "c_file": "libswscale/swscale_unscaled.c",
@@ -30443,10 +30443,10 @@
    "c_file": "libswscale/yuv2rgb.c",
    "library": "libswscale",
    "target_crate": "rustmpeg-swscale",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-swscale/src/convert.rs (24bpp table closed form)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   },
   {
    "c_file": "tests/amrgen.c",
@@ -36018,7 +36018,34 @@
    "status": "DONE",
    "oracle": "KAT_PASS",
    "notes": "wave-1 header/core surface"
+  },
+  {
+   "c_file": "libavutil/imgutils.h",
+   "library": "libavutil",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-util/src/imgutils.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
+  },
+  {
+   "c_file": "libswscale/swscale.h",
+   "library": "libswscale",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-swscale/src/lib.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
+  },
+  {
+   "c_file": "libavcodec/ppmenc.c",
+   "library": "libavcodec",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-formats-raw/src/ppm.rs (image2 pipe subset; ppmenc.c itself is 0-line stub ref)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-2"
   }
  ],
- "done_count": 37
+ "done_count": 49
 }

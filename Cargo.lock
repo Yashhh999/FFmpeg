@@ -29,10 +29,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustmpeg-codecs-audio"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-swresample",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-codecs-video"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-swscale",
+ "rustmpeg-util",
+]
+
+[[package]]
 name = "rustmpeg-format-core"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-raw"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-codecs-audio",
+ "rustmpeg-codecs-video",
+ "rustmpeg-format-core",
+ "rustmpeg-swscale",
  "rustmpeg-util",
 ]
 
@@ -54,6 +84,13 @@ dependencies = [
 
 [[package]]
 name = "rustmpeg-swresample"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-swscale"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-util",

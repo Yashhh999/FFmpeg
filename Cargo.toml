@@ -8,6 +8,10 @@ members = [
     "crates/rustmpeg-format-core",
     "crates/rustmpeg-formats-wav",
     "crates/rustmpeg-cli",
+    "crates/rustmpeg-formats-raw",
+    "crates/rustmpeg-codecs-video",
+    "crates/rustmpeg-codecs-audio",
+    "crates/rustmpeg-swscale",
     "crates/rustmpeg-codec-core",
 ]
 
