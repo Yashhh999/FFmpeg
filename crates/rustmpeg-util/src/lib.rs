@@ -12,6 +12,7 @@ pub mod error;
 pub mod frame;
 pub mod imgutils;
 pub mod pixdesc_data;
+pub mod pixscore;
 pub mod intreadwrite;
 pub mod mathematics;
 pub mod pixfmt;
@@ -33,7 +34,7 @@ pub use cpu::{
 pub use crc::{av_crc, av_crc_get_table, av_crc_init, av_crc_with, AvCrc, AvCrcId};
 pub use error::{
     averror, avunerror, av_err2str, fferrtag, mktag, AvError, AvResult, AVERROR_BUG, AVERROR_EOF,
-    AVERROR_INVALIDDATA, AV_NOPTS_VALUE, AV_ERROR_MAX_STRING_SIZE,
+    AVERROR_INVALIDDATA, AV_NOPTS_VALUE, AV_ERROR_MAX_STRING_SIZE, VERSION_FOR_PROBE,
 };
 pub use frame::{plane_stride, pkt_flag, AVBuffer, AVFrame, AVPacket};
 pub use mathematics::{
@@ -68,3 +69,5 @@ pub use imgutils::{
     av_image_get_linesize, av_image_get_linesize2, av_pix_fmt_count_planes,
 };
 pub use pixdesc_data::{av_pix_fmt_desc_get, PixDesc};
+
+pub use pixscore::{av_find_best_pix_fmt_of_2, av_get_pix_fmt_loss, av_get_padded_bits_per_pixel, find_best_sample_fmt_of_2, get_pix_fmt_score, get_sample_fmt_score};

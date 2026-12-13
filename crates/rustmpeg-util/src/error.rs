@@ -350,3 +350,6 @@ mod tests {
         assert_eq!(av_strerror(AVERROR_EOF, &mut buf), 0);
     }
 }
+
+/// Display version used by ffprobe -version line.
+pub const VERSION_FOR_PROBE: &str = "9.1-rustmpeg";

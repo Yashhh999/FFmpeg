@@ -18,5 +18,5 @@
 pub mod convert;
 pub mod scale;
 
-pub use convert::{convert_frame, ConvertError};
-pub use scale::{bilinear_scale_plane, bicubic_scale_plane, point_scale_plane, SwsContext, SWS_BICUBIC, SWS_BILINEAR, SWS_POINT};
+pub use convert::{convert_frame, sws_scale_frame, ConvertError};
+pub use scale::{bilinear_scale_plane, bicubic_scale_plane, point_scale_plane, SwsContext, SWS_AREA, SWS_BICUBIC, SWS_BILINEAR, SWS_FAST_BILINEAR, SWS_LANCZOS, SWS_POINT};

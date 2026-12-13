@@ -11,12 +11,18 @@ description = "fftools CLI: ffmpeg/ffprobe with 1:1 option parsing and WAV pipel
 name = "ffmpeg"
 path = "src/main.rs"
 
+[[bin]]
+name = "ffprobe"
+path = "src/ffprobe_main.rs"
+
 [dependencies]
 rustmpeg-util = { path = "../rustmpeg-util" }
 rustmpeg-codec-core = { path = "../rustmpeg-codec-core" }
 rustmpeg-format-core = { path = "../rustmpeg-format-core" }
 rustmpeg-formats-wav = { path = "../rustmpeg-formats-wav" }
 rustmpeg-swresample = { path = "../rustmpeg-swresample" }
+
+rustmpeg-filter = { path = "../rustmpeg-filter" }
 
 [lints]
 workspace = true

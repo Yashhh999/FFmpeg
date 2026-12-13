@@ -5,3 +5,5 @@ pub mod opts;
 pub mod transcode;
 
 pub use opts::{parse_commandline, ParseOutcome, ParsedCommand, parse_duration_us};
+
+pub use rustmpeg_filter as filter_graph;

@@ -429,6 +429,7 @@ impl InputFormat for WavDemuxer {
         let sr = ctx.streams[st_idx].codecpar.sample_rate;
         ctx.streams[st_idx].time_base = AVRational::new(1, sr);
         ctx.streams[st_idx].duration = sample_count_ds64;
+        ctx.streams[st_idx].start_time = 0;
         self.state.data_ofs = data_ofs;
         self.state.data_end = if data_size < 0 {
             filesize

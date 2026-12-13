@@ -2,7 +2,7 @@
  "upstream_head": "6f15ff604593a812df10eb506960fe870557fc76",
  "upstream_repo": "https://github.com/FFmpeg/FFmpeg",
  "generated": "2026-12-14",
- "total_tracked": 3999,
+ "total_tracked": 4000,
  "c_files": 3557,
  "asm_files": 420,
  "status_values": [
@@ -473,10 +473,10 @@
    "c_file": "fftools/ffprobe.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/ffprobe_main.rs (WAV subset)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-3"
   },
   {
    "c_file": "fftools/graph/graphprint.c",
@@ -16583,10 +16583,10 @@
    "c_file": "libavfilter/af_aresample.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters.rs (aresample subset)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-3"
   },
   {
    "c_file": "libavfilter/af_arls.c",
@@ -17375,10 +17375,10 @@
    "c_file": "libavfilter/avfiltergraph.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/graph.rs (pick_format subset)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-3"
   },
   {
    "c_file": "libavfilter/bbox.c",
@@ -17888,10 +17888,10 @@
    "c_file": "libavfilter/graphparser.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/lib.rs (linear chains)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-3"
   },
   {
    "c_file": "libavfilter/lavfutils.c",
@@ -20300,10 +20300,10 @@
    "c_file": "libavfilter/vf_scale.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters.rs (scale subset)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-3"
   },
   {
    "c_file": "libavfilter/vf_scale_cuda.c",
@@ -28166,10 +28166,10 @@
    "c_file": "libavutil/pixdesc.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": "rustmpeg-util/src/pixdesc_data.rs",
+   "rust_module": "rustmpeg-util/src/pixscore.rs (scoring)",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-2"
+   "notes": "wave-3"
   },
   {
    "c_file": "libavutil/pixelutils.c",
@@ -36045,7 +36045,16 @@
    "status": "DONE",
    "oracle": "KAT_PASS",
    "notes": "wave-2"
+  },
+  {
+   "c_file": "libavfilter/avfilter.h",
+   "library": "libavfilter",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-filter/src/graph.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-3"
   }
  ],
- "done_count": 49
+ "done_count": 55
 }

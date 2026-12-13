@@ -69,3 +69,8 @@
 - rustmpeg-codecs-video rawvideo decode/encode (imgutils plane slicing/packing).
 - rustmpeg-formats-raw: rawvideo demux/mux (fixed packets, pts increments), PPM P6 mux/parse.
 - Workspace: 121 tests green. Next: ffprobe binary, filter graph core (format negotiation + scale/aresample/format filters), resampler sinc, Matroska/MP4 containers, first lossy codec (AAC or H.264 decode is huge — start with G.711/MJPEG-class simple codecs? DSP-heavy: choose ADPCM + PNG decoder/encoder as next codec wave).
+
+## 2026-12-14 — Wave-3: pixscore, filter graph, ffprobe
+- rustmpeg-util pixscore: get_pix_fmt_score/av_find_best_pix_fmt_of_2/av_get_pix_fmt_loss/av_get_padded_bits_per_pixel literal ports; pixdesc regenerated with per-component (plane,step,offset,shift,depth).
+- rustmpeg-filter: graph config with pick_format-style reduction + best-format selection, auto-insert records; filters null/anull/format/aformat/scale(dim eval subset incl -1/-2 aspect)/aresample; linear chain parser.
+- rustmpeg-cli ffprobe binary: WAV probe (csv/json/default), banner duration/bitrate fixed via demux start_time + drained duration. Oracle csv diff: stream,pcm_s16le,22050,2 identical.
