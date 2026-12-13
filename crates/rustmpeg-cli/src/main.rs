@@ -8,6 +8,7 @@
 
 mod opts;
 mod transcode;
+mod videotrans;
 
 pub use opts::{parse_commandline, ParseOutcome};
 

@@ -354,17 +354,21 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
                 cmd.cpucount = Some(value);
             }
             "i" => {
-                if let Some(inp) = cur_input.take() {
-                    // previous input without url handled as error upstream; keep it
-                    let mut inp = inp;
-                    inp.index = cmd.inputs.len();
-                    cmd.inputs.push(inp);
+                // -f/-pix_fmt/-s/-r etc. before -i attach to the pending input group (upstream split_commandline semantics)
+                let mut pending = cur_input.take();
+                if let Some(inp) = &pending {
+                    if !inp.url.is_empty() {
+                        let mut inp2 = pending.take().unwrap();
+                        inp2.index = cmd.inputs.len();
+                        cmd.inputs.push(inp2);
+                        pending = None;
+                    }
                 }
-                cur_input = Some(InputFile {
-                    index: cmd.inputs.len(),
-                    url: value,
-                    ..Default::default()
-                });
+                let mut nf = pending.unwrap_or_default();
+                nf.url = value;
+                nf.index = cmd.inputs.len();
+                cmd.inputs.push(nf);
+                cur_input = None;
                 // flush pending output first? `-i` after output options starts new input group
                 if let Some(out) = cur_output.take() {
                     if !out.url.is_empty() {
@@ -414,8 +418,13 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
                 out.bitrates.insert(key, value);
             }
             "pix_fmt" => {
-                let out = cur_output.get_or_insert_with(OutputFile::default);
-                out.pix_fmt = Some(value);
+                if cur_input.is_some() && cur_output.is_none() {
+                    let key = if spec.is_empty() { "pix_fmt".to_string() } else { format!("pix_fmt:{}", spec) };
+                    cur_input.as_mut().unwrap().options.insert(key, value);
+                } else {
+                    let out = cur_output.get_or_insert_with(OutputFile::default);
+                    out.pix_fmt = Some(value);
+                }
             }
             "sample_fmt" => {
                 let out = cur_output.get_or_insert_with(OutputFile::default);

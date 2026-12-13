@@ -89,9 +89,12 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         ));
     }
 
+    if crate::videotrans::is_video_job(cmd) {
+        return crate::videotrans::run_video_transcode(cmd);
+    }
     let data = std::fs::read(&input.url)
         .map_err(|e| format!("{}: {}", input.url, io_error_string(&e)))?;
-    if WavDemuxer::probe_bytes(&data) == 0 {
+    if WavDemuxer::probe_bytes(&data) == 0 && rustmpeg_formats_matroska::demux::MatroskaDemuxer::probe_bytes(&data) == 0 {
         return Err(format!(
             "{}: Invalid data found when processing input",
             input.url
@@ -269,6 +272,10 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         bitrate % 10
     );
     Ok(0)
+}
+
+pub fn io_error_string_pub(e: &std::io::Error) -> String {
+    io_error_string(e)
 }
 
 fn io_error_string(e: &std::io::Error) -> String {

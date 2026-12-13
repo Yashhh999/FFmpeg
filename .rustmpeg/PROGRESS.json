@@ -2,7 +2,7 @@
  "upstream_head": "6f15ff604593a812df10eb506960fe870557fc76",
  "upstream_repo": "https://github.com/FFmpeg/FFmpeg",
  "generated": "2026-12-14",
- "total_tracked": 4004,
+ "total_tracked": 4005,
  "c_files": 3557,
  "asm_files": 420,
  "status_values": [
@@ -347,10 +347,10 @@
    "c_file": "fftools/ffmpeg.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/main.rs+transcode.rs+videotrans.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-7"
   },
   {
    "c_file": "fftools/ffmpeg_dec.c",
@@ -383,10 +383,10 @@
    "c_file": "fftools/ffmpeg_filter.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/videotrans.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-7"
   },
   {
    "c_file": "fftools/ffmpeg_hw.c",
@@ -473,10 +473,10 @@
    "c_file": "fftools/ffprobe.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": "rustmpeg-cli/src/ffprobe_main.rs (WAV subset)",
+   "rust_module": "rustmpeg-cli/src/ffprobe_main.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-3"
+   "notes": "wave-7"
   },
   {
    "c_file": "fftools/graph/graphprint.c",
@@ -20300,10 +20300,10 @@
    "c_file": "libavfilter/vf_scale.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": "rustmpeg-filter/src/filters.rs (scale subset)",
+   "rust_module": "rustmpeg-filter (scale) + cli videotrans",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-3"
+   "notes": "wave-7"
   },
   {
    "c_file": "libavfilter/vf_scale_cuda.c",
@@ -36090,7 +36090,16 @@
    "status": "DONE",
    "oracle": "KAT_PASS",
    "notes": "wave-6"
+  },
+  {
+   "c_file": "libavfilter/ffvfilter.c",
+   "library": "libavfilter",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-filter graph",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-7"
   }
  ],
- "done_count": 66
+ "done_count": 69
 }

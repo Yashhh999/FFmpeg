@@ -3,6 +3,7 @@
 
 pub mod opts;
 pub mod transcode;
+pub mod videotrans;
 
 pub use opts::{parse_commandline, ParseOutcome, ParsedCommand, parse_duration_us};
 

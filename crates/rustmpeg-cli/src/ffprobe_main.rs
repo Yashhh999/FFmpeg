@@ -84,35 +84,53 @@ pub fn run(args: &[String]) -> i32 {
             return 1;
         }
     };
-    if WavDemuxer::probe_bytes(&data) == 0 {
+    let is_mkv = rustmpeg_formats_matroska::demux::MatroskaDemuxer::probe_bytes(&data) > 0;
+    let is_wav = WavDemuxer::probe_bytes(&data) > 0;
+    if !is_wav && !is_mkv {
         eprintln!("{}: Invalid data found when processing input", opts.url);
         return 1;
     }
-    let mut demux = WavDemuxer::new();
     let mut ctx = AVFormatContext::new(&opts.url);
-    let mut io = MemoryIo::from_slice(&data);
-    if let Err(c) = demux.read_header(&mut ctx, &mut io) {
-        eprintln!("{}: {}", opts.url, av_err2str(c));
-        return 1;
-    }
-    ctx.deduce_timing();
-    // count frames/duration by draining
     let mut npackets = 0i64;
-    let mut total_samples = 0i64;
-    loop {
-        match demux.read_packet(&mut ctx, &mut io) {
-            Ok(p) => {
-                npackets += 1;
-                total_samples += p.duration;
-            }
-            Err(c) if c == AVERROR_EOF => break,
-            Err(_) => break,
+    if is_mkv {
+        let mut demux = rustmpeg_formats_matroska::MatroskaDemuxer::new();
+        use rustmpeg_format_core::context::InputFormat as _;
+        let mut io = MemoryIo::from_slice(&data);
+        if let Err(c) = demux.read_header(&mut ctx, &mut io) {
+            eprintln!("{}: {}", opts.url, av_err2str(c));
+            return 1;
         }
+        loop {
+            match demux.read_packet(&mut ctx, &mut io) {
+                Ok(_) => npackets += 1,
+                Err(c) if c == AVERROR_EOF => break,
+                Err(_) => break,
+            }
+        }
+    } else {
+        let mut demux = WavDemuxer::new();
+        let mut io = MemoryIo::from_slice(&data);
+        if let Err(c) = demux.read_header(&mut ctx, &mut io) {
+            eprintln!("{}: {}", opts.url, av_err2str(c));
+            return 1;
+        }
+        ctx.deduce_timing();
+        let mut total_samples = 0i64;
+        loop {
+            match demux.read_packet(&mut ctx, &mut io) {
+                Ok(p) => {
+                    npackets += 1;
+                    total_samples += p.duration;
+                }
+                Err(c) if c == AVERROR_EOF => break,
+                Err(_) => break,
+            }
+        }
+        if !ctx.streams.is_empty() && (ctx.streams[0].duration == AV_NOPTS_VALUE || ctx.streams[0].duration == 0) {
+            ctx.streams[0].duration = total_samples;
+        }
+        ctx.deduce_timing();
     }
-    if !ctx.streams.is_empty() && (ctx.streams[0].duration == AV_NOPTS_VALUE || ctx.streams[0].duration == 0) {
-        ctx.streams[0].duration = total_samples;
-    }
-    ctx.deduce_timing();
 
     if !opts.hide_banner {
         print_banner(&opts.url, &ctx);
@@ -120,14 +138,14 @@ pub fn run(args: &[String]) -> i32 {
     let st = &ctx.streams[0];
     let par = &st.codecpar;
     if opts.of == "csv" {
-        // oracle shape: stream,codec_name,width,height,... (only requested fields emitted)
-        let entries = opts.show_entries.as_deref().unwrap_or("");
-        let _ = entries;
-        let fields = csv_stream_fields(&ctx, &opts);
-        if fields.is_empty() {
-            println!("stream,{}", codec_name(par.codec_id));
-        } else {
-            println!("stream,{}", fields);
+        for (si, s) in ctx.streams.iter().enumerate() {
+            let fields = csv_fields_for(s, &opts);
+            if fields.is_empty() {
+                println!("stream,{}", codec_name(s.codecpar.codec_id));
+            } else {
+                println!("stream,{}", fields);
+            }
+            let _ = si;
         }
         if opts.show_entries.as_deref().map(|s| s.contains("format")).unwrap_or(false) {
             println!("format,,{},{}", ctx.format_name, ctx.duration);
@@ -146,7 +164,9 @@ pub fn run(args: &[String]) -> i32 {
         for e in entries.split(',') {
             let e = e.trim();
             if e == "stream" || e.starts_with("stream=") {
-                print_stream_default(st, &ctx);
+                for s in &ctx.streams {
+                    print_stream_default(s, &ctx);
+                }
             } else if e == "format" || e.starts_with("format=") {
                 println!("[FORMAT]");
                 println!("filename={}", opts.url);
@@ -158,7 +178,9 @@ pub fn run(args: &[String]) -> i32 {
             }
         }
     } else {
-        print_stream_default(st, &ctx);
+        for s in &ctx.streams {
+            print_stream_default(s, &ctx);
+        }
     }
     0
 }
@@ -309,10 +331,10 @@ fn csv_stream_fields(ctx: &AVFormatContext, opts: &ProbeOpts) -> String {
         let key = key.trim().trim_start_matches("stream=").trim_start_matches("stream:");
         match key {
             "codec_name" => parts.push(codec_name(p.codec_id).to_string()),
-            "width" => parts.push(format!("{}", p.width)),
-            "height" => parts.push(format!("{}", p.height)),
-            "sample_rate" => parts.push(format!("{}", p.sample_rate)),
-            "channels" => parts.push(format!("{}", p.ch_layout.nb_channels)),
+            "width" => { if p.codec_type == AVMEDIA_TYPE_VIDEO { parts.push(format!("{}", p.width)); } }
+            "height" => { if p.codec_type == AVMEDIA_TYPE_VIDEO { parts.push(format!("{}", p.height)); } }
+            "sample_rate" => { if p.codec_type == AVMEDIA_TYPE_AUDIO { parts.push(format!("{}", p.sample_rate)); } }
+            "channels" => { if p.codec_type == AVMEDIA_TYPE_AUDIO { parts.push(format!("{}", p.ch_layout.nb_channels)); } }
             "codec_type" => parts.push(media_name(p.codec_type).to_lowercase()),
             _ => {}
         }
@@ -344,4 +366,25 @@ mod tests {
         ]);
         assert_eq!(code, 0);
     }
+}
+
+
+fn csv_fields_for(st: &rustmpeg_format_core::context::AVStream, opts: &ProbeOpts) -> String {
+    let p = &st.codecpar;
+    let entries = opts.show_entries.as_deref().unwrap_or("");
+    let mut parts: Vec<String> = Vec::new();
+    for key in entries.split(',') {
+        let key = key.trim().trim_start_matches("stream=").trim_start_matches("stream:");
+        match key {
+            "codec_name" => parts.push(codec_name(p.codec_id).to_string()),
+            "width" => { if p.codec_type == AVMEDIA_TYPE_VIDEO { parts.push(format!("{}", p.width)); } }
+            "height" => { if p.codec_type == AVMEDIA_TYPE_VIDEO { parts.push(format!("{}", p.height)); } }
+            "sample_rate" => { if p.codec_type == AVMEDIA_TYPE_AUDIO { parts.push(format!("{}", p.sample_rate)); } }
+            "channels" => { if p.codec_type == AVMEDIA_TYPE_AUDIO { parts.push(format!("{}", p.ch_layout.nb_channels)); } }
+            "codec_type" => parts.push(media_name(p.codec_type).to_lowercase()),
+            "sample_fmt" => parts.push(sample_fmt_name(p.format)),
+            _ => {}
+        }
+    }
+    parts.join(",")
 }

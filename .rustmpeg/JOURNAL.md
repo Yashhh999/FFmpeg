@@ -92,3 +92,9 @@
   Key upstream semantics discovered: decode_simple_internal consumed/remainder loop splits packets at block_align; get_nb_samples caps buf at block_align. Implemented per-block header reset + trim in decoders; WAV demux packet sizing via ff_pcm_default_packet_size.
   Bug: MS chunk loop read nibble bytes from whole packet `data` instead of block slice (divergence at sample 2038).
 - G.711 alaw/ulaw: tablegen ports; oracle-verified silence (alaw 0xD5->8, ulaw 0xFF->0), encode tables via build_xlaw_table.
+
+## 2026-12-14 — Wave-7: CLI video pipeline + ffprobe MKV
+- opts: pending-input group merge (-f/-pix_fmt/-s/-r before -i attach to next input); finalize input on -i (post-url opts are output group). Fixed via dbgparse probe.
+- videotrans: rawvideo demux -> decode -> -vf/-filter_complex chain -> rawvideo/PPM/PNG out. Oracle diffs: PPM maxdiff 2 (nearest chroma vs oracle bicubic; 3500 samples by 1-2), scale 64x48->32x24 maxdiff 1.
+- ffprobe: Matroska probing (multi-stream csv with empty-field skipping matching oracle), WAV unchanged.
+- FormatFilter positional args (format=rgb24) fixed.

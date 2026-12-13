@@ -24,5 +24,15 @@ rustmpeg-swresample = { path = "../rustmpeg-swresample" }
 
 rustmpeg-filter = { path = "../rustmpeg-filter" }
 
+rustmpeg-formats-raw = { path = "../rustmpeg-formats-raw" }
+
+rustmpeg-codecs-video = { path = "../rustmpeg-codecs-video" }
+
+rustmpeg-codecs-image = { path = "../rustmpeg-codecs-image" }
+
+rustmpeg-swscale = { path = "../rustmpeg-swscale" }
+
+rustmpeg-formats-matroska = { path = "../rustmpeg-formats-matroska" }
+
 [lints]
 workspace = true

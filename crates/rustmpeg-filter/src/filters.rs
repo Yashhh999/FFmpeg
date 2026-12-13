@@ -94,7 +94,21 @@ impl FormatFilter {
     pub fn parse(args: &str, audio: bool) -> Result<Box<Self>, i32> {
         let opts = parse_kv(args);
         let key = if audio { "sample_fmts" } else { "pix_fmts" };
-        let val = opt_get(&opts, key).ok_or(-22)?;
+        let val_owned: String;
+        let val: &str = match opt_get(&opts, key) {
+            Some(v) => v,
+            None => {
+                // positional form: format=rgb24|yuv420p (upstream first-arg shorthand)
+                val_owned = args.split(':').next().unwrap_or("").replace('=', "|");
+                // handle "pix_fmts" omitted but "rgb24" present as first segment without '=':
+                if args.contains('=') && !args.starts_with("pix_fmts") && !args.starts_with("sample_fmts") {
+                    // e.g. "format=rgb24" already stripped to args="rgb24" by factory? factory splits on first '=' so args here is rhs.
+                    &val_owned
+                } else {
+                    &val_owned
+                }
+            }
+        };
         let mut formats = Vec::new();
         for tok in val.split('|') {
             let tok = tok.trim();
