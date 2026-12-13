@@ -9,6 +9,7 @@
 #![forbid(unsafe_code)]
 
 pub mod golomb;
+pub mod inflate;
 pub mod golomb_tables;
 pub mod reader;
 pub mod writer;
@@ -20,3 +21,5 @@ pub use golomb::{
 };
 pub use reader::{sign_extend32, GetBitContext};
 pub use writer::{PutBitContext, BUF_BITS};
+
+pub use inflate::{deflate_zlib_fixed, deflate_zlib_stored, inflate_raw, inflate_zlib};

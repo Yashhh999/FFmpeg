@@ -39,6 +39,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustmpeg-codecs-image"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-bitstream",
+ "rustmpeg-codec-core",
+ "rustmpeg-util",
+]
+
+[[package]]
 name = "rustmpeg-codecs-video"
 version = "0.1.0"
 dependencies = [

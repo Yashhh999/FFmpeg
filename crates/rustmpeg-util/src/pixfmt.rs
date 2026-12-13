@@ -20,6 +20,13 @@ pub const AV_PIX_FMT_RGBA: i32 = 26;
 pub const AV_PIX_FMT_ARGB: i32 = 25;
 pub const AV_PIX_FMT_ABGR: i32 = 27;
 pub const AV_PIX_FMT_YUV420P10LE: i32 = 62;
+pub const AV_PIX_FMT_GRAY16BE: i32 = 29;
+pub const AV_PIX_FMT_RGB48BE: i32 = 34;
+pub const AV_PIX_FMT_RGBA64BE: i32 = 104;
+pub const AV_PIX_FMT_YA16BE: i32 = 109;
+pub const AV_PIX_FMT_YA16LE: i32 = 110;
+pub const AV_PIX_FMT_YA8: i32 = 56;
+
 pub const AV_PIX_FMT_P010LE: i32 = 158;
 pub const AV_PIX_FMT_YUVJ420P: i32 = 12;
 pub const AV_PIX_FMT_PAL8: i32 = 11;
@@ -30,7 +37,6 @@ pub const AV_PIX_FMT_YUV411P: i32 = 7;
 pub const AV_PIX_FMT_GBRP: i32 = 71;
 pub const AV_PIX_FMT_RGB565LE: i32 = 37;
 pub const AV_PIX_FMT_BGR565LE: i32 = 41;
-pub const AV_PIX_FMT_YA8: i32 = 56;
 
 const PIX_FMT_NAMES: &[(i32, &str)] = &[
     (0, "yuv420p"), // AV_PIX_FMT_YUV420P

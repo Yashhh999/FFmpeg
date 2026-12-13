@@ -2,7 +2,7 @@
  "upstream_head": "6f15ff604593a812df10eb506960fe870557fc76",
  "upstream_repo": "https://github.com/FFmpeg/FFmpeg",
  "generated": "2026-12-14",
- "total_tracked": 4000,
+ "total_tracked": 4002,
  "c_files": 3557,
  "asm_files": 420,
  "status_values": [
@@ -10400,10 +10400,10 @@
    "c_file": "libavcodec/pngdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/png.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-4"
   },
   {
    "c_file": "libavcodec/pngdsp.c",
@@ -10418,10 +10418,10 @@
    "c_file": "libavcodec/pngenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/png.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-4"
   },
   {
    "c_file": "libavcodec/pnm.c",
@@ -36054,7 +36054,25 @@
    "status": "DONE",
    "oracle": "KAT_PASS",
    "notes": "wave-3"
+  },
+  {
+   "c_file": "libavcodec/png.h",
+   "library": "libavcodec",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-codecs-image/src/png.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-4"
+  },
+  {
+   "c_file": "libavcodec/zlib*",
+   "library": "libavcodec",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-bitstream/src/inflate.rs (ff_inflate port)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-4"
   }
  ],
- "done_count": 55
+ "done_count": 59
 }

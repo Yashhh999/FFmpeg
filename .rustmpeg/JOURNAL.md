@@ -74,3 +74,8 @@
 - rustmpeg-util pixscore: get_pix_fmt_score/av_find_best_pix_fmt_of_2/av_get_pix_fmt_loss/av_get_padded_bits_per_pixel literal ports; pixdesc regenerated with per-component (plane,step,offset,shift,depth).
 - rustmpeg-filter: graph config with pick_format-style reduction + best-format selection, auto-insert records; filters null/anull/format/aformat/scale(dim eval subset incl -1/-2 aspect)/aresample; linear chain parser.
 - rustmpeg-cli ffprobe binary: WAV probe (csv/json/default), banner duration/bitrate fixed via demux start_time + drained duration. Oracle csv diff: stream,pcm_s16le,22050,2 identical.
+
+## 2026-12-14 — Wave-4: inflate + PNG
+- rustmpeg-bitstream inflate: RFC1951 fixed/dynamic/stored, zlib wrapper; bugs caught by oracle PNGs: DEFLATE needs LE bit order (not BE cached reader), back-reference window index double-count, length symbol 285 endpoint.
+- rustmpeg-codecs-image PNG: still-image decode (types 0/2/3/4/6, depths to 16, PLTE/tRNS, Adam7), encode with per-row filter heuristic + fixed-huffman zlib. Adam7 pass_row_size destructure bug caught by oracle interlaced fixture (crafted from oracle grad.png pixels).
+- Oracle: t/odd/pal/gray PNGs decode + lossless re-encode roundtrip; interlaced pixels identical.
