@@ -10,7 +10,50 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustmpeg-cli"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-formats-wav",
+ "rustmpeg-swresample",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-codec-core"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-bitstream",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-format-core"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-wav"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
 name = "rustmpeg-simd"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-swresample"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-util",

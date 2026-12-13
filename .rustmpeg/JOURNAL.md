@@ -51,3 +51,13 @@
   Lane-pack bug in avg caught by tests (halves swapped) and fixed.
 - FATE differential vs system ffmpeg still BLOCKED (no oracle binary on host).
   Next wave: swresample core + codec-core traits, then first container (matroska/isobmff).
+
+## 2026-12-14 — Wave-1: oracle installed + swresample/codec-core/format-core/WAV/CLI
+- Installed oracle FFmpeg 9.1 (Gyan full build) via winget; binary at WinGet Packages path, PATH snippet in .tools/oracle-path.sh (gitignored).
+- rustmpeg-util: samplefmt (enum/info/buffer-size literal port; INFO order bug caught by tests), pixfmt (270 values, 269 names, upstream flag bits BE=1<<0...XYZ=1<<10 from pixdesc.h).
+- rustmpeg-swresample: audioconvert CONV_FUNC matrix port (integer shifts + lrintf ties-even + clips), rematrix (float, normalize), SwrContext same-rate exact path; rate-change is linear-interp placeholder pending sinc wave (documented).
+- rustmpeg-codec-core: codec_id (555 sequential values; #define aliases excluded correctly), AVCodecParameters, send/receive traits + registry + PCM identity doubles.
+- rustmpeg-format-core: AVStream/AVFormatContext timing deduction, AVIO (Memory/File), demuxer/muxer traits + probe registry.
+- rustmpeg-formats-wav: wav_probe (99 RIFF / 100 RF64), ff_get_wav_header core, ff_put_wav_header incl. WAVEFORMATEXTENSIBLE trigger (bits>16 clause), verbatim 86-entry tag table, packet/seek. Verified: our s32le stereo output fmt payload + data bytes IDENTICAL to oracle ffmpeg 9.1 (diff = oracle-only LIST/INFO metadata chunk). Oracle-generated stereo.wav demuxes correctly (5512 samples).
+- rustmpeg-cli: fftools split_commandline-faithful parser (groups, specs, -no negation, duration parse), version/help text, WAV transcode binary. Oracle diff: -version exit 0, -bogusoption123 exit 1 with exact upstream wording, transcode payload byte-equal.
+- Workspace: 98 tests green (35 util + 16 bitstream + 5 simd + 9 swresample + 5 codec-core + 4 format-core + 8 wav unit + 1 wav oracle + 15 cli lib/bin).

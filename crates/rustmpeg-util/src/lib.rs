@@ -12,7 +12,9 @@ pub mod error;
 pub mod frame;
 pub mod intreadwrite;
 pub mod mathematics;
+pub mod pixfmt;
 pub mod rational;
+pub mod samplefmt;
 
 // Convenience re-exports (flat, C-header-style access).
 pub use char::{
@@ -28,7 +30,7 @@ pub use cpu::{
 };
 pub use crc::{av_crc, av_crc_get_table, av_crc_init, av_crc_with, AvCrc, AvCrcId};
 pub use error::{
-    averror, avunerror, fferrtag, mktag, AvError, AvResult, AVERROR_BUG, AVERROR_EOF,
+    averror, avunerror, av_err2str, fferrtag, mktag, AvError, AvResult, AVERROR_BUG, AVERROR_EOF,
     AVERROR_INVALIDDATA, AV_NOPTS_VALUE, AV_ERROR_MAX_STRING_SIZE,
 };
 pub use frame::{plane_stride, pkt_flag, AVBuffer, AVFrame, AVPacket};
@@ -40,4 +42,21 @@ pub use mathematics::{
 pub use rational::{
     av_add_q, av_cmp_q, av_d2q, av_div_q, av_find_nearest_q_idx, av_gcd_q, av_mul_q, av_nearer_q,
     av_q2intfloat, av_reduce, av_sub_q, AVRational,
+};
+
+pub use pixfmt::{
+    av_pix_fmt_flags, av_pix_fmt_from_name, av_pix_fmt_is_planar, av_pix_fmt_name,
+    AV_PIX_FMT_FLAG_ALPHA, AV_PIX_FMT_FLAG_BE, AV_PIX_FMT_FLAG_BITSTREAM, AV_PIX_FMT_FLAG_FLOAT,
+    AV_PIX_FMT_FLAG_HWACCEL, AV_PIX_FMT_FLAG_PALETTE, AV_PIX_FMT_FLAG_PLANAR, AV_PIX_FMT_FLAG_RGB,
+    AV_PIX_FMT_BGR24, AV_PIX_FMT_GRAY8, AV_PIX_FMT_NB as AV_PIX_FMT_COUNT, AV_PIX_FMT_NONE,
+    AV_PIX_FMT_NV12, AV_PIX_FMT_RGB24, AV_PIX_FMT_YUV420P, AV_PIX_FMT_YUV422P, AV_PIX_FMT_YUV444P,
+    AV_PIX_FMT_YUV420P10LE,
+};
+pub use samplefmt::{
+    av_get_alt_sample_fmt, av_get_bytes_per_sample, av_get_packed_sample_fmt,
+    av_get_planar_sample_fmt, av_get_sample_fmt, av_get_sample_fmt_name,
+    av_get_sample_fmt_string, av_sample_fmt_is_planar, av_samples_get_buffer_size,
+    AV_SAMPLE_FMT_DBL, AV_SAMPLE_FMT_DBLP, AV_SAMPLE_FMT_DSD, AV_SAMPLE_FMT_FLT, AV_SAMPLE_FMT_FLTP,
+    AV_SAMPLE_FMT_NB, AV_SAMPLE_FMT_NONE, AV_SAMPLE_FMT_S16, AV_SAMPLE_FMT_S16P, AV_SAMPLE_FMT_S32,
+    AV_SAMPLE_FMT_S32P, AV_SAMPLE_FMT_S64, AV_SAMPLE_FMT_S64P, AV_SAMPLE_FMT_U8, AV_SAMPLE_FMT_U8P,
 };

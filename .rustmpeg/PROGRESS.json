@@ -2,7 +2,7 @@
  "upstream_head": "6f15ff604593a812df10eb506960fe870557fc76",
  "upstream_repo": "https://github.com/FFmpeg/FFmpeg",
  "generated": "2026-12-14",
- "total_tracked": 3987,
+ "total_tracked": 3996,
  "c_files": 3557,
  "asm_files": 420,
  "status_values": [
@@ -338,10 +338,10 @@
    "c_file": "fftools/cmdutils.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/opts.rs (split/parse semantics)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "fftools/ffmpeg.c",
@@ -419,10 +419,10 @@
    "c_file": "fftools/ffmpeg_opt.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/opts.rs (options subset)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "fftools/ffmpeg_sched.c",
@@ -25214,28 +25214,28 @@
    "c_file": "libavformat/riff.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-wav/src/wav_tags.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libavformat/riffdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-wav/src/demux.rs (ff_get_wav_header)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libavformat/riffenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-wav/src/mux.rs (ff_put_wav_header)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libavformat/riscv/cpu_common.c",
@@ -27077,19 +27077,19 @@
    "c_file": "libavformat/wavdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-wav/src/demux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libavformat/wavenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-wav/src/mux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libavformat/wc3movie.c",
@@ -28166,10 +28166,10 @@
    "c_file": "libavutil/pixdesc.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/pixfmt.rs (names+flags subset)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libavutil/pixelutils.c",
@@ -28328,10 +28328,10 @@
    "c_file": "libavutil/samplefmt.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/samplefmt.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libavutil/sha.c",
@@ -29417,10 +29417,10 @@
    "c_file": "libswresample/audioconvert.c",
    "library": "libswresample",
    "target_crate": "rustmpeg-swresample",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-swresample/src/convert.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libswresample/dither.c",
@@ -29480,10 +29480,10 @@
    "c_file": "libswresample/rematrix.c",
    "library": "libswresample",
    "target_crate": "rustmpeg-swresample",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-swresample/src/rematrix.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libswresample/rematrix_template.c",
@@ -29543,10 +29543,10 @@
    "c_file": "libswresample/swresample.c",
    "library": "libswresample",
    "target_crate": "rustmpeg-swresample",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-swresample/src/context.rs (same-rate exact; sinc pending)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1"
   },
   {
    "c_file": "libswresample/swresample_frame.c",
@@ -35937,7 +35937,88 @@
    "status": "DONE",
    "oracle": "KAT_PASS",
    "notes": "header definitions ported in wave-0 (see JOURNAL)"
+  },
+  {
+   "c_file": "libavutil/samplefmt.h",
+   "library": "libavutil",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-util/src/samplefmt.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1 header/core surface"
+  },
+  {
+   "c_file": "libavutil/pixfmt.h",
+   "library": "libavutil",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-util/src/pixfmt.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1 header/core surface"
+  },
+  {
+   "c_file": "libswresample/audioconvert.h",
+   "library": "libswresample",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-swresample/src/convert.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1 header/core surface"
+  },
+  {
+   "c_file": "libswresample/swresample.h",
+   "library": "libswresample",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-swresample/src/context.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1 header/core surface"
+  },
+  {
+   "c_file": "libavcodec/codec_id.h",
+   "library": "libavcodec",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-codec-core/src/codec_id.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1 header/core surface"
+  },
+  {
+   "c_file": "libavcodec/codec_par.h",
+   "library": "libavcodec",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-codec-core/src/codec_par.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1 header/core surface"
+  },
+  {
+   "c_file": "libavcodec/avcodec.h",
+   "library": "libavcodec",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-codec-core/src/traits.rs (send/receive surface)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1 header/core surface"
+  },
+  {
+   "c_file": "libavformat/avformat.h",
+   "library": "libavformat",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-format-core/src/context.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1 header/core surface"
+  },
+  {
+   "c_file": "libavformat/avio.h",
+   "library": "libavformat",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-format-core/src/avio.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-1 header/core surface"
   }
  ],
- "done_count": 16
+ "done_count": 37
 }

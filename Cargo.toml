@@ -4,6 +4,11 @@ members = [
     "crates/rustmpeg-util",
     "crates/rustmpeg-bitstream",
     "crates/rustmpeg-simd",
+    "crates/rustmpeg-swresample",
+    "crates/rustmpeg-format-core",
+    "crates/rustmpeg-formats-wav",
+    "crates/rustmpeg-cli",
+    "crates/rustmpeg-codec-core",
 ]
 
 [workspace.package]

@@ -1,0 +1,22 @@
+[package]
+name = "rustmpeg-cli"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "fftools CLI: ffmpeg/ffprobe with 1:1 option parsing and WAV pipeline"
+
+[[bin]]
+name = "ffmpeg"
+path = "src/main.rs"
+
+[dependencies]
+rustmpeg-util = { path = "../rustmpeg-util" }
+rustmpeg-codec-core = { path = "../rustmpeg-codec-core" }
+rustmpeg-format-core = { path = "../rustmpeg-format-core" }
+rustmpeg-formats-wav = { path = "../rustmpeg-formats-wav" }
+rustmpeg-swresample = { path = "../rustmpeg-swresample" }
+
+[lints]
+workspace = true

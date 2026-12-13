@@ -4,3 +4,6 @@
 /upstream-ffmpeg
 *.pdb
 .DS_Store
+
+/.tools
+/crates/rustmpeg-formats-wav/tests/stereo_oracle.wav
