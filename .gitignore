@@ -10,3 +10,6 @@
 /crates/rustmpeg-formats-raw/tests/frame_oracle.ppm
 /crates/rustmpeg-codecs-image/tests/*.png
 /crates/rustmpeg-formats-matroska/tests/av_oracle.mkv
+/crates/rustmpeg-codecs-audio/tests/*.wav
+/crates/rustmpeg-codecs-audio/tests/*.raw
+/crates/rustmpeg-codecs-audio/tests/*.ulaw

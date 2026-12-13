@@ -14,3 +14,7 @@ rustmpeg-swresample = { path = "../rustmpeg-swresample" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+rustmpeg-format-core = { path = "../rustmpeg-format-core" }
+rustmpeg-formats-wav = { path = "../rustmpeg-formats-wav" }

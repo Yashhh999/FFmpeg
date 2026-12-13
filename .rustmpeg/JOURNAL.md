@@ -86,3 +86,9 @@
   Bug caught: cluster resumption skipped blocks (cursor inside cluster treated as top-level) -> fixed with block-id top-level handling.
 - Muxer: EBML header, Segment unknown-size, SeekHead reservation, Info, Tracks (V_UNCOMPRESSED + ColorSpace fourcc LE), single Cluster SimpleBlocks unlaced, Cues + SeekHead/Duration patching at finish_buffer.
 - Oracle bidirectional: our demuxer reads oracle av.mkv (2 streams, 5 video pkts exact size); oracle ffprobe+decode reads our mux (rawvideo I420 yuv420p 16x16 + pcm, first frame bytes exact).
+
+## 2026-12-14 — Wave-6: ADPCM + G.711
+- ADPCM IMA_WAV/QT/MS/Yamaha decode (verbatim tables), IMA WAV encode (greedy nibble search). Oracle sample-exact vs ffmpeg decode for ima_wav + adpcm_ms (6108/6123 samples).
+  Key upstream semantics discovered: decode_simple_internal consumed/remainder loop splits packets at block_align; get_nb_samples caps buf at block_align. Implemented per-block header reset + trim in decoders; WAV demux packet sizing via ff_pcm_default_packet_size.
+  Bug: MS chunk loop read nibble bytes from whole packet `data` instead of block slice (divergence at sample 2038).
+- G.711 alaw/ulaw: tablegen ports; oracle-verified silence (alaw 0xD5->8, ulaw 0xFF->0), encode tables via build_xlaw_table.

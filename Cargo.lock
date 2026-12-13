@@ -34,6 +34,8 @@ name = "rustmpeg-codecs-audio"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-formats-wav",
  "rustmpeg-swresample",
  "rustmpeg-util",
 ]

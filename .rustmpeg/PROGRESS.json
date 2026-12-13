@@ -2,7 +2,7 @@
  "upstream_head": "6f15ff604593a812df10eb506960fe870557fc76",
  "upstream_repo": "https://github.com/FFmpeg/FFmpeg",
  "generated": "2026-12-14",
- "total_tracked": 4002,
+ "total_tracked": 4004,
  "c_files": 3557,
  "asm_files": 420,
  "status_values": [
@@ -1499,19 +1499,19 @@
    "c_file": "libavcodec/adpcm.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/adpcm.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-6"
   },
   {
    "c_file": "libavcodec/adpcm_data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/adpcm.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-6"
   },
   {
    "c_file": "libavcodec/adpcmenc.c",
@@ -10265,10 +10265,10 @@
    "c_file": "libavcodec/pcm.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "rustmpeg-codecs-audio/src/pcm.rs",
+   "rust_module": "rustmpeg-codecs-audio/src/pcm.rs+g711.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-2"
+   "notes": "wave-6"
   },
   {
    "c_file": "libavcodec/pcm_tablegen.c",
@@ -36072,7 +36072,25 @@
    "status": "DONE",
    "oracle": "KAT_PASS",
    "notes": "wave-4"
+  },
+  {
+   "c_file": "libavcodec/adpcm.h",
+   "library": "libavcodec",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-codecs-audio/src/adpcm.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-6"
+  },
+  {
+   "c_file": "libavcodec/pcm_tablegen.h",
+   "library": "libavcodec",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-codecs-audio/src/g711.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-6"
   }
  ],
- "done_count": 62
+ "done_count": 66
 }

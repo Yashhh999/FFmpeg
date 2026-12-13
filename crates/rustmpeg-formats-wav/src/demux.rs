@@ -12,6 +12,30 @@ use rustmpeg_util::{mktag, AVRational, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacke
 /// `AVPROBE_SCORE_MAX` (avformat.h).
 pub const AVPROBE_SCORE_MAX: i32 = 100;
 
+
+/// `ff_pcm_default_packet_size` (libavformat/pcm.c): block_align * pow2(samples per ~0.1s).
+pub fn default_packet_size(par: &rustmpeg_codec_core::codec_par::AVCodecParameters) -> i64 {
+    if par.block_align <= 0 {
+        return 4096;
+    }
+    let ba = par.block_align as i64;
+    let max_samples = i32::MAX as i64 / ba;
+    let mut bitrate = par.bit_rate;
+    // bits_per_sample for PCM codecs: use bits_per_coded_sample as proxy when codec is PCM-family
+    let bps = par.bits_per_coded_sample;
+    if bps > 0 && par.sample_rate > 0 && par.ch_layout.nb_channels > 0 {
+        bitrate = (bps as i64) * par.sample_rate as i64 * par.ch_layout.nb_channels as i64;
+    }
+    let nb_samples = if bitrate > 0 {
+        let v = bitrate / 8 / 10 / ba;
+        let v = v.clamp(1, max_samples);
+        1i64 << (63 - v.leading_zeros())
+    } else {
+        (4096 / ba).clamp(1, max_samples)
+    };
+    ba * nb_samples
+}
+
 /// Max packet bytes per read (upstream `set_max_size`/`ff_pcm_read_seek`
 /// chunking: `wav->max_size` defaults via ffio helpers; we use 64 KiB
 /// block-aligned reads like av_get_packet callers in fftools).
@@ -454,7 +478,8 @@ impl InputFormat for WavDemuxer {
             return Err(AVERROR_EOF);
         }
         let ba = st.codecpar.block_align;
-        let mut size = MAX_PACKET.min(left);
+        let max_size = default_packet_size(&st.codecpar);
+        let mut size = max_size.min(MAX_PACKET).min(left);
         if ba > 1 {
             if size < ba as i64 {
                 size = ba as i64;
