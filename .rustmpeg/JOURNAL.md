@@ -1991,3 +1991,6 @@
 
 ## wave-37 - DDS
 - DDS decoder: uncompressed masks, PAL8 (incl 4bpp), DXT1; postproc alpha-exp/normal/ycocg/swap-alpha. Synthetic verified.
+
+## wave-38 - GSM
+- GSM 06.10 decoder (plain+MS framing), generated tables. Sample-exact vs libgsm oracle decode.

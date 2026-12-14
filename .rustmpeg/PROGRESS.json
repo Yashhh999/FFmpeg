@@ -5684,28 +5684,28 @@
    "c_file": "libavcodec/gsmdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::gsm",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-38: gsm oracle sample-exact"
   },
   {
    "c_file": "libavcodec/gsmdec_data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::gsm",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-38: gsm tables generated"
   },
   {
    "c_file": "libavcodec/gsmdec_template.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::gsm",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-38: gsm template ported"
   },
   {
    "c_file": "libavcodec/h261.c",
