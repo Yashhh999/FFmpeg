@@ -9113,10 +9113,10 @@
    "c_file": "libavcodec/motionpixels.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-video/src/motionpixels.rs (+ motionpixels_table.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: MotionPixels decoder; oracle-exact RGB555 (forced decode AVI fixture). Helper p persists across rows (C uninit-local semantics)."
   },
   {
    "c_file": "libavcodec/motionpixels_tablegen.c",

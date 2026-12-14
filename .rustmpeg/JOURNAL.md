@@ -2080,3 +2080,8 @@
 
 ## wave-50 (cont) - Escape130
 - Escape130 decoder: oracle-exact YUV420P (AVI 'E130' tag fixtures).
+
+## wave-50 (cont) - MotionPixels
+- MotionPixels decoder: oracle-exact RGB555. Trap: helper's YuvPixel p is
+  carried across rows in C (uninitialized local semantics); vpt[y] only
+  written in the gradient branch.
