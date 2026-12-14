@@ -2036,3 +2036,14 @@
 
 ## wave-48 - RA144
 - RealAudio 1.0 decoder (LPC reflection interpolation, adaptive+fixed codebooks). Sample-exact vs oracle.
+
+## wave-49 - TwinVQ (VQF)
+- Full TwinVQ decoder (twinvqdec.c bitstream + shared twinvq.c core): all 9 modes
+  (8-44 kHz), SHORT/MEDIUM/LONG+PPC frames, bark/codebook/LSP envelopes, stereo
+  butterflies. Tables generated from release/9.1 twinvq_data.h + metasound LSP
+  tables (gen_twinvq.py). IMDCT: direct f64 half-IMDCT (av_tx naive_inv layout
+  [rev(y[0..N/2]), -y[N..3N/2)] x scale=-sqrt(norm/bsize)/2^15) - matches oracle
+  to <1e-5 maxerr on synthetic VQF SHORT/MEDIUM/LONG/stereo fixtures.
+  Key traps found: vector_fmul_window dst pairing is (k, wsize-1-k); memcpy in
+  imdct_and_window does NOT advance out2 (stride = bsize); dec_lpc_spectrum_inv
+  must use only n_lsp entries of the LSP buffer.

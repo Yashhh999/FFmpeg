@@ -13154,19 +13154,19 @@
    "c_file": "libavcodec/twinvq.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/twinvq.rs (+ twinvq_tables.rs generated)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-49: VQF TwinVQ decoder; all 9 modes, SHORT/MEDIUM/LONG+PPC, stereo butterflies; oracle maxerr <1e-5 (f64 half-IMDCT vs av_tx). MetaSound variant shares core (twinvq.c), VQF bitstream only."
   },
   {
    "c_file": "libavcodec/twinvqdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/twinvq.rs (+ twinvq_tables.rs generated)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-49: VQF TwinVQ decoder; all 9 modes, SHORT/MEDIUM/LONG+PPC, stereo butterflies; oracle maxerr <1e-5 (f64 half-IMDCT vs av_tx). MetaSound variant shares core (twinvq.c), VQF bitstream only."
   },
   {
    "c_file": "libavcodec/txd.c",
