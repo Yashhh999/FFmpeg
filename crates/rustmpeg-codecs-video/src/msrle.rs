@@ -9,12 +9,12 @@ use rustmpeg_util::pixfmt::{AV_PIX_FMT_BGR24, AV_PIX_FMT_PAL8};
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 use std::collections::VecDeque;
 
-struct ByteReader<'a> {
+pub(crate) struct ByteReader<'a> {
     data: &'a [u8],
     pos: usize,
 }
 impl<'a> ByteReader<'a> {
-    fn new(data: &'a [u8]) -> Self {
+    pub(crate) fn new(data: &'a [u8]) -> Self {
         Self { data, pos: 0 }
     }
     fn left(&self) -> i64 {
@@ -261,6 +261,18 @@ impl MsrleDecoder {
         width: usize,
         height: usize,
     ) -> Result<(), i32> {
+        decode_msrle_8_16_24_32(plane, stride, depth, gb, width, height)
+    }
+}
+
+pub(crate) fn decode_msrle_8_16_24_32(
+    plane: &mut [u8],
+    stride: usize,
+    depth: i32,
+    gb: &mut ByteReader,
+    width: usize,
+    height: usize,
+) -> Result<(), i32> {
         let bppx = (depth >> 3) as usize;
         let mut line: i64 = height as i64 - 1;
         let mut out = (height - 1) * stride; // byte offset of current output
@@ -370,7 +382,6 @@ impl MsrleDecoder {
             }
         }
         Ok(())
-    }
 }
 
 impl Decoder for MsrleDecoder {

@@ -301,3 +301,8 @@
 - Forensics: tree insertion breaks on >= (equality too, since HNODE_FIRST unset) — '>' alone builds a different tree and desyncs codes; ff_vlc_init_from_lengths assigns incrementally in DFS order (no sorting).
 - Oracle: no Fraps encoder; v2 packet hand-built (balanced tree) and cross-decoded with oracle ffmpeg via patched AVI — pixel-identical. v0/v1 synthetic expectations.
 - Workspace: 90 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): TSCC (Camtasia) decoder
+- tscc.rs: port of tscc.c release/9.1. zlib-inflate (bitstream inflate_zlib) then shared MSRLE 8/16/24/32 RLE core (extracted as decode_msrle_8_16_24_32 in msrle.rs); persistent frame (ff_reget_buffer semantics); PAL8 palette from packet side data / extradata.
+- Oracle: no TSCC encoder; hand-built zlib(MSRLE) packet cross-decoded pixel-identical via patched AVI; unknown bpp -> PATCHWELCOME.
+- Workspace: 91 test binaries green.
