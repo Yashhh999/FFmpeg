@@ -17,15 +17,15 @@ impl<'a> ByteReader<'a> {
     pub(crate) fn new(data: &'a [u8]) -> Self {
         Self { data, pos: 0 }
     }
-    fn left(&self) -> i64 {
+    pub(crate) fn left(&self) -> i64 {
         self.data.len() as i64 - self.pos as i64
     }
-    fn get_u8(&mut self) -> u8 {
+    pub(crate) fn get_u8(&mut self) -> u8 {
         let v = self.data.get(self.pos).copied().unwrap_or(0);
         self.pos += 1;
         v
     }
-    fn get_le16(&mut self) -> u16 {
+    pub(crate) fn get_le16(&mut self) -> u16 {
         let v = u16::from_le_bytes([
             self.data.get(self.pos).copied().unwrap_or(0),
             self.data.get(self.pos + 1).copied().unwrap_or(0),
@@ -33,7 +33,7 @@ impl<'a> ByteReader<'a> {
         self.pos += 2;
         v
     }
-    fn get_le32(&mut self) -> u32 {
+    pub(crate) fn get_le32(&mut self) -> u32 {
         let mut b = [0u8; 4];
         for i in 0..4 {
             b[i] = self.data.get(self.pos + i).copied().unwrap_or(0);
@@ -41,7 +41,7 @@ impl<'a> ByteReader<'a> {
         self.pos += 4;
         u32::from_le_bytes(b)
     }
-    fn skip(&mut self, n: usize) {
+    pub(crate) fn skip(&mut self, n: usize) {
         self.pos = (self.pos + n).min(self.data.len());
     }
 }

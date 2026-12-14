@@ -6665,10 +6665,10 @@
    "c_file": "libavcodec/interplayvideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::interplay",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 cont: fmt 0x06/0x11 implemented (0x10 rejected), synthetic solid-block verified"
   },
   {
    "c_file": "libavcodec/intrax8.c",

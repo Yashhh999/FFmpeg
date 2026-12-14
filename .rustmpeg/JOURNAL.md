@@ -1970,3 +1970,6 @@
 
 ## wave-32 cont - batch 2 decoders
 - Added aasc, wnv1, zerocodec, mmvideo. Synthetic packet tests cover raw/intra/inter paths.
+
+## wave-32 cont - Interplay video
+- Ported interplayvideo.c: 8bpp opcodes 0x0-0xF, formats 0x06/0x11 (0x10 returns INVALIDDATA), frame history copy_from.
