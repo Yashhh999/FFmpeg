@@ -56,6 +56,7 @@ pub mod roq;
 pub mod r210;
 pub mod mjpeg;
 pub mod msrle;
+pub mod hnm4;
 pub mod huffyuv;
 pub mod prores;
 pub mod qoi;
@@ -63,6 +64,7 @@ pub mod rawvideo;
 pub mod utvideo;
 
 pub use aliaspix::AliasPixDecoder;
+pub use hnm4::Hnm4Decoder;
 pub use huffyuv::HuffyuvDecoder;
 pub use anm::AnmDecoder;
 pub use aura2::Aura2Decoder;

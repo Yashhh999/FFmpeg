@@ -6359,8 +6359,8 @@
    "c_file": "libavcodec/hnm4video.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/hnm4.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },

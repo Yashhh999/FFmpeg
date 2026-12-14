@@ -322,3 +322,8 @@
 - xan.rs: port of xan.c release/9.1. PALT gamma palettes (256-entry table verbatim), VGA_ tag framing, Huffman opcode stream (table-walk decoder), LZ unpack, size/vector segments, flag-toggled copyprev/data runs, motion-vector copies, persistent last frame.
 - Oracle: no xan encoder; synthetic tagged packet (PALT+VGA) verified incl. palette LE layout [B,G,R,FF].
 - Workspace: 94 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): HNM4 decoder
+- hnm4.rs: port of hnm4video.c release/9.1. PL palette chunks (6/8-bit colors by version), IZ intraframe bit-LZ (LE32 word MSB-first getbit), IU interframe v4 (previous/current copy with backline/backward/swap) and v4a (two-line copy), 2-row deinterleave postprocess for non-0x4a.
+- Synthetic: PL+IZ literal packet pixel/palette-exact.
+- Workspace: 95 test binaries green.
