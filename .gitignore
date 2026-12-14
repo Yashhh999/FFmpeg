@@ -13,3 +13,6 @@
 /crates/rustmpeg-codecs-audio/tests/*.wav
 /crates/rustmpeg-codecs-audio/tests/*.raw
 /crates/rustmpeg-codecs-audio/tests/*.ulaw
+/crates/rustmpeg-formats-mp4/tests/*.m4a
+/crates/rustmpeg-formats-mp4/tests/*.f32
+/crates/rustmpeg-codecs-audio/tests/*.aac

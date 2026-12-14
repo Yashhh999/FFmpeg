@@ -38,8 +38,10 @@ dependencies = [
 name = "rustmpeg-codecs-audio"
 version = "0.1.0"
 dependencies = [
+ "rustmpeg-bitstream",
  "rustmpeg-codec-core",
  "rustmpeg-format-core",
+ "rustmpeg-formats-mp4",
  "rustmpeg-formats-wav",
  "rustmpeg-swresample",
  "rustmpeg-util",
@@ -85,6 +87,16 @@ name = "rustmpeg-formats-matroska"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-mp4"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-codecs-audio",
  "rustmpeg-format-core",
  "rustmpeg-util",
 ]

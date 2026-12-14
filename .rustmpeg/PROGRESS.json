@@ -2,7 +2,7 @@
  "upstream_head": "6f15ff604593a812df10eb506960fe870557fc76",
  "upstream_repo": "https://github.com/FFmpeg/FFmpeg",
  "generated": "2026-12-14",
- "total_tracked": 4005,
+ "total_tracked": 4006,
  "c_files": 3557,
  "asm_files": 420,
  "status_values": [
@@ -671,10 +671,10 @@
    "c_file": "libavcodec/aac/aacdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aac.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-8 (AAC: steady-state RMS 0.024 vs oracle; short transitions known deviation)"
   },
   {
    "c_file": "libavcodec/aac/aacdec_ac.c",
@@ -977,10 +977,10 @@
    "c_file": "libavcodec/aactab.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aac_tables.rs+aac_swb.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-8 (AAC: steady-state RMS 0.024 vs oracle; short transitions known deviation)"
   },
   {
    "c_file": "libavcodec/aandcttab.c",
@@ -24296,10 +24296,10 @@
    "c_file": "libavformat/mov.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/demux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-8 (AAC: steady-state RMS 0.024 vs oracle; short transitions known deviation)"
   },
   {
    "c_file": "libavformat/mov_chan.c",
@@ -36099,7 +36099,16 @@
    "status": "DONE",
    "oracle": "KAT_PASS",
    "notes": "wave-7"
+  },
+  {
+   "c_file": "libavformat/isom.h",
+   "library": "libavformat",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-formats-mp4/src/demux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-8"
   }
  ],
- "done_count": 69
+ "done_count": 73
 }

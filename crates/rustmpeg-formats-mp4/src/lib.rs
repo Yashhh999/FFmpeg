@@ -1,0 +1,11 @@
+//! `rustmpeg-formats-mp4` — ISOBMFF demuxer (mov.c core paths):
+//! ftyp sniffing, moov/mvhd/trak/mdia/mdhd/hdlr/minf/stbl sample-table
+//! parsing (stsd/stts/stsc/stsz/stco/co64/stss), mdat packet extraction
+//! with correct DTS/PTS (composition offsets), AAC AudioSpecificConfig
+//! extradata from mp4a/esds.
+
+#![forbid(unsafe_code)]
+
+pub mod demux;
+
+pub use demux::MovDemuxer;

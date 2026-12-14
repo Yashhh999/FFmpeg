@@ -11,6 +11,7 @@ description = "Audio codecs: PCM family (decode/encode) per libavcodec/pcm.c"
 rustmpeg-util = { path = "../rustmpeg-util" }
 rustmpeg-codec-core = { path = "../rustmpeg-codec-core" }
 rustmpeg-swresample = { path = "../rustmpeg-swresample" }
+rustmpeg-bitstream = { path = "../rustmpeg-bitstream" }
 
 [lints]
 workspace = true
@@ -18,3 +19,4 @@ workspace = true
 [dev-dependencies]
 rustmpeg-format-core = { path = "../rustmpeg-format-core" }
 rustmpeg-formats-wav = { path = "../rustmpeg-formats-wav" }
+rustmpeg-formats-mp4 = { path = "../rustmpeg-formats-mp4" }

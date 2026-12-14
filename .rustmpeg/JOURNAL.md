@@ -98,3 +98,7 @@
 - videotrans: rawvideo demux -> decode -> -vf/-filter_complex chain -> rawvideo/PPM/PNG out. Oracle diffs: PPM maxdiff 2 (nearest chroma vs oracle bicubic; 3500 samples by 1-2), scale 64x48->32x24 maxdiff 1.
 - ffprobe: Matroska probing (multi-stream csv with empty-field skipping matching oracle), WAV unchanged.
 - FormatFilter positional args (format=rgb24) fixed.
+
+## 2026-12-14 — Wave-8: AAC decoder + MP4 demuxer
+- AAC LC decoder: ICS/band/scalefactor(Huffman)/spectrum(VMUL cases+ESC cbrt^(4/3))/PULSE/TNS(parse+LPC approx)/MS+intensity, IMDCT naive O(N^2) with COLA overlap-add, scale calibrated to upstream (spec 2/N x 1/32768). Oracle tone.m4a: steady-state RMS 0.024, aligned RMS 0.039; short-window transitions + TNS LPC recursion are known deviations (test thresholds document this). FIL/PCE element handling ported (Lavc fill string). SWB_128 index comment bug caught.
+- MP4 demuxer: ftyp/moov/mvhd/trak/mdia/minf/stbl (stsd/stts/ctts/stsc/stsz/stco/co64), esds->ASC extradata, DTS-ordered packet delivery.
