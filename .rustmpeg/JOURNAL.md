@@ -2018,3 +2018,6 @@
 
 ## wave-43 - text/cc subtitles
 - Raw text family (text/vplayer/stl/pjs/subviewer1) + CEA-608 closed captions (buffered pop-on/paint-on/roll-up/text modes).
+
+## wave-44 - DVBSUB
+- DVB subtitle decoder (page/region/CLUT/object/display segments, 2/4/8-bit RLE). Synthetic verified.

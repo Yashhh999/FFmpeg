@@ -255,6 +255,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_PJS => Some(Box::new(rustmpeg_codecs_video::subtitles::TextFamilyDecoder::with_id(AV_CODEC_ID_PJS))),
         AV_CODEC_ID_SUBVIEWER1 => Some(Box::new(rustmpeg_codecs_video::subtitles::TextFamilyDecoder::with_id(AV_CODEC_ID_SUBVIEWER1))),
         AV_CODEC_ID_HDMV_PGS_SUBTITLE => Some(Box::new(rustmpeg_codecs_video::pgssub::PgsSubDecoder::new())),
+        AV_CODEC_ID_DVB_SUBTITLE => Some(Box::new(rustmpeg_codecs_video::dvbsub::DvbSubDecoder::new())),
         AV_CODEC_ID_DVD_SUBTITLE => Some(Box::new(rustmpeg_codecs_video::dvdsub::DvdSubDecoder::new())),
         AV_CODEC_ID_MOV_TEXT => Some(Box::new(rustmpeg_codecs_video::movtext::MovTextDecoder::new())),
         AV_CODEC_ID_XSUB => Some(Box::new(rustmpeg_codecs_video::xsub::XsubDecoder::new())),
