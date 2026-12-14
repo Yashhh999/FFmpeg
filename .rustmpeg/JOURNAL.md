@@ -2047,3 +2047,8 @@
   Key traps found: vector_fmul_window dst pairing is (k, wsize-1-k); memcpy in
   imdct_and_window does NOT advance out2 (stride = bsize); dec_lpc_spectrum_inv
   must use only n_lsp entries of the LSP buffer.
+
+## wave-50 - 8SVX + InterplayACM
+- 8SVX fib/exp: oracle-exact via synthetic IFF/8SVX fixtures (mono+stereo; stereo needs CHAN chunk >=6). First packet buffered whole; 2048-byte chunks.
+- Interplay ACM: LE bitstream block decode with juggle_block + bit-carry. No oracle
+  container path (MVE demuxer gone from FFmpeg); verified vs independent Python model.

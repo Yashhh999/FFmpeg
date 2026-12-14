@@ -653,10 +653,10 @@
    "c_file": "libavcodec/8svx.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/eightsvx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: 8SVX fib/exp delta decoder; oracle IFF fixtures exact (mono+stereo)."
   },
   {
    "c_file": "libavcodec/a64multienc.c",
@@ -6656,10 +6656,10 @@
    "c_file": "libavcodec/interplayacm.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/interplayacm.rs",
+   "status": "DONE",
+   "oracle": "MODEL",
+   "notes": "wave-50: Interplay ACM (LE bitstream, juggle_block). No oracle container exists (MVE-only); verified vs independent Python model + error paths."
   },
   {
    "c_file": "libavcodec/interplayvideo.c",

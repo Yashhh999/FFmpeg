@@ -1531,6 +1531,8 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_G728 => Some(Box::new(rustmpeg_codecs_audio::g728::G728Decoder::new())),
         AV_CODEC_ID_NELLYMOSER => Some(Box::new(rustmpeg_codecs_audio::nellymoser::NellymoserDecoder::new())),
         AV_CODEC_ID_TWINVQ => Some(Box::new(rustmpeg_codecs_audio::twinvq::TwinVqDecoder::new())),
+        AV_CODEC_ID_8SVX_FIB => Some(Box::new(rustmpeg_codecs_audio::eightsvx::EightSvxDecoder::new())),
+        AV_CODEC_ID_INTERPLAY_ACM => Some(Box::new(rustmpeg_codecs_audio::interplayacm::InterplayAcmDecoder::new())),
         AV_CODEC_ID_APTX => Some(Box::new(rustmpeg_codecs_audio::aptx::AptxDecoder::new())),
         AV_CODEC_ID_APTX_HD => Some(Box::new(rustmpeg_codecs_audio::aptx::AptxDecoder::new())),
         AV_CODEC_ID_COMFORT_NOISE => Some(Box::new(rustmpeg_codecs_audio::cng::CngDecoder::new())),
