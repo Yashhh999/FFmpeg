@@ -68,7 +68,7 @@ fn demux_all(
     Ok((demux, pkts))
 }
 
-fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
+pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
     match codec_id {
         AV_CODEC_ID_AAC => Some(Box::new(AacDecoder::new())),
         AV_CODEC_ID_PCM_S16LE | AV_CODEC_ID_PCM_S16BE | AV_CODEC_ID_PCM_S32LE | AV_CODEC_ID_PCM_S32BE
@@ -81,6 +81,8 @@ fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         }
         AV_CODEC_ID_PCM_ALAW | AV_CODEC_ID_PCM_MULAW => Some(Box::new(G711Decoder::new(codec_id))),
         AV_CODEC_ID_FLAC => Some(Box::new(FlacDecoder::new())),
+        AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
+        AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
     }
 }

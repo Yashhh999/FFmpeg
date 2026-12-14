@@ -172,3 +172,10 @@
 - SincResampler edge semantics corrected to upstream: start reflection about sample 0 (x[-k]=x[k], invert_initial_buffer), end reflection x[N+j]=x[N-1-j] (resample_flush). Earlier reflection-about-edge and zero-extension both diverged at stream head.
 - Oracle differential: sine 44100->22050 and 44100->48000 BIT-IDENTICAL (full array incl. edges); stereo noise 44100->32000 max diff 1 LSB (f32 vs fixed-point bank quantization), rel RMS 2.6e-6.
 - Workspace: 280 tests green.
+
+## 2026-12-14 — Wave-15b: ffprobe -show_frames/-count_frames + writer ordering parity
+- -show_frames implemented: second demux pass + decode via shared factory (audio PCM/ADPCM/G711/AAC/FLAC, MJPEG, rawvideo); FrameRecord (frame + pkt pts/dts/duration/pos/size/seq). -count_frames split from -show_frames (was conflated).
+- Writer parity (all verified byte-identical vs oracle 9.1 on WAV/FLAC fixtures, CRLF-normalized): [FRAME] wrappers only without noprint_wrappers; new -of default=noprint_wrappers parsing; packets/frames interleaved by demux seq in default+csv; JSON/XML combined "packets_and_frames" with "type" discriminator when both shown; streams section deferred after packets/frames when counting (json/xml too); XML blank line between sections; nb_read_packets filled when -show_packets, nb_read_frames (string-typed) when -show_frames/-count_frames.
+- Frame fields: pts falls back to pkt pts (FLAC frames carry no pts); sample_fmt shows ffprobe-negotiated format (FLAC packed S16/S32, AAC FLTP).
+- MP4: avcC profile/level + SPS-derived pix_fmt/field_order; codec_tag MKTAG order; mdhd language; banner id/lang/rate/bitrate estimation (wave-15a).
+- Workspace: 280 tests green.

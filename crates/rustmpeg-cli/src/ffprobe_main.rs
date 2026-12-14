@@ -29,6 +29,7 @@ struct ProbeOpts {
     of: String,
     hide_banner: bool,
     frames: bool,
+    count_frames: bool,
     count_packets: bool,
     show_format: bool,
     show_streams: bool,
@@ -45,6 +46,7 @@ fn parse(args: &[String]) -> Result<ProbeOpts, String> {
         of: "default".to_string(),
         hide_banner: false,
         frames: false,
+        count_frames: false,
         count_packets: false,
         show_format: false,
         show_streams: false,
@@ -81,9 +83,13 @@ fn parse(args: &[String]) -> Result<ProbeOpts, String> {
                 o.any_show = true;
                 o.show_packets = true;
             }
-            "-show_frames" | "-count_frames" => {
+            "-show_frames" => {
                 o.any_show = true;
                 o.frames = true;
+            }
+            "-count_frames" => {
+                o.any_show = true;
+                o.count_frames = true;
             }
             "-count_packets" => {
                 o.any_show = true;
@@ -411,7 +417,7 @@ pub fn run(args: &[String]) -> i32 {
 
     let out_format = OutFormat::parse(&opts.of);
     let entries = opts.show_entries.as_ref().map(|s| Entries::parse(s));
-    let sections: Vec<Section> = if opts.any_show {
+    let mut sections: Vec<Section> = if opts.any_show {
         let mut v: Vec<Section> = Vec::new();
         let has = |name: &str| {
             entries.as_ref().is_some_and(|e| e.has_section(name))
@@ -453,12 +459,26 @@ pub fn run(args: &[String]) -> i32 {
             }
         }
     }
+    // -show_frames/-count_frames: decode via a second demux pass.
+    let want_frames = opts.frames
+        || entries.as_ref().is_some_and(|e| e.has_section("frame") || e.has_section("frames"));
+    let frame_records: Vec<ffprobe_fmt::FrameRecord> = if want_frames || opts.count_frames {
+        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac)
+    } else {
+        Vec::new()
+    };
+    if want_frames {
+        let pos = sections.iter().position(|x| *x == Section::Format).unwrap_or(sections.len());
+        sections.insert(pos, Section::Frames);
+    }
     let extras = ProbeExtras {
         probe_score,
         file_size: data.len() as u64,
         format_tags,
         stream_tags,
-        count_packets: opts.frames || opts.count_packets,
+        count_packets: opts.count_packets || opts.show_packets,
+        count_frames: opts.frames || opts.count_frames,
+        frames: frame_records,
     };
     let rendered = ffprobe_fmt::render(&ctx, &packets, &extras, &out_format, &sections, entries.as_ref());
     print!("{rendered}");
@@ -1224,6 +1244,152 @@ fn build_flac_ctx(ctx: &mut AVFormatContext, data: &[u8], hdr: &FlacHeader) -> V
 
 // ------------------------------------------------------------ banner
 
+/// Decoder factory for `-show_frames` (mirrors mediatrans::make_decoder;
+/// the ffprobe binary is a separate crate root without that module).
+fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::traits::Decoder>> {
+    use rustmpeg_codec_core::codec_id::*;
+    use rustmpeg_codec_core::traits::Decoder;
+    match codec_id {
+        AV_CODEC_ID_AAC => Some(Box::new(rustmpeg_codecs_audio::aac::AacDecoder::new())),
+        AV_CODEC_ID_PCM_S16LE | AV_CODEC_ID_PCM_S16BE | AV_CODEC_ID_PCM_S32LE | AV_CODEC_ID_PCM_S32BE
+        | AV_CODEC_ID_PCM_U8 | AV_CODEC_ID_PCM_F32LE | AV_CODEC_ID_PCM_F32BE | AV_CODEC_ID_PCM_S24LE
+        | AV_CODEC_ID_PCM_S24BE | AV_CODEC_ID_PCM_S64LE | AV_CODEC_ID_PCM_S64BE
+        | AV_CODEC_ID_PCM_S16LE_PLANAR | AV_CODEC_ID_PCM_S32LE_PLANAR => {
+            rustmpeg_codecs_audio::pcm::PcmDecoder::new(codec_id)
+                .map(|d| Box::new(d) as Box<dyn Decoder>)
+        }
+        AV_CODEC_ID_ADPCM_IMA_WAV | AV_CODEC_ID_ADPCM_IMA_QT | AV_CODEC_ID_ADPCM_MS
+        | AV_CODEC_ID_ADPCM_YAMAHA => {
+            Some(Box::new(rustmpeg_codecs_audio::adpcm::AdpcmDecoder::new(codec_id)))
+        }
+        AV_CODEC_ID_PCM_ALAW | AV_CODEC_ID_PCM_MULAW => {
+            Some(Box::new(rustmpeg_codecs_audio::g711::G711Decoder::new(codec_id)))
+        }
+        AV_CODEC_ID_FLAC => Some(Box::new(rustmpeg_codecs_audio::flac::FlacDecoder::new())),
+        AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
+        AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
+        _ => None,
+    }
+}
+
+fn drain_frames(
+    dec: &mut Box<dyn rustmpeg_codec_core::traits::Decoder>,
+    records: &mut Vec<ffprobe_fmt::FrameRecord>,
+    stream_index: i32,
+    last: Option<(i64, i64, i64, i64, i64, i32, usize)>,
+) {
+    use rustmpeg_codec_core::traits::{Decoder as _, AVERROR_EAGAIN};
+    loop {
+        match dec.receive_frame() {
+            Ok(fr) => {
+                let (pts, dts, pdur, pos, size, key, seq) = last.unwrap_or((AV_NOPTS_VALUE, AV_NOPTS_VALUE, AV_NOPTS_VALUE, -1, 0, 1, usize::MAX));
+                records.push(ffprobe_fmt::FrameRecord {
+                    frame: fr,
+                    stream_index,
+                    pkt_pts: pts,
+                    pkt_dts: dts,
+                    pkt_duration: pdur,
+                    pkt_seq: seq,
+                    pkt_pos: pos,
+                    pkt_size: size,
+                    key_frame: key,
+                });
+            }
+            Err(e) if e == AVERROR_EAGAIN => break,
+            Err(_) => break,
+        }
+    }
+}
+
+/// Second demux pass collecting real packets, then decode each stream
+/// with the shared decoder factory (for `-show_frames`).
+fn collect_frames(
+    data: &[u8],
+    ctx: &AVFormatContext,
+    is_mp4: bool,
+    is_mkv: bool,
+    is_wav: bool,
+    _is_flac: bool,
+) -> Vec<ffprobe_fmt::FrameRecord> {
+    use rustmpeg_codec_core::traits::{Decoder as _, AVERROR_EAGAIN};
+    use rustmpeg_format_core::context::InputFormat as _;
+    let mut raw: Vec<AVPacket> = Vec::new();
+    let mut sctx = AVFormatContext::new("probe-frames");
+    let mut io = MemoryIo::from_slice(data);
+    let ok = if is_mp4 {
+        let mut d = rustmpeg_formats_mp4::MovDemuxer::new();
+        match d.read_header(&mut sctx, &mut io) {
+            Ok(()) => loop {
+                match d.read_packet(&mut sctx, &mut io) {
+                    Ok(p) => raw.push(p),
+                    Err(_) => break,
+                }
+            },
+            Err(_) => {}
+        }
+        true
+    } else if is_mkv {
+        let mut d = rustmpeg_formats_matroska::MatroskaDemuxer::new();
+        match d.read_header(&mut sctx, &mut io) {
+            Ok(()) => loop {
+                match d.read_packet(&mut sctx, &mut io) {
+                    Ok(p) => raw.push(p),
+                    Err(_) => break,
+                }
+            },
+            Err(_) => {}
+        }
+        true
+    } else if is_wav {
+        let mut d = WavDemuxer::new();
+        match d.read_header(&mut sctx, &mut io) {
+            Ok(()) => loop {
+                match d.read_packet(&mut sctx, &mut io) {
+                    Ok(p) => raw.push(p),
+                    Err(_) => break,
+                }
+            },
+            Err(_) => {}
+        }
+        true
+    } else {
+        let mut d = rustmpeg_formats_flac::FlacDemuxer::new();
+        match d.read_header(&mut sctx, &mut io) {
+            Ok(()) => loop {
+                match d.read_packet(&mut sctx, &mut io) {
+                    Ok(p) => raw.push(p),
+                    Err(_) => break,
+                }
+            },
+            Err(_) => {}
+        }
+        true
+    };
+    if !ok {
+        return Vec::new();
+    }
+    let mut records: Vec<ffprobe_fmt::FrameRecord> = Vec::new();
+    for st in &ctx.streams {
+        let Some(mut dec) = make_frame_decoder(st.codecpar.codec_id) else {
+            continue;
+        };
+        if dec.open(&st.codecpar).is_err() {
+            continue;
+        }
+        let mut last: Option<(i64, i64, i64, i64, i64, i32, usize)> = None; // (pts, dts, pkt_dur, pos, size, key, seq)
+        for (seq, p) in raw.iter().enumerate().filter(|(_, p)| p.stream_index == st.index) {
+            last = Some((p.pts, p.dts, p.duration, p.pos, p.size() as i64, if p.flags & rustmpeg_util::pkt_flag::KEY != 0 { 1 } else { 0 }, seq));
+            if dec.send_packet(Some(p)).is_err() {
+                continue;
+            }
+            drain_frames(&mut dec, &mut records, st.index, last);
+        }
+        let _ = dec.send_packet(None);
+        drain_frames(&mut dec, &mut records, st.index, last);
+    }
+    records
+}
+
 /// Fill avg/r_frame_rate and bit_rate from drained packet statistics
 /// (upstream: avformat_find_stream_info estimation), only where unset.
 fn estimate_stream_fields(ctx: &mut AVFormatContext, packets: &[PacketInfo]) {
@@ -1597,6 +1763,7 @@ mod tests {
             format_tags: vec![("encoder".to_string(), "Lavf63.16.100".to_string())],
             stream_tags: vec![Vec::new()],
             count_packets: false,
+            ..Default::default()
         };
         let sections = vec![Section::Streams, Section::Format];
 

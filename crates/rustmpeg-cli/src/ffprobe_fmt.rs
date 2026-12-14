@@ -15,7 +15,7 @@
 
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::context::{disposition as disp, AVFormatContext, AVStream};
-use rustmpeg_util::{av_get_sample_fmt_name, av_pix_fmt_name, AVPacket, AVRational, AV_NOPTS_VALUE};
+use rustmpeg_util::{av_get_sample_fmt_name, av_pix_fmt_name, AVFrame, AVPacket, AVRational, AV_NOPTS_VALUE};
 
 // ---------------------------------------------------------------- packets
 
@@ -51,6 +51,21 @@ impl PacketInfo {
     }
 }
 
+/// One decoded frame plus its source packet essentials (`-show_frames`).
+#[derive(Debug, Clone)]
+pub struct FrameRecord {
+    pub frame: AVFrame,
+    pub stream_index: i32,
+    pub pkt_pts: i64,
+    pub pkt_dts: i64,
+    pub pkt_duration: i64,
+    /// Ordinal of the source packet in demux order (packet/frame interleaving).
+    pub pkt_seq: usize,
+    pub pkt_pos: i64,
+    pub pkt_size: i64,
+    pub key_frame: i32,
+}
+
 /// Extra probe data not carried by `AVFormatContext` (tags, score, count).
 #[derive(Debug, Clone, Default)]
 pub struct ProbeExtras {
@@ -60,18 +75,22 @@ pub struct ProbeExtras {
     pub stream_tags: Vec<Vec<(String, String)>>,
     /// `-count_packets` / `-count_frames`: fill nb_read_* fields.
     pub count_packets: bool,
+    pub count_frames: bool,
+    /// Decoded frames for `-show_frames` (empty when not requested).
+    pub frames: Vec<FrameRecord>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Section {
     Streams,
     Packets,
+    Frames,
     Format,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OutFormat {
-    Default,
+    Default { noprint_wrappers: bool },
     Csv { prefix: bool },
     Json,
     Xml,
@@ -96,7 +115,15 @@ impl OutFormat {
             }
             "json" => Self::Json,
             "xml" => Self::Xml,
-            _ => Self::Default,
+            "default" => {
+                let noprint = spec
+                    .split(['=', ':'])
+                    .collect::<Vec<_>>()
+                    .windows(2)
+                    .any(|w| w[0] == "noprint_wrappers" && w[1] == "1");
+                Self::Default { noprint_wrappers: noprint }
+            }
+            _ => Self::Default { noprint_wrappers: false },
         }
     }
 }
@@ -216,13 +243,18 @@ struct StreamModel {
 struct PacketModel {
     fields: Vec<Field>,
     side_data: Vec<(i64, i64)>,
+    seq: usize,
 }
 
 struct Model {
     streams: Vec<StreamModel>,
     packets: Vec<PacketModel>,
+    frames: Vec<PacketModel>,
     format_fields: Vec<Field>,
     format_tags: Vec<(String, String)>,
+    /// Counting requested (-count_packets/-count_frames/-show_frames):
+    /// upstream prints the streams section after the read loop.
+    defer_streams: bool,
 }
 
 // ---------------------------------------------------------------- escaping
@@ -1013,11 +1045,21 @@ fn build_stream(
         None => f.push(Field::s("nb_frames", "N/A")),
     }
     if extras.count_packets {
+        let n_pkts = pkts.iter().filter(|p| p.stream_index == st.index).count();
         f.push(Field::s("nb_read_frames", "N/A"));
-        f.push(Field::sn("nb_read_packets", pkts.len().to_string()));
+        f.push(Field::sn("nb_read_packets", n_pkts.to_string()));
     } else {
         f.push(Field::s("nb_read_frames", "N/A"));
         f.push(Field::s("nb_read_packets", "N/A"));
+    }
+    if extras.count_frames {
+        // replace the placeholder pushed above (upstream fills only when counting)
+        let n_frames = extras.frames.iter().filter(|r| r.stream_index == st.index).count();
+        for fl in f.iter_mut() {
+            if fl.name == "nb_read_frames" {
+                fl.val = Val::S(n_frames.to_string());
+            }
+        }
     }
     // Upstream only prints extradata_size when extradata exists; with
     // none, the field (and its CSV column) is absent entirely.
@@ -1120,6 +1162,104 @@ fn packet_fields(ctx: &AVFormatContext, p: &PacketInfo) -> Vec<Field> {
     f
 }
 
+/// ffprobe's negotiated-format display subset: FLAC decoders also support
+/// packed S16/S32 (preferred by ffprobe's get_format), AAC float builds
+/// negotiate FLTP. Other formats display as decoded.
+fn negotiated_sample_fmt(codec_id: i32, fmt: i32) -> i32 {
+    match codec_id {
+        AV_CODEC_ID_FLAC => match fmt {
+            rustmpeg_util::AV_SAMPLE_FMT_S16P => rustmpeg_util::AV_SAMPLE_FMT_S16,
+            rustmpeg_util::AV_SAMPLE_FMT_S32P => rustmpeg_util::AV_SAMPLE_FMT_S32,
+            _ => fmt,
+        },
+        AV_CODEC_ID_AAC => rustmpeg_util::AV_SAMPLE_FMT_FLTP,
+        _ => fmt,
+    }
+}
+
+/// `-show_frames` field list (upstream print_frame order).
+/// Audio fields verified against oracle ffprobe 9.1 on WAV; video is the
+/// subset our decoders can fill (no pict_type/interlace in AVFrame yet).
+fn build_frame_fields(ctx: &AVFormatContext, r: &FrameRecord, is_wav: bool) -> Vec<Field> {
+    let f = &r.frame;
+    let st = ctx.streams.get(r.stream_index as usize);
+    let tb = st.map(|s| s.time_base).unwrap_or(f.time_base);
+    let media = st
+        .map(|s| s.codecpar.codec_type)
+        .unwrap_or(rustmpeg_codec_core::codec_id::AVMEDIA_TYPE_AUDIO);
+    let is_audio = media == rustmpeg_codec_core::codec_id::AVMEDIA_TYPE_AUDIO;
+    let ts_str = |v: i64| -> String {
+        if v == AV_NOPTS_VALUE {
+            "N/A".to_string()
+        } else {
+            format!("{:.6}", v as f64 * tb.num as f64 / tb.den.max(1) as f64)
+        }
+    };
+    let eff_pts = if f.pts != AV_NOPTS_VALUE { f.pts } else { r.pkt_pts };
+    let best_effort = if eff_pts != AV_NOPTS_VALUE { eff_pts } else { r.pkt_dts };
+    let dur = if f.pkt_duration > 0 && f.pkt_duration != AV_NOPTS_VALUE {
+        f.pkt_duration
+    } else {
+        r.pkt_duration
+    };
+    let mut out: Vec<Field> = Vec::new();
+    out.push(Field::s("media_type", if is_audio { "audio" } else if media == 0 { "video" } else { "data" }));
+    out.push(Field::i("stream_index", i64::from(r.stream_index)));
+    out.push(Field::i("key_frame", i64::from(r.key_frame)));
+    if eff_pts != AV_NOPTS_VALUE {
+        out.push(Field::i("pts", eff_pts));
+        out.push(Field::s("pts_time", ts_str(eff_pts)));
+    } else {
+        out.push(Field::s("pts", "N/A"));
+        out.push(Field::s("pts_time", "N/A"));
+    }
+    if r.pkt_dts != AV_NOPTS_VALUE {
+        out.push(Field::i("pkt_dts", r.pkt_dts));
+        out.push(Field::s("pkt_dts_time", ts_str(r.pkt_dts)));
+    } else {
+        out.push(Field::s("pkt_dts", "N/A"));
+        out.push(Field::s("pkt_dts_time", "N/A"));
+    }
+    if best_effort != AV_NOPTS_VALUE {
+        out.push(Field::i("best_effort_timestamp", best_effort));
+        out.push(Field::s("best_effort_timestamp_time", ts_str(best_effort)));
+    } else {
+        out.push(Field::s("best_effort_timestamp", "N/A"));
+        out.push(Field::s("best_effort_timestamp_time", "N/A"));
+    }
+    if dur != AV_NOPTS_VALUE && dur > 0 {
+        out.push(Field::i("duration", dur));
+        out.push(Field::s("duration_time", ts_str(dur)));
+    }
+    out.push(Field::sn("pkt_pos", r.pkt_pos.to_string()));
+    out.push(Field::sn("pkt_size", r.pkt_size.to_string()));
+    if is_audio {
+        // ffprobe negotiates the decoder's preferred sample format; our
+        // planar-producing decoders (FLAC) run packed upstream in ffprobe.
+        let disp_fmt = negotiated_sample_fmt(st.map(|s| s.codecpar.codec_id).unwrap_or(-1), f.format);
+        out.push(Field::s(
+            "sample_fmt",
+            av_get_sample_fmt_name(disp_fmt).unwrap_or("unknown"),
+        ));
+        out.push(Field::i("nb_samples", i64::from(f.nb_samples)));
+        out.push(Field::i("channels", i64::from(f.channels)));
+        let layout = if is_wav {
+            "unknown".to_string()
+        } else {
+            channel_layout_name(f.channel_layout, f.channels)
+        };
+        out.push(Field::s("channel_layout", layout));
+    } else {
+        out.push(Field::i("width", i64::from(f.width)));
+        out.push(Field::i("height", i64::from(f.height)));
+        out.push(Field::s(
+            "pix_fmt",
+            av_pix_fmt_name(f.format).unwrap_or("unknown"),
+        ));
+    }
+    out
+}
+
 fn build_model(ctx: &AVFormatContext, packets: &[PacketInfo], extras: &ProbeExtras) -> Model {
     let is_wav = ctx.format_name == "wav";
     let mut streams = Vec::new();
@@ -1132,7 +1272,9 @@ fn build_model(ctx: &AVFormatContext, packets: &[PacketInfo], extras: &ProbeExtr
     }
     let packet_fields: Vec<PacketModel> = packets
         .iter()
-        .map(|p| PacketModel {
+        .enumerate()
+        .map(|(seq, p)| PacketModel {
+            seq,
             fields: packet_fields(ctx, p),
             side_data: p.side_data.clone(),
         })
@@ -1162,9 +1304,20 @@ fn build_model(ctx: &AVFormatContext, packets: &[PacketInfo], extras: &ProbeExtr
     }
     ff.push(Field::i("probe_score", i64::from(extras.probe_score)));
 
+    let frame_fields: Vec<PacketModel> = extras
+        .frames
+        .iter()
+        .map(|r| PacketModel {
+            fields: build_frame_fields(ctx, r, is_wav),
+            side_data: Vec::new(),
+            seq: r.pkt_seq,
+        })
+        .collect();
     Model {
         streams,
         packets: packet_fields,
+        frames: frame_fields,
+        defer_streams: extras.count_packets || extras.count_frames,
         format_fields: ff,
         format_tags: extras.format_tags.clone(),
     }
@@ -1214,15 +1367,20 @@ pub fn render(
         OutFormat::Json => render_json(&model, sections, entries),
         OutFormat::Xml => render_xml(&model, sections, entries),
         OutFormat::Csv { prefix } => render_csv(&model, sections, entries, *prefix),
-        OutFormat::Default => render_default(&model, sections, entries),
+        OutFormat::Default { noprint_wrappers } => render_default(&model, sections, entries, *noprint_wrappers),
     }
 }
 
-fn render_default(model: &Model, sections: &[Section], entries: Option<&Entries>) -> String {
+fn render_default(model: &Model, sections: &[Section], entries: Option<&Entries>, noprint_wrappers: bool) -> String {
     let mut out = String::new();
-    if sections.contains(&Section::Streams) {
+    let wrap = |out: &mut String, s: &str| {
+        if !noprint_wrappers {
+            out.push_str(s);
+        }
+    };
+    let print_streams = |out: &mut String| {
         for sm in &model.streams {
-            out.push_str("[STREAM]\n");
+            wrap(out, "[STREAM]\n");
             for fl in filtered(&sm.fields, entries, "stream") {
                 out.push_str(&format!("{}={}\n", fl.name, fl.val.text()));
             }
@@ -1234,31 +1392,68 @@ fn render_default(model: &Model, sections: &[Section], entries: Option<&Entries>
                     out.push_str(&format!("TAG:{k}={v}\n"));
                 }
             }
-            out.push_str("[/STREAM]\n");
+            wrap(out, "[/STREAM]\n");
         }
+    };
+    let want_streams = sections.contains(&Section::Streams);
+    let want_packets = sections.contains(&Section::Packets);
+    let want_frames = sections.contains(&Section::Frames);
+    if want_streams && !model.defer_streams {
+        print_streams(&mut out);
     }
-    if sections.contains(&Section::Packets) {
-        for pm in &model.packets {
-            out.push_str("[PACKET]\n");
-            for fl in filtered(&pm.fields, entries, "packet") {
-                out.push_str(&format!("{}={}\n", fl.name, fl.val.text()));
+    // packets and frames interleave in demux order (frame after its packet)
+    let print_frame = |out: &mut String, fm: &PacketModel| {
+        if !noprint_wrappers { out.push_str("[FRAME]\n"); }
+        for fl in filtered(&fm.fields, entries, "frame") {
+            out.push_str(&format!("{}={}\n", fl.name, fl.val.text()));
+        }
+        if !noprint_wrappers { out.push_str("[/FRAME]\n"); }
+    };
+    if want_packets || want_frames {
+        let mut frames_by_seq: std::collections::BTreeMap<usize, Vec<&PacketModel>> =
+            std::collections::BTreeMap::new();
+        if want_frames {
+            for fm in &model.frames {
+                frames_by_seq.entry(fm.seq).or_default().push(fm);
             }
-            if !is_filtered(entries, "packet") {
-                for (skip, discard) in &pm.side_data {
-                    out.push_str("[SIDE_DATA]\n");
-                    out.push_str("side_data_type=Skip Samples\n");
-                    out.push_str(&format!("skip_samples={skip}\n"));
-                    out.push_str(&format!("discard_padding={discard}\n"));
-                    out.push_str("skip_reason=0\n");
-                    out.push_str("discard_reason=0\n");
-                    out.push_str("[/SIDE_DATA]\n");
+        }
+        if want_packets {
+            for pm in &model.packets {
+                wrap(&mut out, "[PACKET]\n");
+                for fl in filtered(&pm.fields, entries, "packet") {
+                    out.push_str(&format!("{}={}\n", fl.name, fl.val.text()));
+                }
+                if !is_filtered(entries, "packet") {
+                    for (skip, discard) in &pm.side_data {
+                        wrap(&mut out, "[SIDE_DATA]\n");
+                        out.push_str("side_data_type=Skip Samples\n");
+                        out.push_str(&format!("skip_samples={skip}\n"));
+                        out.push_str(&format!("discard_padding={discard}\n"));
+                        out.push_str("skip_reason=0\n");
+                        out.push_str("discard_reason=0\n");
+                        wrap(&mut out, "[/SIDE_DATA]\n");
+                    }
+                }
+                wrap(&mut out, "[/PACKET]\n");
+                if let Some(fms) = frames_by_seq.remove(&pm.seq) {
+                    for fm in fms {
+                        print_frame(&mut out, fm);
+                    }
                 }
             }
-            out.push_str("[/PACKET]\n");
+        }
+        // frames without a preceding printed packet (no packets section or flush tail)
+        for (_, fms) in frames_by_seq {
+            for fm in fms {
+                print_frame(&mut out, fm);
+            }
         }
     }
+    if want_streams && model.defer_streams {
+        print_streams(&mut out);
+    }
     if sections.contains(&Section::Format) {
-        out.push_str("[FORMAT]\n");
+        wrap(&mut out, "[FORMAT]\n");
         for fl in filtered(&model.format_fields, entries, "format") {
             out.push_str(&format!("{}={}\n", fl.name, fl.val.text()));
         }
@@ -1267,7 +1462,7 @@ fn render_default(model: &Model, sections: &[Section], entries: Option<&Entries>
                 out.push_str(&format!("TAG:{k}={v}\n"));
             }
         }
-        out.push_str("[/FORMAT]\n");
+        wrap(&mut out, "[/FORMAT]\n");
     }
     out
 }
@@ -1287,8 +1482,12 @@ fn render_csv(
         cols.extend(values.iter().map(|v| csv_quote(v)));
         out.push_str(&cols.join(","));
         out.push('\n');
+
     };
-    if sections.contains(&Section::Streams) {
+    let want_streams = sections.contains(&Section::Streams);
+    let want_packets = sections.contains(&Section::Packets);
+    let want_frames = sections.contains(&Section::Frames);
+    let mut print_streams = |line: &mut dyn FnMut(&str, &[String])| {
         for sm in &model.streams {
             let fields = filtered(&sm.fields, entries, "stream");
             let mut values: Vec<String> = fields.iter().map(|f| f.val.text()).collect();
@@ -1298,22 +1497,51 @@ fn render_csv(
             }
             line("stream", &values);
         }
+    };
+    if want_streams && !model.defer_streams {
+        print_streams(&mut line);
     }
-    if sections.contains(&Section::Packets) {
-        for pm in &model.packets {
-            let fields = filtered(&pm.fields, entries, "packet");
-            let mut values: Vec<String> = fields.iter().map(|f| f.val.text()).collect();
-            if !is_filtered(entries, "packet") {
-                for (skip, discard) in &pm.side_data {
-                    values.push("Skip Samples".to_string());
-                    values.push(skip.to_string());
-                    values.push(discard.to_string());
-                    values.push("0".to_string());
-                    values.push("0".to_string());
+    if want_packets || want_frames {
+        let mut frames_by_seq: std::collections::BTreeMap<usize, Vec<&PacketModel>> =
+            std::collections::BTreeMap::new();
+        if want_frames {
+            for fm in &model.frames {
+                frames_by_seq.entry(fm.seq).or_default().push(fm);
+            }
+        }
+        if want_packets {
+            for pm in &model.packets {
+                let fields = filtered(&pm.fields, entries, "packet");
+                let mut values: Vec<String> = fields.iter().map(|f| f.val.text()).collect();
+                if !is_filtered(entries, "packet") {
+                    for (skip, discard) in &pm.side_data {
+                        values.push("Skip Samples".to_string());
+                        values.push(skip.to_string());
+                        values.push(discard.to_string());
+                        values.push("0".to_string());
+                        values.push("0".to_string());
+                    }
+                }
+                line("packet", &values);
+                if let Some(fms) = frames_by_seq.remove(&pm.seq) {
+                    for fm in fms {
+                        let ff = filtered(&fm.fields, entries, "frame");
+                        let vv: Vec<String> = ff.iter().map(|f| f.val.text()).collect();
+                        line("frame", &vv);
+                    }
                 }
             }
-            line("packet", &values);
         }
+        for (_, fms) in frames_by_seq {
+            for fm in fms {
+                let ff = filtered(&fm.fields, entries, "frame");
+                let vv: Vec<String> = ff.iter().map(|f| f.val.text()).collect();
+                line("frame", &vv);
+            }
+        }
+    }
+    if want_streams && model.defer_streams {
+        print_streams(&mut line);
     }
     if sections.contains(&Section::Format) {
         let fields = filtered(&model.format_fields, entries, "format");
@@ -1335,7 +1563,10 @@ fn json_val(v: &Val) -> String {
 
 fn render_json(model: &Model, sections: &[Section], entries: Option<&Entries>) -> String {
     let mut chunks: Vec<String> = Vec::new();
-    if sections.contains(&Section::Streams) && !model.streams.is_empty() {
+    // counting defers the streams section after packets/frames (upstream
+    // prints it at close when nb_read_* fields are being collected)
+    let streams_first = !model.defer_streams;
+    if streams_first && sections.contains(&Section::Streams) && !model.streams.is_empty() {
         let mut objs: Vec<String> = Vec::new();
         for sm in &model.streams {
             let owned = filtered(&sm.fields, entries, "stream");
@@ -1373,15 +1604,20 @@ fn render_json(model: &Model, sections: &[Section], entries: Option<&Entries>) -
         }
         chunks.push(format!("    \"streams\": [\n{}\n    ]", objs.join(",\n")));
     }
-    if sections.contains(&Section::Packets) && !model.packets.is_empty() {
-        let mut objs: Vec<String> = Vec::new();
-        for pm in &model.packets {
+    {
+        let want_packets = sections.contains(&Section::Packets);
+        let want_frames = sections.contains(&Section::Frames);
+        let both_pf = want_packets && want_frames;
+        let packet_obj = |pm: &PacketModel| -> String {
             let owned = filtered(&pm.fields, entries, "packet");
             let vis: Vec<&Field> = owned.iter().filter(|f| !f.omit_json_xml()).collect();
-            let mut lines: Vec<String> = vis
-                .iter()
-                .map(|fl| format!("            \"{}\": {}", json_escape(&fl.name), json_val(&fl.val)))
-                .collect();
+            let mut lines: Vec<String> = Vec::new();
+            if both_pf {
+                lines.push("            \"type\": \"packet\"".to_string());
+            }
+            for fl in &vis {
+                lines.push(format!("            \"{}\": {}", json_escape(&fl.name), json_val(&fl.val)));
+            }
             if !pm.side_data.is_empty() && !is_filtered(entries, "packet") {
                 let mut sd = String::from("            \"side_data_list\": [\n");
                 let mut items: Vec<String> = Vec::new();
@@ -1394,9 +1630,104 @@ fn render_json(model: &Model, sections: &[Section], entries: Option<&Entries>) -
                 sd.push_str("\n            ]");
                 lines.push(sd);
             }
-            objs.push(format!("        {{\n{}\n        }}", lines.join(",\n")));
+            format!("        {{\n{}\n        }}", lines.join(",\n"))
+        };
+        let frame_obj = |fm: &PacketModel| -> String {
+            let owned = filtered(&fm.fields, entries, "frame");
+            let vis: Vec<&Field> = owned.iter().filter(|f| !f.omit_json_xml()).collect();
+            let mut lines: Vec<String> = Vec::new();
+            if both_pf {
+                lines.push("            \"type\": \"frame\"".to_string());
+            }
+            for fl in &vis {
+                lines.push(format!("            \"{}\": {}", json_escape(&fl.name), json_val(&fl.val)));
+            }
+            format!("        {{\n{}\n        }}", lines.join(",\n"))
+        };
+        if both_pf {
+            let mut objs: Vec<String> = Vec::new();
+            let mut frames_by_seq: std::collections::BTreeMap<usize, Vec<&PacketModel>> =
+                std::collections::BTreeMap::new();
+            for fm in &model.frames {
+                frames_by_seq.entry(fm.seq).or_default().push(fm);
+            }
+            for pm in &model.packets {
+                objs.push(packet_obj(pm));
+                if let Some(fms) = frames_by_seq.remove(&pm.seq) {
+                    for fm in fms {
+                        objs.push(frame_obj(fm));
+                    }
+                }
+            }
+            for (_, fms) in frames_by_seq {
+                for fm in fms {
+                    objs.push(frame_obj(fm));
+                }
+            }
+            if !objs.is_empty() {
+                let key = "packets_and_frames";
+                chunks.push(format!("    \"{key}\": [\n{}\n    ]", objs.join(",\n")));
+            }
+        } else {
+            if want_packets && !model.packets.is_empty() {
+                let objs: Vec<String> = model.packets.iter().map(&packet_obj).collect();
+                chunks.push(format!("    \"packets\": [\n{}\n    ]", objs.join(",\n")));
+            }
+            if want_frames && !model.frames.is_empty() {
+                let objs: Vec<String> = model.frames.iter().map(&frame_obj).collect();
+                chunks.push(format!("    \"frames\": [\n{}\n    ]", objs.join(",\n")));
+            }
         }
-        chunks.push(format!("    \"packets\": [\n{}\n    ]", objs.join(",\n")));
+    }
+    if !streams_first && sections.contains(&Section::Streams) && !model.streams.is_empty() {
+        let mut objs: Vec<String> = Vec::new();
+        for sm in &model.streams {
+            let owned = filtered(&sm.fields, entries, "stream");
+            let vis: Vec<&Field> = owned.iter().filter(|f| !f.omit_json_xml()).collect();
+            let show_disp = wants(entries, "stream", "disposition")
+                || entries.is_some_and(|e| e.has_section("stream_disposition"));
+            let show_tags = wants(entries, "stream", "tags") && !sm.tags.is_empty();
+            let mut lines: Vec<String> = Vec::new();
+            for fl in &vis {
+                lines.push(format!("            \"{}\": {}", json_escape(&fl.name), json_val(&fl.val)));
+            }
+            if show_disp {
+                let mut d = String::from("            \"disposition\": {
+");
+                let parts: Vec<String> = sm
+                    .disposition
+                    .iter()
+                    .map(|(n, v)| format!("                \"{}\": {v}", json_escape(n)))
+                    .collect();
+                d.push_str(&parts.join(",
+"));
+                d.push_str("
+            }");
+                lines.push(d);
+            }
+            if show_tags {
+                let mut t = String::from("            \"tags\": {
+");
+                let parts: Vec<String> = sm
+                    .tags
+                    .iter()
+                    .map(|(k, v)| format!("                \"{}\": \"{}\"", json_escape(k), json_escape(v)))
+                    .collect();
+                t.push_str(&parts.join(",
+"));
+                t.push_str("
+            }");
+                lines.push(t);
+            }
+            objs.push(format!("        {{
+{}
+        }}", lines.join(",
+")));
+        }
+        chunks.push(format!("    \"streams\": [
+{}
+    ]", objs.join(",
+")));
     }
     if sections.contains(&Section::Format) {
         let owned = filtered(&model.format_fields, entries, "format");
@@ -1434,7 +1765,12 @@ fn xml_attrs(fields: &[Field]) -> String {
 
 fn render_xml(model: &Model, sections: &[Section], entries: Option<&Entries>) -> String {
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ffprobe>\n");
-    if sections.contains(&Section::Streams) && !model.streams.is_empty() {
+    let want_streams = sections.contains(&Section::Streams) && !model.streams.is_empty();
+    let want_packets = sections.contains(&Section::Packets) && !model.packets.is_empty();
+    let want_frames = sections.contains(&Section::Frames) && !model.frames.is_empty();
+    let both_pf = want_packets && want_frames;
+
+    let mut streams_block = |out: &mut String| {
         out.push_str("    <streams>\n");
         for sm in &model.streams {
             let owned = filtered(&sm.fields, entries, "stream");
@@ -1469,10 +1805,24 @@ fn render_xml(model: &Model, sections: &[Section], entries: Option<&Entries>) ->
             }
         }
         out.push_str("    </streams>\n");
-    }
-    if sections.contains(&Section::Packets) && !model.packets.is_empty() {
-        out.push_str("    <packets>\n");
-        for pm in &model.packets {
+    };
+
+    let mut packets_block = |out: &mut String| {
+        if both_pf {
+            out.push_str("    <packets_and_frames>\n");
+        } else if want_packets {
+            out.push_str("    <packets>\n");
+        } else {
+            out.push_str("    <frames>\n");
+        }
+        let mut frames_by_seq: std::collections::BTreeMap<usize, Vec<&PacketModel>> =
+            std::collections::BTreeMap::new();
+        if want_frames {
+            for fm in &model.frames {
+                frames_by_seq.entry(fm.seq).or_default().push(fm);
+            }
+        }
+        let print_packet = |out: &mut String, pm: &PacketModel| {
             let owned = filtered(&pm.fields, entries, "packet");
             let attrs = xml_attrs(&owned);
             if !pm.side_data.is_empty() && !is_filtered(entries, "packet") {
@@ -1492,10 +1842,69 @@ fn render_xml(model: &Model, sections: &[Section], entries: Option<&Entries>) ->
             } else {
                 out.push_str(&format!("        <packet{attrs}/>\n"));
             }
+        };
+        let print_frame = |out: &mut String, fm: &PacketModel| {
+            let owned = filtered(&fm.fields, entries, "frame");
+            let attrs = xml_attrs(&owned);
+            out.push_str(&format!("        <frame{attrs}/>\n"));
+        };
+        if want_packets {
+            for pm in &model.packets {
+                print_packet(out, pm);
+                if both_pf {
+                    if let Some(fms) = frames_by_seq.remove(&pm.seq) {
+                        for fm in fms {
+                            print_frame(out, fm);
+                        }
+                    }
+                }
+            }
         }
-        out.push_str("    </packets>\n");
+        if want_frames {
+            if both_pf {
+                for (_, fms) in frames_by_seq {
+                    for fm in fms {
+                        print_frame(out, fm);
+                    }
+                }
+            } else {
+                for fm in &model.frames {
+                    print_frame(out, fm);
+                }
+            }
+        }
+        if both_pf {
+            out.push_str("    </packets_and_frames>\n");
+        } else if want_packets {
+            out.push_str("    </packets>\n");
+        } else {
+            out.push_str("    </frames>\n");
+        }
+    };
+
+    let mut emitted_any = false;
+    if want_streams && !model.defer_streams {
+        streams_block(&mut out);
+        emitted_any = true;
+    }
+    if want_packets || want_frames {
+        if emitted_any {
+            out.push('\n');
+        }
+        packets_block(&mut out);
+        emitted_any = true;
+    }
+    if want_streams && model.defer_streams {
+        if emitted_any {
+            out.push('\n');
+        }
+        streams_block(&mut out);
+        emitted_any = true;
     }
     if sections.contains(&Section::Format) {
+        if emitted_any {
+            out.push('\n');
+        }
         let owned = filtered(&model.format_fields, entries, "format");
         let attrs = xml_attrs(&owned);
         if wants(entries, "format", "tags") && !model.format_tags.is_empty() {
