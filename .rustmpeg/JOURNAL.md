@@ -179,3 +179,11 @@
 - Frame fields: pts falls back to pkt pts (FLAC frames carry no pts); sample_fmt shows ffprobe-negotiated format (FLAC packed S16/S32, AAC FLTP).
 - MP4: avcC profile/level + SPS-derived pix_fmt/field_order; codec_tag MKTAG order; mdhd language; banner id/lang/rate/bitrate estimation (wave-15a).
 - Workspace: 280 tests green.
+
+## 2026-12-14 — Wave-16: AC-3 decoder (plain AC-3) + raw demuxer
+- rustmpeg-codecs-audio ac3.rs: full plain-AC-3 decode (bsid<=10): header+bsi parse, coupling, exponents, bit allocation (psd/mask/bap literal ports), grouped mantissas, dither via ported LFG (MD5-seeded), rematrixing, dynrng, naive folded IMDCT (kernel A sign-, tmp=x[128..384]) + literal vector_fmul_window + KBD window. Oracle: corr=1.00000 gain=1.0000 rel RMS 1e-7 (mono) / 8e-5 (stereo) vs ffmpeg decode.
+- Bugs found by forensics: dexps[ch][0] absexp store was missing (psd[0] wrong); BAP_TAB[63] padded 0 instead of 15; FLOOR_TAB[7] sign; LOG_ADD_TAB truncated transcription (225/260 entries) regenerated from upstream. All tables now verified programmatically vs upstream ac3tab.c/ac3.c.
+- rustmpeg-formats-ac3: syncword demux (frame_size walk, tb=1/90000, duration estimated from bitrate), probe scoring with CRC-16 frame chain (52/50/25/1 tiers), passthrough muxer.
+- CLI/ffprobe: Container::Ac3 routing, decode factory, probe_score wiring, codec_name/long/mime (ac-3), dmix_mode/ltrt/loro fields (new AVCodecParameters fields), banner/streams/format/packets byte-identical vs oracle; stream copy byte-identical.
+- Known limits: E-AC-3 (bsid>10) returns ENOSYS; enhanced coupling/spectral extension not parsed (plain AC-3 syntax only paths taken).
+- Workspace: 285 tests green.

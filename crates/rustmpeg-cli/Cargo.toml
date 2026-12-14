@@ -40,5 +40,7 @@ rustmpeg-formats-mp4 = { path = "../rustmpeg-formats-mp4" }
 
 rustmpeg-formats-flac = { path = "../rustmpeg-formats-flac" }
 
+rustmpeg-formats-ac3 = { path = "../rustmpeg-formats-ac3" }
+
 [lints]
 workspace = true

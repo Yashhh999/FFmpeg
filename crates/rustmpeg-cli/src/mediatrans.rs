@@ -26,6 +26,7 @@ pub enum Container {
     Matroska,
     Mp4,
     Flac,
+    Ac3,
     Unknown,
 }
 
@@ -38,6 +39,8 @@ pub fn probe_container(data: &[u8]) -> Container {
         Container::Mp4
     } else if rustmpeg_formats_flac::FlacDemuxer::probe_bytes(data) > 0 {
         Container::Flac
+    } else if rustmpeg_formats_ac3::Ac3Demuxer::probe_bytes(data) > 0 {
+        Container::Ac3
     } else {
         Container::Unknown
     }
@@ -54,6 +57,7 @@ fn demux_all(
         Container::Matroska => Box::new(rustmpeg_formats_matroska::MatroskaDemuxer::new()),
         Container::Mp4 => Box::new(rustmpeg_formats_mp4::MovDemuxer::new()),
         Container::Flac => Box::new(rustmpeg_formats_flac::FlacDemuxer::new()),
+        Container::Ac3 => Box::new(rustmpeg_formats_ac3::Ac3Demuxer::new()),
         Container::Unknown => return Err(AVERROR_INVALIDDATA),
     };
     demux.read_header(ctx, &mut io)?;
@@ -81,6 +85,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         }
         AV_CODEC_ID_PCM_ALAW | AV_CODEC_ID_PCM_MULAW => Some(Box::new(G711Decoder::new(codec_id))),
         AV_CODEC_ID_FLAC => Some(Box::new(FlacDecoder::new())),
+        AV_CODEC_ID_AC3 => Some(Box::new(rustmpeg_codecs_audio::ac3::Ac3Decoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -258,6 +263,7 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             "matroska" | "webm" => Container::Matroska,
             "mp4" | "mov" | "m4a" => Container::Mp4,
             "flac" => Container::Flac,
+            "ac3" | "eac3" => Container::Ac3,
             _ => Container::Unknown,
         }
     } else if out_url_l.ends_with(".wav") {
@@ -268,6 +274,8 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         Container::Mp4
     } else if out_url_l.ends_with(".flac") {
         Container::Flac
+    } else if out_url_l.ends_with(".ac3") || out_url_l.ends_with(".eac3") {
+        Container::Ac3
     } else {
         Container::Wav
     };
@@ -509,6 +517,7 @@ fn probe_output_container(cmd: &ParsedCommand) -> Container {
         "matroska" | "webm" => Container::Matroska,
         "mp4" | "mov" | "m4a" => Container::Mp4,
         "flac" => Container::Flac,
+        "ac3" | "eac3" => Container::Ac3,
         _ => {
             if url.ends_with(".mkv") || url.ends_with(".webm") {
                 Container::Matroska
@@ -516,6 +525,8 @@ fn probe_output_container(cmd: &ParsedCommand) -> Container {
                 Container::Mp4
             } else if url.ends_with(".flac") {
                 Container::Flac
+            } else if url.ends_with(".ac3") || url.ends_with(".eac3") {
+                Container::Ac3
             } else {
                 Container::Wav
             }
@@ -632,6 +643,15 @@ fn mux_packets(
         }
         Container::Flac => {
             let mut mux = rustmpeg_formats_flac::FlacMuxer::new();
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
+        }
+        Container::Ac3 => {
+            let mut mux = rustmpeg_formats_ac3::Ac3Muxer::new();
             mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
             for p in pkts {
                 mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;

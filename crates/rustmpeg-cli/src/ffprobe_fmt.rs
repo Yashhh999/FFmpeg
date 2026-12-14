@@ -384,6 +384,8 @@ pub fn codec_name(id: i32) -> &'static str {
         AV_CODEC_ID_MJPEG => "mjpeg",
         AV_CODEC_ID_PNG => "png",
         AV_CODEC_ID_FLAC => "flac",
+        AV_CODEC_ID_AC3 => "ac3",
+        AV_CODEC_ID_EAC3 => "eac3",
         AV_CODEC_ID_ALAC => "alac",
         AV_CODEC_ID_OPUS => "opus",
         AV_CODEC_ID_VORBIS => "vorbis",
@@ -418,6 +420,8 @@ pub fn codec_long_name(id: i32) -> &'static str {
         AV_CODEC_ID_MJPEG => "MJPEG (Motion JPEG)",
         AV_CODEC_ID_PNG => "PNG (Portable Network Graphics)",
         AV_CODEC_ID_FLAC => "FLAC (Free Lossless Audio Codec)",
+        AV_CODEC_ID_AC3 => "ATSC A/52A (AC-3)",
+        AV_CODEC_ID_EAC3 => "ATSC A/52B (E-AC-3)",
         AV_CODEC_ID_ALAC => "ALAC (Apple Lossless Audio Codec)",
         AV_CODEC_ID_OPUS => "Opus",
         AV_CODEC_ID_VORBIS => "Vorbis",
@@ -762,6 +766,8 @@ fn build_stream(
     };
     let mime: Option<String> = match par.codec_id {
         AV_CODEC_ID_FLAC => Some("flac".to_string()),
+        AV_CODEC_ID_AC3 => Some("ac-3".to_string()),
+        AV_CODEC_ID_EAC3 => Some("ec-3".to_string()),
         AV_CODEC_ID_H264 => avcc.map(|(p, c, l, _)| format!("avc1.{p:02x}{c:02x}{l:02x}")),
         AV_CODEC_ID_AAC => match parse_asc_object(&par.extradata) {
             Some(obj) => Some(format!("mp4a.40.{obj}")),
@@ -929,6 +935,13 @@ fn build_stream(
         };
         f.push(Field::i("initial_padding", init_pad));
         f.push(Field::i("seek_preroll", seek_pre));
+        if par.codec_id == AV_CODEC_ID_AC3 || par.codec_id == AV_CODEC_ID_EAC3 {
+            f.push(Field::i("dmix_mode", i64::from(par.dmix_mode)));
+            f.push(Field::s("ltrt_cmixlev", format!("{:.6}", par.ltrt_cmixlev as f64 / 32.0)));
+            f.push(Field::s("ltrt_surmixlev", format!("{:.6}", par.ltrt_surmixlev as f64 / 32.0)));
+            f.push(Field::s("loro_cmixlev", format!("{:.6}", par.loro_cmixlev as f64 / 32.0)));
+            f.push(Field::s("loro_surmixlev", format!("{:.6}", par.loro_surmixlev as f64 / 32.0)));
+        }
     }
 
     // Stream id: MOV demuxers keep track ids (1-based in these fixtures);

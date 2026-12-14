@@ -1364,19 +1364,19 @@
    "c_file": "libavcodec/ac3_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ac3/src/lib.rs (header parse subset)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-16: probe scoring CRC-chain tiers match oracle (52)"
   },
   {
    "c_file": "libavcodec/ac3dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ac3.rs+ac3_tables.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-16: oracle corr=1.0 rel RMS 1e-7..8e-5 (mono/stereo sine)"
   },
   {
    "c_file": "libavcodec/ac3dec_data.c",
@@ -1454,10 +1454,10 @@
    "c_file": "libavcodec/ac3tab.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ac3_tables.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-16: verified vs upstream programmatically"
   },
   {
    "c_file": "libavcodec/ac4_parser.c",
@@ -21704,10 +21704,10 @@
    "c_file": "libavformat/ac3dec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ac3/src/lib.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-16: packets/banner/streams byte-identical vs oracle ffprobe; copy byte-identical"
   },
   {
    "c_file": "libavformat/ac4dec.c",

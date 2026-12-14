@@ -19,6 +19,7 @@ dependencies = [
  "rustmpeg-codecs-video",
  "rustmpeg-filter",
  "rustmpeg-format-core",
+ "rustmpeg-formats-ac3",
  "rustmpeg-formats-flac",
  "rustmpeg-formats-matroska",
  "rustmpeg-formats-mp4",
@@ -82,6 +83,15 @@ name = "rustmpeg-format-core"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-ac3"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
  "rustmpeg-util",
 ]
 

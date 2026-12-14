@@ -167,7 +167,8 @@ pub fn run(args: &[String]) -> i32 {
     let is_mkv = mkv_score > 0;
     let is_mp4 = mp4_score > 0;
     let is_flac = flac_hdr.is_some();
-    if !is_wav && !is_mkv && !is_mp4 && !is_flac {
+    let is_ac3 = rustmpeg_formats_ac3::Ac3Demuxer::probe_bytes(&data) > 0;
+    if !is_wav && !is_mkv && !is_mp4 && !is_flac && !is_ac3 {
         eprintln!("{}: Invalid data found when processing input", opts.url);
         return 1;
     }
@@ -177,6 +178,8 @@ pub fn run(args: &[String]) -> i32 {
         mkv_score
     } else if is_wav {
         wav_score
+    } else if is_ac3 {
+        rustmpeg_formats_ac3::Ac3Demuxer::probe_bytes(&data)
     } else {
         100
     };
@@ -379,6 +382,20 @@ pub fn run(args: &[String]) -> i32 {
                 }
             }
         }
+    } else if is_ac3 {
+        let mut demux = rustmpeg_formats_ac3::Ac3Demuxer::new();
+        let mut io = MemoryIo::from_slice(&data);
+        if let Err(c) = demux.read_header(&mut ctx, &mut io) {
+            eprintln!("{}: {}", opts.url, av_err2str(c));
+            return 1;
+        }
+        loop {
+            match demux.read_packet(&mut ctx, &mut io) {
+                Ok(p) => packets.push(PacketInfo::from_packet(&p)),
+                Err(c) if c == AVERROR_EOF => break,
+                Err(_) => break,
+            }
+        }
     } else {
         let mut demux = WavDemuxer::new();
         let mut io = MemoryIo::from_slice(&data);
@@ -463,7 +480,7 @@ pub fn run(args: &[String]) -> i32 {
     let want_frames = opts.frames
         || entries.as_ref().is_some_and(|e| e.has_section("frame") || e.has_section("frames"));
     let frame_records: Vec<ffprobe_fmt::FrameRecord> = if want_frames || opts.count_frames {
-        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac)
+        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac, is_ac3)
     } else {
         Vec::new()
     };
@@ -1266,6 +1283,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
             Some(Box::new(rustmpeg_codecs_audio::g711::G711Decoder::new(codec_id)))
         }
         AV_CODEC_ID_FLAC => Some(Box::new(rustmpeg_codecs_audio::flac::FlacDecoder::new())),
+        AV_CODEC_ID_AC3 => Some(Box::new(rustmpeg_codecs_audio::ac3::Ac3Decoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -1310,6 +1328,7 @@ fn collect_frames(
     is_mkv: bool,
     is_wav: bool,
     _is_flac: bool,
+    is_ac3: bool,
 ) -> Vec<ffprobe_fmt::FrameRecord> {
     use rustmpeg_codec_core::traits::{Decoder as _, AVERROR_EAGAIN};
     use rustmpeg_format_core::context::InputFormat as _;
@@ -1342,6 +1361,18 @@ fn collect_frames(
         true
     } else if is_wav {
         let mut d = WavDemuxer::new();
+        match d.read_header(&mut sctx, &mut io) {
+            Ok(()) => loop {
+                match d.read_packet(&mut sctx, &mut io) {
+                    Ok(p) => raw.push(p),
+                    Err(_) => break,
+                }
+            },
+            Err(_) => {}
+        }
+        true
+    } else if is_ac3 {
+        let mut d = rustmpeg_formats_ac3::Ac3Demuxer::new();
         match d.read_header(&mut sctx, &mut io) {
             Ok(()) => loop {
                 match d.read_packet(&mut sctx, &mut io) {

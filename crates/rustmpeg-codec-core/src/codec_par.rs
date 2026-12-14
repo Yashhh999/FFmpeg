@@ -1,4 +1,4 @@
-//! `AVCodecParameters` â€” stream codec descriptor (libavcodec/codec_par.h).
+//! `AVCodecParameters` — stream codec descriptor (libavcodec/codec_par.h).
 //! Field order/semantics mirror upstream; `ch_layout` uses the upstream
 //! mask+count pair (AVChannelLayout's mask view for fixed layouts).
 
@@ -132,6 +132,13 @@ pub struct AVCodecParameters {
     pub trailing_padding: i32,
     /// Samples to seek past at stream start (frames to skip).
     pub seek_preroll: i32,
+    /// AC-3 downmix mode (0 = not indicated).
+    pub dmix_mode: i32,
+    /// AC-3 mix levels in 1/32 units (LoRo/LtRt center/surround).
+    pub ltrt_cmixlev: i32,
+    pub ltrt_surmixlev: i32,
+    pub loro_cmixlev: i32,
+    pub loro_surmixlev: i32,
     // common
     /// `format`: AVPixelFormat (video) or AVSampleFormat (audio) integer.
     pub format: i32,
@@ -168,6 +175,11 @@ impl AVCodecParameters {
             initial_padding: 0,
             trailing_padding: 0,
             seek_preroll: 0,
+            dmix_mode: 0,
+            ltrt_cmixlev: 0,
+            ltrt_surmixlev: 0,
+            loro_cmixlev: 0,
+            loro_surmixlev: 0,
             format: -1,
             bit_rate: 0,
         }
