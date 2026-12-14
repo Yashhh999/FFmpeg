@@ -2052,3 +2052,8 @@
 - 8SVX fib/exp: oracle-exact via synthetic IFF/8SVX fixtures (mono+stereo; stereo needs CHAN chunk >=6). First packet buffered whole; 2048-byte chunks.
 - Interplay ACM: LE bitstream block decode with juggle_block + bit-carry. No oracle
   container path (MVE demuxer gone from FFmpeg); verified vs independent Python model.
+
+## wave-50 (cont) - EVRC
+- EVRC SO3 decoder (CELP, postfilter on): oracle maxerr 1.6e-6 on synthetic QCP
+  RATE_FULL frames. acb_excitation writes into pitch buffer in-place (incl. the
+  length+10 tail samples) - decoupling it into a scratch vec breaks history reads.

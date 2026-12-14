@@ -5000,10 +5000,10 @@
    "c_file": "libavcodec/evrcdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/evrc.rs (+ evrc_tables.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: EVRC decoder (FULL frames via QCP fixture, oracle maxerr 1.6e-6; erasure path tested)."
   },
   {
    "c_file": "libavcodec/executor.c",
