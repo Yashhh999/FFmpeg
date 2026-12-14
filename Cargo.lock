@@ -14,11 +14,13 @@ name = "rustmpeg-cli"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
+ "rustmpeg-codecs-audio",
  "rustmpeg-codecs-image",
  "rustmpeg-codecs-video",
  "rustmpeg-filter",
  "rustmpeg-format-core",
  "rustmpeg-formats-matroska",
+ "rustmpeg-formats-mp4",
  "rustmpeg-formats-raw",
  "rustmpeg-formats-wav",
  "rustmpeg-swresample",

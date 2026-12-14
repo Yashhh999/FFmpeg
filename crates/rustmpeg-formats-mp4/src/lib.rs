@@ -7,5 +7,7 @@
 #![forbid(unsafe_code)]
 
 pub mod demux;
+pub mod mux;
 
 pub use demux::MovDemuxer;
+pub use mux::{finish_buffer, MovMuxer};

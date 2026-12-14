@@ -102,3 +102,9 @@
 ## 2026-12-14 — Wave-8: AAC decoder + MP4 demuxer
 - AAC LC decoder: ICS/band/scalefactor(Huffman)/spectrum(VMUL cases+ESC cbrt^(4/3))/PULSE/TNS(parse+LPC approx)/MS+intensity, IMDCT naive O(N^2) with COLA overlap-add, scale calibrated to upstream (spec 2/N x 1/32768). Oracle tone.m4a: steady-state RMS 0.024, aligned RMS 0.039; short-window transitions + TNS LPC recursion are known deviations (test thresholds document this). FIL/PCE element handling ported (Lavc fill string). SWB_128 index comment bug caught.
 - MP4 demuxer: ftyp/moov/mvhd/trak/mdia/minf/stbl (stsd/stts/ctts/stsc/stsz/stco/co64), esds->ASC extradata, DTS-ordered packet delivery.
+
+## 2026-12-14 — Wave-9: MP4 mux + CLI media routing
+- MP4 muxer: ftyp(M4A/isom)/mdat/moov(mvhd/trak/stbl) audio-scope; oracle ffprobe reads our m4a (aac LC mono 44100). Bugs fixed: stsd entry size (+4), mvhd predefined 24B, moov placeholder removal (finish_buffer append model), top-level box walk vs substring search.
+- CLI mediatrans: container-agnostic routing (WAV/MKV/MP4 in -> decode/re-encode/copy -> WAV/MKV/MP4 out). Oracle-verified: m4a->wav readable by ffprobe.
+- WAV mux pad: single-byte pad fix (was write_u16 2 bytes shifting data chunk); RIFF chunk order is id+size (walk fixed).
+- AAC IMDCT scale calibrated (spec 2/N x 1/32768, sign flip); steady RMS 0.024 vs oracle, short transitions known deviation.

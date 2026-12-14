@@ -419,10 +419,10 @@
    "c_file": "fftools/ffmpeg_opt.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": "rustmpeg-cli/src/opts.rs (options subset)",
+   "rust_module": "rustmpeg-cli/src/opts.rs (pending-input grouping)",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-1"
+   "notes": "wave-9"
   },
   {
    "c_file": "fftools/ffmpeg_sched.c",
@@ -24323,10 +24323,10 @@
    "c_file": "libavformat/movenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/mux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-9"
   },
   {
    "c_file": "libavformat/movenc_ttml.c",
@@ -27086,10 +27086,10 @@
    "c_file": "libavformat/wavenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": "rustmpeg-formats-wav/src/mux.rs",
+   "rust_module": "rustmpeg-formats-wav/src/mux.rs (pad fix)",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-1"
+   "notes": "wave-9"
   },
   {
    "c_file": "libavformat/wc3movie.c",
@@ -36110,5 +36110,5 @@
    "notes": "wave-8"
   }
  ],
- "done_count": 73
+ "done_count": 74
 }

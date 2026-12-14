@@ -1,0 +1,487 @@
+//! Unified media transcode routing (wave-9): container probing by magic
+//! (WAV / Matroska / MP4), packet copy or decode→re-encode for audio
+//! streams (PCM/AAC/ADPCM/G.711), output muxing to WAV/MP4/MKV by
+//! extension or -f. Video stream copy supported (rawvideo packets
+//! passthrough); video re-encode limited to rawvideo→rawvideo/PPM/PNG
+//! handled in videotrans.rs.
+
+use crate::opts::ParsedCommand;
+use rustmpeg_codec_core::codec_id::*;
+use rustmpeg_codec_core::traits::Decoder;
+use rustmpeg_codecs_audio::aac::AacDecoder;
+use rustmpeg_codecs_audio::adpcm::AdpcmDecoder;
+use rustmpeg_codecs_audio::g711::G711Decoder;
+use rustmpeg_codecs_audio::pcm::{PcmDecoder, PcmEncoder};
+use rustmpeg_format_core::avio::{AvioRead, MemoryIo};
+use rustmpeg_format_core::context::{InputFormat, OutputFormat, AVFormatContext};
+use rustmpeg_formats_wav::{WavDemuxer, WavMuxer};
+use rustmpeg_swresample::context::SwrContext;
+use rustmpeg_util::*;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Container {
+    Wav,
+    Matroska,
+    Mp4,
+    Unknown,
+}
+
+pub fn probe_container(data: &[u8]) -> Container {
+    if WavDemuxer::probe_bytes(data) > 0 {
+        Container::Wav
+    } else if rustmpeg_formats_matroska::demux::MatroskaDemuxer::probe_bytes(data) > 0 {
+        Container::Matroska
+    } else if rustmpeg_formats_mp4::demux::MovDemuxer::probe_bytes(data) > 0 {
+        Container::Mp4
+    } else {
+        Container::Unknown
+    }
+}
+
+fn demux_all(
+    container: Container,
+    data: &[u8],
+    ctx: &mut AVFormatContext,
+) -> Result<(Box<dyn InputFormat>, Vec<AVPacket>), i32> {
+    let mut io = MemoryIo::from_slice(data);
+    let mut demux: Box<dyn InputFormat> = match container {
+        Container::Wav => Box::new(WavDemuxer::new()),
+        Container::Matroska => Box::new(rustmpeg_formats_matroska::MatroskaDemuxer::new()),
+        Container::Mp4 => Box::new(rustmpeg_formats_mp4::MovDemuxer::new()),
+        Container::Unknown => return Err(AVERROR_INVALIDDATA),
+    };
+    demux.read_header(ctx, &mut io)?;
+    let mut pkts = Vec::new();
+    loop {
+        match demux.read_packet(ctx, &mut io) {
+            Ok(p) => pkts.push(p),
+            Err(e) if e == AVERROR_EOF => break,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok((demux, pkts))
+}
+
+fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
+    match codec_id {
+        AV_CODEC_ID_AAC => Some(Box::new(AacDecoder::new())),
+        AV_CODEC_ID_PCM_S16LE | AV_CODEC_ID_PCM_S16BE | AV_CODEC_ID_PCM_S32LE | AV_CODEC_ID_PCM_S32BE
+        | AV_CODEC_ID_PCM_U8 | AV_CODEC_ID_PCM_F32LE | AV_CODEC_ID_PCM_F32BE | AV_CODEC_ID_PCM_S24LE
+        | AV_CODEC_ID_PCM_S24BE | AV_CODEC_ID_PCM_S64LE | AV_CODEC_ID_PCM_S64BE
+        | AV_CODEC_ID_PCM_F64LE | AV_CODEC_ID_PCM_F64BE | AV_CODEC_ID_PCM_S16LE_PLANAR
+        | AV_CODEC_ID_PCM_S32LE_PLANAR => PcmDecoder::new(codec_id).map(|d| Box::new(d) as Box<dyn Decoder>),
+        AV_CODEC_ID_ADPCM_IMA_WAV | AV_CODEC_ID_ADPCM_IMA_QT | AV_CODEC_ID_ADPCM_MS | AV_CODEC_ID_ADPCM_YAMAHA => {
+            Some(Box::new(AdpcmDecoder::new(codec_id)))
+        }
+        AV_CODEC_ID_PCM_ALAW | AV_CODEC_ID_PCM_MULAW => Some(Box::new(G711Decoder::new(codec_id))),
+        _ => None,
+    }
+}
+
+fn target_pcm(codec_name: &str) -> Option<(i32, i32)> {
+    Some(match codec_name {
+        "pcm_s16le" => (AV_CODEC_ID_PCM_S16LE, AV_SAMPLE_FMT_S16),
+        "pcm_s32le" => (AV_CODEC_ID_PCM_S32LE, AV_SAMPLE_FMT_S32),
+        "pcm_u8" => (AV_CODEC_ID_PCM_U8, AV_SAMPLE_FMT_U8),
+        "pcm_f32le" => (AV_CODEC_ID_PCM_F32LE, AV_SAMPLE_FMT_FLT),
+        "pcm_s24le" => (AV_CODEC_ID_PCM_S24LE, AV_SAMPLE_FMT_S32),
+        "pcm_s64le" => (AV_CODEC_ID_PCM_S64LE, AV_SAMPLE_FMT_S64),
+        "pcm_f64le" => (AV_CODEC_ID_PCM_F64LE, AV_SAMPLE_FMT_DBL),
+        _ => return None,
+    })
+}
+
+pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
+    let input = &cmd.inputs[0];
+    let output = &cmd.outputs[0];
+    let out_path = std::path::Path::new(&output.url);
+    if out_path.exists() && !cmd.overwrite {
+        return Err(format!("{}: File exists, aborting.\nTo overwrite, use '-y' option.", output.url));
+    }
+    let data = std::fs::read(&input.url)
+        .map_err(|e| format!("{}: {}", input.url, crate::transcode::io_error_string_pub(&e)))?;
+    let container = probe_container(&data);
+    if container == Container::Unknown {
+        return Err(format!("{}: Invalid data found when processing input", input.url));
+    }
+    let _ = &container;
+    let mut in_ctx = AVFormatContext::new(&input.url);
+    let (_demux, pkts) = demux_all(container, &data, &mut in_ctx)
+        .map_err(|c| format!("{}: {}", input.url, av_err2str(c)))?;
+    if in_ctx.streams.is_empty() {
+        return Err(format!("{}: Invalid data found when processing input", input.url));
+    }
+    // audio stream selection: first audio stream (auto-selection subset)
+    let audio_idx = in_ctx
+        .streams
+        .iter()
+        .position(|s| s.codecpar.codec_type == AVMEDIA_TYPE_AUDIO);
+    let audio_idx = match audio_idx {
+        Some(i) => i,
+        None => {
+            // no audio: stream copy all packets to matching output container if possible
+            return stream_copy(cmd, container, &in_ctx, &pkts);
+        }
+    };
+    let in_par = in_ctx.streams[audio_idx].codecpar.clone();
+    let codec_opt = output
+        .codecs
+        .get("a")
+        .or_else(|| output.codecs.get("s"))
+        .cloned();
+    let codec_name = codec_opt.as_deref().unwrap_or("copy");
+    let is_copy = codec_name == "copy";
+
+    // output format by -f or extension
+    let out_fmt_name = output.format.clone().unwrap_or_default();
+    let out_url_l = output.url.to_lowercase();
+    let out_container = if !out_fmt_name.is_empty() {
+        match out_fmt_name.as_str() {
+            "wav" => Container::Wav,
+            "matroska" | "webm" => Container::Matroska,
+            "mp4" | "mov" | "m4a" => Container::Mp4,
+            _ => Container::Unknown,
+        }
+    } else if out_url_l.ends_with(".wav") {
+        Container::Wav
+    } else if out_url_l.ends_with(".mkv") || out_url_l.ends_with(".webm") {
+        Container::Matroska
+    } else if out_url_l.ends_with(".mp4") || out_url_l.ends_with(".m4a") || out_url_l.ends_with(".mov") {
+        Container::Mp4
+    } else {
+        Container::Wav
+    };
+    if out_container == Container::Unknown {
+        return Err(format!("Unknown format '{}'", out_fmt_name));
+    }
+
+    if is_copy {
+        return stream_copy_to(cmd, container, out_container, &in_ctx, &pkts, Some(audio_idx));
+    }
+
+    // decode audio -> frames
+    let mut dec = match make_decoder(in_par.codec_id) {
+        Some(d) => d,
+        None => {
+            return Err(format!(
+                "Decoder (codec {}) not supported in rustmpeg wave",
+                in_par.codec_id
+            ))
+        }
+    };
+    dec.open(&in_par).map_err(|c| format!("Error opening decoder for stream #0:0: {}", av_err2str(c)))?;
+    let mut frames: Vec<AVFrame> = Vec::new();
+    for p in pkts.iter().filter(|p| p.stream_index == audio_idx as i32) {
+        dec.send_packet(Some(p)).map_err(|c| format!("Error submitting packet: {}", av_err2str(c)))?;
+        loop {
+            match dec.receive_frame() {
+                Ok(f) => frames.push(f),
+                Err(e) if e == rustmpeg_codec_core::traits::AVERROR_EAGAIN => break,
+                Err(e) if e == AVERROR_EOF => break,
+                Err(e) => return Err(format!("Error decoding: {}", av_err2str(e))),
+            }
+        }
+    }
+    dec.send_packet(None).ok();
+    loop {
+        match dec.receive_frame() {
+            Ok(f) => frames.push(f),
+            Err(_) => break,
+        }
+    }
+
+    // target pcm codec
+    let (out_codec_id, out_fmt) = match target_pcm(codec_name) {
+        Some(v) => v,
+        None => return Err(format!("Unknown encoder '{}'", codec_name)),
+    };
+    let _ = out_codec_id;
+
+    // resample/convert frames to out_fmt (same rate; -ar enforced equal or error like wave-1)
+    let out_rate_req: Option<i32> = output.options.get("ar").and_then(|s| s.parse().ok());
+    let in_rate = frames.first().map(|f| f.sample_rate).unwrap_or(in_par.sample_rate);
+    if let Some(r) = out_rate_req {
+        if r != in_rate && in_rate > 0 {
+            return Err(format!("Resampling from {} to {} Hz is not yet supported in rustmpeg wave (same-rate only)", in_rate, r));
+        }
+    }
+    let mut conv_frames: Vec<AVFrame> = Vec::new();
+    for f in &frames {
+        if f.format == out_fmt {
+            conv_frames.push(f.clone_ref());
+            continue;
+        }
+        let ch = f.channels.max(1);
+        let mut swr = SwrContext::alloc_set_opts(
+            (1u64 << ch) - 1,
+            out_fmt,
+            f.sample_rate.max(1),
+            (1u64 << ch) - 1,
+            f.format,
+            f.sample_rate.max(1),
+        )
+        .map_err(|c| av_err2str(c))?;
+        let out_bps = av_get_bytes_per_sample(out_fmt) as usize;
+        let n = f.nb_samples.max(0) as usize;
+        let mut buf = vec![0u8; n * ch as usize * out_bps];
+        let produced_planar = av_sample_fmt_is_planar(f.format);
+        if produced_planar {
+            // planar input: convert per plane then interleave (packed out assumed since pcm out fmt packed here)
+            let in_bps = av_get_bytes_per_sample(f.format) as usize;
+            let mut packed_planes: Vec<Vec<u8>> = Vec::new();
+            for c in 0..ch as usize {
+                let mut pb = vec![0u8; n * out_bps];
+                rustmpeg_swresample::convert_buffer(
+                    av_get_packed_sample_fmt(out_fmt),
+                    av_get_packed_sample_fmt(f.format),
+                    f.plane(c),
+                    in_bps,
+                    &mut pb,
+                    out_bps,
+                    n,
+                );
+                packed_planes.push(pb);
+            }
+            for i in 0..n {
+                for c in 0..ch as usize {
+                    buf[i * ch as usize * out_bps + c * out_bps..(i + 1) * ch as usize * out_bps + c * out_bps]
+                        .copy_from_slice(&packed_planes[c][i * out_bps..(i + 1) * out_bps]);
+                }
+            }
+        } else {
+            swr.convert(&mut [&mut buf], f.nb_samples, &[f.plane(0)], f.nb_samples)
+                .map_err(|c| av_err2str(c))?;
+        }
+        let mut nf = AVFrame::new();
+        nf.format = out_fmt;
+        nf.nb_samples = f.nb_samples;
+        nf.channels = ch;
+        nf.sample_rate = f.sample_rate;
+        nf.channel_layout = f.channel_layout;
+        nf.pts = f.pts;
+        nf.time_base = f.time_base;
+        nf.pkt_duration = f.pkt_duration;
+        nf.buf[0] = Some(AVBuffer::from_bytes(&buf));
+        nf.linesize[0] = buf.len() as i32;
+        conv_frames.push(nf);
+    }
+
+    // encode via PCM encoder then mux by container
+    let mut enc_par = in_par.clone();
+    enc_par.codec_id = out_codec_id;
+    enc_par.format = out_fmt;
+    let mut enc = PcmEncoder::new(out_codec_id).ok_or("Unknown encoder")?;
+    use rustmpeg_codec_core::traits::Encoder as _;
+    enc.open(&enc_par).map_err(|c| av_err2str(c))?;
+    let mut out_pkts: Vec<AVPacket> = Vec::new();
+    for f in &conv_frames {
+        enc.send_frame(Some(f)).map_err(|c| av_err2str(c))?;
+        loop {
+            match enc.receive_packet() {
+                Ok(p) => out_pkts.push(p),
+                Err(e) if e == rustmpeg_codec_core::traits::AVERROR_EAGAIN => break,
+                Err(_) => break,
+            }
+        }
+    }
+    enc.send_frame(None).ok();
+    loop {
+        match enc.receive_packet() {
+            Ok(p) => out_pkts.push(p),
+            Err(_) => break,
+        }
+    }
+
+    mux_packets(cmd, out_container, &in_ctx, audio_idx, &out_pkts, out_codec_id, out_fmt)
+}
+
+fn stream_copy(
+    cmd: &ParsedCommand,
+    container: Container,
+    in_ctx: &AVFormatContext,
+    pkts: &[AVPacket],
+) -> Result<i32, String> {
+    stream_copy_to(cmd, container, probe_output_container(cmd), in_ctx, pkts, None)
+}
+
+fn probe_output_container(cmd: &ParsedCommand) -> Container {
+    let output = &cmd.outputs[0];
+    let f = output.format.as_deref().unwrap_or("");
+    let url = output.url.to_lowercase();
+    match f {
+        "wav" => Container::Wav,
+        "matroska" | "webm" => Container::Matroska,
+        "mp4" | "mov" | "m4a" => Container::Mp4,
+        _ => {
+            if url.ends_with(".mkv") || url.ends_with(".webm") {
+                Container::Matroska
+            } else if url.ends_with(".mp4") || url.ends_with(".m4a") || url.ends_with(".mov") {
+                Container::Mp4
+            } else {
+                Container::Wav
+            }
+        }
+    }
+}
+
+fn stream_copy_to(
+    cmd: &ParsedCommand,
+    _in_container: Container,
+    out_container: Container,
+    in_ctx: &AVFormatContext,
+    pkts: &[AVPacket],
+    only_audio: Option<usize>,
+) -> Result<i32, String> {
+    let sel: Vec<AVPacket> = pkts
+        .iter()
+        .filter(|p| only_audio.map_or(true, |ai| p.stream_index == ai as i32))
+        .cloned()
+        .collect();
+    let audio_idx = only_audio.unwrap_or(0);
+    let par = in_ctx.streams.get(audio_idx).map(|s| s.codecpar.clone());
+    let (codec_id, fmt) = par
+        .as_ref()
+        .map(|p| (p.codec_id, p.format))
+        .unwrap_or((AV_CODEC_ID_PCM_S16LE, AV_SAMPLE_FMT_S16));
+    mux_packets(cmd, out_container, in_ctx, audio_idx, &sel, codec_id, fmt)
+}
+
+fn mux_packets(
+    cmd: &ParsedCommand,
+    out_container: Container,
+    in_ctx: &AVFormatContext,
+    audio_idx: usize,
+    pkts: &[AVPacket],
+    out_codec_id: i32,
+    out_fmt: i32,
+) -> Result<i32, String> {
+    let output = &cmd.outputs[0];
+    let in_par = &in_ctx.streams[audio_idx].codecpar;
+    let mut out_ctx = AVFormatContext::new(&output.url);
+    {
+        let st = out_ctx.new_stream();
+        st.codecpar.codec_id = out_codec_id;
+        st.codecpar.codec_type = AVMEDIA_TYPE_AUDIO;
+        st.codecpar.format = out_fmt;
+        st.codecpar.sample_rate = in_par.sample_rate;
+        st.codecpar.ch_layout = in_par.ch_layout;
+        st.codecpar.codec_tag = wav_tag_for(out_codec_id);
+        st.codecpar.extradata = in_par.extradata.clone();
+        let bps = av_get_bytes_per_sample(out_fmt);
+        st.codecpar.block_align = bps * in_par.ch_layout.nb_channels.max(1);
+        st.time_base = in_ctx.streams[audio_idx].time_base;
+        if st.time_base.den == 0 {
+            st.time_base = AVRational::new(1, in_par.sample_rate.max(1));
+        }
+    }
+    out_ctx.duration = in_ctx.duration;
+    let mut oio = MemoryIo::new_writable();
+    let mut bytes: Vec<u8>;
+    match out_container {
+        Container::Wav => {
+            let mut mux = WavMuxer::new();
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
+            // patch sizes (data pos = find "data" box content start)
+            let data_pos = find_data_pos(&bytes);
+            if let Some(dp) = data_pos {
+                if bytes.len() >= 8 {
+                    let fs = (bytes.len() as u32).saturating_sub(8);
+                    bytes[4..8].copy_from_slice(&fs.to_le_bytes());
+                }
+                let off = dp - 4;
+                let ds = (bytes.len() as i64 - dp as i64).max(0) as u32;
+                if off + 4 <= bytes.len() {
+                    bytes[off..off + 4].copy_from_slice(&ds.to_le_bytes());
+                }
+            }
+            bytes = fix_wav_fmt_chunk(bytes);
+        }
+        Container::Matroska => {
+            let mut mux = rustmpeg_formats_matroska::MatroskaMuxer::new();
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
+            let dur_ms = ctx_duration_ms(in_ctx, pkts);
+            rustmpeg_formats_matroska::mux::finish_buffer(&mut bytes, &mux, dur_ms);
+        }
+        Container::Mp4 => {
+            let mut mux = rustmpeg_formats_mp4::MovMuxer::new();
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                let mut q = p.clone();
+                if q.stream_index < 0 {
+                    q.stream_index = 0;
+                }
+                mux.write_packet(&mut out_ctx, &mut oio, &q).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
+            rustmpeg_formats_mp4::mux::finish_buffer(&mut bytes, &out_ctx, &mux);
+        }
+        Container::Unknown => return Err("Unknown output format".to_string()),
+    }
+    std::fs::write(&output.url, &bytes)
+        .map_err(|e| format!("{}: {}", output.url, crate::transcode::io_error_string_pub(&e)))?;
+    Ok(0)
+}
+
+fn wav_tag_for(codec_id: i32) -> u32 {
+    match codec_id {
+        AV_CODEC_ID_PCM_F32LE | AV_CODEC_ID_PCM_F64LE => 0x0003,
+        _ => 0x0001,
+    }
+}
+
+fn ctx_duration_ms(ctx: &AVFormatContext, pkts: &[AVPacket]) -> f64 {
+    if ctx.duration != AV_NOPTS_VALUE && ctx.duration > 0 {
+        return ctx.duration as f64 / 1000.0;
+    }
+    let _ = pkts;
+    0.0
+}
+
+fn find_data_pos(buf: &[u8]) -> Option<usize> {
+    // walk sub-boxes after RIFF/WAVE (12-byte header) to find data content start (v2)
+    let mut pos = 12usize;
+    while pos + 8 <= buf.len() {
+        // RIFF chunks are id(4) + size(4) (not MP4 size-first)
+        let sz = u32::from_le_bytes(buf[pos + 4..pos + 8].try_into().unwrap()) as usize;
+        if &buf[pos..pos + 4] == b"data" {
+            return Some(pos + 8);
+        }
+        if sz < 8 { break; }
+        pos += 8 + sz + (sz & 1);
+    }
+    None
+}
+
+fn fix_wav_fmt_chunk(buf: Vec<u8>) -> Vec<u8> {
+    // WavMuxer emits canonical fmt (size before payload) after wave-4 fix; verify heuristic no-op mostly.
+    // Reuse formats-wav behavior: nothing to fix (kept for parity with transcode.rs helper).
+    buf
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn container_probe_heuristics() {
+        assert_eq!(probe_container(b"RIFF....WAVE"), Container::Unknown); // too short for wav probe (>32 needed)
+        let mut wav = Vec::new();
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&[0u8; 4]);
+        wav.extend_from_slice(b"WAVE");
+        wav.extend_from_slice(b"fmt ");
+        wav.extend_from_slice(&[0u8; 24]);
+        assert_eq!(probe_container(&wav), Container::Wav);
+    }
+}

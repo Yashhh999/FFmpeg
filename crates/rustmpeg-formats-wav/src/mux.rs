@@ -177,8 +177,7 @@ impl WavMuxer {
         let mut hdrsize = io.avio_tell() - start;
         if hdrsize & 1 != 0 {
             hdrsize += 1;
-            Self::write_u16(io, 0).map(|_| ())?;
-            // single zero pad byte (wl16 writes 2; compensate: seek back 1 handled by caller buffer model)
+            io.avio_write(&[0u8]).map(|_| ())?;
         }
         Ok(hdrsize)
     }

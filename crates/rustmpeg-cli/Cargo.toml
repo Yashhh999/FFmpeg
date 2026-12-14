@@ -34,5 +34,9 @@ rustmpeg-swscale = { path = "../rustmpeg-swscale" }
 
 rustmpeg-formats-matroska = { path = "../rustmpeg-formats-matroska" }
 
+rustmpeg-codecs-audio = { path = "../rustmpeg-codecs-audio" }
+
+rustmpeg-formats-mp4 = { path = "../rustmpeg-formats-mp4" }
+
 [lints]
 workspace = true

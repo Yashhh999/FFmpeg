@@ -94,7 +94,13 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     }
     let data = std::fs::read(&input.url)
         .map_err(|e| format!("{}: {}", input.url, io_error_string(&e)))?;
-    if WavDemuxer::probe_bytes(&data) == 0 && rustmpeg_formats_matroska::demux::MatroskaDemuxer::probe_bytes(&data) == 0 {
+    if crate::mediatrans::probe_container(&data) != crate::mediatrans::Container::Wav {
+        if crate::mediatrans::probe_container(&data) == crate::mediatrans::Container::Unknown {
+            return Err(format!("{}: Invalid data found when processing input", input.url));
+        }
+        return crate::mediatrans::run_media_transcode(cmd);
+    }
+    if WavDemuxer::probe_bytes(&data) == 0 {
         return Err(format!(
             "{}: Invalid data found when processing input",
             input.url
