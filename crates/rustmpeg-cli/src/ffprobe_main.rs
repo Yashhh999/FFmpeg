@@ -1593,6 +1593,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_012V => Some(Box::new(rustmpeg_codecs_video::zero12v::Zero12vDecoder::new())),
         AV_CODEC_ID_TSCC2 => Some(Box::new(rustmpeg_codecs_video::tscc2::Tscc2Decoder::new())),
         AV_CODEC_ID_BINKVIDEO => Some(Box::new(rustmpeg_codecs_video::bink::BinkDecoder::new())),
+        AV_CODEC_ID_INDEO2 => Some(Box::new(rustmpeg_codecs_video::indeo2::Indeo2Decoder::new())),
         AV_CODEC_ID_INDEO4 => Some(Box::new(rustmpeg_codecs_video::indeo4::Indeo4Decoder::new())),
         AV_CODEC_ID_INDEO5 => Some(Box::new(rustmpeg_codecs_video::indeo5::Indeo5Decoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),

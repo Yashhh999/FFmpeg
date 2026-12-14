@@ -6611,10 +6611,10 @@
    "c_file": "libavcodec/indeo2.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::indeo2",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 cont: synthetic intra packet cross-decoded vs oracle 9.1 pixel-identical (solid 128)"
   },
   {
    "c_file": "libavcodec/indeo3.c",

@@ -1956,3 +1956,7 @@
 - Fixed IVI VLC placement: OUTPUT_LE codes must be bit-reversed before init_sparse_le (also fixed latent Indeo5 bug).
 - Wiring: BMP_TAGS IV31/IV41/IV50, ffprobe codec names indeo2/3/4/5, mediatrans Avi container routing.
 - Oracle: synthetic INTRA packet (gen2.py, ESC DC delta) decoded by FFmpeg 9.1 and Rust decoder pixel-identical (solid 112). Workspace tests green.
+
+## wave-32 cont - Indeo2 decoder
+- Ported indeo2.c: delta-table plane decode (intra/inter), canonical depth-aligned VLC with OUTPUT_LE reversal.
+- Oracle cross-check: synthetic packet (run codes, solid planes) pixel-identical vs FFmpeg 9.1 indeo2 decoder.
