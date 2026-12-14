@@ -4,9 +4,11 @@
 
 pub mod jpeg_tables;
 pub mod mjpeg;
+pub mod huffyuv;
 pub mod rawvideo;
 pub mod utvideo;
 
+pub use huffyuv::HuffyuvDecoder;
 pub use mjpeg::MjpegDecoder;
 pub use utvideo::UtvideoDecoder;
 pub use rawvideo::{RawvideoDecoder, RawvideoEncoder};

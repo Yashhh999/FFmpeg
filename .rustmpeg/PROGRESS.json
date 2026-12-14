@@ -4238,7 +4238,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/dctref.c",
@@ -5552,7 +5552,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/g726.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-19: G.726 decoder literal port (decode path only; encoder not ported). Bit-exact vs oracle at 16/32/40k BE+LE. av_clip_intp2 upstream range is [-(2^p), 2^p-1] \u2014 key forensic fix."
+   "notes": "Wave-19: G.726 decoder literal port (decode path only; encoder not ported). Bit-exact vs oracle at 16/32/40k BE+LE. av_clip_intp2 upstream range is [-(2^p), 2^p-1] — key forensic fix."
   },
   {
    "c_file": "libavcodec/g728_template.c",
@@ -6449,28 +6449,28 @@
    "c_file": "libavcodec/huffyuv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/huffyuv.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-24: ff_huffyuv_generate_bits_table bottom-up code assignment (literal port)"
   },
   {
    "c_file": "libavcodec/huffyuvdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/huffyuv.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-24: Huffyuv/FFVHuff decoder, mirrored explicit VLC codes + joint tables; oracle planes bit-exact (yuv420-stored-422 left/median, bgr24->0RGB, ffvhuff yuv422 median)"
   },
   {
    "c_file": "libavcodec/huffyuvdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/huffyuv.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-24: add_left_pred/add_bytes/add_median_pred C paths used by huffyuv"
   },
   {
    "c_file": "libavcodec/huffyuvenc.c",
@@ -7934,10 +7934,10 @@
    "c_file": "libavcodec/lossless_videodsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/huffyuv.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-24: lossless dsp C paths used by huffyuv (ports already present; verified via oracle)"
   },
   {
    "c_file": "libavcodec/lossless_videoencdsp.c",
@@ -9296,7 +9296,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudio_parser.c",
@@ -9305,7 +9305,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudio_tablegen.c",
@@ -9332,7 +9332,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudiodec_common_tablegen.c",
@@ -9350,7 +9350,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudiodec_float.c",
@@ -9359,7 +9359,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudiodec_template.c",
@@ -9368,7 +9368,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudiodecheader.c",
@@ -9377,7 +9377,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudiodsp.c",
@@ -9386,7 +9386,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudiodsp_data.c",
@@ -9395,7 +9395,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudiodsp_fixed.c",
@@ -9413,7 +9413,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudiodsp_template.c",
@@ -9422,7 +9422,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegaudioenc.c",
@@ -9440,7 +9440,7 @@
    "rust_module": "crates/rustmpeg-codecs-audio/src/mp3.rs (+mp3_tables.rs); demux crates/rustmpeg-formats-mp3/src/lib.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavcodec/mpegpicture.c",
@@ -24362,7 +24362,7 @@
    "rust_module": "crates/rustmpeg-formats-mp3/src/lib.rs (+ ffprobe ID3v2 tags in ffprobe_fmt.rs)",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav \u00b11 LSB."
+   "notes": "Wave-17: Layer I/II/III float decoder + reservoir, IMDCT36/12, antialias, synth filterbank (literal ports); oracle_mp3 corr=1.00000 rel~1e-4 mono/stereo/MP2; demuxer probe/Xing/Info, packets+frames+streams byte-identical vs oracle ffprobe 9.1; CLI mp3->wav ±1 LSB."
   },
   {
    "c_file": "libavformat/mp3enc.c",
