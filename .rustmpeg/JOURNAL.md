@@ -374,3 +374,8 @@
 - bink.rs + generated bink_tables.rs (scan/trees/patterns/quants/seeds): port of bink.c + binkdsp.c (release/9.1). Bundle Huffman (read_tree merge/symbols, LE static trees), read_runs/motion/block_types/patterns/colors(with col_high trees)/dcs, read_dct_coeffs tree-walk, read_residue bit-plane, Bink IDCT (A1..A4, munge row), scale_block, both version 'b' (fixed bundles + calc quant) and >'b' (per-row bundles) paths, alpha plane, plane swap for >=h.
 - Synthetic: version-k fill planes incl. >=i 32-bit skip + plane swap order verified. No oracle encoder.
 - Workspace: 104 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): Indeo5 decoder
+- indeo5.rs + generated indeo5_tables.rs (quants/scans/rvmap from indeo5data.h + ivi.c): port of indeo5.c + ivi.c + ivi_dsp.c (release/9.1). GOP/pic/band headers, MB info with MV inheritance+scaling, coded-block RVLC decode with dequant, slant/row/col transforms + DC transforms, full/halfpel MC (delta/no-delta/avg), empty tiles, recompose53 wavelet output, buffer switching.
+- Synthetic: bad-start-code + NULL-frame header paths verified (no oracle encoder; full-frame decode is code-parity).
+- Workspace: 105 test binaries green.

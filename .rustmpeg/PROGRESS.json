@@ -6638,8 +6638,8 @@
    "c_file": "libavcodec/indeo5.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/indeo5.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -6728,8 +6728,8 @@
    "c_file": "libavcodec/ivi.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/indeo5.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -6737,8 +6737,8 @@
    "c_file": "libavcodec/ivi_dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/indeo5.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
