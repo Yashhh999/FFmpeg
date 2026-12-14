@@ -30,7 +30,7 @@ fn run_ok(cmd: &mut Command, what: &str) {
 }
 
 fn check(pix_fmt: &str) {
-    let dir = std::env::temp_dir().join(format!("rustmpeg_magy_{}_{}", pix_fmt.replace(['p', 'l', 'e'], ""), std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rustmpeg_magy_{}_{}", pix_fmt, std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let avi_path = dir.join("in.avi");
     let raw_path = dir.join("ref.raw");
