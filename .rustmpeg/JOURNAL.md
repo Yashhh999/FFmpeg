@@ -327,3 +327,8 @@
 - hnm4.rs: port of hnm4video.c release/9.1. PL palette chunks (6/8-bit colors by version), IZ intraframe bit-LZ (LE32 word MSB-first getbit), IU interframe v4 (previous/current copy with backline/backward/swap) and v4a (two-line copy), 2-row deinterleave postprocess for non-0x4a.
 - Synthetic: PL+IZ literal packet pixel/palette-exact.
 - Workspace: 95 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): VMD decoder
+- vmd.rs: port of vmdvideo.c release/9.1. 16B frame records (x/y offsets with sticky x_off/y_off), extradata 0x330 palette + unpack size, in-frame palette update (x4 + 0x30303 spread), LZ unpack (rolling 4K queue, 0x56781234 special mode), RLE unpack, methods 1/2/3 (literal/interframe/RLE-subpacket), region copy from previous frame.
+- Synthetic: method-2 raw + method-1 literal/interframe + palette formula verified.
+- Workspace: 96 test binaries green.
