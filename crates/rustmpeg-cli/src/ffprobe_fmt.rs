@@ -379,6 +379,7 @@ pub fn codec_name(id: i32) -> &'static str {
         AV_CODEC_ID_MP3 => "mp3",
         AV_CODEC_ID_MP2 => "mp2",
         AV_CODEC_ID_MP1 => "mp1",
+        AV_CODEC_ID_TTA => "tta",
         AV_CODEC_ID_AAC => "aac",
         AV_CODEC_ID_H264 => "h264",
         AV_CODEC_ID_HEVC => "hevc",
@@ -417,6 +418,7 @@ pub fn codec_long_name(id: i32) -> &'static str {
         AV_CODEC_ID_MP3 => "MP3 (MPEG audio layer 3)",
         AV_CODEC_ID_MP2 => "MP2 (MPEG audio layer 2)",
         AV_CODEC_ID_MP1 => "MP1 (MPEG audio layer 1)",
+        AV_CODEC_ID_TTA => "TTA (True Audio)",
         AV_CODEC_ID_AAC => "AAC (Advanced Audio Coding)",
         AV_CODEC_ID_H264 => "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
         AV_CODEC_ID_HEVC => "H.265 / HEVC (High Efficiency Video Coding)",
@@ -919,19 +921,22 @@ fn build_stream(
         }
         f.push(Field::i("channels", i64::from(par.ch_layout.nb_channels)));
         // Upstream quirks: WAV (non-extensible) and Matroska PCM report an
-        // unknown channel layout even when a default mask exists.
+        // unknown channel layout even when a default mask exists; a zero
+        // mask (UNSPEC order) omits the field entirely in JSON/default.
         let layout_unknown = is_wav
-            || (is_mkv && is_pcm(par.codec_id));
+            || (is_mkv && is_pcm(par.codec_id))
+            || par.ch_layout.mask == 0;
         let layout = if layout_unknown {
             "unknown".to_string()
         } else {
             channel_layout_name(par.ch_layout.mask, par.ch_layout.nb_channels)
         };
         f.push(Field::s("channel_layout", layout));
+        // upstream: bits_per_sample = av_get_bits_per_sample(codec_id)
         let bps: i64 = if is_pcm(par.codec_id) {
             pcm_bits(par.codec_id).unwrap_or(i64::from(par.bits_per_coded_sample))
         } else {
-            i64::from(par.bits_per_coded_sample)
+            0
         };
         f.push(Field::i("bits_per_sample", bps));
         // AAC priming: ffmpeg's native AAC encoder delays by one 1024 frame.
@@ -1040,12 +1045,9 @@ fn build_stream(
         } else {
             Some(8)
         }
-    } else if par.codec_id == AV_CODEC_ID_FLAC {
-        if par.bits_per_raw_sample > 0 {
-            Some(i64::from(par.bits_per_raw_sample))
-        } else {
-            None
-        }
+    } else if par.bits_per_raw_sample > 0 {
+        // carried from demuxer where the decoder would set it (FLAC/TTA)
+        Some(i64::from(par.bits_per_raw_sample))
     } else {
         None
     };
@@ -1268,7 +1270,7 @@ fn build_frame_fields(ctx: &AVFormatContext, r: &FrameRecord, is_wav: bool) -> V
         ));
         out.push(Field::i("nb_samples", i64::from(f.nb_samples)));
         out.push(Field::i("channels", i64::from(f.channels)));
-        let layout = if is_wav {
+        let layout = if is_wav || f.channel_layout == 0 {
             "unknown".to_string()
         } else {
             channel_layout_name(f.channel_layout, f.channels)
@@ -2210,6 +2212,63 @@ fn genre_expand(text: &str) -> String {
         return "Cover".to_string();
     }
     t.to_string()
+}
+
+/// APEv2 trailing-tag items (format level), mirroring `ff_ape_parse_tag`
+/// for the common text items. Keys are stored verbatim (Lavf writes
+/// them lowercase already).
+#[must_use]
+pub fn tta_format_tags(data: &[u8]) -> Vec<(String, String)> {
+    let mut tags = Vec::new();
+    if data.len() < 32 {
+        return tags;
+    }
+    let foot = data.len() - 32;
+    if &data[foot..foot + 8] != b"APETAGEX" {
+        return tags;
+    }
+    let rd32 = |o: usize| u32::from_le_bytes([data[o], data[o + 1], data[o + 2], data[o + 3]]) as usize;
+    let tag_size = rd32(foot + 12);
+    let count = rd32(foot + 16);
+    if tag_size < 32 || tag_size > data.len() {
+        return tags;
+    }
+    // Items start right after the optional header copy: tag_size covers
+    // items + footer, so items begin at len - tag_size (after the 32-byte
+    // header copy when present, items region ends at the footer).
+    let mut p = data.len() - tag_size;
+    if p + 32 <= foot && &data[p..p + 8] == b"APETAGEX" {
+        p += 32;
+    }
+    let items_end = foot;
+    let mut n = 0usize;
+    while p + 8 <= items_end && n < count {
+        n += 1;
+        let vlen = rd32(p);
+        p += 8; // value size + flags
+        let kstart = p;
+        while p < items_end && data[p] != 0 {
+            p += 1;
+        }
+        if p >= items_end {
+            break;
+        }
+        let key = String::from_utf8_lossy(&data[kstart..p]).into_owned();
+        p += 1;
+        let vend = (p + vlen).min(items_end);
+        let raw = &data[p..vend];
+        let value = String::from_utf8_lossy(raw)
+            .trim_end_matches('\0')
+            .split('\0')
+            .next()
+            .unwrap_or("")
+            .to_string();
+        p = vend;
+        if !key.is_empty() && !value.is_empty() {
+            tags.push((key, value));
+        }
+    }
+    tags
 }
 
 /// FLAC Vorbis-comment tags.

@@ -196,3 +196,10 @@
 - ffprobe parity (byte-identical vs oracle on mono/stereo MP3 + MP2 fixtures, all writers): banner (incl. mp3 (mp3float) decoder-name rule, start suffix, stream Metadata block — print_banner now emits per-stream metadata), mime_codec_string mp4a.40.34/33, initial_padding printed 0 for MPx, packets with Skip Samples side data, frames trimmed (nb_samples/pts/pkt_duration), probe_score 52. Bare ffprobe (no -show) now matches upstream empty output for default/csv/json/xml (legacy streams fallback removed). ID3v2 text tags -> format metadata (TSSE encoder etc.).
 - Note: Lavc-written mono Info CRC does not validate upstream either (range [frame_hdr..tag_crc) A001) — reproduced faithfully; no stream encoder tag for such files, matching oracle.
 - Workspace: 60 test binaries green.
+
+## 2026-12-14 — Wave-18: TTA decoder + demuxer (bit-exact integer path)
+- rustmpeg-codecs-audio tta.rs: literal port of tta.c/ttadata.c/ttadsp.c — LE unary (count ones to first zero; polarity matters), adaptive Rice (shift_1/shift_16 tables verbatim), hybrid filter_process with wrapping int32, PRED, channel decorrelation, last-frame early break (bits_left/8==4), packed U8/S16/S32 output (24-bit <<8). Encrypted format rejected (no password plumbing).
+- New crate rustmpeg-formats-tta: probe 80, header+seek-table CRC32 (IEEE_LE) enforcement, extradata = 22B header, tb 1/sr, packets from seek table (pts=dts=i*frame_size). Passthrough muxer.
+- ffprobe parity byte-identical (banner/packets/frames/streams/format, all writers) on mono/stereo/s32 fixtures: APEv2 trailing tag -> format encoder (item = size+flags+key+value), stream channel_layout from decoder layout table (mask 0 for mono -> field omitted; layout_unknown now also when mask==0), bits_per_sample = av_get_bits_per_sample (0 for non-PCM), bits_per_raw_sample from demuxer-carried value, stream bit_rate estimation gated to MOV-family.
+- Oracle: samples BIT-EXACT (mono/stereo s16, s32 at native rate); s32->s16 conversion ±1 LSB via pre-existing swresample float path.
+- Workspace: 63 test binaries green.

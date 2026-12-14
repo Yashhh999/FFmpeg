@@ -169,7 +169,8 @@ pub fn run(args: &[String]) -> i32 {
     let is_flac = flac_hdr.is_some();
     let is_ac3 = rustmpeg_formats_ac3::Ac3Demuxer::probe_bytes(&data) > 0;
     let is_mp3 = rustmpeg_formats_mp3::probe_bytes(&data) > 0;
-    if !is_wav && !is_mkv && !is_mp4 && !is_flac && !is_ac3 && !is_mp3 {
+    let is_tta = rustmpeg_formats_tta::probe_bytes(&data) > 0;
+    if !is_wav && !is_mkv && !is_mp4 && !is_flac && !is_ac3 && !is_mp3 && !is_tta {
         eprintln!("{}: Invalid data found when processing input", opts.url);
         return 1;
     }
@@ -183,6 +184,8 @@ pub fn run(args: &[String]) -> i32 {
         rustmpeg_formats_ac3::Ac3Demuxer::probe_bytes(&data)
     } else if is_mp3 {
         rustmpeg_formats_mp3::probe_bytes(&data)
+    } else if is_tta {
+        rustmpeg_formats_tta::probe_bytes(&data)
     } else {
         100
     };
@@ -204,6 +207,8 @@ pub fn run(args: &[String]) -> i32 {
         ffprobe_fmt::flac_format_tags(&data)
     } else if is_mp3 {
         ffprobe_fmt::mp3_format_tags(&data)
+    } else if is_tta {
+        ffprobe_fmt::tta_format_tags(&data)
     } else if is_mkv {
         mkv_info.format_tags.clone()
     } else {
@@ -435,6 +440,20 @@ pub fn run(args: &[String]) -> i32 {
                 }
             }
         }
+    } else if is_tta {
+        let mut demux = rustmpeg_formats_tta::TtaDemuxer::new();
+        let mut io = MemoryIo::from_slice(&data);
+        if let Err(c) = demux.read_header(&mut ctx, &mut io) {
+            eprintln!("{}: {}", opts.url, av_err2str(c));
+            return 1;
+        }
+        loop {
+            match demux.read_packet(&mut ctx, &mut io) {
+                Ok(p) => packets.push(PacketInfo::from_packet(&p)),
+                Err(c) if c == AVERROR_EOF => break,
+                Err(_) => break,
+            }
+        }
     } else {
         let mut demux = WavDemuxer::new();
         let mut io = MemoryIo::from_slice(&data);
@@ -514,7 +533,7 @@ pub fn run(args: &[String]) -> i32 {
     let want_frames = opts.frames
         || entries.as_ref().is_some_and(|e| e.has_section("frame") || e.has_section("frames"));
     let frame_records: Vec<ffprobe_fmt::FrameRecord> = if want_frames || opts.count_frames {
-        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac, is_ac3, is_mp3)
+        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac, is_ac3, is_mp3, is_tta)
     } else {
         Vec::new()
     };
@@ -1319,6 +1338,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_FLAC => Some(Box::new(rustmpeg_codecs_audio::flac::FlacDecoder::new())),
         AV_CODEC_ID_AC3 => Some(Box::new(rustmpeg_codecs_audio::ac3::Ac3Decoder::new())),
         AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => Some(Box::new(rustmpeg_codecs_audio::mp3::Mp3Decoder::new())),
+        AV_CODEC_ID_TTA => Some(Box::new(rustmpeg_codecs_audio::tta::TtaDecoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -1365,6 +1385,7 @@ fn collect_frames(
     _is_flac: bool,
     is_ac3: bool,
     is_mp3: bool,
+    is_tta: bool,
 ) -> Vec<ffprobe_fmt::FrameRecord> {
     use rustmpeg_codec_core::traits::{Decoder as _, AVERROR_EAGAIN};
     use rustmpeg_format_core::context::InputFormat as _;
@@ -1421,6 +1442,18 @@ fn collect_frames(
         true
     } else if is_mp3 {
         let mut d = rustmpeg_formats_mp3::Mp3Demuxer::new();
+        match d.read_header(&mut sctx, &mut io) {
+            Ok(()) => loop {
+                match d.read_packet(&mut sctx, &mut io) {
+                    Ok(p) => raw.push(p),
+                    Err(_) => break,
+                }
+            },
+            Err(_) => {}
+        }
+        true
+    } else if is_tta {
+        let mut d = rustmpeg_formats_tta::TtaDemuxer::new();
         match d.read_header(&mut sctx, &mut io) {
             Ok(()) => loop {
                 match d.read_packet(&mut sctx, &mut io) {
@@ -1568,8 +1601,10 @@ fn estimate_stream_fields(ctx: &mut AVFormatContext, packets: &[PacketInfo]) {
                 st.r_frame_rate = st.avg_frame_rate;
             }
         }
-        // Upstream leaves FLAC bit_rate unset (stream line shows none).
-        if st.codecpar.bit_rate == 0 && dur_sec > 0.0 && st.codecpar.codec_id != AV_CODEC_ID_FLAC {
+        // Upstream estimates stream bit_rate only for MOV-family inputs;
+        // FLAC/TTA/MP3-parsed streams report N/A when unset.
+        let is_mov = ctx.format_name.starts_with("mov") || ctx.format_name.starts_with("mp4");
+        if st.codecpar.bit_rate == 0 && dur_sec > 0.0 && is_mov {
             let total_bytes: i64 = mine.iter().map(|p| p.size as i64).sum();
             st.codecpar.bit_rate = (total_bytes as f64 * 8.0 / dur_sec) as i64;
         }

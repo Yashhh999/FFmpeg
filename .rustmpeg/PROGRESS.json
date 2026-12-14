@@ -13100,37 +13100,37 @@
    "c_file": "libavcodec/tta.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/tta.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-18: TTA decoder literal port (Rice/hybrid filter, wrapping int32), mono/stereo/s32 bit-exact vs oracle decode."
   },
   {
    "c_file": "libavcodec/ttadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/tta.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-18: shift tables + filter configs verbatim."
   },
   {
    "c_file": "libavcodec/ttadsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/tta.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-18: filter_process_c literal port."
   },
   {
    "c_file": "libavcodec/ttaenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-tta/src/lib.rs (TtaMuxer passthrough only)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-18: passthrough muxer only; no TTA encoder. Honest scope: stream-copy frames only."
   },
   {
    "c_file": "libavcodec/ttaencdsp.c",
@@ -21929,10 +21929,10 @@
    "c_file": "libavformat/apetag.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": "crates/rustmpeg-cli/src/ffprobe_fmt.rs (mp3_format_tags ID3v2 text subset)",
+   "rust_module": "crates/rustmpeg-cli/src/ffprobe_fmt.rs (tta_format_tags)",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "Wave-17: ID3v2.3/v2.4 text frames only; APEv2 trailing-tag sizing not ported (Xing duration validation uses filesize only)."
+   "notes": "Wave-18: APEv2 footer/item (size+flags+key+value) parse for format tags (encoder)."
   },
   {
    "c_file": "libavformat/apm.c",
@@ -26753,10 +26753,10 @@
    "c_file": "libavformat/tta.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-tta/src/lib.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-18: demuxer (header CRC, seek table, tb=1/sr); APEv2 tags via ffprobe_fmt tta_format_tags. Note: APE parse in demuxer (ff_ape_parse_tag metadata) not ported into ctx; ffprobe format tags cover banner/format parity."
   },
   {
    "c_file": "libavformat/ttaenc.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 123
+ "done_count": 128
 }

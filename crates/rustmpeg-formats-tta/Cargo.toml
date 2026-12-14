@@ -1,0 +1,19 @@
+[package]
+name = "rustmpeg-formats-tta"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "TTA (True Audio) demuxer (libavformat tta container side)"
+
+[dependencies]
+rustmpeg-util = { path = "../rustmpeg-util" }
+rustmpeg-codec-core = { path = "../rustmpeg-codec-core" }
+rustmpeg-format-core = { path = "../rustmpeg-format-core" }
+
+[dev-dependencies]
+rustmpeg-codecs-audio = { path = "../rustmpeg-codecs-audio" }
+
+[lints]
+workspace = true

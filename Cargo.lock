@@ -25,6 +25,7 @@ dependencies = [
  "rustmpeg-formats-mp3",
  "rustmpeg-formats-mp4",
  "rustmpeg-formats-raw",
+ "rustmpeg-formats-tta",
  "rustmpeg-formats-wav",
  "rustmpeg-swresample",
  "rustmpeg-swscale",
@@ -154,6 +155,16 @@ dependencies = [
  "rustmpeg-codecs-video",
  "rustmpeg-format-core",
  "rustmpeg-swscale",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-tta"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-codecs-audio",
+ "rustmpeg-format-core",
  "rustmpeg-util",
 ]
 

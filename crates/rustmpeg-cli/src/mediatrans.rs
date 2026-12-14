@@ -28,6 +28,7 @@ pub enum Container {
     Flac,
     Ac3,
     Mp3,
+    Tta,
     Unknown,
 }
 
@@ -44,6 +45,8 @@ pub fn probe_container(data: &[u8]) -> Container {
         Container::Ac3
     } else if rustmpeg_formats_mp3::probe_bytes(data) > 0 {
         Container::Mp3
+    } else if rustmpeg_formats_tta::probe_bytes(data) > 0 {
+        Container::Tta
     } else {
         Container::Unknown
     }
@@ -62,6 +65,7 @@ fn demux_all(
         Container::Flac => Box::new(rustmpeg_formats_flac::FlacDemuxer::new()),
         Container::Ac3 => Box::new(rustmpeg_formats_ac3::Ac3Demuxer::new()),
         Container::Mp3 => Box::new(rustmpeg_formats_mp3::Mp3Demuxer::new()),
+        Container::Tta => Box::new(rustmpeg_formats_tta::TtaDemuxer::new()),
         Container::Unknown => return Err(AVERROR_INVALIDDATA),
     };
     demux.read_header(ctx, &mut io)?;
@@ -135,6 +139,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_FLAC => Some(Box::new(FlacDecoder::new())),
         AV_CODEC_ID_AC3 => Some(Box::new(rustmpeg_codecs_audio::ac3::Ac3Decoder::new())),
         AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => Some(Box::new(rustmpeg_codecs_audio::mp3::Mp3Decoder::new())),
+        AV_CODEC_ID_TTA => Some(Box::new(rustmpeg_codecs_audio::tta::TtaDecoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -314,6 +319,7 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             "flac" => Container::Flac,
             "ac3" | "eac3" => Container::Ac3,
             "mp3" | "mp2" | "mpa" | "m2a" => Container::Mp3,
+            "tta" => Container::Tta,
             _ => Container::Unknown,
         }
     } else if out_url_l.ends_with(".wav") {
@@ -328,6 +334,8 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         Container::Ac3
     } else if out_url_l.ends_with(".mp3") || out_url_l.ends_with(".mp2") || out_url_l.ends_with(".mpa") || out_url_l.ends_with(".m2a") {
         Container::Mp3
+    } else if out_url_l.ends_with(".tta") {
+        Container::Tta
     } else {
         Container::Wav
     };
@@ -574,6 +582,7 @@ fn probe_output_container(cmd: &ParsedCommand) -> Container {
         "flac" => Container::Flac,
         "ac3" | "eac3" => Container::Ac3,
         "mp3" | "mp2" | "mpa" | "m2a" => Container::Mp3,
+        "tta" => Container::Tta,
         _ => {
             if url.ends_with(".mkv") || url.ends_with(".webm") {
                 Container::Matroska
@@ -585,6 +594,8 @@ fn probe_output_container(cmd: &ParsedCommand) -> Container {
                 Container::Ac3
             } else if url.ends_with(".mp3") || url.ends_with(".mp2") || url.ends_with(".mpa") || url.ends_with(".m2a") {
                 Container::Mp3
+            } else if url.ends_with(".tta") {
+                Container::Tta
             } else {
                 Container::Wav
             }
@@ -719,6 +730,15 @@ fn mux_packets(
         }
         Container::Mp3 => {
             let mut mux = rustmpeg_formats_mp3::Mp3Muxer::new();
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
+        }
+        Container::Tta => {
+            let mut mux = rustmpeg_formats_tta::TtaMuxer::new();
             mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
             for p in pkts {
                 mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
