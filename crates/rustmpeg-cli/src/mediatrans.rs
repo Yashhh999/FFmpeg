@@ -175,6 +175,9 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_AVUI => Some(Box::new(rustmpeg_codecs_video::avui::AvuiDecoder::new())),
         AV_CODEC_ID_BITPACKED => Some(Box::new(rustmpeg_codecs_video::bitpacked::BitpackedDecoder::new())),
         AV_CODEC_ID_FITS => Some(Box::new(rustmpeg_codecs_video::fits::FitsDecoder::new())),
+        AV_CODEC_ID_QOA => Some(Box::new(rustmpeg_codecs_audio::qoa::QoaDecoder::new())),
+        AV_CODEC_ID_KGV1 => Some(Box::new(rustmpeg_codecs_video::kgv1::Kgv1Decoder::new())),
+        AV_CODEC_ID_LSCR => Some(Box::new(rustmpeg_codecs_video::lscr::LscrDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
     }

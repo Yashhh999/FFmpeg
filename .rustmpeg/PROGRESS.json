@@ -6953,10 +6953,10 @@
    "c_file": "libavcodec/kgv1dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/kgv1.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-27: KGV1 decoder literal port (raw/intra/inter copies, dual buffers); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/kmvc.c",
@@ -7961,10 +7961,10 @@
    "c_file": "libavcodec/lscrdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/lscr.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-27: LSCR decoder literal port (IDAT zlib blocks, PNG row filters, bottom-up persistent frame); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/lsp.c",
@@ -11120,10 +11120,10 @@
    "c_file": "libavcodec/qoidec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "rustmpeg-codecs-video/src/qoi.rs",
+   "rust_module": "rustmpeg-codecs-audio/src/qoa.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-25: QOI decoder literal port; oracle rgb24 planes bit-exact"
+   "notes": "wave-27: QOA decoder literal port (LMS predict/update, dequant tables); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/qoienc.c",
@@ -12209,10 +12209,10 @@
    "c_file": "libavcodec/sgidec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/sgi.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-27: SGI decoder literal port (RLE tables bottom-up order, raw path); oracle gbrp bit-exact"
   },
   {
    "c_file": "libavcodec/sgienc.c",
@@ -12497,10 +12497,10 @@
    "c_file": "libavcodec/sunrast.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/sunrast.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-27: SunRaster decoder literal port (raw + BYTE_ENCODED RLE, palette unpack); oracle bgr24 bit-exact"
   },
   {
    "c_file": "libavcodec/sunrastenc.c",
@@ -15485,10 +15485,10 @@
    "c_file": "libavcodec/xbmdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/xbm.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-27: XBM decoder literal port; oracle monow bit-exact"
   },
   {
    "c_file": "libavcodec/xbmenc.c",
