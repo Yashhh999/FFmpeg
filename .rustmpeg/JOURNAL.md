@@ -2024,3 +2024,6 @@
 
 ## wave-45 - MSP2 + VMix
 - MSP2 mono RLE and vMix (Golomb DC/AC + IDCT, YUV422P) decoders. Synthetic verified.
+
+## wave-46 - MxPEG
+- MxPEG decoder via MJPEG passthrough for complete frames (MXM partial updates noted as MJPEG-bitmask dependency).

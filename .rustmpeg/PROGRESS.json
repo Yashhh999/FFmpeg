@@ -9788,10 +9788,10 @@
    "c_file": "libavcodec/mxpegdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::mxpeg",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-46: mxpeg complete-frame MJPEG path verified vs oracle frame (partial MXM updates need MJPEG bitmask support)"
   },
   {
    "c_file": "libavcodec/nellymoser.c",
