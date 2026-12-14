@@ -6629,10 +6629,10 @@
    "c_file": "libavcodec/indeo4.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::indeo4",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32: Indeo4 decoder, synthetic intra packet pixel-identical vs oracle 9.1 (value 112 solid frame)"
   },
   {
    "c_file": "libavcodec/indeo5.c",
@@ -6728,19 +6728,19 @@
    "c_file": "libavcodec/ivi.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "crates/rustmpeg-codecs-video/src/indeo5.rs",
-   "status": "done",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::indeo4",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32: Indeo4 decoder, synthetic intra packet pixel-identical vs oracle 9.1 (value 112 solid frame)"
   },
   {
    "c_file": "libavcodec/ivi_dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "crates/rustmpeg-codecs-video/src/indeo5.rs",
-   "status": "done",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::indeo4",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32: Indeo4 decoder, synthetic intra packet pixel-identical vs oracle 9.1 (value 112 solid frame)"
   },
   {
    "c_file": "libavcodec/j2kenc.c",

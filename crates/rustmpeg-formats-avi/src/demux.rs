@@ -187,6 +187,9 @@ pub const BMP_TAGS: &[(i32, u32)] = &[
     (AV_CODEC_ID_AV1, tg(b'A', b'V', b'0', b'1')),
     (AV_CODEC_ID_HEVC, tg(b'H', b'E', b'V', b'C')),
     (AV_CODEC_ID_HEVC, tg(b'H', b'2', b'6', b'5')),
+    (AV_CODEC_ID_INDEO3, tg(b'I', b'V', b'3', b'1')),
+    (AV_CODEC_ID_INDEO4, tg(b'I', b'V', b'4', b'1')),
+    (AV_CODEC_ID_INDEO5, tg(b'I', b'V', b'5', b'0')),
 ];
 
 /// `ff_codec_get_id(ff_codec_bmp_tags, tag)` — first match.

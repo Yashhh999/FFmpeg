@@ -41,6 +41,10 @@ const BLK_HUFF_DESC: [(i32, [u8; 16]); 8] = [
     (9, [3, 4, 4, 5, 5, 5, 6, 5, 5, 0, 0, 0, 0, 0, 0, 0]),
 ];
 
+fn rev_code_bits(code: u32, len: u32) -> u32 {
+    code.reverse_bits() >> (32 - len)
+}
+
 fn huff_from_desc(desc: &[(i32, [u8; 16])], idx: usize) -> Result<VlcTable, i32> {
     let (rows, xbits) = &desc[idx];
     let mut bits: Vec<u8> = Vec::new();
@@ -63,7 +67,7 @@ fn huff_from_desc(desc: &[(i32, [u8; 16])], idx: usize) -> Result<VlcTable, i32>
                 blen = 1;
             }
             bits.push(blen as u8);
-            codes.push((prefix | j) as u32);
+            codes.push(rev_code_bits((prefix | j) as u32, blen as u32));
             syms.push(pos);
             pos += 1;
         }
