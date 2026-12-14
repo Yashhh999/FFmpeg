@@ -219,6 +219,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_HNM4_VIDEO => Some(Box::new(rustmpeg_codecs_video::hnm4::Hnm4Decoder::new())),
         AV_CODEC_ID_VMDVIDEO => Some(Box::new(rustmpeg_codecs_video::vmd::VmdDecoder::new())),
         AV_CODEC_ID_INDEO3 => Some(Box::new(rustmpeg_codecs_video::indeo3::Indeo3Decoder::new())),
+        AV_CODEC_ID_SMACKVIDEO => Some(Box::new(rustmpeg_codecs_video::smacker::SmackerDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
     }

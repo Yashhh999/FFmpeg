@@ -12335,8 +12335,8 @@
    "c_file": "libavcodec/smacker.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/smacker.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },

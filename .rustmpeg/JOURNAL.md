@@ -338,3 +338,8 @@
 - Forensics: decode_cell_data per-block dst/ref are locals reset from bases each block; same-buffer FD copies propagate sequentially (no snapshot).
 - Synthetic: minimal keyframe (whole-plane INTRA, RLE-FD) pixel-exact. No indeo3 encoder exists upstream.
 - Workspace: 97 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): Smacker video decoder
+- smacker.rs: port of smacker.c video path (release/9.1). LE bit reader throughout, header trees from extradata (sub-tree VLCs via init_sparse_le + get_vlc2_le, escapes, bigtree recode tables with SMK_NODE offsets), MRU history (last_reset + smk_get_code), MONO/FULL(+SMK4 modes)/SKIP/FILL blocks, BE24 palette per frame, persistent plane.
+- Synthetic: hand-built extradata (single-leaf subtrees, 2-leaf bigtrees with lo/hi vals) + FILL frame verified. Sub-VLC (multi-leaf) path code-parity.
+- Workspace: 98 test binaries green.
