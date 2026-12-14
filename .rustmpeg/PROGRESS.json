@@ -6620,8 +6620,8 @@
    "c_file": "libavcodec/indeo3.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/indeo3.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },

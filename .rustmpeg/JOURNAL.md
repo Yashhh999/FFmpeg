@@ -332,3 +332,9 @@
 - vmd.rs: port of vmdvideo.c release/9.1. 16B frame records (x/y offsets with sticky x_off/y_off), extradata 0x330 palette + unpack size, in-frame palette update (x4 + 0x30303 spread), LZ unpack (rolling 4K queue, 0x56781234 special mode), RLE unpack, methods 1/2/3 (literal/interframe/RLE-subpacket), region copy from previous frame.
 - Synthetic: method-2 raw + method-1 literal/interframe + palette formula verified.
 - Workspace: 96 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): Indeo3 decoder
+- indeo3.rs + generated indeo3_tables.rs (PD/E2/E4 macro evaluation, zero-padded to declared sizes): FRMH checksum header, BS header (cb_offset, alt_quant, plane offsets with C size checks), binary-tree cell walk with byte-resync (skip_bits), VQ delta application (modes 0/1/3/4 intra, 10/11 inter, requant_tab), RLE escapes (FB/FC/FD/FA/F9), motion copies, dual frame buffers with prediction line, YUV410P <<1 output.
+- Forensics: decode_cell_data per-block dst/ref are locals reset from bases each block; same-buffer FD copies propagate sequentially (no snapshot).
+- Synthetic: minimal keyframe (whole-plane INTRA, RLE-FD) pixel-exact. No indeo3 encoder exists upstream.
+- Workspace: 97 test binaries green.
