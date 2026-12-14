@@ -1988,3 +1988,6 @@
 
 ## wave-36 - VMNC + TDSC
 - VMNC (RFB chunks raw/hextile/cursor) and TDSC (zlib TDSF raw/JPEG tiles, DTSM cursor) decoders. Synthetic verified.
+
+## wave-37 - DDS
+- DDS decoder: uncompressed masks, PAL8 (incl 4bpp), DXT1; postproc alpha-exp/normal/ycocg/swap-alpha. Synthetic verified.

@@ -4253,10 +4253,10 @@
    "c_file": "libavcodec/dds.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::dds",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-37: DDS uncompressed/palette/DXT1 paths, synthetic verified (DX10/other DXT variants rejected)"
   },
   {
    "c_file": "libavcodec/decode.c",
