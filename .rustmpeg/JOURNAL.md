@@ -1973,3 +1973,6 @@
 
 ## wave-32 cont - Interplay video
 - Ported interplayvideo.c: 8bpp opcodes 0x0-0xF, formats 0x06/0x11 (0x10 returns INVALIDDATA), frame history copy_from.
+
+## wave-32 cont - ClearVideo
+- Ported clearvideo.c + clearvideodata.h generated tables: DC/AC blocks, clv_dct, MV tile recursion, intra/inter frames.

@@ -1597,6 +1597,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_WNV1 => Some(Box::new(rustmpeg_codecs_video::wnv1::Wnv1Decoder::new())),
         AV_CODEC_ID_ZEROCODEC => Some(Box::new(rustmpeg_codecs_video::zerocodec::ZeroCodecDecoder::new())),
         AV_CODEC_ID_MMVIDEO => Some(Box::new(rustmpeg_codecs_video::mmvideo::MmVideoDecoder::new())),
+        AV_CODEC_ID_CLEARVIDEO => Some(Box::new(rustmpeg_codecs_video::clearvideo::ClearVideoDecoder::new())),
         AV_CODEC_ID_INTERPLAY_VIDEO => Some(Box::new(rustmpeg_codecs_video::interplay::InterplayDecoder::new())),
         AV_CODEC_ID_TARGA_Y216 => Some(Box::new(rustmpeg_codecs_video::y216::Y216Decoder::new())),
         AV_CODEC_ID_Y41P => Some(Box::new(rustmpeg_codecs_video::y41p::Y41pDecoder::new())),
