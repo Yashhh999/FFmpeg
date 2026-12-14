@@ -2003,3 +2003,6 @@
 
 ## wave-40 - yuv4/pdv/dsd/cng
 - Added YUV4, PDV, DSD (4 variants), comfort-noise decoders. Synthetic verified.
+
+## wave-41 - XSub
+- XSub bitmap subtitle decoder (timecode header, palette, interlaced RLE). Synthetic verified.

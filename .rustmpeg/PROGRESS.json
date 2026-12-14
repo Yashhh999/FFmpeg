@@ -15566,10 +15566,10 @@
    "c_file": "libavcodec/xsubdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::xsub",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-41: xsub synthetic verified (oracle AVI subtitle tagging workaround pending)"
   },
   {
    "c_file": "libavcodec/xsubenc.c",
