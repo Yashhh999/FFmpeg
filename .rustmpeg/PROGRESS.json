@@ -6152,8 +6152,8 @@
    "c_file": "libavcodec/hapdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/hap.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -12371,8 +12371,8 @@
    "c_file": "libavcodec/snappy.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/hap.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },

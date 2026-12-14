@@ -354,3 +354,8 @@
 - fourxm.rs + generated fourxm_tables.rs (MV table verbatim): port of 4xm.c release/9.1. P-frame block-type VLC tree with motion/DC/scale mcdc, I-frame Huffman-from-frequencies (merge-two-smallest) + custom AAN IDCT + YCbCr->RGB565 pack, ifr2 two-color blocks, cfrm reassembly, dual frame buffers.
 - Synthetic: ifr2 packet pixel-exact; I/P paths code-parity (no oracle encoder).
 - Workspace: 100 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): Hap decoder (bit-exact)
+- hap.rs: port of hapdec.c + snappy.c (release/9.1). Section headers (24-bit size, long-form LE32 when zero), none/snappy/complex chunk compression, Snappy decompress (all tag types), DXT1/DXT5/DXT5Y/RGTC1 texturedsp expansion, HapM two-texture alpha.
+- Oracle bit-exact: Hap1 (rgb0), Hap5 (rgba, forced via -format hap_alpha), HapQ (rgb0, -format hap_q) via MOV; RGB0 pad byte masked in compare.
+- Workspace: 101 test binaries green.
