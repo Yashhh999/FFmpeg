@@ -178,6 +178,13 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_QOA => Some(Box::new(rustmpeg_codecs_audio::qoa::QoaDecoder::new())),
         AV_CODEC_ID_KGV1 => Some(Box::new(rustmpeg_codecs_video::kgv1::Kgv1Decoder::new())),
         AV_CODEC_ID_LSCR => Some(Box::new(rustmpeg_codecs_video::lscr::LscrDecoder::new())),
+        AV_CODEC_ID_ASV1 | AV_CODEC_ID_ASV2 => Some(Box::new(rustmpeg_codecs_video::asv::AsvDecoder::new(codec_id))),
+        AV_CODEC_ID_JV => Some(Box::new(rustmpeg_codecs_video::jv::JvDecoder::new())),
+        AV_CODEC_ID_GEM => Some(Box::new(rustmpeg_codecs_video::gem::GemDecoder::new())),
+        AV_CODEC_ID_PICTOR => Some(Box::new(rustmpeg_codecs_video::pictor::PictorDecoder::new())),
+        AV_CODEC_ID_ROQ => Some(Box::new(rustmpeg_codecs_video::roq::RoqDecoder::new())),
+        AV_CODEC_ID_MDEC => Some(Box::new(rustmpeg_codecs_video::mdec::MdecDecoder::new())),
+        AV_CODEC_ID_LEAD => Some(Box::new(rustmpeg_codecs_video::lead::LeadDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
     }

@@ -32,6 +32,7 @@ pub const AV_PIX_FMT_YA8: i32 = 56;
 
 pub const AV_PIX_FMT_P010LE: i32 = 158;
 pub const AV_PIX_FMT_YUVJ420P: i32 = 12;
+pub const AV_PIX_FMT_YUVJ444P: i32 = 14;
 pub const AV_PIX_FMT_PAL8: i32 = 11;
 pub const AV_PIX_FMT_MONOWHITE: i32 = 9;
 pub const AV_PIX_FMT_MONOBLACK: i32 = 10;

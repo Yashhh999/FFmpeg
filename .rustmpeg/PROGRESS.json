@@ -2363,28 +2363,28 @@
    "c_file": "libavcodec/asv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/asv.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: ff_asv tabs + common init literal port"
   },
   {
    "c_file": "libavcodec/asvdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/asv.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: ASV1/ASV2 decoder literal port (LE VLC via INPUT_LE identity tables, simple IDCT); oracle AVI planes bit-exact"
   },
   {
    "c_file": "libavcodec/asvenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/asv.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: encoder-side tables shared with decoder (verified via oracle encode)"
   },
   {
    "c_file": "libavcodec/atrac.c",
@@ -5621,10 +5621,10 @@
    "c_file": "libavcodec/gemdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/gem.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: GEM decoder literal port (bit-plane + byte modes); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/get_buffer.c",
@@ -6935,10 +6935,10 @@
    "c_file": "libavcodec/jvdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/jv.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: JV decoder literal port; synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/kbdwin.c",
@@ -7043,10 +7043,10 @@
    "c_file": "libavcodec/leaddec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/lead.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: LEAD MCMP decoder literal port (XOR de-escape, JPEG VLCs, simple IDCT); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/libaom.c",
@@ -8051,10 +8051,10 @@
    "c_file": "libavcodec/mdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mdec.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: MDEC decoder literal port (bswap16, MPEG1 RL, simple IDCT); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/me_cmp.c",
@@ -9185,10 +9185,10 @@
    "c_file": "libavcodec/mpeg12data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mpeg12_tables.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: MPEG1 RL/DC/intra tables generated verbatim"
   },
   {
    "c_file": "libavcodec/mpeg12dec.c",
@@ -10355,10 +10355,10 @@
    "c_file": "libavcodec/pictordec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/pictor.rs+cga palettes in-module",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: Pictor decoder literal port (planar RLE/raw, CGA/EGA palettes); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/pixblockdsp.c",
@@ -11867,19 +11867,19 @@
    "c_file": "libavcodec/roqvideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/roq.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: ff_apply_vector/motion literal port"
   },
   {
    "c_file": "libavcodec/roqvideodec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/roq.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: RoQ video decoder literal port (codebook + VQ MOT/FCC/SLD/CCC); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/roqvideoenc.c",
@@ -12254,10 +12254,10 @@
    "c_file": "libavcodec/simple_idct.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/idct.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-28: ff_simple_idct 8-bit exact integer port (RowCondDC + SparseCol)"
   },
   {
    "c_file": "libavcodec/simple_idct_template.c",

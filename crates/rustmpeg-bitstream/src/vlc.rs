@@ -192,6 +192,84 @@ impl VlcTable {
         build(nb_bits, &items)
     }
 
+    /// `ff_vlc_init_sparse` with `VLC_INIT_LE` (= INPUT_LE|OUTPUT_LE):
+    /// INPUT bitswaps the code, OUTPUT bitswaps again at placement, so
+    /// the net root index of codeword `c` (len L) is `c` itself with
+    /// stride `1 << L` replication — i.e. slot indices whose low L bits
+    /// equal `c`, matching SHOW_UBITS_LE (first stream bit at bit 0).
+    /// Root-only: codes longer than `nb_bits` are rejected (upstream
+    /// subtables under LE use the same identity recursively; current
+    /// LE consumers — ASV2 — have max len == nb_bits).
+    pub fn init_sparse_le(
+        nb_bits: i32,
+        bits: &[u8],
+        codes: &[u32],
+        symbols: Option<&[i32]>,
+    ) -> Result<Self, i32> {
+        if bits.len() != codes.len() {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        if let Some(syms) = symbols {
+            if syms.len() != bits.len() {
+                return Err(AVERROR_INVALIDDATA);
+            }
+        }
+        if !(1..=VLC_MAX_CODEBITS).contains(&nb_bits) {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let root_size = 1usize << nb_bits as u32;
+        let mut table = vec![VLC_INVALID_ELEM; root_size];
+        let mut entries: Vec<VlcCode> = Vec::new();
+        for (i, (&len, &code)) in bits.iter().zip(codes.iter()).enumerate() {
+            if len == 0 {
+                continue;
+            }
+            let l = len as i32;
+            if l > nb_bits {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            if (code as u64) >= (1u64 << l as u32) {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let sym = symbols.map_or(i as i32, |s| s[i]);
+            entries.push(VlcCode { sym, len: l, code });
+            let mut slot = code as usize;
+            while slot < root_size {
+                if table[slot].len != 0 {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                table[slot] = VlcElem { sym, len: l };
+                slot += 1usize << l as u32;
+            }
+        }
+        let max_len = entries.iter().map(|e| e.len).max().unwrap_or(0);
+        Ok(VlcTable {
+            bits: nb_bits,
+            table,
+            max_len,
+            entries,
+        })
+    }
+
+    /// `get_vlc2` for LE readers: index = SHOW_UBITS_LE(level_bits).
+    /// Max depth 1 semantics like upstream `asv2_get_vlc2`
+    /// (single-level lookup; the tables used this way fit one level).
+    pub fn get_vlc2_le(&self, gb: &mut GetBitContext) -> i32 {
+        if self.table.is_empty() {
+            return -1;
+        }
+        let idx = gb.show_bits_le(self.bits) as usize;
+        let elem = match self.table.get(idx) {
+            Some(e) => *e,
+            None => return -1,
+        };
+        if elem.len <= 0 {
+            return -1;
+        }
+        gb.skip_bits(elem.len);
+        elem.sym
+    }
+
     /// `ff_vlc_init_from_lengths`: canonical codes are derived from
     /// `lens` **in input order** (upstream requires "left nodes in the
     /// corresponding tree first" — do not sort). `len == 0` skips,
@@ -595,6 +673,33 @@ mod tests {
 
     fn gb(data: &[u8]) -> GetBitContext<'_> {
         GetBitContext::init_get_bits(data)
+    }
+
+    #[test]
+    fn le_sparse_roundtrip() {
+        // ASV2 level-table subset: codes written LSB-first (put_bits_le
+        // order) must decode through init_sparse_le + get_vlc2_le.
+        let bits: [u8; 4] = [2, 5, 4, 10];
+        let codes: [u32; 4] = [0b11, 0b01001, 0b1110, 0x3F0];
+        let t = VlcTable::init_sparse_le(10, &bits, &codes, None).unwrap();
+        // stream: sym0 (11), sym1 (01001 LSB-first = bits 1,0,0,1,0),
+        // sym3 (0x3F0 LSB-first)
+        let mut data = vec![0u8; 8];
+        let mut pos = 0usize;
+        let mut put_le = |code: u32, len: u32, pos: &mut usize| {
+            for i in 0..len {
+                let bit = (code >> i) & 1;
+                data[*pos / 8] |= (bit as u8) << (*pos % 8);
+                *pos += 1;
+            }
+        };
+        put_le(codes[0], 2, &mut pos);
+        put_le(codes[1], 5, &mut pos);
+        put_le(codes[3], 10, &mut pos);
+        let mut r = crate::reader::GetBitContext::init_get_bits(&data);
+        assert_eq!(t.get_vlc2_le(&mut r), 0);
+        assert_eq!(t.get_vlc2_le(&mut r), 1);
+        assert_eq!(t.get_vlc2_le(&mut r), 3);
     }
 
     #[test]
