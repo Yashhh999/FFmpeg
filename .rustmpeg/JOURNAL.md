@@ -2015,3 +2015,6 @@
 
 ## wave-42 cont - PGS
 - HDMV PGS decoder (palette/object/presentation/display segments, RLE). Synthetic verified.
+
+## wave-43 - text/cc subtitles
+- Raw text family (text/vplayer/stl/pjs/subviewer1) + CEA-608 closed captions (buffered pop-on/paint-on/roll-up/text modes).

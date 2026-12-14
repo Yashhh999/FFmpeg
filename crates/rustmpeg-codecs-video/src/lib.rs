@@ -174,7 +174,7 @@ pub use vmnc::VmncDecoder;
 pub use xpm::XpmDecoder;
 pub use xsub::XsubDecoder;
 pub use yuv4dec::Yuv4Decoder;
-pub use subtitles::{AssSubtitleDecoder, JacoSubDecoder, MicroDvdDecoder, Mpl2Decoder, RealTextDecoder, SamiDecoder, SrtSubtitleDecoder, SubViewerDecoder, WebVttDecoder};
+pub use subtitles::{CcDecoder, TextFamilyDecoder, AssSubtitleDecoder, JacoSubDecoder, MicroDvdDecoder, Mpl2Decoder, RealTextDecoder, SamiDecoder, SrtSubtitleDecoder, SubViewerDecoder, WebVttDecoder};
 pub use wnv1::Wnv1Decoder;
 pub use y216::Y216Decoder;
 pub use y41p::Y41pDecoder;

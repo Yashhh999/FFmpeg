@@ -3713,10 +3713,10 @@
    "c_file": "libavcodec/ccaption_dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-43: cc608 synthetic rollup verified (buffered mode)"
   },
   {
    "c_file": "libavcodec/cdgraphics.c",
@@ -12929,10 +12929,10 @@
    "c_file": "libavcodec/textdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-43: text family synthetic verified"
   },
   {
    "c_file": "libavcodec/texturedsp.c",

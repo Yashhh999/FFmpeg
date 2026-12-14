@@ -1007,3 +1007,696 @@ fn sami_to_ass(src: &str) -> String {
     full
 }
 subtitle_decoder!(SamiDecoder, AV_CODEC_ID_SAMI, "sami", sami_to_ass);
+
+// ---- raw text family (text/vplayer/stl/pjs/subviewer1) ----
+fn ass_bprint_text_event(text: &[u8], linebreaks: Option<&str>, keep_ass_markup: bool) -> String {
+    let mut out = String::new();
+    let s = String::from_utf8_lossy(text).into_owned();
+    let chars: Vec<char> = s.chars().collect();
+    let mut i = 0usize;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == '\0' {
+            break;
+        }
+        if let Some(lb) = linebreaks {
+            if lb.contains(c) {
+                out.push_str("\\N");
+                i += 1;
+                continue;
+            }
+        }
+        if !keep_ass_markup && c == '{' {
+            out.push_str("\\{{}");
+        } else if !keep_ass_markup && c == '\\' {
+            out.push('\\');
+            out.push('\u{2060}');
+        } else if c == '\n' {
+            if i < chars.len() - 1 {
+                out.push_str("\\N");
+            }
+        } else if c == '\r' && i + 1 < chars.len() && chars[i + 1] == '\n' {
+            i += 1;
+            continue;
+        } else {
+            out.push(c);
+        }
+        i += 1;
+    }
+    out
+}
+
+#[derive(Debug, Default)]
+pub struct TextFamilyDecoder {
+    queue: VecDeque<AVFrame>,
+    flushed: bool,
+    opened: bool,
+    codec_id: i32,
+}
+
+impl TextFamilyDecoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+    #[must_use]
+    pub fn with_id(id: i32) -> Self {
+        Self { codec_id: id, ..Self::default() }
+    }
+    fn linebreaks(&self) -> Option<&'static str> {
+        match self.codec_id {
+            AV_CODEC_ID_VPLAYER | AV_CODEC_ID_STL | AV_CODEC_ID_PJS | AV_CODEC_ID_SUBVIEWER1 => Some("|"),
+            _ => None,
+        }
+    }
+}
+
+impl Decoder for TextFamilyDecoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        self.codec_id = par.codec_id;
+        self.opened = true;
+        Ok(())
+    }
+    fn send_packet(&mut self, packet: Option<&AVPacket>) -> Result<(), i32> {
+        match packet {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(pkt) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                if pkt.data().is_empty() {
+                    return Ok(());
+                }
+                let text = ass_bprint_text_event(pkt.data(), self.linebreaks(), false);
+                self.queue.push_back(ass_frame(text));
+                Ok(())
+            }
+        }
+    }
+    fn receive_frame(&mut self) -> Result<AVFrame, i32> {
+        match self.queue.pop_front() {
+            Some(f) => Ok(f),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+    fn codec_id(&self) -> i32 {
+        self.codec_id
+    }
+    fn name(&self) -> &'static str {
+        match self.codec_id {
+            AV_CODEC_ID_VPLAYER => "vplayer",
+            AV_CODEC_ID_STL => "stl",
+            AV_CODEC_ID_PJS => "pjs",
+            AV_CODEC_ID_SUBVIEWER1 => "subviewer1",
+            _ => "text",
+        }
+    }
+}
+// Closed Captions (EIA-608) decoder - port of ccaption_dec.c (buffered mode).
+use rustmpeg_codec_core::codec_id::AV_CODEC_ID_EIA_608;
+
+const ROWS: usize = 15;
+const COLS: usize = 32;
+
+const CHARSET_OVERRIDES: [[&str; 128]; 4] = {
+    let mut t = [[""; 128]; 4];
+    // CCSET_BASIC_AMERICAN
+    t[0][0x27] = "\u{2019}";
+    t[0][0x2A] = "\u{00E1}";
+    t[0][0x5C] = "\u{00E9}";
+    t[0][0x5E] = "\u{00ED}";
+    t[0][0x5F] = "\u{00F3}";
+    t[0][0x60] = "\u{00FA}";
+    t[0][0x7B] = "\u{00E7}";
+    t[0][0x7C] = "\u{00F7}";
+    t[0][0x7D] = "\u{00D1}";
+    t[0][0x7E] = "\u{00F1}";
+    t[0][0x7F] = "\u{2588}";
+    // CCSET_SPECIAL_AMERICAN
+    t[1][0x30] = "\u{00AE}";
+    t[1][0x31] = "\u{00B0}";
+    t[1][0x32] = "\u{00BD}";
+    t[1][0x33] = "\u{00BF}";
+    t[1][0x34] = "\u{2122}";
+    t[1][0x35] = "\u{00A2}";
+    t[1][0x36] = "\u{00A3}";
+    t[1][0x37] = "\u{266A}";
+    t[1][0x38] = "\u{00E0}";
+    t[1][0x39] = "\u{00A0}";
+    t[1][0x3A] = "\u{00E8}";
+    t[1][0x3B] = "\u{00E2}";
+    t[1][0x3C] = "\u{00EA}";
+    t[1][0x3D] = "\u{00EE}";
+    t[1][0x3E] = "\u{00F4}";
+    t[1][0x3F] = "\u{00FB}";
+    // CCSET_EXTENDED_SPANISH_FRENCH_MISC
+    t[2][0x20] = "\u{00C1}";
+    t[2][0x21] = "\u{00C9}";
+    t[2][0x22] = "\u{00D3}";
+    t[2][0x23] = "\u{00DA}";
+    t[2][0x24] = "\u{00DC}";
+    t[2][0x25] = "\u{00FC}";
+    t[2][0x26] = "\u{00B4}";
+    t[2][0x27] = "\u{00A1}";
+    t[2][0x28] = "*";
+    t[2][0x29] = "\u{2018}";
+    t[2][0x2A] = "-";
+    t[2][0x2B] = "\u{00A9}";
+    t[2][0x2C] = "\u{2120}";
+    t[2][0x2D] = "\u{00B7}";
+    t[2][0x2E] = "\u{201C}";
+    t[2][0x2F] = "\u{201D}";
+    t[2][0x30] = "\u{00C0}";
+    t[2][0x31] = "\u{00C2}";
+    t[2][0x32] = "\u{00C7}";
+    t[2][0x33] = "\u{00C8}";
+    t[2][0x34] = "\u{00CA}";
+    t[2][0x35] = "\u{00CB}";
+    t[2][0x36] = "\u{00EB}";
+    t[2][0x37] = "\u{00CE}";
+    t[2][0x38] = "\u{00CF}";
+    t[2][0x39] = "\u{00EF}";
+    t[2][0x3A] = "\u{00D4}";
+    t[2][0x3B] = "\u{00D9}";
+    t[2][0x3C] = "\u{00F9}";
+    t[2][0x3D] = "\u{00DB}";
+    t[2][0x3E] = "\u{00AB}";
+    t[2][0x3F] = "\u{00BB}";
+    // CCSET_EXTENDED_PORTUGUESE_GERMAN_DANISH
+    t[3][0x20] = "\u{00C3}";
+    t[3][0x21] = "\u{00E3}";
+    t[3][0x22] = "\u{00CD}";
+    t[3][0x23] = "\u{00CC}";
+    t[3][0x24] = "\u{00EC}";
+    t[3][0x25] = "\u{00D2}";
+    t[3][0x26] = "\u{00F2}";
+    t[3][0x27] = "\u{00D5}";
+    t[3][0x28] = "\u{00F5}";
+    t[3][0x29] = "{";
+    t[3][0x2A] = "}";
+    t[3][0x2B] = "\\";
+    t[3][0x2C] = "^";
+    t[3][0x2D] = "_";
+    t[3][0x2E] = "|";
+    t[3][0x2F] = "~";
+    t[3][0x30] = "\u{00C4}";
+    t[3][0x31] = "\u{00E4}";
+    t[3][0x32] = "\u{00D6}";
+    t[3][0x33] = "\u{00F6}";
+    t[3][0x34] = "\u{00DF}";
+    t[3][0x35] = "\u{00A5}";
+    t[3][0x36] = "\u{00A4}";
+    t[3][0x37] = "\u{00A6}";
+    t[3][0x38] = "\u{00C5}";
+    t[3][0x39] = "\u{00E5}";
+    t[3][0x3A] = "\u{00D8}";
+    t[3][0x3B] = "\u{00F8}";
+    t[3][0x3C] = "\u{250C}";
+    t[3][0x3D] = "\u{2510}";
+    t[3][0x3E] = "\u{2514}";
+    t[3][0x3F] = "\u{2518}";
+    t
+};
+
+const BG_ATTRIBS: [u8; 8] = [0, 1, 2, 3, 4, 5, 6, 8]; // CCCOL_*
+const PAC2: [[u8; 3]; 32] = [
+    [0, 0, 0], [0, 2, 0], [1, 0, 0], [1, 2, 0], [2, 0, 0], [2, 2, 0], [3, 0, 0], [3, 2, 0],
+    [4, 0, 0], [4, 2, 0], [5, 0, 0], [5, 2, 0], [6, 0, 0], [6, 2, 0], [0, 1, 0], [0, 3, 0],
+    [0, 0, 0], [0, 2, 0], [0, 0, 4], [0, 2, 4], [0, 0, 8], [0, 2, 8], [0, 0, 12], [0, 2, 12],
+    [0, 0, 16], [0, 2, 16], [0, 0, 20], [0, 2, 20], [0, 0, 24], [0, 2, 24], [0, 0, 28], [0, 2, 28],
+];
+
+#[derive(Clone)]
+struct Screen {
+    chars: [[u8; COLS + 1]; ROWS + 1],
+    charsets: [[u8; COLS + 1]; ROWS + 1],
+    colors: [[u8; COLS + 1]; ROWS + 1],
+    bgs: [[u8; COLS + 1]; ROWS + 1],
+    fonts: [[u8; COLS + 1]; ROWS + 1],
+    row_used: i16,
+}
+
+impl Default for Screen {
+    fn default() -> Self {
+        Self {
+            chars: [[0; COLS + 1]; ROWS + 1],
+            charsets: [[0; COLS + 1]; ROWS + 1],
+            colors: [[0; COLS + 1]; ROWS + 1],
+            bgs: [[0; COLS + 1]; ROWS + 1],
+            fonts: [[0; COLS + 1]; ROWS + 1],
+            row_used: 0,
+        }
+    }
+}
+
+pub struct CcDecoder {
+    queue: VecDeque<AVFrame>,
+    flushed: bool,
+    opened: bool,
+    screen: [Screen; 2],
+    active: usize,
+    cursor_row: u8,
+    cursor_col: u8,
+    cursor_color: u8,
+    bg_color: u8,
+    cursor_font: u8,
+    cursor_charset: u8,
+    mode: i32, // 0 popon 1 painton 2 rollup 3 text
+    rollup: i32,
+    prev_cmd: [u8; 2],
+    data_field: i32,
+    buffer_changed: bool,
+    pub buffers: [String; 2],
+    buffer_index: usize,
+}
+
+impl Default for CcDecoder {
+    fn default() -> Self {
+        Self {
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+            screen: [Screen::default(), Screen::default()],
+            active: 0,
+            cursor_row: 10,
+            cursor_col: 0,
+            cursor_color: 0,
+            bg_color: 8,
+            cursor_font: 0,
+            cursor_charset: 0,
+            mode: 2,
+            rollup: 2,
+            prev_cmd: [0, 0],
+            data_field: -1,
+            buffer_changed: false,
+            buffers: [String::new(), String::new()],
+            buffer_index: 0,
+        }
+    }
+}
+
+fn parity_even(b: u8) -> bool {
+    b.count_ones() % 2 == 0
+}
+
+impl CcDecoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn writing_screen(&self) -> usize {
+        if self.mode == 0 {
+            1 - self.active
+        } else {
+            self.active
+        }
+    }
+
+    fn write_char(&mut self, si: usize, ch: u8) {
+        let col = self.cursor_col as usize;
+        let row = self.cursor_row as usize;
+        if col < COLS {
+            self.screen[si].chars[row][col] = ch;
+            self.screen[si].fonts[row][col] = self.cursor_font;
+            self.screen[si].colors[row][col] = self.cursor_color;
+            self.screen[si].bgs[row][col] = self.bg_color;
+            self.screen[si].charsets[row][col] = self.cursor_charset;
+            self.cursor_charset = 0;
+            if ch != 0 {
+                self.cursor_col += 1;
+            }
+        }
+    }
+
+    fn capture_screen(&mut self) -> String {
+        let si = self.active;
+        let screen = self.screen[si].clone();
+        let mut out = String::new();
+        if screen.row_used == 0 {
+            self.buffers[self.buffer_index] = out;
+            self.buffer_changed = true;
+            return String::new();
+        }
+        let mut tab = usize::MAX;
+        for i in 0..ROWS {
+            if screen.row_used & (1 << i) != 0 {
+                let mut j = 0;
+                while j < COLS && screen.chars[i][j] == b' ' && screen.charsets[i][j] == 0 {
+                    j += 1;
+                }
+                if j < tab {
+                    tab = j;
+                }
+            }
+        }
+        let mut prev_font: i32 = 0;
+        let mut prev_color: i32 = 0;
+        let mut prev_bg: i32 = 8;
+        for i in 0..ROWS {
+            if screen.row_used & (1 << i) == 0 {
+                continue;
+            }
+            let mut j = 0usize;
+            while j < COLS && screen.chars[i][j] == b' ' && screen.charsets[i][j] == 0 && j < tab {
+                j += 1;
+            }
+            let x = (384.0 * (0.1 + 0.0250 * j as f64)) as i32;
+            let y = (288.0 * (0.1 + 0.0533 * i as f64)) as i32;
+            out.push_str(&format!("{{\\an7}}{{\\pos({},{})}}", x, y));
+            let mut seen_char = false;
+            while j < COLS {
+                let ch = screen.chars[i][j];
+                if ch == 0 {
+                    break;
+                }
+                let font = screen.fonts[i][j] as i32;
+                let color = screen.colors[i][j] as i32;
+                let bg = screen.bgs[i][j] as i32;
+                if prev_font != font {
+                    let e = match prev_font {
+                        1 => "{\\i0}",
+                        2 => "{\\u0}",
+                        3 => "{\\u0}{\\i0}",
+                        _ => "",
+                    };
+                    let s = match font {
+                        1 => "{\\i1}",
+                        2 => "{\\u1}",
+                        3 => "{\\u1}{\\i1}",
+                        _ => "",
+                    };
+                    out.push_str(e);
+                    out.push_str(s);
+                }
+                if prev_color != color {
+                    out.push_str(match color {
+                        1 => "{\\c&H00FF00&}",
+                        2 => "{\\c&HFF0000&}",
+                        3 => "{\\c&HFFFF00&}",
+                        4 => "{\\c&H0000FF&}",
+                        5 => "{\\c&H00FFFF&}",
+                        6 => "{\\c&HFF00FF&}",
+                        _ => "{\\c&HFFFFFF&}",
+                    });
+                }
+                if prev_bg != bg {
+                    out.push_str(match bg {
+                        0 => "{\\3c&HFFFFFF&}",
+                        1 => "{\\3c&H00FF00&}",
+                        2 => "{\\3c&HFF0000&}",
+                        3 => "{\\3c&HFFFF00&}",
+                        4 => "{\\3c&H0000FF&}",
+                        5 => "{\\3c&H00FFFF&}",
+                        6 => "{\\3c&HFF00FF&}",
+                        8 => "{\\3c&H000000&}",
+                        _ => "{\\3c&H000000&}",
+                    });
+                }
+                prev_font = font;
+                prev_color = color;
+                prev_bg = bg;
+                let ov = CHARSET_OVERRIDES[screen.charsets[i][j] as usize][ch as usize];
+                if !ov.is_empty() {
+                    out.push_str(ov);
+                    seen_char = true;
+                } else if ch == b' ' && !seen_char {
+                    out.push_str("\\h");
+                } else {
+                    out.push(ch as char);
+                    seen_char = true;
+                }
+                j += 1;
+            }
+            out.push_str("\\N");
+        }
+        if out.ends_with("\\N") {
+            out.truncate(out.len() - 2);
+        }
+        self.buffers[self.buffer_index] = out.clone();
+        self.buffer_changed = true;
+        out
+    }
+
+    fn roll_up(&mut self) {
+        if self.mode == 3 {
+            return;
+        }
+        let si = self.writing_screen();
+        let keep = ((self.cursor_row as i32 + 1).min(self.rollup)).max(0) as usize;
+        for i in 0..ROWS {
+            if (i as i32) > self.cursor_row as i32 - keep as i32 && (i as i32) <= self.cursor_row as i32 {
+                continue;
+            }
+            self.screen[si].row_used &= !(1 << i);
+        }
+        if self.screen[si].row_used != 0 {
+            for k in 0..keep {
+                let i_row = self.cursor_row as usize - keep + k + 1;
+                if i_row + 1 > ROWS {
+                    continue;
+                }
+                self.screen[si].chars[i_row] = self.screen[si].chars[i_row + 1];
+                self.screen[si].colors[i_row] = self.screen[si].colors[i_row + 1];
+                self.screen[si].bgs[i_row] = self.screen[si].bgs[i_row + 1];
+                self.screen[si].fonts[i_row] = self.screen[si].fonts[i_row + 1];
+                self.screen[si].charsets[i_row] = self.screen[si].charsets[i_row + 1];
+                if self.screen[si].row_used & (1 << (i_row + 1)) != 0 {
+                    self.screen[si].row_used |= 1 << i_row;
+                }
+            }
+        }
+        self.screen[si].row_used &= !(1 << self.cursor_row);
+    }
+
+    fn handle_edm(&mut self) {
+        let _ = self.capture_screen();
+        self.screen[self.active].row_used = 0;
+        self.bg_color = 8;
+    }
+
+    fn handle_eoc(&mut self) {
+        self.active = 1 - self.active;
+        self.handle_edm();
+        self.cursor_col = 0;
+    }
+
+    fn handle_pac(&mut self, hi: u8, lo: u8) {
+        const ROW_MAP: [i32; 16] = [11, -1, 1, 2, 3, 4, 12, 13, 14, 15, 5, 6, 7, 8, 9, 10];
+        let index = (((hi as usize) << 1) & 0x0E) | (((lo as usize) >> 5) & 0x01);
+        if ROW_MAP[index] <= 0 {
+            return;
+        }
+        let lo5 = (lo & 0x1F) as usize;
+        self.cursor_row = (ROW_MAP[index] - 1) as u8;
+        self.cursor_color = PAC2[lo5][0];
+        self.cursor_font = PAC2[lo5][1];
+        self.cursor_charset = 0;
+        self.cursor_col = 0;
+        let si = self.writing_screen();
+        for _ in 0..PAC2[lo5][2] {
+            self.write_char(si, b' ');
+        }
+    }
+
+    fn handle_char(&mut self, hi: u8, lo: u8) {
+        let si = self.writing_screen();
+        self.screen[si].row_used |= 1 << self.cursor_row;
+        match hi {
+            0x11 => self.cursor_charset = 1,
+            0x12 => {
+                if self.cursor_col > 0 {
+                    self.cursor_col -= 1;
+                }
+                self.cursor_charset = 2;
+            }
+            0x13 => {
+                if self.cursor_col > 0 {
+                    self.cursor_col -= 1;
+                }
+                self.cursor_charset = 3;
+            }
+            _ => {
+                self.cursor_charset = 0;
+                self.write_char(si, hi);
+            }
+        }
+        if lo != 0 {
+            self.write_char(si, lo);
+        }
+        self.write_char(si, 0);
+    }
+
+    fn process(&mut self, hi: u8, lo: u8) {
+        if hi == self.prev_cmd[0] && lo == self.prev_cmd[1] {
+            return;
+        }
+        self.prev_cmd = [hi, lo];
+        if (hi == 0x10 && (0x40..=0x5F).contains(&lo)) || ((0x11..=0x17).contains(&hi) && (0x40..=0x7F).contains(&lo)) {
+            self.handle_pac(hi, lo);
+        } else if (hi == 0x11 && (0x20..=0x2F).contains(&lo)) || (hi == 0x17 && (0x2E..=0x2F).contains(&lo)) {
+            let i = (lo - 0x20) as usize;
+            if i < 32 {
+                self.cursor_color = PAC2[i][0];
+                self.cursor_font = PAC2[i][1];
+                let si = self.writing_screen();
+                self.screen[si].row_used |= 1 << self.cursor_row;
+                self.write_char(si, b' ');
+            }
+        } else if hi == 0x10 && (0x20..=0x2F).contains(&lo) {
+            self.bg_color = BG_ATTRIBS[((lo & 0xF) >> 1) as usize];
+        } else if hi == 0x14 || hi == 0x15 || hi == 0x1C {
+            match lo {
+                0x20 => self.mode = 0,
+                0x24 => {
+                    let si = self.writing_screen();
+                    self.write_char(si, 0);
+                }
+                0x25 | 0x26 | 0x27 => {
+                    self.rollup = (lo - 0x23) as i32;
+                    self.mode = 2;
+                }
+                0x29 => self.mode = 1,
+                0x2B => self.mode = 3,
+                0x2C => self.handle_edm(),
+                0x2D => {
+                    let _ = self.capture_screen();
+                    self.roll_up();
+                    self.cursor_col = 0;
+                }
+                0x2E => {}
+                0x2F => self.handle_eoc(),
+                _ => {}
+            }
+        } else if (0x11..=0x13).contains(&hi) {
+            self.handle_char(hi, lo);
+        } else if hi >= 0x20 {
+            self.handle_char(hi, lo);
+            self.prev_cmd = [0, 0];
+        } else if hi == 0x17 && (0x21..=0x23).contains(&lo) {
+            for _ in 0..(lo - 0x20) {
+                self.handle_char(b' ', 0);
+            }
+        }
+    }
+
+    fn decode(&mut self, data: &[u8]) -> Result<Option<AVFrame>, i32> {
+        let mut emitted: Option<String> = None;
+        let mut i = 0usize;
+        while i + 2 < data.len() {
+            let cc_valid = (data[i] & 4) >> 2;
+            let cc_type = data[i] & 3;
+            let mut hi = data[i + 1];
+            if cc_valid == 0 {
+                i += 3;
+                continue;
+            }
+            if cc_type == 0 || cc_type == 1 {
+                if !parity_even(data[i + 2]) {
+                    i += 3;
+                    continue;
+                }
+                if !parity_even(data[i + 1]) {
+                    hi = 0x7F;
+                }
+            }
+            if (data[i] == 0xFA || data[i] == 0xFC || data[i] == 0xFD) && (data[i + 1] & 0x7F) == 0 && (data[i + 2] & 0x7F) == 0 {
+                i += 3;
+                continue;
+            }
+            if cc_type == 2 || cc_type == 3 {
+                i += 3;
+                continue;
+            }
+            if self.data_field < 0 {
+                self.data_field = cc_type as i32;
+            }
+            if cc_type as i32 != self.data_field {
+                i += 3;
+                continue;
+            }
+            self.process(hi & 0x7F, data[i + 2] & 0x7F);
+            if self.buffer_changed {
+                self.buffer_changed = false;
+                if self.mode == 0 {
+                    self.buffer_index = 1 - self.buffer_index;
+                }
+                let txt = self.buffers[self.buffer_index].clone();
+                if !txt.trim_matches(|c: char| c == '{' || c == '}' || c == '\\' || c == 'N' || c.is_whitespace()).is_empty() || !txt.is_empty() {
+                    emitted = Some(txt);
+                }
+            }
+            i += 3;
+        }
+        match emitted {
+            Some(t) => {
+                let mut frame = AVFrame::new();
+                frame.format = -1;
+                frame.buf[0] = Some(AVBuffer::from_bytes(t.as_bytes()));
+                frame.linesize[0] = t.len() as i32;
+                Ok(Some(frame))
+            }
+            None => Ok(None),
+        }
+    }
+}
+
+impl Decoder for CcDecoder {
+    fn open(&mut self, _par: &AVCodecParameters) -> Result<(), i32> {
+        self.mode = 2;
+        self.rollup = 2;
+        self.cursor_row = 10;
+        self.opened = true;
+        Ok(())
+    }
+    fn send_packet(&mut self, packet: Option<&AVPacket>) -> Result<(), i32> {
+        match packet {
+            None => {
+                self.flushed = true;
+                self.screen = [Screen::default(), Screen::default()];
+                self.prev_cmd = [0, 0];
+                self.mode = 2;
+                self.rollup = 2;
+                self.cursor_row = 10;
+                self.cursor_col = 0;
+                Ok(())
+            }
+            Some(pkt) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                if let Some(f) = self.decode(pkt.data())? {
+                    self.queue.push_back(f);
+                }
+                Ok(())
+            }
+        }
+    }
+    fn receive_frame(&mut self) -> Result<AVFrame, i32> {
+        match self.queue.pop_front() {
+            Some(f) => Ok(f),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_EIA_608
+    }
+    fn name(&self) -> &'static str {
+        "cc_dec"
+    }
+}
