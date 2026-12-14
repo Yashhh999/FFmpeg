@@ -1960,3 +1960,7 @@
 ## wave-32 cont - Indeo2 decoder
 - Ported indeo2.c: delta-table plane decode (intra/inter), canonical depth-aligned VLC with OUTPUT_LE reversal.
 - Oracle cross-check: synthetic packet (run codes, solid planes) pixel-identical vs FFmpeg 9.1 indeo2 decoder.
+
+## wave-32 cont - FlashSV decoder
+- Ported flashsv.c (v1 + v2 color-depth-0/hybrid blocks, palette, diff blocks; zlibprime_curr returns PATCHWELCOME like upstream).
+- Oracle: FFmpeg 9.1 flashsv-encoded red frame pixel-identical.

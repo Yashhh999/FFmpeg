@@ -5342,10 +5342,10 @@
    "c_file": "libavcodec/flashsv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::flashsv",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 cont: v1 oracle-encoded packet pixel-identical; v2 hybrid/palette included, zlibprime_curr -> PATCHWELCOME"
   },
   {
    "c_file": "libavcodec/flashsv2enc.c",
