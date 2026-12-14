@@ -165,3 +165,10 @@
 - ffprobe banner parity (byte-identical vs oracle for WAV/FLAC/MKV/MP4): always-print Input block, Metadata block, start_time rule (wav suppressed per wavdec), avcodec_string stream_desc (fourcc via av_fourcc_make_string decimal-bracket form, channel layout describe, (N bit) suffix, video pix_fmt(field)/WxH [SAR DAR], print_fps tiered fps/tbr/tbn, disposition default).
 - MP4 demuxer: mp4v tag -> MPEG4 (was wrongly H264); SAR 1:1 + first-stream disposition default (mov.c). MKV demuxer: field_order defaults progressive. WAV demuxer: no synthesized default channel mask for plain fmt (upstream leaves mask 0); transcode derives default mask when 0.
 - Workspace: 280 tests green.
+
+## 2026-12-14 — Wave-14: -ar rate conversion end-to-end (sinc, oracle-bit-exact)
+- mediatrans: -ar now resamples via persistent SwrContext (Kaiser sinc) + flush_convert tail instead of erroring; convert_resample_stream helper (packed/planar). FLAC encode branch resamples to s16p at target rate first. mux_packets takes out_rate (header fmt rate + time_base correct).
+- transcode (WAV pipeline): -ar mismatch diverts to media router; copy+-ar errors honestly.
+- SincResampler edge semantics corrected to upstream: start reflection about sample 0 (x[-k]=x[k], invert_initial_buffer), end reflection x[N+j]=x[N-1-j] (resample_flush). Earlier reflection-about-edge and zero-extension both diverged at stream head.
+- Oracle differential: sine 44100->22050 and 44100->48000 BIT-IDENTICAL (full array incl. edges); stereo noise 44100->32000 max diff 1 LSB (f32 vs fixed-point bank quantization), rel RMS 2.6e-6.
+- Workspace: 280 tests green.

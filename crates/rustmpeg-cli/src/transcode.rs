@@ -178,10 +178,14 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     let out_rate = out_rate_req.unwrap_or(in_rate);
     let out_ch = out_ch_req.unwrap_or(in_ch);
     if out_rate != in_rate {
-        return Err(format!(
-            "Resampling from {} to {} Hz is not yet supported in rustmpeg wave (same-rate only)",
-            in_rate, out_rate
-        ));
+        if copy_stream {
+            return Err(format!(
+                "Resampling from {} to {} Hz with stream copy is not supported",
+                in_rate, out_rate
+            ));
+        }
+        // media router owns the streaming sinc resampler path
+        return crate::mediatrans::run_media_transcode(cmd);
     }
     // -sample_fmt override
     let out_fmt_final = if let Some(sf) = &output.sample_fmt {

@@ -364,8 +364,10 @@ impl SincResampler {
         ((num / den) as i64, (num % den) as i64, self.step_den)
     }
 
-    /// Sample at absolute input index `idx` with edge-repeat reflection
-    /// outside `[0, total_in)`: `x[-1]=x[0]`, `x[N]=x[N-1]`, period `2N`.
+    /// Sample at absolute input index `idx`, mirroring upstream edges:
+    /// start reflection is about sample 0 (`x[-k] = x[k]`, from
+    /// `invert_initial_buffer`), end reflection is about the half-sample
+    /// past the last sample (`x[N+j] = x[N-1-j]`, from `resample_flush`).
     fn sample_at(&self, ch: usize, idx: i64) -> f32 {
         let n = self.total_in;
         if n <= 0 || self.history[ch].is_empty() {
@@ -375,6 +377,10 @@ impl SincResampler {
             idx
         } else if n == 1 {
             0
+        } else if idx < 0 {
+            let period = 2 * n;
+            let m = idx.rem_euclid(period);
+            if m > n { period - m } else if m == n { n - 1 } else { m }
         } else {
             let period = 2 * n;
             let m = idx.rem_euclid(period);

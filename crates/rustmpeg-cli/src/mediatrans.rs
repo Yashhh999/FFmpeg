@@ -98,6 +98,114 @@ fn target_pcm(codec_name: &str) -> Option<(i32, i32)> {
     })
 }
 
+/// Streaming rate conversion of decoded frames to `out_fmt` at
+/// `target_rate` (packed or planar), incl. sinc tail flush. Uniform
+/// input format assumed (true for decoded streams).
+fn convert_resample_stream(
+    frames: &[AVFrame],
+    out_fmt: i32,
+    target_rate: i32,
+    out: &mut Vec<AVFrame>,
+) -> Result<(), String> {
+    let first = frames.first().ok_or("no frames")?;
+    let ch = first.channels.max(1);
+    let in_fmt = first.format;
+    let in_rate = first.sample_rate.max(1);
+    let in_planar = av_sample_fmt_is_planar(in_fmt);
+    let out_planar = av_sample_fmt_is_planar(out_fmt);
+    let out_bps = av_get_bytes_per_sample(out_fmt) as usize;
+    let mut swr = SwrContext::alloc_set_opts(
+        (1u64 << ch) - 1,
+        out_fmt,
+        target_rate,
+        (1u64 << ch) - 1,
+        in_fmt,
+        in_rate,
+    )
+    .map_err(|c| av_err2str(c))?;
+    let make_frame = |pts: i64, produced: i32, planes: Vec<Vec<u8>>| -> AVFrame {
+        let mut nf = AVFrame::new();
+        nf.format = out_fmt;
+        nf.nb_samples = produced;
+        nf.channels = ch;
+        nf.sample_rate = target_rate;
+        nf.channel_layout = first.channel_layout;
+        nf.pts = pts;
+        nf.time_base = AVRational::new(1, target_rate);
+        nf.pkt_duration = produced as i64;
+        if out_planar {
+            for c in 0..ch as usize {
+                nf.linesize[c] = planes[c].len() as i32;
+                nf.buf[c] = Some(AVBuffer::from_bytes(&planes[c]));
+            }
+        } else {
+            let buf = planes.into_iter().next().unwrap_or_default();
+            nf.linesize[0] = buf.len() as i32;
+            nf.buf[0] = Some(AVBuffer::from_bytes(&buf));
+        }
+        nf
+    };
+    for f in frames {
+        let n = f.nb_samples.max(0) as i64;
+        let cap = (swr.get_out_samples(n) + 8192).max(0) as usize;
+        let in_slices: Vec<&[u8]> = if in_planar {
+            (0..ch as usize).map(|c| f.plane(c)).collect()
+        } else {
+            vec![f.plane(0)]
+        };
+        let mut planes: Vec<Vec<u8>> = if out_planar {
+            vec![vec![0u8; cap * out_bps]; ch as usize]
+        } else {
+            vec![vec![0u8; cap * ch as usize * out_bps]]
+        };
+        let produced = {
+            let mut dst: Vec<&mut [u8]> = planes.iter_mut().map(|v| v.as_mut_slice()).collect();
+            swr.convert(&mut dst, cap as i32, &in_slices, f.nb_samples)
+                .map_err(|c| av_err2str(c))?
+        };
+        if produced <= 0 {
+            continue;
+        }
+        for v in planes.iter_mut() {
+            let keep = if out_planar {
+                produced as usize * out_bps
+            } else {
+                produced as usize * ch as usize * out_bps
+            };
+            v.truncate(keep);
+        }
+        out.push(make_frame(f.pts, produced, planes));
+    }
+    // flush sinc tail
+    loop {
+        let cap = 16384usize;
+        let mut planes: Vec<Vec<u8>> = if out_planar {
+            vec![vec![0u8; cap * out_bps]; ch as usize]
+        } else {
+            vec![vec![0u8; cap * ch as usize * out_bps]]
+        };
+        let produced = {
+            let mut dst: Vec<&mut [u8]> = planes.iter_mut().map(|v| v.as_mut_slice()).collect();
+            swr.flush_convert(&mut dst, cap as i32)
+                .map_err(|c| av_err2str(c))?
+        };
+        if produced <= 0 {
+            break;
+        }
+        for v in planes.iter_mut() {
+            let keep = if out_planar {
+                produced as usize * out_bps
+            } else {
+                produced as usize * ch as usize * out_bps
+            };
+            v.truncate(keep);
+        }
+        let last_pts = out.last().map(|f| f.pts + f.pkt_duration).unwrap_or(0);
+        out.push(make_frame(last_pts, produced, planes));
+    }
+    Ok(())
+}
+
 pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     let input = &cmd.inputs[0];
     let output = &cmd.outputs[0];
@@ -208,9 +316,13 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         let rate = frames.first().map(|f| f.sample_rate).unwrap_or(in_par.sample_rate);
         if let Some(r) = out_rate_req {
             if r != rate && rate > 0 {
-                return Err(format!("Resampling from {} to {} Hz is not yet supported in rustmpeg wave (same-rate only)", rate, r));
+                // resample to s16p at target rate first (sinc + flush)
+                let mut rs: Vec<AVFrame> = Vec::new();
+                convert_resample_stream(&frames, AV_SAMPLE_FMT_S16P, r, &mut rs)?;
+                frames = rs;
             }
         }
+        let rate = frames.first().map(|f| f.sample_rate).unwrap_or(in_par.sample_rate);
         let ch = in_par.ch_layout.nb_channels.max(1) as usize;
         if ch > 2 {
             return Err("FlacEncoder: only 1|2 channels supported (16-bit subset)".to_string());
@@ -276,80 +388,82 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     };
     let _ = out_codec_id;
 
-    // resample/convert frames to out_fmt (same rate; -ar enforced equal or error like wave-1)
+    // resample/convert frames to out_fmt at target rate (-ar via the
+    // Kaiser sinc resampler in SwrContext, with flush tail matching
+    // C's delayed-output semantics).
     let out_rate_req: Option<i32> = output.options.get("ar").and_then(|s| s.parse().ok());
     let in_rate = frames.first().map(|f| f.sample_rate).unwrap_or(in_par.sample_rate);
-    if let Some(r) = out_rate_req {
-        if r != in_rate && in_rate > 0 {
-            return Err(format!("Resampling from {} to {} Hz is not yet supported in rustmpeg wave (same-rate only)", in_rate, r));
-        }
-    }
+    let target_rate = out_rate_req.unwrap_or(in_rate);
     let mut conv_frames: Vec<AVFrame> = Vec::new();
-    for f in &frames {
-        if f.format == out_fmt {
-            conv_frames.push(f.clone_ref());
-            continue;
-        }
-        let ch = f.channels.max(1);
-        let mut swr = SwrContext::alloc_set_opts(
-            (1u64 << ch) - 1,
-            out_fmt,
-            f.sample_rate.max(1),
-            (1u64 << ch) - 1,
-            f.format,
-            f.sample_rate.max(1),
-        )
-        .map_err(|c| av_err2str(c))?;
-        let out_bps = av_get_bytes_per_sample(out_fmt) as usize;
-        let n = f.nb_samples.max(0) as usize;
-        let mut buf = vec![0u8; n * ch as usize * out_bps];
-        let produced_planar = av_sample_fmt_is_planar(f.format);
-        if produced_planar {
-            // planar input: convert per plane then interleave (packed out assumed since pcm out fmt packed here)
-            let in_bps = av_get_bytes_per_sample(f.format) as usize;
-            let mut packed_planes: Vec<Vec<u8>> = Vec::new();
-            for c in 0..ch as usize {
-                let mut pb = vec![0u8; n * out_bps];
-                rustmpeg_swresample::convert_buffer(
-                    av_get_packed_sample_fmt(out_fmt),
-                    av_get_packed_sample_fmt(f.format),
-                    f.plane(c),
-                    in_bps,
-                    &mut pb,
-                    out_bps,
-                    n,
-                );
-                packed_planes.push(pb);
+    if target_rate == in_rate {
+        for f in &frames {
+            if f.format == out_fmt {
+                conv_frames.push(f.clone_ref());
+                continue;
             }
-            for i in 0..n {
+            let ch = f.channels.max(1);
+            let mut swr = SwrContext::alloc_set_opts(
+                (1u64 << ch) - 1,
+                out_fmt,
+                f.sample_rate.max(1),
+                (1u64 << ch) - 1,
+                f.format,
+                f.sample_rate.max(1),
+            )
+            .map_err(|c| av_err2str(c))?;
+            let out_bps = av_get_bytes_per_sample(out_fmt) as usize;
+            let n = f.nb_samples.max(0) as usize;
+            let mut buf = vec![0u8; n * ch as usize * out_bps];
+            let produced_planar = av_sample_fmt_is_planar(f.format);
+            if produced_planar {
+                let in_bps = av_get_bytes_per_sample(f.format) as usize;
+                let mut packed_planes: Vec<Vec<u8>> = Vec::new();
                 for c in 0..ch as usize {
-                    let off = (i * ch as usize + c) * out_bps;
-                    buf[off..off + out_bps]
-                        .copy_from_slice(&packed_planes[c][i * out_bps..(i + 1) * out_bps]);
+                    let mut pb = vec![0u8; n * out_bps];
+                    rustmpeg_swresample::convert_buffer(
+                        av_get_packed_sample_fmt(out_fmt),
+                        av_get_packed_sample_fmt(f.format),
+                        f.plane(c),
+                        in_bps,
+                        &mut pb,
+                        out_bps,
+                        n,
+                    );
+                    packed_planes.push(pb);
                 }
+                for i in 0..n {
+                    for c in 0..ch as usize {
+                        let off = (i * ch as usize + c) * out_bps;
+                        buf[off..off + out_bps]
+                            .copy_from_slice(&packed_planes[c][i * out_bps..(i + 1) * out_bps]);
+                    }
+                }
+            } else {
+                swr.convert(&mut [&mut buf], f.nb_samples, &[f.plane(0)], f.nb_samples)
+                    .map_err(|c| av_err2str(c))?;
             }
-        } else {
-            swr.convert(&mut [&mut buf], f.nb_samples, &[f.plane(0)], f.nb_samples)
-                .map_err(|c| av_err2str(c))?;
+            let mut nf = AVFrame::new();
+            nf.format = out_fmt;
+            nf.nb_samples = f.nb_samples;
+            nf.channels = ch;
+            nf.sample_rate = f.sample_rate;
+            nf.channel_layout = f.channel_layout;
+            nf.pts = f.pts;
+            nf.time_base = f.time_base;
+            nf.pkt_duration = f.pkt_duration;
+            nf.buf[0] = Some(AVBuffer::from_bytes(&buf));
+            nf.linesize[0] = buf.len() as i32;
+            conv_frames.push(nf);
         }
-        let mut nf = AVFrame::new();
-        nf.format = out_fmt;
-        nf.nb_samples = f.nb_samples;
-        nf.channels = ch;
-        nf.sample_rate = f.sample_rate;
-        nf.channel_layout = f.channel_layout;
-        nf.pts = f.pts;
-        nf.time_base = f.time_base;
-        nf.pkt_duration = f.pkt_duration;
-        nf.buf[0] = Some(AVBuffer::from_bytes(&buf));
-        nf.linesize[0] = buf.len() as i32;
-        conv_frames.push(nf);
+    } else {
+        convert_resample_stream(&frames, out_fmt, target_rate, &mut conv_frames)?;
     }
 
     // encode via PCM encoder then mux by container
     let mut enc_par = in_par.clone();
     enc_par.codec_id = out_codec_id;
     enc_par.format = out_fmt;
+    enc_par.sample_rate = target_rate;
     let mut enc = PcmEncoder::new(out_codec_id).ok_or("Unknown encoder")?;
     use rustmpeg_codec_core::traits::Encoder as _;
     enc.open(&enc_par).map_err(|c| av_err2str(c))?;
@@ -372,7 +486,7 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         }
     }
 
-    mux_packets(cmd, out_container, &in_ctx, audio_idx, &out_pkts, out_codec_id, out_fmt)
+    mux_packets(cmd, out_container, &in_ctx, audio_idx, &out_pkts, out_codec_id, out_fmt, target_rate)
 }
 
 fn stream_copy(
@@ -426,7 +540,7 @@ fn stream_copy_to(
         .as_ref()
         .map(|p| (p.codec_id, p.format))
         .unwrap_or((AV_CODEC_ID_PCM_S16LE, AV_SAMPLE_FMT_S16));
-    mux_packets(cmd, out_container, in_ctx, audio_idx, &sel, codec_id, fmt)
+    mux_packets(cmd, out_container, in_ctx, audio_idx, &sel, codec_id, fmt, par.as_ref().map(|p| p.sample_rate).unwrap_or(0))
 }
 
 fn mux_packets(
@@ -437,6 +551,7 @@ fn mux_packets(
     pkts: &[AVPacket],
     out_codec_id: i32,
     out_fmt: i32,
+    out_rate: i32,
 ) -> Result<i32, String> {
     let output = &cmd.outputs[0];
     let in_par = &in_ctx.streams[audio_idx].codecpar;
@@ -446,15 +561,19 @@ fn mux_packets(
         st.codecpar.codec_id = out_codec_id;
         st.codecpar.codec_type = AVMEDIA_TYPE_AUDIO;
         st.codecpar.format = out_fmt;
-        st.codecpar.sample_rate = in_par.sample_rate;
+        st.codecpar.sample_rate = if out_rate > 0 { out_rate } else { in_par.sample_rate };
         st.codecpar.ch_layout = in_par.ch_layout;
         st.codecpar.codec_tag = wav_tag_for(out_codec_id);
         st.codecpar.extradata = in_par.extradata.clone();
         let bps = av_get_bytes_per_sample(out_fmt);
         st.codecpar.block_align = bps * in_par.ch_layout.nb_channels.max(1);
-        st.time_base = in_ctx.streams[audio_idx].time_base;
+        st.time_base = if out_rate > 0 && out_rate != in_par.sample_rate {
+            AVRational::new(1, out_rate)
+        } else {
+            in_ctx.streams[audio_idx].time_base
+        };
         if st.time_base.den == 0 {
-            st.time_base = AVRational::new(1, in_par.sample_rate.max(1));
+            st.time_base = AVRational::new(1, st.codecpar.sample_rate.max(1));
         }
     }
     out_ctx.duration = in_ctx.duration;
