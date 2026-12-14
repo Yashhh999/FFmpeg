@@ -311,3 +311,9 @@
 - lagarith.rs: port of lagarith.c + lagarithrac (release/9.1). Sparse VLC prob header (softfloat_reciprocal/mul bit-exact scaling), range coder (refill AV_RB16>>1, hash shortcut), zero-run/raw/solid plane modes, median+left predictors (YUY2 special line-1 head), YV12/YUY2/RGB24/RGBA frame types with negative-stride flip + decorrelate swaps.
 - Oracle: no lagarith encoder in oracle build (decoder only) — synthetic solid/raw-plane tests with hand-computed predictor expectations; range-coded path code-parity.
 - Workspace: 92 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): DNxHD/VC3 decoder (bit-exact)
+- dnxhd.rs + generated dnxhd_tables.rs (CID entries/weights/VLCs verbatim from dnxhddata.c): header prefix (classic + HR), CID/bitdepth select, DC diff VLC + NEG_USR32 sign (sign=-1 iff first bit 0), AC run/level with scale/bias/shift per bitdepth variant (8/10/12 + 444 + HQX), simple IDCT 8/10/12 (extra_shift=0 variants), MBAFF/ACT/interlaced fields, mb_scan_index rows.
+- Forensics: DC sign is inverted vs MPEG xbits intuition (~cache>>31 arithmetic); encoder pre-decrements negative diffs so stream value 127 = -897 first-block diff.
+- Oracle bit-exact: dnxhr_lb (422/8), dnxhr_sq (422/8), dnxhr_444 (444/10) via MOV at 320x240.
+- Workspace: 93 test binaries green.
