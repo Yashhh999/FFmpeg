@@ -1576,6 +1576,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_NUV => Some(Box::new(rustmpeg_codecs_video::nuv::NuvDecoder::new())),
         AV_CODEC_ID_ZMBV => Some(Box::new(rustmpeg_codecs_video::zmbv::ZmbvDecoder::new())),
         AV_CODEC_ID_PRORES => Some(Box::new(rustmpeg_codecs_video::prores::ProresDecoder::new())),
+        AV_CODEC_ID_MAGICYUV => Some(Box::new(rustmpeg_codecs_video::magicyuv::MagicyuvDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
     }

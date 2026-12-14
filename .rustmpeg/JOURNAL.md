@@ -283,3 +283,9 @@
 - Forensics: block2/3 placement uses dst+4*dst_stride with BYTE stride on a u16 pointer (upstream quirk) — blocks land 8 rows down; replicated. q in DECODE_CODEWORD is leading-zero count (31-av_log2), not 31-lz.
 - Oracle bit-exact vs prores_ks encodes: hq/lt/standard/proxy (422p10) + 4444 (444p12). Samples extracted from MOV via icpf scan.
 - Workspace: 87 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): MagicYUV decoder (bit-exact)
+- magicyuv.rs: port of magicyuv.c release/9.1. Header (MAGY, version 7, format byte -> pix_fmt/planes/bps), slice offset tables at byte 36, per-plane Huffman from reversed length-count stream (he fill from back, descending lengths -> init_from_lengths, same pattern as UtVideo), raw (flags&1) and Huffman slice paths for 8/10+ bps, LEFT/GRADIENT/MEDIAN predictors, RGB decorrelate + plane swap.
+- Forensics: slice tables start at byte 36 (trailing skip(4) after slice_height); magicyuv encoder emits only 8-bit streams for yuv422p10le input (format byte 0x68) — 10-bit path covered by code parity, oracle checks are 8-bit formats.
+- Oracle bit-exact vs magicyuv encodes (AVI): yuv444p, yuv422p, yuv420p, gbrp.
+- Workspace: 88 test binaries green.
