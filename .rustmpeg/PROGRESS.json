@@ -644,10 +644,10 @@
    "c_file": "libavcodec/8bps.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/eightbps.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-29: 8BPS decoder literal port; synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/8svx.c",
@@ -1751,10 +1751,10 @@
    "c_file": "libavcodec/anm.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/anm.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-29: ANM decoder literal port; synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/ansi.c",
@@ -3353,10 +3353,10 @@
    "c_file": "libavcodec/c93.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/c93.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-29: C93 decoder literal port; synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/cabac.c",
@@ -3740,10 +3740,10 @@
    "c_file": "libavcodec/cdxl.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cdxl.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-29: CDXL decoder literal port (HAM6/HAM8, planar/line/chunky); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/celp_filters.c",
@@ -3821,10 +3821,10 @@
    "c_file": "libavcodec/cinepak.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cinepak.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-29: Cinepak decoder literal port (codebook YUV->RGB with 9.1 u/2 trunc semantics, VQ vectors); oracle AVI bit-exact"
   },
   {
    "c_file": "libavcodec/cinepakenc.c",
@@ -4730,10 +4730,10 @@
    "c_file": "libavcodec/dxa.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dxa.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-29: DXA decoder literal port (methods -1/2/3/4/5/12/13); synthetic method-2 verified"
   },
   {
    "c_file": "libavcodec/dxtory.c",
@@ -4955,10 +4955,10 @@
    "c_file": "libavcodec/escape124.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/escape124.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-29: Escape124 decoder literal port (codebooks, superblocks); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/escape130.c",
@@ -5369,10 +5369,10 @@
    "c_file": "libavcodec/flicvideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/flic.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-29: FLIC decoder literal port (1/8/15/16/24bpp chunk paths); synthetic 8bpp verified"
   },
   {
    "c_file": "libavcodec/float2half.c",
@@ -7610,10 +7610,10 @@
    "c_file": "libavcodec/loco.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/loco.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-29: LOCO decoder literal port (adaptive Rice + JPEG-LS Golomb, LOCO-I predictor); synthetic-packet verified"
   },
   {
    "c_file": "libavcodec/log2_tab.c",

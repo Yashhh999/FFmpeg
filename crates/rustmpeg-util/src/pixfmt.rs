@@ -47,6 +47,7 @@ pub const AV_PIX_FMT_GBRP10LE: i32 = 75;
 pub const AV_PIX_FMT_GBRP10: i32 = 75; // native-endian alias (LE host)
 pub const AV_PIX_FMT_GRAY16LE: i32 = 30;
 pub const AV_PIX_FMT_RGB555: i32 = 39; // native-endian alias (LE host)
+pub const AV_PIX_FMT_RGB565: i32 = 37; // native-endian alias (LE host)
 pub const AV_PIX_FMT_GBRP16LE: i32 = 77;
 pub const AV_PIX_FMT_GBRAP16LE: i32 = 113;
 pub const AV_PIX_FMT_GBRAP: i32 = 111;
