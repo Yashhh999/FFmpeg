@@ -126,3 +126,7 @@
 ## 2026-12-14 — Wave-12b: util hashes
 - rustmpeg-util/hashes.rs: literal ports of md5.c, sha.c (SHA-1/224/256), adler32.c, base64.c incl. upstream split-update + padding semantics. 51 util tests pass (KAT vectors + split invariance). PROGRESS: md5/sha/adler32/base64 DONE.
 
+
+## 2026-12-14 — Wave-12c: JPEG encoder
+- rustmpeg-codecs-video/mjpeg_enc.rs: baseline JPEG (4:2:0, IJG quant scaling), ffmpeg 9.1 decodes output (per-plane MAD << 8 at q90; q1/q100 + odd sizes accepted). Bug caught by oracle: jpeg_tables BITS indexed length+1 (Annex K), not length.
+

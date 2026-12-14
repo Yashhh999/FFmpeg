@@ -8978,10 +8978,10 @@
    "c_file": "libavcodec/mjpegenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mjpeg_enc.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12c baseline JPEG encoder (IJG quant scaling; ffmpeg-decodable, MAD<8)"
   },
   {
    "c_file": "libavcodec/mjpegenc_common.c",

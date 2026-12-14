@@ -8,3 +8,5 @@ pub mod rawvideo;
 
 pub use mjpeg::MjpegDecoder;
 pub use rawvideo::{RawvideoDecoder, RawvideoEncoder};
+pub mod mjpeg_enc;
+pub use mjpeg_enc::JpegEncoder;
