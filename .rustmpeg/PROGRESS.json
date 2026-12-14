@@ -4703,10 +4703,10 @@
    "c_file": "libavcodec/dvdsubdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::dvdsub",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-42: dvdsub synthetic rect verified (bounding-crop trimmed to full rect)"
   },
   {
    "c_file": "libavcodec/dvdsubenc.c",

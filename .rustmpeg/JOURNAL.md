@@ -2009,3 +2009,6 @@
 
 ## wave-41 cont - MovText
 - 3GPP timed-text decoder (tx3g extradata, styl/hlit/hclr/twrp boxes to ASS). Oracle packet verified.
+
+## wave-42 - DVDSub
+- DVD subtitle decoder (control seqs, 2/8-bit RLE, palette guess). Synthetic verified.
