@@ -317,3 +317,8 @@
 - Forensics: DC sign is inverted vs MPEG xbits intuition (~cache>>31 arithmetic); encoder pre-decrements negative diffs so stream value 127 = -897 first-block diff.
 - Oracle bit-exact: dnxhr_lb (422/8), dnxhr_sq (422/8), dnxhr_444 (444/10) via MOV at 320x240.
 - Workspace: 93 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): Xan WC3 decoder
+- xan.rs: port of xan.c release/9.1. PALT gamma palettes (256-entry table verbatim), VGA_ tag framing, Huffman opcode stream (table-walk decoder), LZ unpack, size/vector segments, flag-toggled copyprev/data runs, motion-vector copies, persistent last frame.
+- Oracle: no xan encoder; synthetic tagged packet (PALT+VGA) verified incl. palette LE layout [B,G,R,FF].
+- Workspace: 94 test binaries green.
