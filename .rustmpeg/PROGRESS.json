@@ -4964,10 +4964,10 @@
    "c_file": "libavcodec/escape130.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-video/src/escape130.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: Escape130 decoder; oracle-exact via AVI E130 synthetic packets."
   },
   {
    "c_file": "libavcodec/evc_parse.c",

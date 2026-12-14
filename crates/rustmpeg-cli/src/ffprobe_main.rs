@@ -1547,6 +1547,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_SHORTEN => Some(Box::new(rustmpeg_codecs_audio::shorten::ShortenDecoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_SP5X => Some(Box::new(rustmpeg_codecs_video::sp5x::Sp5xDecoder::new())),
+        AV_CODEC_ID_ESCAPE130 => Some(Box::new(rustmpeg_codecs_video::escape130::Escape130Decoder::new())),
         AV_CODEC_ID_AMV => Some(Box::new(rustmpeg_codecs_video::sp5x::Sp5xDecoder::new())),
         AV_CODEC_ID_UTVIDEO => Some(Box::new(rustmpeg_codecs_video::utvideo::UtvideoDecoder::new())),
         AV_CODEC_ID_HUFFYUV | AV_CODEC_ID_FFVHUFF | AV_CODEC_ID_HYMT => Some(Box::new(rustmpeg_codecs_video::huffyuv::HuffyuvDecoder::new(codec_id))),

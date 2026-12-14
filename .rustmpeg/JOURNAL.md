@@ -2077,3 +2077,6 @@
 - SP5X/AMV decoder (recode to JPEG + MJPEG core). Oracle-verified: oracle SP5X
   decode == oracle recoded-MJPEG decode; crate matches within maxd 2 (MJPEG
   float IDCT vs integer islow debt - affects plain MJPEG too).
+
+## wave-50 (cont) - Escape130
+- Escape130 decoder: oracle-exact YUV420P (AVI 'E130' tag fixtures).

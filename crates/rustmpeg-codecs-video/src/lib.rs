@@ -111,6 +111,7 @@ pub mod r210;
 pub mod mjpeg;
 pub mod sp5x;
 pub mod sp5x_tables;
+pub mod escape130;
 pub mod msrle;
 pub mod hap;
 pub mod hnm4;
