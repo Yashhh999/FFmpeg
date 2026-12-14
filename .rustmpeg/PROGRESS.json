@@ -2345,10 +2345,10 @@
    "c_file": "libavcodec/assdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/assenc.c",
@@ -6431,10 +6431,10 @@
    "c_file": "libavcodec/htmlsubtitles.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/huffman.c",
@@ -6755,10 +6755,10 @@
    "c_file": "libavcodec/jacosubdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/jfdctfst.c",
@@ -8159,10 +8159,10 @@
    "c_file": "libavcodec/microdvddec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/midivid.c",
@@ -9536,10 +9536,10 @@
    "c_file": "libavcodec/mpl2dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/mqc.c",
@@ -11399,10 +11399,10 @@
    "c_file": "libavcodec/realtextdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/reverse.c",
@@ -12083,10 +12083,10 @@
    "c_file": "libavcodec/samidec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/sanm.c",
@@ -12461,10 +12461,10 @@
    "c_file": "libavcodec/srtdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/srtenc.c",
@@ -12488,10 +12488,10 @@
    "c_file": "libavcodec/subviewerdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/sunrast.c",
@@ -14576,10 +14576,10 @@
    "c_file": "libavcodec/webvttdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::subtitles",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-33: text subtitle conversion to ASS text in frame plane 0, synthetic verified"
   },
   {
    "c_file": "libavcodec/webvttenc.c",

@@ -1976,3 +1976,6 @@
 
 ## wave-32 cont - ClearVideo
 - Ported clearvideo.c + clearvideodata.h generated tables: DC/AC blocks, clv_dct, MV tile recursion, intra/inter frames.
+
+## wave-33 - Text subtitle decoders
+- Added ASS/SubRip/MicroDVD/MPL2/JacoSub/SubViewer/RealText/WebVTT/SAMI decoders (ASS text output in AVFrame plane 0) + htmlmarkup helper port.
