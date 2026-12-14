@@ -145,3 +145,8 @@
 - crop/pad/hflip/vflip/transpose/volume in filters2.rs: oracle byte-exact (tolerance 0) vs ffmpeg testsrc chains; volume fixed-point integer path literal.
 - FLAC encoder 16-bit (flac_enc.rs): ffmpeg + own decoder both sample-exact (mono/stereo/silence/noise/tiny). Decoder hardened with upstream STREAMINFO validations (max_blocksize>=16, bps>=4, mid-stream bps switch rejected).
 
+
+## 2026-12-14 — Wave-12i: AVI crate + ffprobe_fmt (committed b193e13 by ffprobe agent)
+- rustmpeg-formats-avi: demux (avih/strh/strf BIH+WAVEFORMATEX, idx1/movi/rec, upstream frame_offset timing) + mux (hdrl/movi/idx1 via finish_buffer). Oracle: packets/streams match ffprobe 9.1; mux output decodes byte-exact in ffmpeg. Scope: single-RIFF, no OpenDML superindex, subset tag tables.
+- NOTE: ffprobe agent committed+pushed b193e13 itself (incl. AVI) despite no-commit instruction; verified here: full workspace tests green, origin/main == b193e13.
+

@@ -22199,19 +22199,19 @@
    "c_file": "libavformat/avidec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-avi/src/demux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12i AVI demux (hdrl/strh/strf, idx1+scan, rec lists); oracle packets match ffprobe"
   },
   {
    "c_file": "libavformat/avienc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-avi/src/mux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12i AVI mux (hdrl+movi+idx1, finish_buffer patching); oracle ffprobe/ffmpeg read it byte-exact first frame"
   },
   {
    "c_file": "libavformat/avio.c",
