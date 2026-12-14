@@ -113,7 +113,18 @@ impl FlacDecoder {
     }
 
     fn decode_audio_frame(&mut self, data: &[u8]) -> Result<(AVFrame, usize), i32> {
-        let info = self.info.clone().ok_or(AVERROR_INVALIDDATA)?;
+        // STREAMINFO is optional (raw frame streams): fall back to frame
+        // header fields like upstream decode_frame_header.
+        let info = self.info.clone().unwrap_or(FlacStreamInfo {
+            min_blocksize: 0,
+            max_blocksize: 0,
+            min_framesize: 0,
+            max_framesize: 0,
+            sample_rate: 0,
+            channels: 0,
+            bps: 0,
+            total_samples: 0,
+        });
         let mut gb = GetBitContext::init_get_bits(data);
         // frame header: sync 14 bits 0x3FFE
         let sync = gb.get_bits(14);
@@ -135,7 +146,13 @@ impl FlacDecoder {
         // (ff_flac_decode_frame_header order in flac.c).
         let _frame_num = read_utf8_number(&mut gb)?;
         let blocksize = blocksize_for(bs_code, &info, &mut gb, blocking_strategy)?;
-        let sample_rate = samplerate_for(sr_code, &info, &mut gb)?;
+        let mut sample_rate = samplerate_for(sr_code, &info, &mut gb)?;
+        if sample_rate == 0 {
+            sample_rate = info.sample_rate;
+        }
+        if sample_rate == 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
         if blocksize <= 0 {
             return Err(AVERROR_INVALIDDATA);
         }

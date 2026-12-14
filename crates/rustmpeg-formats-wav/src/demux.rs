@@ -223,10 +223,9 @@ impl WavDemuxer {
         if par.ch_layout.mask != 0 && par.ch_layout.nb_channels == 0 {
             par.ch_layout.nb_channels = par.ch_layout.mask.count_ones() as i32;
         }
-        // default channel layout by count (C: av_channel_layout_default)
-        if par.ch_layout.mask == 0 && par.ch_layout.nb_channels > 0 {
-            par.ch_layout.mask = default_channel_mask(par.ch_layout.nb_channels);
-        }
+        // Upstream ff_get_wav_header leaves the layout mask unset (0) for
+        // plain WAVEFORMATEX -- only WAVEFORMATEXTENSIBLE carries a mask.
+        // (Consumers that need a mask derive av_channel_layout_default.)
         par.format = pcm_format_for(par.codec_id);
         Ok(())
     }

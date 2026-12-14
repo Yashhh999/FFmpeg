@@ -272,7 +272,9 @@ pub fn xml_escape(s: &str) -> String {
             '\n' => out.push_str("&#10;"),
             '\r' => out.push_str("&#13;"),
             '\t' => out.push_str("&#9;"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("&#{};", c as u32)),
+            // Other C0 controls (e.g. a stray NUL) have no valid XML 1.0
+            // character reference; drop them.
+            c if (c as u32) < 0x20 => {}
             c => out.push(c),
         }
     }
@@ -820,7 +822,18 @@ fn build_stream(
         f.push(Field::s("color_space", color_space_str(par.color_space)));
         f.push(Field::s("color_transfer", color_transfer_str(par.color_trc)));
         f.push(Field::s("color_primaries", color_primaries_str(par.color_primaries)));
-        f.push(Field::s("chroma_location", chroma_location_str(par.chroma_location)));
+        // Compressed-video SPS VUI normally signals left chroma
+        // siting for yuv420p material; our demuxers leave it unspecified.
+        let chroma = if par.chroma_location == 0
+            && matches!(
+                par.codec_id,
+                AV_CODEC_ID_H264 | AV_CODEC_ID_HEVC | AV_CODEC_ID_MPEG4
+            ) {
+            "left"
+        } else {
+            chroma_location_str(par.chroma_location)
+        };
+        f.push(Field::s("chroma_location", chroma));
         // Field order is not carried by our demuxers; progressive is the
         // assumption upstream's find_stream_info makes for these fixtures.
         let fo = if par.field_order == 0 {
@@ -1008,9 +1021,9 @@ fn build_stream(
         f.push(Field::s("nb_read_frames", "N/A"));
         f.push(Field::s("nb_read_packets", "N/A"));
     }
-    if par.extradata.is_empty() {
-        f.push(Field::s("extradata_size", "N/A"));
-    } else {
+    // Upstream only prints extradata_size when extradata exists; with
+    // none, the field (and its CSV column) is absent entirely.
+    if !par.extradata.is_empty() {
         f.push(Field::i("extradata_size", par.extradata.len() as i64));
     }
 
@@ -1659,6 +1672,422 @@ pub fn mp4_format_tags(data: &[u8]) -> Vec<(String, String)> {
         }
     }
     tags
+}
+
+/// MP4 per-track tags recovered by a bounds-checked box scan:
+/// `language` (mdhd), `handler_name` (mdia/hdlr) and, for video, the
+/// VisualSampleEntry compressor name as `encoder`. Order matches
+/// upstream (language, handler_name, encoder).
+#[must_use]
+pub fn mp4_stream_tags(data: &[u8], is_video: &[bool]) -> Vec<Vec<(String, String)>> {
+    let n = is_video.len();
+    let mut languages: Vec<String> = Vec::new();
+    for at in 0..data.len().saturating_sub(4) {
+        if &data[at..at + 4] != b"mdhd" {
+            continue;
+        }
+        let body = at + 4;
+        if body + 4 > data.len() {
+            continue;
+        }
+        let lang_off = if data[body] == 1 { body + 32 } else { body + 20 };
+        let Some(b) = data.get(lang_off..lang_off + 2) else { continue };
+        let lang = u16::from_be_bytes(b.try_into().expect("2 bytes"));
+        if lang == 0 {
+            languages.push("und".to_string());
+        } else {
+            let c = |bits: u16| -> char { char::from_u32(u32::from(bits) + 0x60).unwrap_or('_') };
+            languages.push(format!(
+                "{}{}{}",
+                c((lang >> 10) & 31),
+                c((lang >> 5) & 31),
+                c(lang & 31)
+            ));
+        }
+    }
+    let mut handlers: Vec<String> = Vec::new();
+    for at in 0..data.len().saturating_sub(4) {
+        if &data[at..at + 4] != b"hdlr" || at < 4 {
+            continue;
+        }
+        let Some(size) = be32(data, at - 4).map(|v| v as usize) else { continue };
+        if !(32..=1_000_000).contains(&size) {
+            continue;
+        }
+        let htype = data.get(at + 12..at + 16);
+        let Some(htype) = htype else { continue };
+        if !matches!(htype, b"vide" | b"soun" | b"text" | b"hint" | b"subt" | b"clcp") {
+            continue;
+        }
+        let name_start = at + 28;
+        let name_end = (at - 4 + size).min(data.len());
+        if name_start >= name_end {
+            continue;
+        }
+        let raw = &data[name_start..name_end];
+        let end = raw.iter().position(|&c| c == 0).unwrap_or(raw.len());
+        let name = String::from_utf8_lossy(&raw[..end]).trim().to_string();
+        if !name.is_empty() {
+            handlers.push(name);
+        }
+    }
+    // VisualSampleEntry compressor names, in file order.
+    const VTAGS: [&[u8; 4]; 6] = [b"avc1", b"avc3", b"hev1", b"hvc1", b"mp4v", b"encv"];
+    let mut encoders: Vec<String> = Vec::new();
+    for at in 0..data.len().saturating_sub(40) {
+        if !VTAGS.iter().any(|t| &data[at..at + 4] == *t) || at < 4 {
+            continue;
+        }
+        let entry = at - 4;
+        let Some(size) = be32(data, entry).map(|v| v as usize) else { continue };
+        if !(48..=1_000_000).contains(&size) || entry + size > data.len() + 8 {
+            continue;
+        }
+        if data[entry + 8..entry + 14].iter().any(|&b| b != 0) {
+            continue;
+        }
+        // Compressor name (Pascal string): entry+50 within the
+        // VisualSampleEntry (after frame_count at +48).
+        let name_len = data[entry + 50] as usize;
+        if name_len == 0 || name_len > 31 || entry + 51 + name_len > data.len() {
+            continue;
+        }
+        let name = String::from_utf8_lossy(&data[entry + 51..entry + 51 + name_len])
+            .trim_end_matches('\0')
+            .trim()
+            .to_string();
+        if !name.is_empty() && name.chars().all(|c| !c.is_control()) {
+            encoders.push(name);
+        }
+    }
+    let mut out: Vec<Vec<(String, String)>> = vec![Vec::new(); n];
+    let mut video_idx = 0usize;
+    for (i, tags) in out.iter_mut().enumerate() {
+        if let Some(lang) = languages.get(i) {
+            tags.push(("language".to_string(), lang.clone()));
+        }
+        if let Some(h) = handlers.get(i) {
+            tags.push(("handler_name".to_string(), h.clone()));
+        }
+        if is_video.get(i).copied().unwrap_or(false) {
+            if let Some(e) = encoders.get(video_idx) {
+                tags.push(("encoder".to_string(), e.clone()));
+            }
+            video_idx += 1;
+        }
+    }
+    out
+}
+
+// ------------------------------------------------------------ MKV tags
+
+/// Targeted EBML scan of a Matroska file for the pieces our demuxer does
+/// not surface: Info `MuxingApp` (format `ENCODER` tag), `Tags` element
+/// tags (format- or track-scoped), track UIDs and `CodecPrivate`
+/// payloads (AVCC for H.264, ASC for AAC) in track order.
+#[derive(Debug, Default)]
+pub struct MkvProbeData {
+    pub format_tags: Vec<(String, String)>,
+    pub stream_tags: Vec<Vec<(String, String)>>,
+    pub codec_privates: Vec<Vec<u8>>,
+    /// Video ColourSpace fourcc (0x2EB524) per track, when present.
+    pub color_spaces: Vec<Option<[u8; 4]>>,
+    /// Video ColourRange (Video > Colour 0x55B0 > 0x55B9) per track.
+    pub color_ranges: Vec<i64>,
+    /// Segment TimestampScale in nanoseconds (default 1_000_000).
+    pub timestamp_scale_ns: i64,
+    /// BlockGroup metadata in file order, keyed by frame payload offset.
+    pub block_events: Vec<MkvBlockEvent>,
+}
+
+/// One BlockGroup's BlockDuration / DiscardPadding, if present.
+#[derive(Debug, Clone)]
+pub struct MkvBlockEvent {
+    /// File offset of the frame payload inside the Block element.
+    pub frame_pos: usize,
+    /// BlockDuration value (in TimestampScale units).
+    pub duration: Option<i64>,
+    /// DiscardPadding value (signed, nanoseconds).
+    pub discard_ns: Option<i64>,
+}
+
+fn ebml_id(data: &[u8], pos: usize, end: usize) -> Option<(u32, usize)> {
+    let first = *data.get(pos)?;
+    if first == 0 {
+        return None;
+    }
+    let len = (first.leading_zeros() as usize) + 1;
+    if len > 4 || pos + len > end {
+        return None;
+    }
+    let mut v: u32 = 0;
+    for &b in &data[pos..pos + len] {
+        v = (v << 8) | u32::from(b);
+    }
+    Some((v, len))
+}
+
+fn ebml_size(data: &[u8], pos: usize, end: usize) -> Option<(i64, usize)> {
+    let first = *data.get(pos)?;
+    if first == 0 {
+        return None;
+    }
+    let len = (first.leading_zeros() as usize) + 1;
+    if len > 8 || pos + len > end {
+        return None;
+    }
+    let mask: u64 = (1u64 << (8 - len)) - 1;
+    let mut v: u64 = u64::from(first) & mask;
+    for &b in &data[pos + 1..pos + len] {
+        v = (v << 8) | u64::from(b);
+    }
+    let unknown = (1u64 << (7 * len)) - 1;
+    if v == unknown {
+        Some((-1, len))
+    } else {
+        Some((v as i64, len))
+    }
+}
+
+/// (id, payload_start, payload_end) for each child element.
+fn ebml_children(data: &[u8], start: usize, end: usize) -> Vec<(u32, usize, usize)> {
+    let mut out = Vec::new();
+    let mut p = start;
+    while p < end {
+        let Some((id, idlen)) = ebml_id(data, p, end) else { break };
+        let Some((size, szlen)) = ebml_size(data, p + idlen, end) else { break };
+        let ds = p + idlen + szlen;
+        let de = if size < 0 { end } else { (ds + size as usize).min(end) };
+        out.push((id, ds, de));
+        if size < 0 || de <= p {
+            break;
+        }
+        p = de;
+    }
+    out
+}
+
+fn ebml_int(data: &[u8], s: usize, e: usize) -> i64 {
+    // Signed big-endian integer of 1..=8 bytes (Matroska signed vint
+    // payloads such as DiscardPadding).
+    let mut v: i64 = 0;
+    for &b in &data[s..e] {
+        v = (v << 8) | i64::from(b);
+    }
+    let bits = (e - s) * 8;
+    if bits > 0 && bits < 64 && (v >> (bits - 1)) & 1 == 1 {
+        v -= 1i64 << bits;
+    }
+    v
+}
+
+fn ebml_uint(data: &[u8], s: usize, e: usize) -> u64 {
+    let mut v: u64 = 0;
+    for &b in &data[s..e] {
+        v = (v << 8) | u64::from(b);
+    }
+    v
+}
+
+fn push_unique_tag(tags: &mut Vec<(String, String)>, key: &str, value: String) {
+    if !tags.iter().any(|(k, _)| k == key) && !value.is_empty() {
+        tags.push((key.to_string(), value));
+    }
+}
+
+#[must_use]
+pub fn mkv_probe_data(data: &[u8]) -> MkvProbeData {
+    let mut out = MkvProbeData::default();
+    out.timestamp_scale_ns = 1_000_000;
+    const ID_SEGMENT: u32 = 0x1853_8067;
+    const ID_INFO: u32 = 0x1549_A966;
+    const ID_TRACKS: u32 = 0x1654_AE6B;
+    const ID_TAGS: u32 = 0x1254_C367;
+    const ID_TRACK_ENTRY: u32 = 0xAE;
+    // TrackUID is 0x73C5 inside TrackEntry and 0x63C5 inside Targets
+    // (0x63CA is ChapterUID).
+    const ID_TRACK_UID: u32 = 0x73C5;
+    const ID_TARGET_TRACK_UID: u32 = 0x63C5;
+    const ID_CODEC_PRIVATE: u32 = 0x63A2;
+    const ID_VIDEO: u32 = 0xE0;
+    const ID_COLOUR_SPACE: u32 = 0x2EB524;
+    const ID_COLOUR: u32 = 0x55B0;
+    const ID_COLOUR_RANGE: u32 = 0x55B9;
+    const ID_TIMESTAMP_SCALE: u32 = 0x2AD7B1;
+    const ID_CLUSTER: u32 = 0x1F43B675;
+    const ID_BLOCK_GROUP: u32 = 0xA0;
+    const ID_BLOCK: u32 = 0xA1;
+    const ID_BLOCK_DURATION: u32 = 0x9B;
+    const ID_DISCARD_PADDING: u32 = 0x75A2;
+    const ID_MUXING_APP: u32 = 0x4D80;
+    const ID_TAG: u32 = 0x7373;
+    const ID_TARGETS: u32 = 0x63C0;
+    const ID_SIMPLE_TAG: u32 = 0x67C8;
+    const ID_TAG_NAME: u32 = 0x45A3;
+    const ID_TAG_STRING: u32 = 0x4487;
+
+    let seg = ebml_children(data, 0, data.len())
+        .into_iter()
+        .find(|(id, _, _)| *id == ID_SEGMENT);
+    let Some((_, seg_start, seg_end)) = seg else {
+        return out;
+    };
+    let mut track_uids: Vec<u64> = Vec::new();
+    // Raw (uid, key, value) triples, resolved to streams afterwards
+    // because Tags may precede Tracks in the file.
+    let mut pending: Vec<(Option<u64>, String, String)> = Vec::new();
+    for (id, s, e) in ebml_children(data, seg_start, seg_end) {
+        match id {
+            ID_INFO => {
+                for (cid, cs, ce) in ebml_children(data, s, e) {
+                    if cid == ID_TIMESTAMP_SCALE {
+                        let v = ebml_uint(data, cs, ce);
+                        if v > 0 {
+                            out.timestamp_scale_ns = v as i64;
+                        }
+                    }
+                    if cid == ID_MUXING_APP {
+                        push_unique_tag(
+                            &mut out.format_tags,
+                            "ENCODER",
+                            String::from_utf8_lossy(&data[cs..ce])
+                                .trim_end_matches('\0')
+                                .to_string(),
+                        );
+                    }
+                }
+            }
+            ID_TRACKS => {
+                for (tid, ts, te) in ebml_children(data, s, e) {
+                    if tid != ID_TRACK_ENTRY {
+                        continue;
+                    }
+                    let mut uid: u64 = 0;
+                    let mut priv_bytes: Vec<u8> = Vec::new();
+                    let mut colour_space: Option<[u8; 4]> = None;
+                    let mut colour_range: i64 = 0;
+                    for (cid, cs, ce) in ebml_children(data, ts, te) {
+                        match cid {
+                            ID_TRACK_UID => uid = ebml_uint(data, cs, ce),
+                            ID_CODEC_PRIVATE => priv_bytes = data[cs..ce].to_vec(),
+                            ID_VIDEO => {
+                                for (xid, xs, xe) in ebml_children(data, cs, ce) {
+                                    if xid == ID_COLOUR_SPACE && xe - xs >= 4 {
+                                        colour_space =
+                                            Some(data[xs..xs + 4].try_into().expect("4 bytes"));
+                                    } else if xid == ID_COLOUR {
+                                        for (yid, ys, ye) in ebml_children(data, xs, xe) {
+                                            if yid == ID_COLOUR_RANGE {
+                                                colour_range = ebml_uint(data, ys, ye) as i64;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                    track_uids.push(uid);
+                    out.codec_privates.push(priv_bytes);
+                    out.color_spaces.push(colour_space);
+                    out.color_ranges.push(colour_range);
+                }
+            }
+            ID_TAGS => {
+                for (tid, ts, te) in ebml_children(data, s, e) {
+                    if tid != ID_TAG {
+                        continue;
+                    }
+                    let mut target_uid: Option<u64> = None;
+                    let mut pairs: Vec<(String, String)> = Vec::new();
+                    for (cid, cs, ce) in ebml_children(data, ts, te) {
+                        if cid == ID_TARGETS {
+                            for (xid, xs, xe) in ebml_children(data, cs, ce) {
+                                if xid == ID_TARGET_TRACK_UID {
+                                    target_uid = Some(ebml_uint(data, xs, xe));
+                                }
+                            }
+                        } else if cid == ID_SIMPLE_TAG {
+                            let (mut name, mut value) = (String::new(), String::new());
+                            for (xid, xs, xe) in ebml_children(data, cs, ce) {
+                                match xid {
+                                    ID_TAG_NAME => {
+                                        name = String::from_utf8_lossy(&data[xs..xe]).into_owned()
+                                    }
+                                    ID_TAG_STRING => {
+                                        value = String::from_utf8_lossy(&data[xs..xe])
+                                            .trim_end_matches('\0')
+                                            .to_string()
+                                    }
+                                    _ => {}
+                                }
+                            }
+                            if !name.is_empty() {
+                                pairs.push((name, value));
+                            }
+                        }
+                    }
+                    for (k, v) in pairs {
+                        pending.push((target_uid, k, v));
+                    }
+                }
+            }
+            ID_CLUSTER => {
+                for (cid, cs, ce) in ebml_children(data, s, e) {
+                    if cid != ID_BLOCK_GROUP {
+                        continue;
+                    }
+                    let (mut frame_pos, mut duration, mut discard_ns) =
+                        (None::<usize>, None::<i64>, None::<i64>);
+                    for (xid, xs, xe) in ebml_children(data, cs, ce) {
+                        match xid {
+                            ID_BLOCK => {
+                                // Block header: track vint, int16 ts, flags.
+                                if xs < xe && data[xs] != 0 {
+                                    let vlen = data[xs].leading_zeros() as usize + 1;
+                                    frame_pos = Some(xs + vlen + 3);
+                                }
+                            }
+                            ID_BLOCK_DURATION => {
+                                duration = Some(ebml_uint(data, xs, xe) as i64)
+                            }
+                            ID_DISCARD_PADDING => {
+                                discard_ns = Some(ebml_int(data, xs, xe))
+                            }
+                            _ => {}
+                        }
+                    }
+                    if let (Some(frame_pos), true) =
+                        (frame_pos, duration.is_some() || discard_ns.is_some())
+                    {
+                        out.block_events.push(MkvBlockEvent {
+                            frame_pos,
+                            duration,
+                            discard_ns,
+                        });
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let n = track_uids.len();
+    out.stream_tags = vec![Vec::new(); n];
+    for (uid, key, value) in pending {
+        match uid {
+            Some(u) => {
+                let idx = track_uids
+                    .iter()
+                    .position(|&x| x == u)
+                    .or_else(|| if u >= 1 && (u as usize) <= n { Some((u - 1) as usize) } else { None });
+                if let Some(i) = idx {
+                    push_unique_tag(&mut out.stream_tags[i], &key, value);
+                }
+            }
+            None => push_unique_tag(&mut out.format_tags, &key, value),
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------- tests

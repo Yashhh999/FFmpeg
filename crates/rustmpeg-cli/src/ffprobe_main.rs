@@ -178,13 +178,20 @@ pub fn run(args: &[String]) -> i32 {
     let mut ctx = AVFormatContext::new(&opts.url);
     let mut packets: Vec<PacketInfo> = Vec::new();
     // Tag extraction straight from the container bytes (the demuxers do
-    // not surface metadata); MKV tags are a known gap (see ffprobe_fmt).
+    // not surface metadata).
+    let mkv_info = if is_mkv {
+        ffprobe_fmt::mkv_probe_data(&data)
+    } else {
+        ffprobe_fmt::MkvProbeData::default()
+    };
     let format_tags = if is_wav {
         ffprobe_fmt::wav_format_tags(&data)
     } else if is_mp4 {
         ffprobe_fmt::mp4_format_tags(&data)
     } else if is_flac {
         ffprobe_fmt::flac_format_tags(&data)
+    } else if is_mkv {
+        mkv_info.format_tags.clone()
     } else {
         Vec::new()
     };
@@ -213,14 +220,141 @@ pub fn run(args: &[String]) -> i32 {
             eprintln!("{}: {}", opts.url, av_err2str(c));
             return 1;
         }
+        // The MKV demuxer drops CodecPrivate; recover it (AVCC/ASC) so
+        // profile/level/mime/extradata_size match upstream, and recover
+        // packet positions (the demuxer leaves pos = -1) by locating
+        // each payload in file order.
+        for (si, st) in ctx.streams.iter_mut().enumerate() {
+            if let Some(cr) = mkv_info.color_ranges.get(si) {
+                if *cr == 1 || *cr == 2 {
+                    st.codecpar.color_range = *cr as i32;
+                }
+            }
+            let priv_bytes = mkv_info.codec_privates.get(si);
+            if st.codecpar.codec_id == AV_CODEC_ID_RAWVIDEO {
+                // Upstream reports the ColourSpace fourcc (or the
+                // BITMAPINFOHEADER compression field) as codec_tag.
+                let fcc = mkv_info
+                    .color_spaces
+                    .get(si)
+                    .copied()
+                    .flatten()
+                    .filter(|f| f.iter().any(|&b| b != 0))
+                    .or_else(|| {
+                        priv_bytes
+                            .filter(|p| p.len() >= 20)
+                            .map(|p| <[u8; 4]>::try_from(&p[16..20]).expect("4 bytes"))
+                            .filter(|f| f.iter().all(|&b| (0x20..=0x7e).contains(&b)))
+                    });
+                if let Some(fcc) = fcc {
+                    if st.codecpar.codec_tag == 0 {
+                        st.codecpar.codec_tag = u32::from_le_bytes(fcc);
+                    }
+                }
+                continue;
+            }
+            if st.codecpar.extradata.is_empty() {
+                if let Some(priv_bytes) = priv_bytes {
+                    if !priv_bytes.is_empty() {
+                        st.codecpar.extradata = priv_bytes.clone();
+                    }
+                }
+            }
+        }
+        let mut search_from = 0usize;
         loop {
             match demux.read_packet(&mut ctx, &mut io) {
-                Ok(p) => packets.push(PacketInfo::from_packet(&p)),
+                Ok(mut p) => {
+                    let payload = p.data().to_vec();
+                    if !payload.is_empty() && search_from < data.len() {
+                        let limit = (search_from + 8_388_608).min(data.len());
+                        if let Some(rel) = data[search_from..limit]
+                            .windows(payload.len())
+                            .position(|w| w == payload.as_slice())
+                        {
+                            // Upstream pos points at the Block data
+                            // start (track/ts/flags header, 4 bytes
+                            // before an unlaced frame payload).
+                            p.pos = (search_from + rel).saturating_sub(4) as i64;
+                            search_from = search_from + rel + payload.len();
+                        }
+                    }
+                    // The MKV demuxer marks every SimpleBlock packet as
+                    // a keyframe; for H.264/HEVC the keyframe flag
+                    // upstream follows the block flag written by the
+                    // muxer, which tracks IDR NAL units. Recover that
+                    // from the payload itself.
+                    let codec_id = ctx
+                        .streams
+                        .iter()
+                        .find(|s| s.index == p.stream_index)
+                        .map(|s| s.codecpar.codec_id)
+                        .unwrap_or(0);
+                    // Audio packets are always keyframes upstream; the
+                    // demuxer only sets the flag on SimpleBlock packets.
+                    let is_audio = ctx
+                        .streams
+                        .iter()
+                        .find(|s| s.index == p.stream_index)
+                        .is_some_and(|s| s.codecpar.codec_type == AVMEDIA_TYPE_AUDIO);
+                    if is_audio {
+                        p.flags |= rustmpeg_util::pkt_flag::KEY;
+                    }
+                    if codec_id == AV_CODEC_ID_H264 || codec_id == AV_CODEC_ID_HEVC {
+                        let nal_len = ctx
+                            .streams
+                            .iter()
+                            .find(|s| s.index == p.stream_index)
+                            .and_then(|s| {
+                                if codec_id == AV_CODEC_ID_H264 && s.codecpar.extradata.len() >= 5 {
+                                    Some((s.codecpar.extradata[4] & 0x03) as usize + 1)
+                                } else {
+                                    None
+                                }
+                            })
+                            .unwrap_or(4);
+                        if let Some(key) = nal_is_keyframe(&payload, codec_id, nal_len) {
+                            if key {
+                                p.flags |= rustmpeg_util::pkt_flag::KEY;
+                            } else {
+                                p.flags &= !rustmpeg_util::pkt_flag::KEY;
+                            }
+                        }
+                    }
+                    packets.push(PacketInfo::from_packet(&p));
+                }
                 Err(c) if c == AVERROR_EOF => break,
                 Err(_) => break,
             }
         }
-        synthesize_mkv_packet_durations(&mut packets);
+        synthesize_mkv_packet_durations(&ctx, &mut packets);
+        apply_mkv_aac_priming(&ctx, &mut packets);
+        apply_mkv_block_events(&ctx, &mut packets, &mkv_info);
+        // Upstream Matroska packets for compressed video carry pts
+        // only (dts is not derivable from block timestamps when frames
+        // may be reordered). Stream duration is deliberately left
+        // unset: ffprobe 9.1 only occasionally fills it for such
+        // streams (via find_stream_info estimation on very short
+        // files), and guessing the segment duration here would be
+        // wrong for the common cases verified against the oracle.
+        const COMPRESSED_VIDEO: [i32; 6] = [
+            AV_CODEC_ID_H264,
+            AV_CODEC_ID_HEVC,
+            AV_CODEC_ID_MPEG4,
+            AV_CODEC_ID_VP8,
+            AV_CODEC_ID_VP9,
+            AV_CODEC_ID_AV1,
+        ];
+        for p in packets.iter_mut() {
+            let compressed = ctx
+                .streams
+                .iter()
+                .find(|s| s.index == p.stream_index)
+                .is_some_and(|s| COMPRESSED_VIDEO.contains(&s.codecpar.codec_id));
+            if compressed {
+                p.dts = AV_NOPTS_VALUE;
+            }
+        }
     } else if is_flac {
         let hdr = flac_hdr.expect("flac header probed above");
         packets = build_flac_ctx(&mut ctx, &data, &hdr);
@@ -266,9 +400,9 @@ pub fn run(args: &[String]) -> i32 {
         ctx.deduce_timing();
     }
 
-    if !opts.hide_banner {
-        print_banner(&opts.url, &ctx, data.len() as u64);
-    }
+    // upstream: -hide_banner suppresses only the version header; the
+    // Input/Duration/Stream block always prints.
+    print_banner(&opts.url, &ctx, data.len() as u64, &format_tags);
 
     let out_format = OutFormat::parse(&opts.of);
     let entries = opts.show_entries.as_ref().map(|s| Entries::parse(s));
@@ -298,11 +432,27 @@ pub fn run(args: &[String]) -> i32 {
         }
     };
 
+    let mut stream_tags: Vec<Vec<(String, String)>> = vec![Vec::new(); ctx.streams.len()];
+    if is_mp4 {
+        let is_video: Vec<bool> = ctx
+            .streams
+            .iter()
+            .map(|s| s.codecpar.codec_type == AVMEDIA_TYPE_VIDEO)
+            .collect();
+        stream_tags = ffprobe_fmt::mp4_stream_tags(&data, &is_video);
+        stream_tags.resize(ctx.streams.len(), Vec::new());
+    } else if is_mkv {
+        for (i, t) in mkv_info.stream_tags.iter().enumerate() {
+            if i < stream_tags.len() {
+                stream_tags[i] = t.clone();
+            }
+        }
+    }
     let extras = ProbeExtras {
         probe_score,
         file_size: data.len() as u64,
         format_tags,
-        stream_tags: vec![Vec::new(); ctx.streams.len()],
+        stream_tags,
         count_packets: opts.frames || opts.count_packets,
     };
     let rendered = ffprobe_fmt::render(&ctx, &packets, &extras, &out_format, &sections, entries.as_ref());
@@ -345,22 +495,227 @@ fn assign_mp4_avcc(ctx: &mut AVFormatContext, data: &[u8]) {
     }
 }
 
+/// Whether an AVCC/Annex-B payload contains an IDR slice (H.264 NAL
+/// type 5; HEVC types 19/20). `None` when no NAL unit could be parsed.
+fn nal_is_keyframe(payload: &[u8], codec_id: i32, nal_len: usize) -> Option<bool> {
+    let is_key_type = |t: u8| -> bool {
+        if codec_id == AV_CODEC_ID_HEVC {
+            t == 19 || t == 20
+        } else {
+            t == 5
+        }
+    };
+    let nal_type = |b: u8| -> u8 {
+        if codec_id == AV_CODEC_ID_HEVC {
+            (b >> 1) & 0x3f
+        } else {
+            b & 0x1f
+        }
+    };
+    // Annex-B start codes.
+    if payload.starts_with(&[0, 0, 0, 1]) || payload.starts_with(&[0, 0, 1]) {
+        let mut i = 0usize;
+        let mut seen = false;
+        while i + 3 < payload.len() {
+            let sc_len = if payload[i..].starts_with(&[0, 0, 0, 1]) {
+                4
+            } else if payload[i..].starts_with(&[0, 0, 1]) {
+                3
+            } else {
+                i += 1;
+                continue;
+            };
+            if i + sc_len >= payload.len() {
+                break;
+            }
+            seen = true;
+            if is_key_type(nal_type(payload[i + sc_len])) {
+                return Some(true);
+            }
+            i += sc_len + 1;
+        }
+        return seen.then_some(false);
+    }
+    if !(1..=4).contains(&nal_len) {
+        return None;
+    }
+    let mut off = 0usize;
+    let mut seen = false;
+    while off + nal_len <= payload.len() {
+        let mut sz: usize = 0;
+        for &b in &payload[off..off + nal_len] {
+            sz = (sz << 8) | usize::from(b);
+        }
+        let start = off + nal_len;
+        if sz == 0 || start >= payload.len() {
+            break;
+        }
+        seen = true;
+        if is_key_type(nal_type(payload[start])) {
+            return Some(true);
+        }
+        off = start + sz.min(payload.len() - start);
+    }
+    seen.then_some(false)
+}
+
+/// Matroska AAC packets carry the encoder priming in their timestamps:
+/// upstream shifts every AAC packet by -1024 samples (converted to the
+/// stream time base) and marks the first with Skip Samples side data.
+/// Our demuxer reports unshifted block timestamps, so apply the same
+/// shift here (1024 samples is ffmpeg's native AAC priming).
+fn apply_mkv_aac_priming(ctx: &AVFormatContext, packets: &mut [PacketInfo]) {
+    for st in &ctx.streams {
+        if st.codecpar.codec_id != AV_CODEC_ID_AAC || st.codecpar.sample_rate <= 0 {
+            continue;
+        }
+        let tb = st.time_base;
+        if tb.den == 0 || tb.num == 0 {
+            continue;
+        }
+        // ticks = 1024 samples * tb_den / (sample_rate * tb_num), rounded.
+        let num = 1024i128 * i128::from(tb.den);
+        let den = i128::from(st.codecpar.sample_rate) * i128::from(tb.num);
+        let shift = ((num + den / 2) / den) as i64;
+        if shift <= 0 {
+            continue;
+        }
+        let mut first = true;
+        for p in packets.iter_mut().filter(|p| p.stream_index == st.index) {
+            if p.pts != AV_NOPTS_VALUE {
+                p.pts -= shift;
+            }
+            if p.dts != AV_NOPTS_VALUE {
+                p.dts -= shift;
+            }
+            if first {
+                // Unlike MOV, Matroska packets keep the K__ flag here;
+                // only the side data is attached upstream.
+                p.side_data.push((1024, 0));
+                first = false;
+            }
+        }
+    }
+}
+
+/// Apply BlockGroup BlockDuration/DiscardPadding recovered by the EBML
+/// scan: duration replaces the synthesized one for its packet, and
+/// DiscardPadding (nanoseconds) becomes trailing Skip Samples for
+/// audio packets (converted to samples).
+fn apply_mkv_block_events(
+    ctx: &AVFormatContext,
+    packets: &mut [PacketInfo],
+    info: &ffprobe_fmt::MkvProbeData,
+) {
+    for ev in &info.block_events {
+        let Some(p) = packets
+            .iter_mut()
+            .find(|p| p.pos >= 0 && (p.pos as usize + 4) == ev.frame_pos)
+        else {
+            continue;
+        };
+        let Some(st) = ctx.streams.iter().find(|s| s.index == p.stream_index) else {
+            continue;
+        };
+        if let Some(dur_val) = ev.duration {
+            let tb = p.time_base;
+            if tb.den > 0 && tb.num > 0 && info.timestamp_scale_ns > 0 {
+                p.duration = (dur_val as i128 * info.timestamp_scale_ns as i128
+                    * i128::from(tb.den)
+                    / (1_000_000_000i128 * i128::from(tb.num))) as i64;
+            }
+        }
+        if let Some(ns) = ev.discard_ns {
+            if st.codecpar.codec_type == AVMEDIA_TYPE_AUDIO && st.codecpar.sample_rate > 0 {
+                let samples = (ns as i128 * i128::from(st.codecpar.sample_rate)
+                    + 500_000_000)
+                    / 1_000_000_000;
+                let samples = samples as i64;
+                if samples > 0 {
+                    if let Some(existing) = p.side_data.first_mut() {
+                        existing.1 = existing.1.max(samples);
+                    } else {
+                        p.side_data.push((0, samples));
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Matroska SimpleBlocks carry no duration; upstream derives packet
 /// durations from the next timestamp on the same stream. Do the same for
 /// the demuxer's zero durations (last packet reuses the previous delta).
-fn synthesize_mkv_packet_durations(packets: &mut [PacketInfo]) {
+fn synthesize_mkv_packet_durations(ctx: &AVFormatContext, packets: &mut [PacketInfo]) {
     let mut by_stream: std::collections::HashMap<i32, Vec<usize>> = std::collections::HashMap::new();
     for (i, p) in packets.iter().enumerate() {
         by_stream.entry(p.stream_index).or_default().push(i);
     }
     for idxs in by_stream.values() {
+        let st = ctx.streams.iter().find(|s| {
+            packets.get(idxs.first().copied().unwrap_or(0)).is_some_and(|p| p.stream_index == s.index)
+        });
+        let is_audio = st.is_some_and(|s| s.codecpar.codec_type == AVMEDIA_TYPE_AUDIO);
+        // For audio the BlockDuration upstream writes is the (truncated)
+        // frame duration in track ticks, not the delta to the next
+        // rounded millisecond timestamp. PCM durations come straight
+        // from the payload size; other audio (AAC) uses the modal
+        // timestamp delta, which equals the truncated frame duration
+        // for constant-frame-size codecs.
+        let mode_delta: i64 = {
+            let mut deltas: Vec<i64> = Vec::new();
+            for w in 0..idxs.len().saturating_sub(1) {
+                let (a, b) = (packets[idxs[w]].pts, packets[idxs[w + 1]].pts);
+                if a != AV_NOPTS_VALUE && b != AV_NOPTS_VALUE && b > a {
+                    deltas.push(b - a);
+                }
+            }
+            let mut best = (0i64, 0usize);
+            for d in &deltas {
+                let c = deltas.iter().filter(|x| *x == d).count();
+                if c > best.1 || (c == best.1 && *d < best.0) {
+                    best = (*d, c);
+                }
+            }
+            best.0
+        };
         for w in 0..idxs.len() {
             let i = idxs[w];
             if packets[i].duration != 0 {
                 continue;
             }
             let mut dur = 0i64;
-            if w + 1 < idxs.len() {
+            if is_audio {
+                if let Some(st) = st {
+                    let par = &st.codecpar;
+                    let bps = match par.codec_id {
+                        AV_CODEC_ID_PCM_S16LE | AV_CODEC_ID_PCM_S16BE => 16i64,
+                        AV_CODEC_ID_PCM_S32LE | AV_CODEC_ID_PCM_S32BE => 32,
+                        AV_CODEC_ID_PCM_S24LE | AV_CODEC_ID_PCM_S24BE => 24,
+                        AV_CODEC_ID_PCM_F32LE => 32,
+                        AV_CODEC_ID_PCM_F64LE => 64,
+                        AV_CODEC_ID_PCM_U8 | AV_CODEC_ID_PCM_S8 => 8,
+                        _ => 0,
+                    };
+                    let tb = packets[i].time_base;
+                    if bps > 0
+                        && par.ch_layout.nb_channels > 0
+                        && par.sample_rate > 0
+                        && tb.den > 0
+                        && tb.num > 0
+                    {
+                        let samples = packets[i].size as i128
+                            / (i128::from(par.ch_layout.nb_channels) * (bps / 8) as i128);
+                        dur = (samples * i128::from(tb.den)
+                            / (i128::from(par.sample_rate) * i128::from(tb.num)))
+                            as i64;
+                    }
+                }
+                if dur == 0 {
+                    dur = mode_delta;
+                }
+            }
+            if dur == 0 && w + 1 < idxs.len() {
                 let (a, b) = (packets[i].pts, packets[idxs[w + 1]].pts);
                 if a != AV_NOPTS_VALUE && b != AV_NOPTS_VALUE && b > a {
                     dur = b - a;
@@ -864,8 +1219,14 @@ fn build_flac_ctx(ctx: &mut AVFormatContext, data: &[u8], hdr: &FlacHeader) -> V
 
 // ------------------------------------------------------------ banner
 
-fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64) {
+fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64, format_tags: &[(String, String)]) {
     eprintln!("Input #0, {}, from '{}':", ctx.format_name, url);
+    if !format_tags.is_empty() {
+        eprintln!("  Metadata:");
+        for (k2, v) in format_tags {
+            eprintln!("    {:<16}: {}", k2, v);
+        }
+    }
     let bitrate = ffprobe_fmt::format_bit_rate(ctx, file_size)
         .filter(|b| *b > 0)
         .or_else(|| {
@@ -875,7 +1236,12 @@ fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64) {
         })
         .unwrap_or(0)
         / 1000;
-    eprintln!("  Duration: {}, bitrate: {} kb/s", fmt_duration_h(&ctx), bitrate);
+    let start_part = if ctx.start_time != AV_NOPTS_VALUE && ctx.format_name != "wav" {
+        format!(", start: {:.6}", ctx.start_time as f64 / 1_000_000.0)
+    } else {
+        String::new()
+    };
+    eprintln!("  Duration: {}{}, bitrate: {} kb/s", fmt_duration_h(&ctx), start_part, bitrate);
     for (i, st) in ctx.streams.iter().enumerate() {
         eprintln!(
             "  Stream #0:{}: {}: {}",
@@ -899,15 +1265,28 @@ fn banner_media_name(t: i32) -> &'static str {
 fn stream_desc(st: &rustmpeg_format_core::context::AVStream) -> String {
     let p = &st.codecpar;
     if p.codec_type == AVMEDIA_TYPE_AUDIO {
+        let name = ffprobe_fmt::codec_name(p.codec_id);
+        // fourcc bracket only when a nonzero codec tag exists (upstream
+        // print_stream); tag bytes display reversed ([1][0][0][0] for 0x0001)
+        let tag_part = if p.codec_tag != 0 {
+            format!(" ({} / 0x{:04X})", fourcc_make_string(p.codec_tag), p.codec_tag)
+        } else {
+            String::new()
+        };
+        let ch_desc = channel_layout_name(p.ch_layout.mask, p.ch_layout.nb_channels);
+        let br_part = if p.bit_rate > 0 {
+            format!(", {} kb/s", p.bit_rate / 1000)
+        } else {
+            String::new()
+        };
         format!(
-            "{}{} ([1][0][0][0] / 0x{:04x}), {} Hz, {} channels, {}, {} kb/s",
-            ffprobe_fmt::codec_name(p.codec_id),
-            tag_suffix(p),
-            p.codec_tag,
+            "{}{}, {} Hz, {}, {}{}",
+            name,
+            tag_part,
             p.sample_rate,
-            p.ch_layout.nb_channels,
+            ch_desc,
             sample_fmt_name(p.format),
-            if p.bit_rate > 0 { p.bit_rate / 1000 } else { p.sample_rate as i64 * i64::from(p.ch_layout.nb_channels.max(0)) * i64::from(p.bits_per_coded_sample.max(0)) / 1000 }
+            br_part
         )
     } else if p.codec_type == AVMEDIA_TYPE_VIDEO {
         format!(
@@ -923,13 +1302,46 @@ fn stream_desc(st: &rustmpeg_format_core::context::AVStream) -> String {
     }
 }
 
-fn tag_suffix(p: &rustmpeg_codec_core::codec_par::AVCodecParameters) -> &'static str {
-    if p.codec_tag == 0x0001 && p.codec_id == AV_CODEC_ID_PCM_S16LE {
-        " "
-    } else {
-        ""
+/// `av_fourcc_make_string` (libavutil/utils.c): printable bytes as chars,
+/// others as `[<decimal>]`, low byte first.
+fn fourcc_make_string(mut fourcc: u32) -> String {
+    let mut out = String::new();
+    for _ in 0..4 {
+        let c = (fourcc & 0xFF) as i32;
+        let printable = (c >= b'0' as i32 && c <= b'9' as i32)
+            || (c >= b'a' as i32 && c <= b'z' as i32)
+            || (c >= b'A' as i32 && c <= b'Z' as i32)
+            || (c != 0 && matches!(c as u8, b'.' | b' ' | b'-' | b'_'));
+        if printable {
+            out.push(c as u8 as char);
+        } else {
+            out.push_str(&format!("[{}]", c));
+        }
+        fourcc >>= 8;
+    }
+    out
+}
+
+/// `av_channel_layout_describe` name subset for the standard layouts;
+/// falls back to "{nb} channels" like upstream for unknown masks.
+fn channel_layout_name(mask: u64, nb: i32) -> String {
+    let name = match (mask, nb) {
+        (0x4, 1) => Some("mono"),
+        (0x3, 2) => Some("stereo"),
+        (0x7, 3) => Some("3.0"),
+        (0x33, 4) => Some("4.0"),
+        (0x37, 5) => Some("5.0"),
+        (0x3F, 6) => Some("5.1"),
+        (0x13F, 7) => Some("6.1"),
+        (0x63F, 8) => Some("7.1"),
+        _ => None,
+    };
+    match name {
+        Some(n) => n.to_string(),
+        None => format!("{} channels", nb),
     }
 }
+
 
 fn sample_fmt_name(fmt: i32) -> String {
     av_get_sample_fmt_name(fmt).unwrap_or("unknown").to_string()

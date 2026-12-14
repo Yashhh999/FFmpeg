@@ -92,6 +92,33 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     if crate::videotrans::is_video_job(cmd) {
         return crate::videotrans::run_video_transcode(cmd);
     }
+    // FLAC output (codec or container) goes through the media router,
+    // which owns the FLAC encoder; the WAV pipeline is PCM-only.
+    {
+        let output = &cmd.outputs[0];
+        let codec_name = output
+            .options
+            .get("c:a")
+            .or_else(|| output.codecs.get("a"))
+            .map(|s| s.as_str())
+            .unwrap_or("copy");
+        let is_flac_out = codec_name == "flac"
+            || output.format.as_deref() == Some("flac")
+            || output.url.to_lowercase().ends_with(".flac");
+        if is_flac_out && codec_name != "copy" {
+            return crate::mediatrans::run_media_transcode(cmd);
+        }
+        if is_flac_out && codec_name == "copy" {
+            // WAV input cannot stream-copy into FLAC; fall through to the
+            // media router copy path only when input is FLAC (handled by
+            // container probe below), otherwise report like upstream.
+            if crate::mediatrans::probe_container(&std::fs::read(&input.url).unwrap_or_default())
+                == crate::mediatrans::Container::Flac
+            {
+                return crate::mediatrans::run_media_transcode(cmd);
+            }
+        }
+    }
     let data = std::fs::read(&input.url)
         .map_err(|e| format!("{}: {}", input.url, io_error_string(&e)))?;
     if crate::mediatrans::probe_container(&data) != crate::mediatrans::Container::Wav {
@@ -184,7 +211,11 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     }
 
     // swresample context (identity rate; format + channel select)
-    let in_mask = in_par.ch_layout.mask;
+    let in_mask = if in_par.ch_layout.mask != 0 {
+        in_par.ch_layout.mask
+    } else {
+        default_mask(in_ch)
+    };
     let out_mask = default_mask(out_ch);
     let mut swr = SwrContext::alloc_set_opts(
         out_mask,

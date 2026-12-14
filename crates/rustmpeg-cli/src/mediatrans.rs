@@ -9,6 +9,8 @@ use crate::opts::ParsedCommand;
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::traits::Decoder;
 use rustmpeg_codecs_audio::aac::AacDecoder;
+use rustmpeg_codecs_audio::flac::FlacDecoder;
+use rustmpeg_codecs_audio::FlacEncoder;
 use rustmpeg_codecs_audio::adpcm::AdpcmDecoder;
 use rustmpeg_codecs_audio::g711::G711Decoder;
 use rustmpeg_codecs_audio::pcm::{PcmDecoder, PcmEncoder};
@@ -23,6 +25,7 @@ pub enum Container {
     Wav,
     Matroska,
     Mp4,
+    Flac,
     Unknown,
 }
 
@@ -33,6 +36,8 @@ pub fn probe_container(data: &[u8]) -> Container {
         Container::Matroska
     } else if rustmpeg_formats_mp4::demux::MovDemuxer::probe_bytes(data) > 0 {
         Container::Mp4
+    } else if rustmpeg_formats_flac::FlacDemuxer::probe_bytes(data) > 0 {
+        Container::Flac
     } else {
         Container::Unknown
     }
@@ -48,6 +53,7 @@ fn demux_all(
         Container::Wav => Box::new(WavDemuxer::new()),
         Container::Matroska => Box::new(rustmpeg_formats_matroska::MatroskaDemuxer::new()),
         Container::Mp4 => Box::new(rustmpeg_formats_mp4::MovDemuxer::new()),
+        Container::Flac => Box::new(rustmpeg_formats_flac::FlacDemuxer::new()),
         Container::Unknown => return Err(AVERROR_INVALIDDATA),
     };
     demux.read_header(ctx, &mut io)?;
@@ -74,6 +80,7 @@ fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
             Some(Box::new(AdpcmDecoder::new(codec_id)))
         }
         AV_CODEC_ID_PCM_ALAW | AV_CODEC_ID_PCM_MULAW => Some(Box::new(G711Decoder::new(codec_id))),
+        AV_CODEC_ID_FLAC => Some(Box::new(FlacDecoder::new())),
         _ => None,
     }
 }
@@ -140,6 +147,7 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             "wav" => Container::Wav,
             "matroska" | "webm" => Container::Matroska,
             "mp4" | "mov" | "m4a" => Container::Mp4,
+            "flac" => Container::Flac,
             _ => Container::Unknown,
         }
     } else if out_url_l.ends_with(".wav") {
@@ -148,6 +156,8 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         Container::Matroska
     } else if out_url_l.ends_with(".mp4") || out_url_l.ends_with(".m4a") || out_url_l.ends_with(".mov") {
         Container::Mp4
+    } else if out_url_l.ends_with(".flac") {
+        Container::Flac
     } else {
         Container::Wav
     };
@@ -188,6 +198,75 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             Ok(f) => frames.push(f),
             Err(_) => break,
         }
+    }
+
+    // FLAC encode: lossless re-encode of decoded frames (16-bit encoder;
+    // frames converted to s16p planes via swresample when needed, then
+    // FlacEncoder emits a complete fLaC stream).
+    if codec_name == "flac" {
+        let out_rate_req: Option<i32> = output.options.get("ar").and_then(|s| s.parse().ok());
+        let rate = frames.first().map(|f| f.sample_rate).unwrap_or(in_par.sample_rate);
+        if let Some(r) = out_rate_req {
+            if r != rate && rate > 0 {
+                return Err(format!("Resampling from {} to {} Hz is not yet supported in rustmpeg wave (same-rate only)", rate, r));
+            }
+        }
+        let ch = in_par.ch_layout.nb_channels.max(1) as usize;
+        if ch > 2 {
+            return Err("FlacEncoder: only 1|2 channels supported (16-bit subset)".to_string());
+        }
+        let mut by_ch: Vec<Vec<i16>> = vec![Vec::new(); ch];
+        for f in &frames {
+            let n = f.nb_samples.max(0) as usize;
+            if f.format == AV_SAMPLE_FMT_S16P {
+                for c in 0..ch {
+                    let plane = f.plane(c);
+                    for i in 0..n {
+                        by_ch[c].push(i16::from_le_bytes([
+                            plane.get(2 * i).copied().unwrap_or(0),
+                            plane.get(2 * i + 1).copied().unwrap_or(0),
+                        ]));
+                    }
+                }
+            } else {
+                let mut swr = SwrContext::alloc_set_opts(
+                    (1u64 << ch) - 1,
+                    AV_SAMPLE_FMT_S16P,
+                    f.sample_rate.max(1),
+                    (1u64 << ch) - 1,
+                    f.format,
+                    f.sample_rate.max(1),
+                )
+                .map_err(|c| av_err2str(c))?;
+                let in_planar = av_sample_fmt_is_planar(f.format);
+                let mut planes: Vec<Vec<u8>> = vec![vec![0u8; n * 2]; ch];
+                if in_planar {
+                    let src: Vec<&[u8]> = (0..ch).map(|c| f.plane(c)).collect();
+                    let mut dst: Vec<&mut [u8]> = planes.iter_mut().map(|v| v.as_mut_slice()).collect();
+                    swr.convert(&mut dst, n as i32, &src, n as i32)
+                        .map_err(|c| av_err2str(c))?;
+                } else {
+                    let mut dst: Vec<&mut [u8]> = planes.iter_mut().map(|v| v.as_mut_slice()).collect();
+                    swr.convert(&mut dst, n as i32, &[f.plane(0)], n as i32)
+                        .map_err(|c| av_err2str(c))?;
+                }
+                for c in 0..ch {
+                    for i in 0..n {
+                        by_ch[c].push(i16::from_le_bytes([
+                            planes[c][2 * i],
+                            planes[c][2 * i + 1],
+                        ]));
+                    }
+                }
+            }
+        }
+        let src_planar: Vec<i16> = by_ch.concat();
+        let stream = FlacEncoder::new()
+            .try_encode(&src_planar, ch, rate.max(1))
+            .map_err(|c| av_err2str(c))?;
+        std::fs::write(&output.url, &stream)
+            .map_err(|e| format!("{}: {}", output.url, crate::transcode::io_error_string_pub(&e)))?;
+        return Ok(0);
     }
 
     // target pcm codec
@@ -244,7 +323,8 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             }
             for i in 0..n {
                 for c in 0..ch as usize {
-                    buf[i * ch as usize * out_bps + c * out_bps..(i + 1) * ch as usize * out_bps + c * out_bps]
+                    let off = (i * ch as usize + c) * out_bps;
+                    buf[off..off + out_bps]
                         .copy_from_slice(&packed_planes[c][i * out_bps..(i + 1) * out_bps]);
                 }
             }
@@ -312,11 +392,14 @@ fn probe_output_container(cmd: &ParsedCommand) -> Container {
         "wav" => Container::Wav,
         "matroska" | "webm" => Container::Matroska,
         "mp4" | "mov" | "m4a" => Container::Mp4,
+        "flac" => Container::Flac,
         _ => {
             if url.ends_with(".mkv") || url.ends_with(".webm") {
                 Container::Matroska
             } else if url.ends_with(".mp4") || url.ends_with(".m4a") || url.ends_with(".mov") {
                 Container::Mp4
+            } else if url.ends_with(".flac") {
+                Container::Flac
             } else {
                 Container::Wav
             }
@@ -425,6 +508,15 @@ fn mux_packets(
             mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
             bytes = oio.into_bytes();
             rustmpeg_formats_mp4::mux::finish_buffer(&mut bytes, &out_ctx, &mux);
+        }
+        Container::Flac => {
+            let mut mux = rustmpeg_formats_flac::FlacMuxer::new();
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
         }
         Container::Unknown => return Err("Unknown output format".to_string()),
     }

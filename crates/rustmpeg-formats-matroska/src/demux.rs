@@ -612,6 +612,7 @@ impl InputFormat for MatroskaDemuxer {
         ctx.format_long_name = "Matroska".to_string();
         // position io at segment data start for packet reading (linear scan state kept in self.data)
         io.avio_seek(sds as i64, 0)?;
+        ctx.start_time = 0;
         Ok(())
     }
 

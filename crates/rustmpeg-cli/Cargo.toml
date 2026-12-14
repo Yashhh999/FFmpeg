@@ -38,5 +38,7 @@ rustmpeg-codecs-audio = { path = "../rustmpeg-codecs-audio" }
 
 rustmpeg-formats-mp4 = { path = "../rustmpeg-formats-mp4" }
 
+rustmpeg-formats-flac = { path = "../rustmpeg-formats-flac" }
+
 [lints]
 workspace = true

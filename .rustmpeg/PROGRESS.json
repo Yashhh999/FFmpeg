@@ -22973,10 +22973,10 @@
    "c_file": "libavformat/flacdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-flac/src/demux.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12j FLAC demuxer (STREAMINFO/metadata/frame scan); ffprobe fields match oracle"
   },
   {
    "c_file": "libavformat/flacenc.c",

@@ -395,7 +395,8 @@ fn ctts_offset_for(track: &Track, idx: usize) -> i32 {
 fn codec_id_for_tag(tag: &[u8; 4]) -> i32 {
     match tag {
         b"mp4a" => AV_CODEC_ID_AAC,
-        b"mp4v" | b"avc1" => AV_CODEC_ID_H264,
+        b"mp4v" => AV_CODEC_ID_MPEG4,
+        b"avc1" => AV_CODEC_ID_H264,
         b"hev1" | b"hvc1" => AV_CODEC_ID_HEVC,
         b"alac" => AV_CODEC_ID_ALAC,
         b"sowt" | b"twos" => AV_CODEC_ID_PCM_S16LE,
@@ -530,6 +531,7 @@ impl InputFormat for MovDemuxer {
         }
         self.cursors = vec![Cursor::default(); self.tracks.len()];
         io.avio_seek(0, 0)?;
+        ctx.start_time = 0;
         Ok(())
     }
 
