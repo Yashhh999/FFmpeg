@@ -34,7 +34,8 @@ pub use cpu::{
 pub use crc::{av_crc, av_crc_get_table, av_crc_init, av_crc_with, AvCrc, AvCrcId};
 pub use error::{
     averror, avunerror, av_err2str, fferrtag, mktag, AvError, AvResult, AVERROR_BUG, AVERROR_EOF,
-    AVERROR_INVALIDDATA, AV_NOPTS_VALUE, AV_ERROR_MAX_STRING_SIZE, VERSION_FOR_PROBE,
+    AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AV_NOPTS_VALUE, AV_ERROR_MAX_STRING_SIZE,
+    VERSION_FOR_PROBE,
 };
 pub use frame::{plane_stride, pkt_flag, AVBuffer, AVFrame, AVPacket};
 pub use mathematics::{

@@ -1,8 +1,17 @@
-//! `ffprobe` binary: stream/format probing for WAV (and extensible to
-//! rawvideo via -f rawvideo with -pix_fmt/-s/-r options subset).
-//! Output formats: default human (Input #0 banner like upstream),
-//! `-show_entries`, `-of csv|json|default` subsets used by oracle tests.
+//! `ffprobe` binary: stream/format probing for WAV/MKV/MP4/FLAC.
+//! Supports `-show_format`, `-show_streams`, `-show_packets` and
+//! `-show_entries` in the `default`, `csv`, `json` and `xml` output
+//! formats, with field names/values following system ffprobe 9.1 as
+//! closely as the underlying demuxers allow. Formatting lives in
+//! `ffprobe_fmt` (see that module for the field-order/omission rules and
+//! the container-specific approximations that remain).
+//!
+//! There is no FLAC demuxer crate in this workspace, so the minimal
+//! native-FLAC header/frame scan needed for probing lives here.
 
+mod ffprobe_fmt;
+
+use ffprobe_fmt::{Entries, OutFormat, PacketInfo, ProbeExtras, Section};
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::MemoryIo;
 use rustmpeg_format_core::context::{InputFormat, AVFormatContext};
@@ -20,6 +29,13 @@ struct ProbeOpts {
     of: String,
     hide_banner: bool,
     frames: bool,
+    count_packets: bool,
+    show_format: bool,
+    show_streams: bool,
+    show_packets: bool,
+    /// Any `-show_*` option was seen (including ones we do not render,
+    /// such as `-show_chapters`, so the no-show fallback stays off).
+    any_show: bool,
 }
 
 fn parse(args: &[String]) -> Result<ProbeOpts, String> {
@@ -29,27 +45,80 @@ fn parse(args: &[String]) -> Result<ProbeOpts, String> {
         of: "default".to_string(),
         hide_banner: false,
         frames: false,
+        count_packets: false,
+        show_format: false,
+        show_streams: false,
+        show_packets: false,
+        any_show: false,
     };
     let mut i = 0usize;
     while i < args.len() {
         let a = args[i].clone();
         i += 1;
+        let take_next = |o_name: &str, args: &[String], i: &mut usize| -> Result<String, String> {
+            if *i >= args.len() {
+                return Err(format!("Missing argument for option '{o_name}'"));
+            }
+            let v = args[*i].clone();
+            *i += 1;
+            Ok(v)
+        };
         match a.as_str() {
             "-hide_banner" => o.hide_banner = true,
             "-show_entries" => {
-                if i >= args.len() { return Err("Missing argument for option 'show_entries'".into()); }
-                o.show_entries = Some(args[i].clone());
-                i += 1;
+                o.any_show = true;
+                o.show_entries = Some(take_next("show_entries", args, &mut i)?);
             }
-            "-of" => {
-                if i >= args.len() { return Err("Missing argument for option 'of'".into()); }
-                o.of = args[i].clone();
-                i += 1;
+            "-show_format" => {
+                o.any_show = true;
+                o.show_format = true;
             }
-            "-show_frames" | "-count_frames" => o.frames = true,
+            "-show_streams" => {
+                o.any_show = true;
+                o.show_streams = true;
+            }
+            "-show_packets" => {
+                o.any_show = true;
+                o.show_packets = true;
+            }
+            "-show_frames" | "-count_frames" => {
+                o.any_show = true;
+                o.frames = true;
+            }
+            "-count_packets" => {
+                o.any_show = true;
+                o.count_packets = true;
+            }
+            "-show_chapters" | "-show_programs" | "-show_stream_groups" => {
+                o.any_show = true;
+            }
+            "-of" | "-print_format" => {
+                o.of = take_next("of", args, &mut i)?;
+            }
+            "-loglevel" | "-v" | "-probesize" | "-analyzeduration" | "-max_duration"
+            | "-readrate" | "-select_streams" | "-user_agent" | "-seek_timestamp"
+            | "-threads" => {
+                // Accepted for upstream compatibility. Demuxing here always
+                // scans the whole in-memory input, so probe-size and
+                // stream-selection options do not change the outcome; this
+                // is a known gap for `-select_streams`.
+                let _ = take_next(a.trim_start_matches('-'), args, &mut i)?;
+            }
             "-version" => {
                 println!("ffprobe version {} Copyright (c) 2007-2026 the FFmpeg developers", rustmpeg_util::VERSION_FOR_PROBE);
                 return Err("exit0".into());
+            }
+            "-h" | "-help" | "--help" => {
+                println!("Simple media prober: ffprobe [options] input_file");
+                println!("Options include -show_format, -show_streams, -show_packets,");
+                println!("-show_entries SEP, -of FORMAT (default|csv|json|xml), -hide_banner.");
+                return Err("exit0".into());
+            }
+            s if s.starts_with("-of=") => {
+                o.of = s.trim_start_matches("-of=").to_string();
+            }
+            s if s.starts_with("-print_format=") => {
+                o.of = s.trim_start_matches("-print_format=").to_string();
             }
             s if s.starts_with('-') => {
                 return Err(format!("Unrecognized option '{}'.", s.trim_start_matches('-')));
@@ -84,18 +153,44 @@ pub fn run(args: &[String]) -> i32 {
             return 1;
         }
     };
-    let is_mkv = rustmpeg_formats_matroska::demux::MatroskaDemuxer::probe_bytes(&data) > 0;
-    let is_wav = WavDemuxer::probe_bytes(&data) > 0;
-    let is_mp4 = rustmpeg_formats_mp4::demux::MovDemuxer::probe_bytes(&data) > 0;
-    if !is_wav && !is_mkv && !is_mp4 {
+    let mkv_score = rustmpeg_formats_matroska::demux::MatroskaDemuxer::probe_bytes(&data);
+    let wav_score = WavDemuxer::probe_bytes(&data);
+    let mp4_score = rustmpeg_formats_mp4::demux::MovDemuxer::probe_bytes(&data);
+    let flac_hdr = parse_flac_header(&data);
+    let is_wav = wav_score > 0;
+    let is_mkv = mkv_score > 0;
+    let is_mp4 = mp4_score > 0;
+    let is_flac = flac_hdr.is_some();
+    if !is_wav && !is_mkv && !is_mp4 && !is_flac {
         eprintln!("{}: Invalid data found when processing input", opts.url);
         return 1;
     }
+    let probe_score = if is_mp4 {
+        mp4_score
+    } else if is_mkv {
+        mkv_score
+    } else if is_wav {
+        wav_score
+    } else {
+        100
+    };
+
     let mut ctx = AVFormatContext::new(&opts.url);
-    let mut npackets = 0i64;
+    let mut packets: Vec<PacketInfo> = Vec::new();
+    // Tag extraction straight from the container bytes (the demuxers do
+    // not surface metadata); MKV tags are a known gap (see ffprobe_fmt).
+    let format_tags = if is_wav {
+        ffprobe_fmt::wav_format_tags(&data)
+    } else if is_mp4 {
+        ffprobe_fmt::mp4_format_tags(&data)
+    } else if is_flac {
+        ffprobe_fmt::flac_format_tags(&data)
+    } else {
+        Vec::new()
+    };
+
     if is_mp4 {
         let mut demux = rustmpeg_formats_mp4::MovDemuxer::new();
-        use rustmpeg_format_core::context::InputFormat as _;
         let mut io = MemoryIo::from_slice(&data);
         if let Err(c) = demux.read_header(&mut ctx, &mut io) {
             eprintln!("{}: {}", opts.url, av_err2str(c));
@@ -103,14 +198,16 @@ pub fn run(args: &[String]) -> i32 {
         }
         loop {
             match demux.read_packet(&mut ctx, &mut io) {
-                Ok(_) => npackets += 1,
+                Ok(p) => packets.push(PacketInfo::from_packet(&p)),
                 Err(c) if c == AVERROR_EOF => break,
                 Err(_) => break,
             }
         }
+        assign_mp4_avcc(&mut ctx, &data);
+        assign_mp4_video_dims(&mut ctx, &data);
+        apply_mp4_edit_lists(&mut ctx, &mut packets, &data);
     } else if is_mkv {
         let mut demux = rustmpeg_formats_matroska::MatroskaDemuxer::new();
-        use rustmpeg_format_core::context::InputFormat as _;
         let mut io = MemoryIo::from_slice(&data);
         if let Err(c) = demux.read_header(&mut ctx, &mut io) {
             eprintln!("{}: {}", opts.url, av_err2str(c));
@@ -118,9 +215,28 @@ pub fn run(args: &[String]) -> i32 {
         }
         loop {
             match demux.read_packet(&mut ctx, &mut io) {
-                Ok(_) => npackets += 1,
+                Ok(p) => packets.push(PacketInfo::from_packet(&p)),
                 Err(c) if c == AVERROR_EOF => break,
                 Err(_) => break,
+            }
+        }
+        synthesize_mkv_packet_durations(&mut packets);
+    } else if is_flac {
+        let hdr = flac_hdr.expect("flac header probed above");
+        packets = build_flac_ctx(&mut ctx, &data, &hdr);
+        // Derive duration from the frame scan when STREAMINFO left the
+        // total sample count unknown (0), as upstream does from packets.
+        let total: i64 = packets.iter().map(|p| p.duration).sum();
+        if total > 0 {
+            let st = &mut ctx.streams[0];
+            if st.duration == AV_NOPTS_VALUE || st.duration == 0 {
+                st.duration = total;
+            }
+            if ctx.duration == AV_NOPTS_VALUE || ctx.duration == 0 {
+                if st.codecpar.sample_rate > 0 {
+                    ctx.duration = (total as i128 * 1_000_000
+                        / i128::from(st.codecpar.sample_rate)) as i64;
+                }
             }
         }
     } else {
@@ -135,82 +251,648 @@ pub fn run(args: &[String]) -> i32 {
         loop {
             match demux.read_packet(&mut ctx, &mut io) {
                 Ok(p) => {
-                    npackets += 1;
                     total_samples += p.duration;
+                    packets.push(PacketInfo::from_packet(&p));
                 }
                 Err(c) if c == AVERROR_EOF => break,
                 Err(_) => break,
             }
         }
-        if !ctx.streams.is_empty() && (ctx.streams[0].duration == AV_NOPTS_VALUE || ctx.streams[0].duration == 0) {
+        if !ctx.streams.is_empty()
+            && (ctx.streams[0].duration == AV_NOPTS_VALUE || ctx.streams[0].duration == 0)
+        {
             ctx.streams[0].duration = total_samples;
         }
         ctx.deduce_timing();
     }
 
     if !opts.hide_banner {
-        print_banner(&opts.url, &ctx);
+        print_banner(&opts.url, &ctx, data.len() as u64);
     }
-    let st = &ctx.streams[0];
-    let par = &st.codecpar;
-    if opts.of == "csv" {
-        for (si, s) in ctx.streams.iter().enumerate() {
-            let fields = csv_fields_for(s, &opts);
-            if fields.is_empty() {
-                println!("stream,{}", codec_name(s.codecpar.codec_id));
-            } else {
-                println!("stream,{}", fields);
-            }
-            let _ = si;
+
+    let out_format = OutFormat::parse(&opts.of);
+    let entries = opts.show_entries.as_ref().map(|s| Entries::parse(s));
+    let sections: Vec<Section> = if opts.any_show {
+        let mut v: Vec<Section> = Vec::new();
+        let has = |name: &str| {
+            entries.as_ref().is_some_and(|e| e.has_section(name))
+        };
+        if opts.show_streams || has("stream") || has("stream_disposition") || has("stream_tags") {
+            v.push(Section::Streams);
         }
-        if opts.show_entries.as_deref().map(|s| s.contains("format")).unwrap_or(false) {
-            println!("format,,{},{}", ctx.format_name, ctx.duration);
+        if opts.show_packets || has("packet") || has("packet_side_data") {
+            v.push(Section::Packets);
         }
-        return 0;
-    }
-    if opts.of == "json" {
-        println!("{{\"streams\":[{{\"codec_name\":\"{}\",\"sample_rate\":{},\"channels\":{},\"duration\":\"{}\",\"nb_frames\":\"{}\"}}],\"format\":{{\"filename\":\"{}\",\"format_name\":\"{}\",\"duration\":\"{}\",\"size\":\"{}\",\"bit_rate\":\"{}\"}}}}",
-            codec_name(par.codec_id), par.sample_rate, par.ch_layout.nb_channels,
-            fmt_duration(st), npackets, opts.url, ctx.format_name,
-            fmt_duration_ctx(&ctx), data.len(), ctx.bit_rate.max(par.bit_rate));
-        return 0;
-    }
-    // default text
-    if let Some(entries) = &opts.show_entries {
-        for e in entries.split(',') {
-            let e = e.trim();
-            if e == "stream" || e.starts_with("stream=") {
-                for s in &ctx.streams {
-                    print_stream_default(s, &ctx);
-                }
-            } else if e == "format" || e.starts_with("format=") {
-                println!("[FORMAT]");
-                println!("filename={}", opts.url);
-                println!("format_name={}", ctx.format_name);
-                println!("duration={}", fmt_duration_ctx(&ctx));
-                println!("size={}", data.len());
-                println!("bit_rate={}", ctx.bit_rate.max(par.bit_rate));
-                println!("[/FORMAT]");
-            }
+        if opts.show_format || has("format") || has("format_tags") {
+            v.push(Section::Format);
         }
+        v
     } else {
-        for s in &ctx.streams {
-            print_stream_default(s, &ctx);
+        // Legacy no-show behaviour (pre-dating -show_* support): the old
+        // binary printed stream info, and streams+format for json. That
+        // fallback is kept (with upstream field sets) instead of upstream
+        // ffprobe's empty-object output when no sections are requested.
+        match out_format {
+            OutFormat::Json | OutFormat::Xml => vec![Section::Streams, Section::Format],
+            _ => vec![Section::Streams],
         }
-    }
+    };
+
+    let extras = ProbeExtras {
+        probe_score,
+        file_size: data.len() as u64,
+        format_tags,
+        stream_tags: vec![Vec::new(); ctx.streams.len()],
+        count_packets: opts.frames || opts.count_packets,
+    };
+    let rendered = ffprobe_fmt::render(&ctx, &packets, &extras, &out_format, &sections, entries.as_ref());
+    print!("{rendered}");
     0
 }
 
-fn print_banner(url: &str, ctx: &AVFormatContext) {
+// ------------------------------------------------------------ MP4 avcC
+
+/// The MOV demuxer drops `avcC`/`hvcC` extradata; recover it with a
+/// bounds-checked box scan so profile/level/mime/extradata_size work.
+fn assign_mp4_avcc(ctx: &mut AVFormatContext, data: &[u8]) {
+    for (codec, tag) in [(AV_CODEC_ID_H264, &b"avcC"[..]), (AV_CODEC_ID_HEVC, &b"hvcC"[..])] {
+        let mut found: Vec<Vec<u8>> = Vec::new();
+        for at in data.windows(4).enumerate().filter_map(|(at, w)| (w == tag).then_some(at)) {
+            if at < 4 {
+                continue;
+            }
+            let size = u32::from_be_bytes(
+                data[at - 4..at].try_into().expect("4 bytes"),
+            ) as usize;
+            if size < 12 || size > 1_000_000 {
+                continue;
+            }
+            let start = at + 4;
+            let end = (at - 4 + size).min(data.len());
+            if end <= start || data[start] != 1 {
+                continue;
+            }
+            found.push(data[start..end].to_vec());
+        }
+        let mut it = found.into_iter();
+        for st in ctx.streams.iter_mut() {
+            if st.codecpar.codec_id == codec && st.codecpar.extradata.is_empty() {
+                if let Some(extra) = it.next() {
+                    st.codecpar.extradata = extra;
+                }
+            }
+        }
+    }
+}
+
+/// Matroska SimpleBlocks carry no duration; upstream derives packet
+/// durations from the next timestamp on the same stream. Do the same for
+/// the demuxer's zero durations (last packet reuses the previous delta).
+fn synthesize_mkv_packet_durations(packets: &mut [PacketInfo]) {
+    let mut by_stream: std::collections::HashMap<i32, Vec<usize>> = std::collections::HashMap::new();
+    for (i, p) in packets.iter().enumerate() {
+        by_stream.entry(p.stream_index).or_default().push(i);
+    }
+    for idxs in by_stream.values() {
+        for w in 0..idxs.len() {
+            let i = idxs[w];
+            if packets[i].duration != 0 {
+                continue;
+            }
+            let mut dur = 0i64;
+            if w + 1 < idxs.len() {
+                let (a, b) = (packets[i].pts, packets[idxs[w + 1]].pts);
+                if a != AV_NOPTS_VALUE && b != AV_NOPTS_VALUE && b > a {
+                    dur = b - a;
+                }
+            }
+            if dur == 0 && w > 0 && packets[idxs[w - 1]].duration > 0 {
+                dur = packets[idxs[w - 1]].duration;
+            }
+            packets[i].duration = dur;
+        }
+    }
+}
+
+// ------------------------------------------------------------ MP4 boxes
+
+fn mp4_be32(data: &[u8], p: usize) -> Option<u32> {
+    data.get(p..p + 4)
+        .map(|b| u32::from_be_bytes(b.try_into().expect("4 bytes")))
+}
+
+struct Mp4Box {
+    typ: [u8; 4],
+    start: usize,
+    size: usize,
+    header: usize,
+}
+
+fn mp4_box(data: &[u8], pos: usize, limit: usize) -> Option<Mp4Box> {
+    let size32 = mp4_be32(data, pos)?;
+    let typ: [u8; 4] = data.get(pos + 4..pos + 8)?.try_into().ok()?;
+    let (size, header) = if size32 == 1 {
+        let hi = mp4_be32(data, pos + 8)? as usize;
+        let lo = mp4_be32(data, pos + 12)? as usize;
+        (hi.checked_shl(32)? + lo, 16usize)
+    } else if size32 == 0 {
+        (limit - pos, 8usize)
+    } else {
+        (size32 as usize, 8usize)
+    };
+    if size < header || pos + size > data.len() + 0 && size32 != 0 {
+        // Tolerate a truncated final box by clamping to the limit.
+        if pos >= limit {
+            return None;
+        }
+    }
+    Some(Mp4Box { typ, start: pos, size: size.min(limit - pos).max(header), header })
+}
+
+fn mp4_children(data: &[u8], start: usize, end: usize) -> Vec<Mp4Box> {
+    let mut out = Vec::new();
+    let mut p = start;
+    while p + 8 <= end {
+        let Some(b) = mp4_box(data, p, end) else { break };
+        let next = b.start + b.size;
+        out.push(b);
+        if next <= p {
+            break;
+        }
+        p = next;
+    }
+    out
+}
+
+/// The MOV demuxer misses VisualSampleEntry width/height for codec tags
+/// such as `avc1` (its video-tag list only covers raw fourccs). Recover
+/// the dimensions with a bounds-checked sample-entry scan.
+fn assign_mp4_video_dims(ctx: &mut AVFormatContext, data: &[u8]) {
+    const TAGS: [&[u8; 4]; 6] = [b"avc1", b"avc3", b"hev1", b"hvc1", b"mp4v", b"encv"];
+    let mut dims: Vec<(i32, i32)> = Vec::new();
+    for at in 0..data.len().saturating_sub(40) {
+        if !TAGS.iter().any(|t| &data[at..at + 4] == *t) || at < 4 {
+            continue;
+        }
+        let entry = at - 4;
+        let Some(size) = mp4_be32(data, entry).map(|v| v as usize) else { continue };
+        if !(36..=1_000_000).contains(&size) || entry + size > data.len() + 8 {
+            continue;
+        }
+        if data[entry + 8..entry + 14].iter().any(|&b| b != 0) {
+            continue;
+        }
+        let Some(w) = data.get(entry + 32..entry + 34) else { continue };
+        let Some(h) = data.get(entry + 34..entry + 36) else { continue };
+        let w = i32::from(u16::from_be_bytes(w.try_into().expect("2 bytes")));
+        let h = i32::from(u16::from_be_bytes(h.try_into().expect("2 bytes")));
+        if w > 0 && h > 0 && w < 16384 && h < 16384 {
+            dims.push((w, h));
+        }
+    }
+    let mut it = dims.into_iter();
+    for st in ctx.streams.iter_mut() {
+        if st.codecpar.codec_type == AVMEDIA_TYPE_VIDEO && st.codecpar.width == 0 {
+            if let Some((w, h)) = it.next() {
+                st.codecpar.width = w;
+                st.codecpar.height = h;
+            }
+        }
+    }
+}
+
+/// Per-track edit-list entries: (segment_duration in movie timescale,
+/// media_time in track timescale), in `trak` order, plus movie timescale.
+fn parse_mp4_edit_lists(data: &[u8]) -> (i64, Vec<Option<(i64, i64)>>) {
+    let mut movie_timescale: i64 = 1000;
+    let mut edits: Vec<Option<(i64, i64)>> = Vec::new();
+    let top = mp4_children(data, 0, data.len());
+    let Some(moov) = top.iter().find(|b| &b.typ == b"moov") else {
+        return (movie_timescale, edits);
+    };
+    let children = mp4_children(data, moov.start + moov.header, moov.start + moov.size);
+    for child in &children {
+        if &child.typ == b"mvhd" {
+            let body = child.start + child.header;
+            if body < data.len() {
+                let off = body + if data[body] == 1 { 20 } else { 12 };
+                if let Some(ts) = mp4_be32(data, off) {
+                    if ts > 0 {
+                        movie_timescale = i64::from(ts);
+                    }
+                }
+            }
+        } else if &child.typ == b"trak" {
+            let mut found: Option<(i64, i64)> = None;
+            for sub in mp4_children(data, child.start + child.header, child.start + child.size) {
+                if &sub.typ != b"edts" {
+                    continue;
+                }
+                for el in mp4_children(data, sub.start + sub.header, sub.start + sub.size) {
+                    if &el.typ != b"elst" {
+                        continue;
+                    }
+                    let body = el.start + el.header;
+                    if body + 8 > data.len() {
+                        continue;
+                    }
+                    let seg = mp4_be32(data, body + 8).map_or(0, i64::from);
+                    let media = if data[body] == 1 {
+                        let hi = mp4_be32(data, body + 12).unwrap_or(0) as u64;
+                        let lo = mp4_be32(data, body + 16).unwrap_or(0) as u64;
+                        ((hi << 32) | lo) as i64
+                    } else {
+                        mp4_be32(data, body + 12).map_or(0, |v| i64::from(v as i32))
+                    };
+                    found = Some((seg, media));
+                    break;
+                }
+            }
+            edits.push(found);
+        }
+    }
+    (movie_timescale, edits)
+}
+
+/// Apply edit lists the way mov.c does for the fields ffprobe prints:
+/// stream duration from the segment duration, packet timestamps shifted
+/// by media_time (AAC priming), Skip Samples side data at both ends, and
+/// packets returned in (adjusted) dts order.
+fn apply_mp4_edit_lists(ctx: &mut AVFormatContext, packets: &mut Vec<PacketInfo>, data: &[u8]) {
+    let (movie_tb, edits) = parse_mp4_edit_lists(data);
+    if movie_tb <= 0 || edits.is_empty() {
+        return;
+    }
+    for (si, edit) in edits.iter().enumerate() {
+        let Some((seg_movie, media_time)) = *edit else { continue };
+        let Some(st) = ctx.streams.get_mut(si) else { continue };
+        let tb_num = i64::from(st.time_base.num.max(1));
+        let tb_den = i64::from(st.time_base.den.max(1));
+        let seg_ticks = seg_movie * tb_den / (movie_tb * tb_num);
+        if seg_ticks <= 0 {
+            continue;
+        }
+        st.duration = seg_ticks;
+        let idxs: Vec<usize> = packets
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.stream_index == ctx.streams[si].index)
+            .map(|(i, _)| i)
+            .collect();
+        if idxs.is_empty() {
+            continue;
+        }
+        let total: i64 = idxs.iter().map(|&i| packets[i].duration).sum();
+        let trailing = (total - media_time.max(0) - seg_ticks).max(0);
+        let first = idxs
+            .iter()
+            .min_by_key(|&&i| if packets[i].dts == AV_NOPTS_VALUE { i64::MAX } else { packets[i].dts })
+            .copied();
+        let last = idxs
+            .iter()
+            .max_by_key(|&&i| if packets[i].dts == AV_NOPTS_VALUE { i64::MIN } else { packets[i].dts })
+            .copied();
+        if media_time > 0 {
+            for &i in &idxs {
+                if packets[i].pts != AV_NOPTS_VALUE {
+                    packets[i].pts -= media_time;
+                }
+                if packets[i].dts != AV_NOPTS_VALUE {
+                    packets[i].dts -= media_time;
+                }
+            }
+        }
+        if media_time > 0 || trailing > 0 {
+            for (which, skip, discard) in [(first, media_time.max(0), 0), (last, 0, trailing)] {
+                let Some(i) = which else { continue };
+                if skip == 0 && discard == 0 {
+                    continue;
+                }
+                // Merge when the same packet is both first and last.
+                if let Some(existing) = packets[i].side_data.first_mut() {
+                    existing.0 = existing.0.max(skip);
+                    existing.1 = existing.1.max(discard);
+                } else {
+                    packets[i].side_data.push((skip, discard));
+                }
+                if skip > 0 {
+                    packets[i].flags |= rustmpeg_util::pkt_flag::DISCARD;
+                }
+            }
+        }
+    }
+    // Stable sort by dts rescaled to microseconds (streams have
+    // different time bases, so raw tick comparison would interleave
+    // the tracks incorrectly).
+    let to_us = |p: &PacketInfo| -> i128 {
+        if p.dts == AV_NOPTS_VALUE || p.time_base.den == 0 {
+            i128::MAX
+        } else {
+            p.dts as i128 * i128::from(p.time_base.num.max(1)) * 1_000_000
+                / i128::from(p.time_base.den.max(1))
+        }
+    };
+    packets.sort_by(|a, b| to_us(a).cmp(&to_us(b)));
+}
+
+// ------------------------------------------------------------ FLAC probe
+
+struct FlacHeader {
+    sample_rate: i32,
+    channels: i32,
+    bps: i32,
+    total_samples: i64,
+    streaminfo: Vec<u8>,
+    frames_start: usize,
+}
+
+fn parse_flac_header(data: &[u8]) -> Option<FlacHeader> {
+    if !data.starts_with(b"fLaC") {
+        return None;
+    }
+    let mut p = 4usize;
+    let mut out: Option<FlacHeader> = None;
+    loop {
+        if p + 4 > data.len() {
+            return out;
+        }
+        let hdr = data[p];
+        let last = hdr & 0x80 != 0;
+        let typ = hdr & 0x7f;
+        let len = ((data[p + 1] as usize) << 16)
+            | ((data[p + 2] as usize) << 8)
+            | data[p + 3] as usize;
+        let body = p + 4;
+        if body + len > data.len() {
+            return out;
+        }
+        if typ == 0 && out.is_none() {
+            if len < 18 {
+                return None;
+            }
+            let s = &data[body..body + len];
+            let sample_rate = ((s[10] as i32) << 12) | ((s[11] as i32) << 4) | ((s[12] as i32) >> 4);
+            let channels = ((s[12] >> 1) & 0x7) as i32 + 1;
+            let bps = (((s[12] & 1) as i32) << 4 | (s[13] as i32) >> 4) + 1;
+            let total_samples = (((s[13] & 0x0f) as i64) << 32)
+                | ((s[14] as i64) << 24)
+                | ((s[15] as i64) << 16)
+                | ((s[16] as i64) << 8)
+                | s[17] as i64;
+            out = Some(FlacHeader {
+                sample_rate,
+                channels,
+                bps,
+                total_samples,
+                streaminfo: s.to_vec(),
+                frames_start: 0,
+            });
+        }
+        p = body + len;
+        if last {
+            break;
+        }
+    }
+    if let Some(h) = &mut out {
+        h.frames_start = p;
+        if h.sample_rate <= 0 {
+            return None;
+        }
+    }
+    out
+}
+
+fn flac_crc8(data: &[u8]) -> u8 {
+    let mut crc: u8 = 0;
+    for &b in data {
+        crc ^= b;
+        for _ in 0..8 {
+            crc = if crc & 0x80 != 0 {
+                (crc << 1) ^ 0x07
+            } else {
+                crc << 1
+            };
+        }
+    }
+    crc
+}
+
+/// Scan FLAC frames after the metadata blocks. A candidate sync is only
+/// accepted when its header CRC-8 validates and its coded number matches
+/// the expected cumulative sample/frame count, which keeps payload byte
+/// patterns from being mistaken for frame starts.
+fn flac_packets(data: &[u8], hdr: &FlacHeader) -> Vec<PacketInfo> {
+    let mut starts: Vec<(usize, i64, i64)> = Vec::new(); // pos, blocksize, pts
+    let mut cum_samples: i64 = 0;
+    let mut cum_frames: i64 = 0;
+    let mut i = hdr.frames_start;
+    while i + 6 < data.len() {
+        if data[i] != 0xff || data[i + 1] & 0xfe != 0xf8 {
+            i += 1;
+            continue;
+        }
+        let strategy = data[i + 1] & 1;
+        let bs_code = data[i + 2] >> 4;
+        let sr_code = data[i + 2] & 0x0f;
+        let chan_code = data[i + 3] >> 4;
+        let samp_code = (data[i + 3] >> 1) & 0x7;
+        if bs_code == 0 || samp_code == 3 || data[i + 3] & 1 != 0 {
+            i += 1;
+            continue;
+        }
+        let frame_channels = if chan_code <= 7 { i32::from(chan_code) + 1 } else { 2 };
+        if frame_channels != hdr.channels {
+            i += 1;
+            continue;
+        }
+        // UTF-8 coded frame/sample number.
+        let first = data[i + 4];
+        let utf8_len: usize = if first < 0x80 {
+            1
+        } else if first & 0xe0 == 0xc0 {
+            2
+        } else if first & 0xf0 == 0xe0 {
+            3
+        } else if first & 0xf8 == 0xf0 {
+            4
+        } else if first & 0xfc == 0xf8 {
+            5
+        } else if first & 0xfe == 0xfc {
+            6
+        } else if first == 0xfe {
+            7
+        } else {
+            0
+        };
+        if utf8_len == 0 || i + 4 + utf8_len > data.len() {
+            i += 1;
+            continue;
+        }
+        let mut value: i64 = if utf8_len == 1 {
+            i64::from(first & 0x7f)
+        } else {
+            let mask: i64 = (1i64 << (7 - utf8_len)) - 1;
+            i64::from(first) & mask
+        };
+        let mut ok = true;
+        for k in 1..utf8_len {
+            let b = data[i + 4 + k];
+            if b & 0xc0 != 0x80 {
+                ok = false;
+                break;
+            }
+            value = (value << 6) | i64::from(b & 0x3f);
+        }
+        if !ok {
+            i += 1;
+            continue;
+        }
+        let extra_bs: usize = match bs_code {
+            6 => 1,
+            7 => 2,
+            _ => 0,
+        };
+        let extra_sr: usize = match sr_code {
+            12 => 1,
+            13 | 14 => 2,
+            _ => 0,
+        };
+        let crc_pos = i + 4 + utf8_len + extra_bs + extra_sr;
+        if crc_pos >= data.len() || flac_crc8(&data[i..crc_pos]) != data[crc_pos] {
+            i += 1;
+            continue;
+        }
+        // Blocking strategy 0: coded number is the frame index.
+        // Strategy 1: coded number is the sample number of the first sample.
+        let number_ok = if strategy == 0 {
+            value == cum_frames
+        } else {
+            value == cum_samples
+        };
+        if !number_ok {
+            i += 1;
+            continue;
+        }
+        let blocksize: i64 = match bs_code {
+            1 => 192,
+            2 => 576,
+            3 => 1152,
+            4 => 2304,
+            5 => 4608,
+            6 => i64::from(data[i + 4 + utf8_len]) + 1,
+            7 => i64::from(u16::from_be_bytes([
+                data[i + 4 + utf8_len],
+                data[i + 4 + utf8_len + 1],
+            ])) + 1,
+            8 => 256,
+            9 => 512,
+            10 => 1024,
+            11 => 2048,
+            12 => 4096,
+            13 => 8192,
+            14 => 16384,
+            _ => 32768,
+        };
+        starts.push((i, blocksize, cum_samples));
+        cum_samples += blocksize;
+        cum_frames += 1;
+        i = crc_pos + 1;
+    }
+    let tb = AVRational::new(1, hdr.sample_rate.max(1));
+    let mut out = Vec::with_capacity(starts.len());
+    for (idx, &(pos, blocksize, pts)) in starts.iter().enumerate() {
+        let end = starts.get(idx + 1).map_or(data.len(), |s| s.0);
+        out.push(PacketInfo {
+            stream_index: 0,
+            pts,
+            dts: pts,
+            duration: blocksize,
+            size: end - pos,
+            pos: pos as i64,
+            flags: rustmpeg_util::pkt_flag::KEY,
+            time_base: tb,
+            side_data: Vec::new(),
+        });
+    }
+    out
+}
+
+fn build_flac_ctx(ctx: &mut AVFormatContext, data: &[u8], hdr: &FlacHeader) -> Vec<PacketInfo> {
+    use rustmpeg_codec_core::codec_par::{AVCodecParameters, ChannelLayout};
+    let st = ctx.new_stream();
+    st.codecpar = AVCodecParameters::new(AVMEDIA_TYPE_AUDIO, AV_CODEC_ID_FLAC);
+    st.codecpar.sample_rate = hdr.sample_rate;
+    let mask: u64 = match hdr.channels {
+        1 => 0x4,
+        2 => 0x3,
+        3 => 0x7,
+        4 => 0xf,
+        5 => 0x1f,
+        6 => 0x3f,
+        7 => 0x63f,
+        8 => 0x63f,
+        n if n > 0 => (1u64 << n.min(63)) - 1,
+        _ => 0,
+    };
+    st.codecpar.ch_layout = ChannelLayout { mask, nb_channels: hdr.channels };
+    st.codecpar.bits_per_raw_sample = hdr.bps;
+    st.codecpar.bits_per_coded_sample = 0;
+    st.codecpar.format = match hdr.bps {
+        ..=8 => rustmpeg_util::AV_SAMPLE_FMT_U8,
+        ..=16 => rustmpeg_util::AV_SAMPLE_FMT_S16,
+        ..=24 => rustmpeg_util::AV_SAMPLE_FMT_S32,
+        _ => rustmpeg_util::AV_SAMPLE_FMT_S64,
+    };
+    st.codecpar.extradata = hdr.streaminfo.clone();
+    st.time_base = AVRational::new(1, hdr.sample_rate.max(1));
+    st.start_time = 0;
+    st.duration = if hdr.total_samples > 0 {
+        hdr.total_samples
+    } else {
+        AV_NOPTS_VALUE
+    };
+    ctx.format_name = "flac".to_string();
+    ctx.format_long_name = "raw FLAC".to_string();
+    ctx.start_time = 0;
+    ctx.duration = if hdr.total_samples > 0 && hdr.sample_rate > 0 {
+        (hdr.total_samples as i128 * 1_000_000 / i128::from(hdr.sample_rate)) as i64
+    } else {
+        AV_NOPTS_VALUE
+    };
+    flac_packets(data, hdr)
+}
+
+// ------------------------------------------------------------ banner
+
+fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64) {
     eprintln!("Input #0, {}, from '{}':", ctx.format_name, url);
-    eprintln!("  Duration: {}, bitrate: {} kb/s", fmt_duration_h(&ctx), duration_bitrate_kbps(ctx));
+    let bitrate = ffprobe_fmt::format_bit_rate(ctx, file_size)
+        .filter(|b| *b > 0)
+        .or_else(|| {
+            ctx.streams
+                .first()
+                .and_then(|s| if s.codecpar.bit_rate > 0 { Some(s.codecpar.bit_rate) } else { None })
+        })
+        .unwrap_or(0)
+        / 1000;
+    eprintln!("  Duration: {}, bitrate: {} kb/s", fmt_duration_h(&ctx), bitrate);
     for (i, st) in ctx.streams.iter().enumerate() {
         eprintln!(
             "  Stream #0:{}: {}: {}",
             i,
-            media_name(st.codecpar.codec_type),
+            banner_media_name(st.codecpar.codec_type),
             stream_desc(st)
         );
+    }
+}
+
+fn banner_media_name(t: i32) -> &'static str {
+    match t {
+        AVMEDIA_TYPE_VIDEO => "Video",
+        AVMEDIA_TYPE_AUDIO => "Audio",
+        AVMEDIA_TYPE_SUBTITLE => "Subtitle",
+        AVMEDIA_TYPE_ATTACHMENT => "Attachment",
+        _ => "Data",
     }
 }
 
@@ -219,25 +901,25 @@ fn stream_desc(st: &rustmpeg_format_core::context::AVStream) -> String {
     if p.codec_type == AVMEDIA_TYPE_AUDIO {
         format!(
             "{}{} ([1][0][0][0] / 0x{:04x}), {} Hz, {} channels, {}, {} kb/s",
-            codec_name(p.codec_id),
+            ffprobe_fmt::codec_name(p.codec_id),
             tag_suffix(p),
             p.codec_tag,
             p.sample_rate,
             p.ch_layout.nb_channels,
             sample_fmt_name(p.format),
-            p.bit_rate / 1000
+            if p.bit_rate > 0 { p.bit_rate / 1000 } else { p.sample_rate as i64 * i64::from(p.ch_layout.nb_channels.max(0)) * i64::from(p.bits_per_coded_sample.max(0)) / 1000 }
         )
     } else if p.codec_type == AVMEDIA_TYPE_VIDEO {
         format!(
             "{} ({}), {}x{}, {} fps",
-            codec_name(p.codec_id),
+            ffprobe_fmt::codec_name(p.codec_id),
             pix_fmt_short(p.format),
             p.width,
             p.height,
             st.avg_frame_rate.num
         )
     } else {
-        codec_name(p.codec_id).to_string()
+        ffprobe_fmt::codec_name(p.codec_id).to_string()
     }
 }
 
@@ -249,47 +931,6 @@ fn tag_suffix(p: &rustmpeg_codec_core::codec_par::AVCodecParameters) -> &'static
     }
 }
 
-fn print_stream_default(st: &rustmpeg_format_core::context::AVStream, ctx: &AVFormatContext) {
-    println!("[STREAM]");
-    println!("index={}", st.index);
-    println!("codec_name={}", codec_name(st.codecpar.codec_id));
-    println!("codec_type={}", media_name(st.codecpar.codec_type));
-    println!("sample_rate={}", st.codecpar.sample_rate);
-    println!("channels={}", st.codecpar.ch_layout.nb_channels);
-    println!("sample_fmt={}", sample_fmt_name(st.codecpar.format));
-    println!("duration={}", fmt_duration_stream(st));
-    println!("nb_frames={}", "N/A");
-    let _ = ctx;
-    println!("[/STREAM]");
-}
-
-fn media_name(t: i32) -> &'static str {
-    match t {
-        AVMEDIA_TYPE_VIDEO => "Video",
-        AVMEDIA_TYPE_AUDIO => "Audio",
-        AVMEDIA_TYPE_SUBTITLE => "Subtitle",
-        AVMEDIA_TYPE_ATTACHMENT => "Attachment",
-        _ => "Data",
-    }
-}
-
-fn codec_name(id: i32) -> &'static str {
-    match id {
-        AV_CODEC_ID_PCM_S16LE => "pcm_s16le",
-        AV_CODEC_ID_PCM_S16BE => "pcm_s16be",
-        AV_CODEC_ID_PCM_S32LE => "pcm_s32le",
-        AV_CODEC_ID_PCM_U8 => "pcm_u8",
-        AV_CODEC_ID_PCM_S24LE => "pcm_s24le",
-        AV_CODEC_ID_PCM_F32LE => "pcm_f32le",
-        AV_CODEC_ID_RAWVIDEO => "rawvideo",
-        AV_CODEC_ID_MP3 => "mp3",
-        AV_CODEC_ID_AAC => "aac",
-        AV_CODEC_ID_H264 => "h264",
-        AV_CODEC_ID_NONE => "none",
-        _ => "unknown",
-    }
-}
-
 fn sample_fmt_name(fmt: i32) -> String {
     av_get_sample_fmt_name(fmt).unwrap_or("unknown").to_string()
 }
@@ -298,24 +939,6 @@ fn pix_fmt_short(fmt: i32) -> String {
     av_pix_fmt_name(fmt).unwrap_or("unknown").to_string()
 }
 
-fn fmt_duration(st: &rustmpeg_format_core::context::AVStream) -> String {
-    fmt_duration_stream(st)
-}
-fn fmt_duration_stream(st: &rustmpeg_format_core::context::AVStream) -> String {
-    let d = st.duration_timebase();
-    if d == AV_NOPTS_VALUE {
-        "N/A".to_string()
-    } else {
-        format!("{:.6}", d as f64 / 1_000_000.0)
-    }
-}
-fn fmt_duration_ctx(ctx: &AVFormatContext) -> String {
-    if ctx.duration == AV_NOPTS_VALUE {
-        "N/A".to_string()
-    } else {
-        format!("{:.6}", ctx.duration as f64 / 1_000_000.0)
-    }
-}
 fn fmt_duration_h(ctx: &AVFormatContext) -> String {
     if ctx.duration == AV_NOPTS_VALUE {
         return "N/A".to_string();
@@ -325,37 +948,6 @@ fn fmt_duration_h(ctx: &AVFormatContext) -> String {
     let mm = ((s / 60.0) as i64) % 60;
     let ss = s % 60.0;
     format!("{:02}:{:02}:{:05.2}", hh, mm, ss)
-}
-fn duration_bitrate_kbps(ctx: &AVFormatContext) -> i64 {
-    // upstream: format bit_rate (byte_rate*8 for wav) else derived
-    if ctx.bit_rate > 0 {
-        ctx.bit_rate / 1000
-    } else if !ctx.streams.is_empty() {
-        ctx.streams[0].codecpar.bit_rate / 1000
-    } else {
-        0
-    }
-}
-
-fn csv_stream_fields(ctx: &AVFormatContext, opts: &ProbeOpts) -> String {
-    let st = &ctx.streams[0];
-    let p = &st.codecpar;
-    let entries = opts.show_entries.as_deref().unwrap_or("");
-    // emit in requested order (subset)
-    let mut parts: Vec<String> = Vec::new();
-    for key in entries.split(',') {
-        let key = key.trim().trim_start_matches("stream=").trim_start_matches("stream:");
-        match key {
-            "codec_name" => parts.push(codec_name(p.codec_id).to_string()),
-            "width" => { if p.codec_type == AVMEDIA_TYPE_VIDEO { parts.push(format!("{}", p.width)); } }
-            "height" => { if p.codec_type == AVMEDIA_TYPE_VIDEO { parts.push(format!("{}", p.height)); } }
-            "sample_rate" => { if p.codec_type == AVMEDIA_TYPE_AUDIO { parts.push(format!("{}", p.sample_rate)); } }
-            "channels" => { if p.codec_type == AVMEDIA_TYPE_AUDIO { parts.push(format!("{}", p.ch_layout.nb_channels)); } }
-            "codec_type" => parts.push(media_name(p.codec_type).to_lowercase()),
-            _ => {}
-        }
-    }
-    parts.join(",")
 }
 
 #[cfg(test)]
@@ -382,25 +974,84 @@ mod tests {
         ]);
         assert_eq!(code, 0);
     }
-}
 
-
-fn csv_fields_for(st: &rustmpeg_format_core::context::AVStream, opts: &ProbeOpts) -> String {
-    let p = &st.codecpar;
-    let entries = opts.show_entries.as_deref().unwrap_or("");
-    let mut parts: Vec<String> = Vec::new();
-    for key in entries.split(',') {
-        let key = key.trim().trim_start_matches("stream=").trim_start_matches("stream:");
-        match key {
-            "codec_name" => parts.push(codec_name(p.codec_id).to_string()),
-            "width" => { if p.codec_type == AVMEDIA_TYPE_VIDEO { parts.push(format!("{}", p.width)); } }
-            "height" => { if p.codec_type == AVMEDIA_TYPE_VIDEO { parts.push(format!("{}", p.height)); } }
-            "sample_rate" => { if p.codec_type == AVMEDIA_TYPE_AUDIO { parts.push(format!("{}", p.sample_rate)); } }
-            "channels" => { if p.codec_type == AVMEDIA_TYPE_AUDIO { parts.push(format!("{}", p.ch_layout.nb_channels)); } }
-            "codec_type" => parts.push(media_name(p.codec_type).to_lowercase()),
-            "sample_fmt" => parts.push(sample_fmt_name(p.format)),
-            _ => {}
-        }
+    #[test]
+    fn json_escaping_and_csv_quoting_of_comma_values() {
+        // JSON: quotes/backslashes/control chars are escaped, commas are not.
+        assert_eq!(ffprobe_fmt::json_escape("a,\"b\"\\c\nd"), "a,\\\"b\\\"\\\\c\\nd");
+        assert!(ffprobe_fmt::json_escape("x\u{2}y") == "x\\u0002y");
+        // CSV: a value containing commas must be wrapped in double quotes
+        // (this is what keeps `format_name=mov,mp4,...` a single field).
+        assert_eq!(ffprobe_fmt::csv_quote("mov,mp4,m4a"), "\"mov,mp4,m4a\"");
+        assert_eq!(ffprobe_fmt::csv_quote("a,\"b\""), "\"a,\"\"b\"\"\"");
+        assert_eq!(ffprobe_fmt::csv_quote("plain.wav"), "plain.wav");
     }
-    parts.join(",")
+
+    #[test]
+    fn render_escapes_filename_in_json_and_quotes_format_name_in_csv() {
+        let mut ctx = AVFormatContext::new("weird\"path,with,comma.mp4");
+        ctx.format_name = "mov,mp4,m4a,3gp,3g2,mj2".to_string();
+        ctx.format_long_name = "QuickTime / MOV".to_string();
+        ctx.duration = 500_000;
+        ctx.start_time = 0;
+        {
+            let st = ctx.new_stream();
+            st.codecpar.codec_type = AVMEDIA_TYPE_AUDIO;
+            st.codecpar.codec_id = AV_CODEC_ID_AAC;
+            st.codecpar.sample_rate = 44100;
+            st.codecpar.ch_layout.nb_channels = 1;
+            st.time_base = AVRational::new(1, 44100);
+            st.start_time = 0;
+            st.duration = 22050;
+        }
+        let extras = ProbeExtras {
+            probe_score: 100,
+            file_size: 6509,
+            format_tags: vec![("encoder".to_string(), "Lavf63.16.100".to_string())],
+            stream_tags: vec![Vec::new()],
+            count_packets: false,
+        };
+        let sections = vec![Section::Streams, Section::Format];
+
+        let json = ffprobe_fmt::render(
+            &ctx,
+            &[],
+            &extras,
+            &OutFormat::Json,
+            &sections,
+            None,
+        );
+        assert!(json.contains("weird\\\"path,with,comma.mp4"), "json filename not escaped: {json}");
+        assert!(json.contains("\"codec_name\": \"aac\""), "{json}");
+        assert!(json.contains("\"nb_streams\": 1"), "{json}");
+        assert!(json.contains("\"format_name\": \"mov,mp4,m4a,3gp,3g2,mj2\""), "{json}");
+
+        let csv = ffprobe_fmt::render(
+            &ctx,
+            &[],
+            &extras,
+            &OutFormat::Csv { prefix: true },
+            &sections,
+            None,
+        );
+        assert!(csv.contains("\"mov,mp4,m4a,3gp,3g2,mj2\""), "csv format_name not quoted: {csv}");
+        assert!(csv.starts_with("stream,0,aac,"), "{csv}");
+        assert!(csv.contains("\nformat,"), "{csv}");
+    }
+
+    #[test]
+    fn parse_recognises_show_flags_and_print_format() {
+        let o = parse(&[
+            "-hide_banner".into(),
+            "-show_format".into(),
+            "-show_streams".into(),
+            "-print_format".into(),
+            "json".into(),
+            "in.wav".into(),
+        ])
+        .expect("parse");
+        assert!(o.show_format && o.show_streams && !o.show_packets);
+        assert_eq!(o.of, "json");
+        assert_eq!(o.url, "in.wav");
+    }
 }

@@ -7,6 +7,7 @@ members = [
     "crates/rustmpeg-swresample",
     "crates/rustmpeg-format-core",
     "crates/rustmpeg-formats-wav",
+    "crates/rustmpeg-formats-avi",
     "crates/rustmpeg-cli",
     "crates/rustmpeg-formats-raw",
     "crates/rustmpeg-filter",

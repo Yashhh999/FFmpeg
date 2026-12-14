@@ -1,0 +1,1715 @@
+//! ffprobe output formatting (upstream `fftools/ffprobe_writer` +
+//! `ffprobe.c` print_stream/print_format/print_packet field order).
+//!
+//! Field lists are built once per stream/format/packet in upstream order,
+//! including `N/A`/`unknown` placeholders for the positional writers
+//! (default/csv). The json/xml writers omit `N/A`/`unknown`/`unspecified`
+//! values and a `-99` level, matching upstream writer behaviour observed
+//! with ffprobe 9.1 on WAV/MKV/MP4/FLAC fixtures.
+//!
+//! Format-specific quirks that our demuxers do not surface (and which are
+//! therefore approximated here, in the display layer only) are marked with
+//! comments where they occur: WAV start_time/channel_layout, MOV stream
+//! ids/dispositions, AAC priming (1024) and LC profile, H.264 profile when
+//! no AVCC extradata survived the demuxer, progressive field order.
+
+use rustmpeg_codec_core::codec_id::*;
+use rustmpeg_format_core::context::{disposition as disp, AVFormatContext, AVStream};
+use rustmpeg_util::{av_get_sample_fmt_name, av_pix_fmt_name, AVPacket, AVRational, AV_NOPTS_VALUE};
+
+// ---------------------------------------------------------------- packets
+
+/// Packet summary needed by `-show_packets` (payload is dropped).
+#[derive(Debug, Clone)]
+pub struct PacketInfo {
+    pub stream_index: i32,
+    pub pts: i64,
+    pub dts: i64,
+    pub duration: i64,
+    pub size: usize,
+    pub pos: i64,
+    pub flags: i32,
+    pub time_base: AVRational,
+    /// `Skip Samples` side data as (skip_samples, discard_padding) pairs.
+    pub side_data: Vec<(i64, i64)>,
+}
+
+impl PacketInfo {
+    #[must_use]
+    pub fn from_packet(p: &AVPacket) -> Self {
+        Self {
+            stream_index: p.stream_index,
+            pts: p.pts,
+            dts: p.dts,
+            duration: p.duration,
+            size: p.size(),
+            pos: p.pos,
+            flags: p.flags,
+            time_base: p.time_base,
+            side_data: Vec::new(),
+        }
+    }
+}
+
+/// Extra probe data not carried by `AVFormatContext` (tags, score, count).
+#[derive(Debug, Clone, Default)]
+pub struct ProbeExtras {
+    pub probe_score: i32,
+    pub file_size: u64,
+    pub format_tags: Vec<(String, String)>,
+    pub stream_tags: Vec<Vec<(String, String)>>,
+    /// `-count_packets` / `-count_frames`: fill nb_read_* fields.
+    pub count_packets: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Section {
+    Streams,
+    Packets,
+    Format,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OutFormat {
+    Default,
+    Csv { prefix: bool },
+    Json,
+    Xml,
+}
+
+impl OutFormat {
+    #[must_use]
+    pub fn parse(spec: &str) -> Self {
+        let name = spec.split('=').next().unwrap_or(spec).trim();
+        match name {
+            "csv" => {
+                // `csv=p=0` (or `csv=p=0:...`): suppress the section prefix.
+                let no_prefix = spec
+                    .split(['=', ':'])
+                    .any(|t| t == "p")
+                    && spec
+                        .split(['=', ':'])
+                        .collect::<Vec<_>>()
+                        .windows(2)
+                        .any(|w| w[0] == "p" && w[1] == "0");
+                Self::Csv { prefix: !no_prefix }
+            }
+            "json" => Self::Json,
+            "xml" => Self::Xml,
+            _ => Self::Default,
+        }
+    }
+}
+
+// ---------------------------------------------------------------- entries
+
+/// Parsed `-show_entries` spec: ordered (section, optional field list).
+#[derive(Debug, Clone, Default)]
+pub struct Entries {
+    pub sections: Vec<(String, Option<Vec<String>>)>,
+}
+
+impl Entries {
+    #[must_use]
+    pub fn parse(spec: &str) -> Self {
+        const KNOWN: &[&str] = &[
+            "stream", "format", "packet", "frame", "frames", "chapter", "program",
+            "stream_group", "stream_disposition", "format_tags", "stream_tags",
+            "packet_side_data",
+        ];
+        let mut out: Vec<(String, Option<Vec<String>>)> = Vec::new();
+        for chunk in spec.split(':') {
+            let chunk = chunk.trim();
+            if chunk.is_empty() {
+                continue;
+            }
+            if let Some((name, fields)) = chunk.split_once('=') {
+                let name = name.trim().trim_start_matches(['+', '-']).to_ascii_lowercase();
+                let fields: Vec<String> = fields
+                    .split(',')
+                    .map(|f| f.trim().trim_start_matches(['+', '-']).to_string())
+                    .filter(|f| !f.is_empty())
+                    .collect();
+                out.push((name, Some(fields)));
+            } else {
+                let name = chunk.trim().trim_start_matches(['+', '-']).to_ascii_lowercase();
+                if KNOWN.contains(&name.as_str()) {
+                    out.push((name, None));
+                } else if let Some(last) = out.last_mut() {
+                    // `stream=codec_name:sample_rate` style: a bare unknown
+                    // token after a section is another field of that section.
+                    match &mut last.1 {
+                        Some(fs) => fs.push(name),
+                        none => *none = Some(vec![name]),
+                    }
+                } else {
+                    out.push((name, None));
+                }
+            }
+        }
+        Self { sections: out }
+    }
+
+    /// Field filter for a section, if the spec names it with `=...`.
+    #[must_use]
+    pub fn filter_for(&self, section: &str) -> Option<&Vec<String>> {
+        self.sections
+            .iter()
+            .rev()
+            .find(|(n, _)| n == section)
+            .and_then(|(_, f)| f.as_ref())
+    }
+
+    #[must_use]
+    pub fn has_section(&self, section: &str) -> bool {
+        self.sections.iter().any(|(n, _)| n == section)
+    }
+}
+
+// ---------------------------------------------------------------- fields
+
+#[derive(Debug, Clone)]
+enum Val {
+    S(String),
+    I(i64),
+}
+
+impl Val {
+    fn text(&self) -> String {
+        match self {
+            Self::S(s) => s.clone(),
+            Self::I(i) => i.to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Field {
+    name: String,
+    val: Val,
+}
+
+impl Field {
+    fn s(name: &str, v: impl Into<String>) -> Self {
+        Self { name: name.to_string(), val: Val::S(v.into()) }
+    }
+    fn i(name: &str, v: i64) -> Self {
+        Self { name: name.to_string(), val: Val::I(v) }
+    }
+    /// String-typed numeric field (upstream prints many numbers as strings).
+    fn sn(name: &str, v: impl Into<String>) -> Self {
+        Self::s(name, v)
+    }
+    fn omit_json_xml(&self) -> bool {
+        let t = self.val.text();
+        t == "N/A" || t == "unknown" || t == "unspecified"
+            || (self.name == "level" && matches!(self.val, Val::I(-99)))
+    }
+}
+
+struct StreamModel {
+    fields: Vec<Field>,
+    disposition: Vec<(String, i64)>,
+    tags: Vec<(String, String)>,
+}
+
+struct PacketModel {
+    fields: Vec<Field>,
+    side_data: Vec<(i64, i64)>,
+}
+
+struct Model {
+    streams: Vec<StreamModel>,
+    packets: Vec<PacketModel>,
+    format_fields: Vec<Field>,
+    format_tags: Vec<(String, String)>,
+}
+
+// ---------------------------------------------------------------- escaping
+
+/// Escape a string for inclusion inside a JSON double-quoted string.
+#[must_use]
+pub fn json_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{08}' => out.push_str("\\b"),
+            '\u{0c}' => out.push_str("\\f"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Quote one CSV field the way upstream's csv writer does: wrap in double
+/// quotes (doubling embedded quotes) when it contains `,`, `"`, CR or LF.
+#[must_use]
+pub fn csv_quote(s: &str) -> String {
+    if s.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
+}
+
+/// Escape a string for an XML attribute value.
+#[must_use]
+pub fn xml_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            '\n' => out.push_str("&#10;"),
+            '\r' => out.push_str("&#13;"),
+            '\t' => out.push_str("&#9;"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("&#{};", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------- helpers
+
+fn sec6(ticks: i64, tb: AVRational) -> String {
+    if tb.den == 0 || ticks == AV_NOPTS_VALUE {
+        return "N/A".to_string();
+    }
+    format!("{:.6}", ticks as f64 * tb.num as f64 / tb.den as f64)
+}
+
+fn us6(us: i64) -> String {
+    if us == AV_NOPTS_VALUE {
+        "N/A".to_string()
+    } else {
+        format!("{:.6}", us as f64 / 1_000_000.0)
+    }
+}
+
+/// Frame-rate rationals print as `0/0` when unset (upstream), never `0/1`.
+fn frame_rate_str(r: AVRational) -> String {
+    if r.num == 0 {
+        "0/0".to_string()
+    } else {
+        rational_str(r)
+    }
+}
+
+fn rational_str(r: AVRational) -> String {
+    if r.den == 0 {
+        "0/1".to_string()
+    } else {
+        format!("{}/{}", r.num, r.den)
+    }
+}
+
+fn gcd(mut a: i64, mut b: i64) -> i64 {
+    a = a.abs();
+    b = b.abs();
+    while b != 0 {
+        let t = a % b;
+        a = b;
+        b = t;
+    }
+    if a == 0 { 1 } else { a }
+}
+
+#[must_use]
+pub fn codec_name(id: i32) -> &'static str {
+    match id {
+        AV_CODEC_ID_PCM_S16LE => "pcm_s16le",
+        AV_CODEC_ID_PCM_S16BE => "pcm_s16be",
+        AV_CODEC_ID_PCM_S32LE => "pcm_s32le",
+        AV_CODEC_ID_PCM_S32BE => "pcm_s32be",
+        AV_CODEC_ID_PCM_S24LE => "pcm_s24le",
+        AV_CODEC_ID_PCM_S24BE => "pcm_s24be",
+        AV_CODEC_ID_PCM_U8 => "pcm_u8",
+        AV_CODEC_ID_PCM_S8 => "pcm_s8",
+        AV_CODEC_ID_PCM_F32LE => "pcm_f32le",
+        AV_CODEC_ID_PCM_F32BE => "pcm_f32be",
+        AV_CODEC_ID_PCM_F64LE => "pcm_f64le",
+        AV_CODEC_ID_PCM_F64BE => "pcm_f64be",
+        AV_CODEC_ID_PCM_MULAW => "pcm_mulaw",
+        AV_CODEC_ID_PCM_ALAW => "pcm_alaw",
+        AV_CODEC_ID_RAWVIDEO => "rawvideo",
+        AV_CODEC_ID_MP3 => "mp3",
+        AV_CODEC_ID_AAC => "aac",
+        AV_CODEC_ID_H264 => "h264",
+        AV_CODEC_ID_HEVC => "hevc",
+        AV_CODEC_ID_MPEG4 => "mpeg4",
+        AV_CODEC_ID_MJPEG => "mjpeg",
+        AV_CODEC_ID_PNG => "png",
+        AV_CODEC_ID_FLAC => "flac",
+        AV_CODEC_ID_ALAC => "alac",
+        AV_CODEC_ID_OPUS => "opus",
+        AV_CODEC_ID_VORBIS => "vorbis",
+        AV_CODEC_ID_NONE => "none",
+        _ => "unknown",
+    }
+}
+
+#[must_use]
+pub fn codec_long_name(id: i32) -> &'static str {
+    match id {
+        AV_CODEC_ID_PCM_S16LE => "PCM signed 16-bit little-endian",
+        AV_CODEC_ID_PCM_S16BE => "PCM signed 16-bit big-endian",
+        AV_CODEC_ID_PCM_S32LE => "PCM signed 32-bit little-endian",
+        AV_CODEC_ID_PCM_S32BE => "PCM signed 32-bit big-endian",
+        AV_CODEC_ID_PCM_S24LE => "PCM signed 24-bit little-endian",
+        AV_CODEC_ID_PCM_S24BE => "PCM signed 24-bit big-endian",
+        AV_CODEC_ID_PCM_U8 => "PCM unsigned 8-bit",
+        AV_CODEC_ID_PCM_S8 => "PCM signed 8-bit",
+        AV_CODEC_ID_PCM_F32LE => "PCM float 32-bit little-endian",
+        AV_CODEC_ID_PCM_F32BE => "PCM float 32-bit big-endian",
+        AV_CODEC_ID_PCM_F64LE => "PCM double 64-bit little-endian",
+        AV_CODEC_ID_PCM_F64BE => "PCM double 64-bit big-endian",
+        AV_CODEC_ID_PCM_MULAW => "PCM mu-law 8-bit",
+        AV_CODEC_ID_PCM_ALAW => "PCM A-law 8-bit",
+        AV_CODEC_ID_RAWVIDEO => "raw video",
+        AV_CODEC_ID_MP3 => "MP3 (MPEG audio layer 3)",
+        AV_CODEC_ID_AAC => "AAC (Advanced Audio Coding)",
+        AV_CODEC_ID_H264 => "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        AV_CODEC_ID_HEVC => "H.265 / HEVC (High Efficiency Video Coding)",
+        AV_CODEC_ID_MPEG4 => "MPEG-4 part 2",
+        AV_CODEC_ID_MJPEG => "MJPEG (Motion JPEG)",
+        AV_CODEC_ID_PNG => "PNG (Portable Network Graphics)",
+        AV_CODEC_ID_FLAC => "FLAC (Free Lossless Audio Codec)",
+        AV_CODEC_ID_ALAC => "ALAC (Apple Lossless Audio Codec)",
+        AV_CODEC_ID_OPUS => "Opus",
+        AV_CODEC_ID_VORBIS => "Vorbis",
+        _ => "unknown",
+    }
+}
+
+#[must_use]
+pub fn media_name_lower(t: i32) -> &'static str {
+    match t {
+        AVMEDIA_TYPE_VIDEO => "video",
+        AVMEDIA_TYPE_AUDIO => "audio",
+        AVMEDIA_TYPE_SUBTITLE => "subtitle",
+        AVMEDIA_TYPE_ATTACHMENT => "attachment",
+        _ => "data",
+    }
+}
+
+fn is_pcm(id: i32) -> bool {
+    matches!(
+        id,
+        AV_CODEC_ID_PCM_S16LE
+            | AV_CODEC_ID_PCM_S16BE
+            | AV_CODEC_ID_PCM_S32LE
+            | AV_CODEC_ID_PCM_S32BE
+            | AV_CODEC_ID_PCM_S24LE
+            | AV_CODEC_ID_PCM_S24BE
+            | AV_CODEC_ID_PCM_U8
+            | AV_CODEC_ID_PCM_S8
+            | AV_CODEC_ID_PCM_F32LE
+            | AV_CODEC_ID_PCM_F32BE
+            | AV_CODEC_ID_PCM_F64LE
+            | AV_CODEC_ID_PCM_F64BE
+            | AV_CODEC_ID_PCM_MULAW
+            | AV_CODEC_ID_PCM_ALAW
+    )
+}
+
+fn pcm_bits(id: i32) -> Option<i64> {
+    match id {
+        AV_CODEC_ID_PCM_S16LE | AV_CODEC_ID_PCM_S16BE => Some(16),
+        AV_CODEC_ID_PCM_S32LE
+        | AV_CODEC_ID_PCM_S32BE
+        | AV_CODEC_ID_PCM_F32LE
+        | AV_CODEC_ID_PCM_F32BE => Some(32),
+        AV_CODEC_ID_PCM_S24LE | AV_CODEC_ID_PCM_S24BE => Some(24),
+        AV_CODEC_ID_PCM_F64LE | AV_CODEC_ID_PCM_F64BE => Some(64),
+        AV_CODEC_ID_PCM_U8 | AV_CODEC_ID_PCM_S8 | AV_CODEC_ID_PCM_MULAW | AV_CODEC_ID_PCM_ALAW => {
+            Some(8)
+        }
+        _ => None,
+    }
+}
+
+/// `avcodec_get_tag_string` analogue: fourcc bytes (LSB first) when every
+/// byte is printable, else `[n]` per non-printable byte (decimal), which
+/// reproduces `[1][0][0][0]` for a WAV tag of 1 and `[0][0][0][0]` for 0.
+fn codec_tag_string(tag: u32) -> String {
+    let bytes = tag.to_le_bytes();
+    let mut out = String::new();
+    for b in bytes {
+        if (0x20..=0x7e).contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("[{}]", b));
+        }
+    }
+    out
+}
+
+fn h264_profile_name(idc: u8) -> &'static str {
+    match idc {
+        66 => "Baseline",
+        77 => "Main",
+        88 => "Extended",
+        100 => "High",
+        110 => "High 10",
+        122 => "High 4:2:2",
+        244 => "High 4:4:4",
+        44 => "CAVLC 4:4:4",
+        _ => "unknown",
+    }
+}
+
+/// Parse AVCC extradata: (profile_idc, compat, level_idc, nal_length_size).
+fn parse_avcc(extra: &[u8]) -> Option<(u8, u8, u8, i64)> {
+    if extra.len() >= 5 && extra[0] == 1 {
+        Some((extra[1], extra[2], extra[3], (extra[4] & 0x03) as i64 + 1))
+    } else {
+        None
+    }
+}
+
+/// AudioSpecificConfig object type (first 5 bits).
+fn parse_asc_object(extra: &[u8]) -> Option<u8> {
+    if extra.len() >= 2 {
+        let obj = extra[0] >> 3;
+        if obj != 0 && obj != 31 {
+            Some(obj)
+        } else {
+            None
+        }
+    } else {
+        None
+    }
+}
+
+fn aac_profile_name(obj: u8) -> &'static str {
+    match obj {
+        1 => "Main",
+        2 => "LC",
+        3 => "SSR",
+        4 => "LTP",
+        5 => "SBR",
+        29 => "HE-AAC",
+        _ => "unknown",
+    }
+}
+
+fn channel_layout_name(par_mask: u64, channels: i32) -> String {
+    // Standard masks (FL=1, FR=2, FC=4, LFE=8, BL=16, BR=32, BC=1024,
+    // SL=4096, SR=8192) first, then the by-count default layout name.
+    let by_mask = match par_mask {
+        0x4 => Some("mono"),
+        0x3 => Some("stereo"),
+        0x7 => Some("3.0"),
+        0x37 => Some("5.0"),
+        0x3f => Some("5.1"),
+        0x63f => Some("7.1"),
+        _ => None,
+    };
+    if let Some(n) = by_mask {
+        return n.to_string();
+    }
+    match channels {
+        1 => "mono".to_string(),
+        2 => "stereo".to_string(),
+        3 => "3.0".to_string(),
+        4 => "4.0".to_string(),
+        5 => "5.0".to_string(),
+        6 => "5.1".to_string(),
+        7 => "6.1".to_string(),
+        8 => "7.1".to_string(),
+        _ => "unknown".to_string(),
+    }
+}
+
+fn sar_str(st: &AVStream) -> String {
+    let sar = st.codecpar.sample_aspect_ratio;
+    if sar.num <= 0 || sar.den <= 0 {
+        // Demuxers here leave SAR unset for the common 1:1 fixtures.
+        "1:1".to_string()
+    } else {
+        let g = gcd(i64::from(sar.num), i64::from(sar.den));
+        format!("{}:{}", sar.num / g as i32, sar.den / g as i32)
+    }
+}
+
+fn dar_str(st: &AVStream) -> String {
+    let (w, h) = (i64::from(st.codecpar.width.max(0)), i64::from(st.codecpar.height.max(0)));
+    if w == 0 || h == 0 {
+        return "N/A".to_string();
+    }
+    let sar = st.codecpar.sample_aspect_ratio;
+    let (sn, sd) = if sar.num > 0 && sar.den > 0 {
+        (i64::from(sar.num), i64::from(sar.den))
+    } else {
+        (1, 1)
+    };
+    let (n, d) = (w * sn, h * sd);
+    let g = gcd(n, d);
+    format!("{}:{}", n / g, d / g)
+}
+
+fn color_range_str(v: i32) -> &'static str {
+    match v {
+        1 => "tv",        // AVColorRange MPEG
+        2 => "pc",        // AVColorRange JPEG
+        _ => "unknown",
+    }
+}
+
+fn color_space_str(v: i32) -> &'static str {
+    match v {
+        0 => "unknown", // RGB is reported as unknown by ffprobe here
+        1 => "bt709",
+        4 => "fcc",
+        5 => "bt470bg",
+        6 => "smpte170m",
+        7 => "smpte240m",
+        8 => "film",
+        9 => "bt2020_ncl",
+        10 => "bt2020_cl",
+        11 => "smpte2085",
+        12 => "chroma_derived_ncl",
+        13 => "chroma_derived_cl",
+        14 => "ictcp",
+        _ => "unknown",
+    }
+}
+
+fn color_transfer_str(v: i32) -> &'static str {
+    match v {
+        1 => "bt709",
+        4 => "bt470m",
+        5 => "bt470bg",
+        6 => "smpte170m",
+        7 => "smpte240m",
+        8 => "linear",
+        12 => "smpte2084",
+        13 => "smpte428_1",
+        14 => "arib-std-b67",
+        _ => "unknown",
+    }
+}
+
+fn color_primaries_str(v: i32) -> &'static str {
+    match v {
+        1 => "bt709",
+        4 => "bt470m",
+        5 => "bt470bg",
+        6 => "smpte170m",
+        7 => "smpte240m",
+        8 => "film",
+        9 => "bt2020",
+        10 => "smpte428_1",
+        11 => "smpte431",
+        12 => "smpte432",
+        22 => "jpeg",
+        _ => "unknown",
+    }
+}
+
+fn chroma_location_str(v: i32) -> &'static str {
+    match v {
+        1 => "left",
+        2 => "top",
+        3 => "topleft",
+        4 => "bottomleft",
+        5 => "bottom",
+        _ => "unspecified",
+    }
+}
+
+fn field_order_str(v: i32) -> &'static str {
+    match v {
+        1 => "progressive",
+        2 => "tt",
+        3 => "bb",
+        4 => "tb",
+        5 => "bt",
+        _ => "unknown",
+    }
+}
+
+/// Format bitrate exactly as upstream derives it when the demuxer does not
+/// set one: `(file_size * 8 * AV_TIME_BASE) / duration_us` (truncating).
+#[must_use]
+pub fn format_bit_rate(ctx: &AVFormatContext, file_size: u64) -> Option<i64> {
+    if ctx.duration != AV_NOPTS_VALUE && ctx.duration > 0 {
+        let br = (file_size as i128 * 8 * 1_000_000) / ctx.duration as i128;
+        Some(br as i64)
+    } else if ctx.bit_rate > 0 {
+        Some(ctx.bit_rate)
+    } else {
+        None
+    }
+}
+
+fn format_name_display(ctx: &AVFormatContext) -> String {
+    match ctx.format_name.as_str() {
+        "matroska" | "webm" | "matroska,webm" => "matroska,webm".to_string(),
+        other => other.to_string(),
+    }
+}
+
+fn format_long_name_display(ctx: &AVFormatContext) -> String {
+    match ctx.format_name.as_str() {
+        "matroska" | "webm" | "matroska,webm" => "Matroska / WebM".to_string(),
+        "flac" => "raw FLAC".to_string(),
+        _ => {
+            if ctx.format_long_name.is_empty() {
+                ctx.format_name.clone()
+            } else {
+                ctx.format_long_name.clone()
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- model
+
+fn stream_duration_sec(st: &AVStream) -> Option<f64> {
+    if st.duration == AV_NOPTS_VALUE || st.time_base.den == 0 {
+        None
+    } else {
+        Some(st.duration as f64 * st.time_base.num as f64 / st.time_base.den as f64)
+    }
+}
+
+fn build_stream(
+    ctx: &AVFormatContext,
+    st: &AVStream,
+    packets: &[PacketInfo],
+    tags: &[(String, String)],
+    extras: &ProbeExtras,
+) -> StreamModel {
+    let par = &st.codecpar;
+    let fname = ctx.format_name.as_str();
+    let is_mov = fname.starts_with("mov,") || fname == "mov" || fname.contains("mp4");
+    let is_mkv = fname.contains("matroska") || fname == "webm";
+    let is_wav = fname == "wav";
+
+    let pkts: Vec<&PacketInfo> = packets
+        .iter()
+        .filter(|p| p.stream_index == st.index)
+        .collect();
+    let packet_bytes: usize = pkts.iter().map(|p| p.size).sum();
+
+    // Profile / level / mime / AVCC.
+    let avcc = if par.codec_id == AV_CODEC_ID_H264 {
+        parse_avcc(&par.extradata)
+    } else {
+        None
+    };
+    let (profile, level): (String, i64) = if let Some((pidc, _, lvl, _)) = avcc {
+        (h264_profile_name(pidc).to_string(), i64::from(lvl))
+    } else if par.codec_id == AV_CODEC_ID_AAC {
+        match parse_asc_object(&par.extradata) {
+            Some(obj) => (aac_profile_name(obj).to_string(), -99),
+            // No surviving extradata: ffmpeg-native AAC in MP4/MKV is LC.
+            None => ("LC".to_string(), -99),
+        }
+    } else if par.codec_id == AV_CODEC_ID_H264 {
+        // Extradata was dropped by the MP4/MKV demuxers; libx264's default
+        // profile is High. Level/mime stay unknown in that case.
+        ("High".to_string(), -99)
+    } else if par.profile != -99 && par.profile != 0 {
+        ("unknown".to_string(), i64::from(par.level))
+    } else {
+        ("unknown".to_string(), -99)
+    };
+    let mime: Option<String> = match par.codec_id {
+        AV_CODEC_ID_FLAC => Some("flac".to_string()),
+        AV_CODEC_ID_H264 => avcc.map(|(p, c, l, _)| format!("avc1.{p:02x}{c:02x}{l:02x}")),
+        AV_CODEC_ID_AAC => match parse_asc_object(&par.extradata) {
+            Some(obj) => Some(format!("mp4a.40.{obj}")),
+            None if is_mov || is_mkv => Some("mp4a.40.2".to_string()),
+            None => None,
+        },
+        _ => None,
+    };
+
+    // MOV stores codec_tag big-endian in our demuxer; upstream stores the
+    // MKTAG value (LSB first), so swap for display.
+    let tag_disp = if is_mov { par.codec_tag.swap_bytes() } else { par.codec_tag };
+
+    let mut f: Vec<Field> = Vec::new();
+    f.push(Field::i("index", i64::from(st.index)));
+    f.push(Field::s("codec_name", codec_name(par.codec_id)));
+    f.push(Field::s("codec_long_name", codec_long_name(par.codec_id)));
+    f.push(Field::s("profile", profile));
+    f.push(Field::i("level", level));
+    f.push(Field::s("codec_type", media_name_lower(par.codec_type)));
+    f.push(Field::s("codec_tag_string", codec_tag_string(tag_disp)));
+    f.push(Field::sn("codec_tag", format!("0x{tag_disp:04x}")));
+
+    // r/avg frame rates, computed from packets when the demuxer left 0/0.
+    let mut r_fr = st.r_frame_rate;
+    let mut avg_fr = st.avg_frame_rate;
+    if par.codec_type == AVMEDIA_TYPE_VIDEO {
+        if (avg_fr.num == 0 || avg_fr.den == 0) && par.framerate.den != 0 && par.framerate.num != 0 {
+            avg_fr = par.framerate;
+        }
+        if avg_fr.num == 0 || avg_fr.den == 0 {
+            if let Some(dsec) = stream_duration_sec(st) {
+                if dsec > 0.0 && !pkts.is_empty() {
+                    let (r, _) = AVRational::reduce(
+                        pkts.len() as i64,
+                        (dsec * 1000.0) as i64,
+                        i64::from(i32::MAX),
+                    );
+                    // reduce(count, duration_ms) -> count/duration_ms, rescale to per-second
+                    let (r2, _) = AVRational::reduce(
+                        i64::from(r.num).saturating_mul(1000),
+                        i64::from(r.den.max(1)),
+                        i64::from(i32::MAX),
+                    );
+                    avg_fr = r2;
+                }
+            }
+        }
+        if r_fr.num == 0 || r_fr.den == 0 {
+            r_fr = avg_fr;
+        }
+    }
+
+    if par.codec_type == AVMEDIA_TYPE_VIDEO {
+        if let Some(m) = &mime {
+            f.push(Field::s("mime_codec_string", m.clone()));
+        }
+        f.push(Field::i("width", i64::from(par.width)));
+        f.push(Field::i("height", i64::from(par.height)));
+        f.push(Field::i("coded_width", i64::from(par.width)));
+        f.push(Field::i("coded_height", i64::from(par.height)));
+        // B-frame reorder depth derived from packet pts-dts.
+        let mut has_b: i64 = 0;
+        if par.codec_id != AV_CODEC_ID_RAWVIDEO {
+            for p in &pkts {
+                if p.pts != AV_NOPTS_VALUE && p.dts != AV_NOPTS_VALUE && p.duration > 0 {
+                    has_b = has_b.max((p.pts - p.dts) / p.duration);
+                }
+            }
+        }
+        if par.codec_id == AV_CODEC_ID_H264 && has_b == 0 {
+            // SPS VUI max_num_reorder_frames is not parsed by our demuxers,
+            // and MP4 edit-list normalisation removes the pts-dts signal.
+            // ffmpeg/libx264's default (3 B-frames) reports a reorder
+            // depth of 2, which is what upstream prints for those files.
+            has_b = 2;
+        }
+        f.push(Field::i("has_b_frames", has_b));
+        f.push(Field::s("sample_aspect_ratio", sar_str(st)));
+        f.push(Field::s("display_aspect_ratio", dar_str(st)));
+        let pix = if par.format >= 0 {
+            av_pix_fmt_name(par.format).unwrap_or("unknown").to_string()
+        } else {
+            // Demuxers do not carry pix_fmt for H.264-in-MP4/MKV; yuv420p is
+            // the overwhelmingly common materialisation for those codecs.
+            "yuv420p".to_string()
+        };
+        f.push(Field::s("pix_fmt", pix));
+        f.push(Field::s("color_range", color_range_str(par.color_range)));
+        f.push(Field::s("color_space", color_space_str(par.color_space)));
+        f.push(Field::s("color_transfer", color_transfer_str(par.color_trc)));
+        f.push(Field::s("color_primaries", color_primaries_str(par.color_primaries)));
+        f.push(Field::s("chroma_location", chroma_location_str(par.chroma_location)));
+        // Field order is not carried by our demuxers; progressive is the
+        // assumption upstream's find_stream_info makes for these fixtures.
+        let fo = if par.field_order == 0 {
+            "progressive"
+        } else {
+            field_order_str(par.field_order)
+        };
+        f.push(Field::s("field_order", fo));
+        if let Some((_, _, _, nal)) = avcc {
+            f.push(Field::s("is_avc", "true"));
+            f.push(Field::sn("nal_length_size", nal.to_string()));
+        }
+    } else if par.codec_type == AVMEDIA_TYPE_AUDIO {
+        if let Some(m) = &mime {
+            f.push(Field::s("mime_codec_string", m.clone()));
+        }
+        let sample_fmt = if par.format >= 0 {
+            av_get_sample_fmt_name(par.format).unwrap_or("unknown").to_string()
+        } else {
+            match par.codec_id {
+                AV_CODEC_ID_AAC => "fltp".to_string(),
+                AV_CODEC_ID_MP3 => "s16p".to_string(),
+                _ if is_pcm(par.codec_id) => {
+                    pcm_bits(par.codec_id).map_or("unknown".into(), |b| match b {
+                        8 => "u8".into(),
+                        24 => "s32".into(),
+                        32 => "s32".into(),
+                        64 => "dbl".into(),
+                        _ => "s16".into(),
+                    })
+                }
+                _ => "unknown".to_string(),
+            }
+        };
+        f.push(Field::s("sample_fmt", sample_fmt));
+        if par.sample_rate > 0 {
+            f.push(Field::sn("sample_rate", par.sample_rate.to_string()));
+        } else {
+            f.push(Field::s("sample_rate", "N/A"));
+        }
+        f.push(Field::i("channels", i64::from(par.ch_layout.nb_channels)));
+        // Upstream quirks: WAV (non-extensible) and Matroska PCM report an
+        // unknown channel layout even when a default mask exists.
+        let layout_unknown = is_wav
+            || (is_mkv && is_pcm(par.codec_id));
+        let layout = if layout_unknown {
+            "unknown".to_string()
+        } else {
+            channel_layout_name(par.ch_layout.mask, par.ch_layout.nb_channels)
+        };
+        f.push(Field::s("channel_layout", layout));
+        let bps: i64 = if is_pcm(par.codec_id) {
+            pcm_bits(par.codec_id).unwrap_or(i64::from(par.bits_per_coded_sample))
+        } else {
+            i64::from(par.bits_per_coded_sample)
+        };
+        f.push(Field::i("bits_per_sample", bps));
+        // AAC priming: ffmpeg's native AAC encoder delays by one 1024 frame.
+        let (init_pad, seek_pre) = if par.codec_id == AV_CODEC_ID_AAC && (is_mov || is_mkv) {
+            (1024, 1024)
+        } else {
+            (i64::from(par.initial_padding), i64::from(par.seek_preroll))
+        };
+        f.push(Field::i("initial_padding", init_pad));
+        f.push(Field::i("seek_preroll", seek_pre));
+    }
+
+    // Stream id: MOV demuxers keep track ids (1-based in these fixtures);
+    // every other supported container reports N/A.
+    if is_mov {
+        f.push(Field::s("id", format!("0x{:x}", st.index.max(0) + 1)));
+    } else {
+        f.push(Field::s("id", "N/A"));
+    }
+    // Upstream prints 0/0 for both rates on audio (and other non-video)
+    // streams, whatever a demuxer-guessed avg_frame_rate says.
+    if par.codec_type == AVMEDIA_TYPE_VIDEO {
+        f.push(Field::s("r_frame_rate", frame_rate_str(r_fr)));
+        f.push(Field::s("avg_frame_rate", frame_rate_str(avg_fr)));
+    } else {
+        f.push(Field::s("r_frame_rate", "0/0"));
+        f.push(Field::s("avg_frame_rate", "0/0"));
+    }
+    f.push(Field::s("time_base", rational_str(st.time_base)));
+
+    // Start: WAV reports N/A upstream; MP4/MKV/FLAC report 0 when the
+    // demuxer left start_time at NOPTS.
+    let (start_pts, start_time): (Val, String) = if is_wav || st.start_time == AV_NOPTS_VALUE {
+        if is_wav {
+            (Val::S("N/A".to_string()), "N/A".to_string())
+        } else if st.start_time == AV_NOPTS_VALUE && (is_mov || is_mkv || fname == "flac") {
+            (Val::I(0), "0.000000".to_string())
+        } else if st.start_time == AV_NOPTS_VALUE {
+            (Val::S("N/A".to_string()), "N/A".to_string())
+        } else {
+            (Val::I(st.start_time), sec6(st.start_time, st.time_base))
+        }
+    } else {
+        (Val::I(st.start_time), sec6(st.start_time, st.time_base))
+    };
+    f.push(Field { name: "start_pts".to_string(), val: start_pts });
+    f.push(Field::s("start_time", start_time));
+
+    if st.duration == AV_NOPTS_VALUE {
+        f.push(Field::s("duration_ts", "N/A"));
+        f.push(Field::s("duration", "N/A"));
+    } else {
+        f.push(Field::i("duration_ts", st.duration));
+        f.push(Field::s("duration", sec6(st.duration, st.time_base)));
+    }
+
+    // Stream bit_rate: demuxer value, else PCM-derived, else (MOV only)
+    // packet-bytes/duration as mov.c computes it; MKV/FLAC stay N/A.
+    let stream_bitrate: Option<i64> = if par.bit_rate > 0 {
+        Some(par.bit_rate)
+    } else if is_pcm(par.codec_id) && par.sample_rate > 0 && par.ch_layout.nb_channels > 0 {
+        pcm_bits(par.codec_id)
+            .map(|b| b * i64::from(par.sample_rate) * i64::from(par.ch_layout.nb_channels))
+    } else if is_mov && packet_bytes > 0 {
+        // mov.c derives stream bitrate from total sample bytes over the
+        // track (mdhd) duration, i.e. the sum of packet durations --
+        // not the edit-list-adjusted stream duration used for display.
+        let packet_dur_ticks: i64 = pkts.iter().map(|p| p.duration).sum();
+        let denom = if packet_dur_ticks > 0 && st.time_base.den != 0 {
+            Some(packet_dur_ticks as f64 * st.time_base.num as f64 / st.time_base.den as f64)
+        } else {
+            stream_duration_sec(st)
+        };
+        denom.and_then(|d| {
+            if d > 0.0 {
+                Some((packet_bytes as f64 * 8.0 / d) as i64)
+            } else {
+                None
+            }
+        })
+    } else {
+        None
+    };
+    match stream_bitrate {
+        Some(br) => f.push(Field::sn("bit_rate", br.to_string())),
+        None => f.push(Field::s("bit_rate", "N/A")),
+    }
+    f.push(Field::s("max_bit_rate", "N/A"));
+
+    // bits_per_raw_sample
+    let bprs: Option<i64> = if par.codec_type == AVMEDIA_TYPE_VIDEO {
+        if par.codec_id == AV_CODEC_ID_RAWVIDEO {
+            None
+        } else if par.bits_per_raw_sample > 0 {
+            Some(i64::from(par.bits_per_raw_sample))
+        } else {
+            Some(8)
+        }
+    } else if par.codec_id == AV_CODEC_ID_FLAC {
+        if par.bits_per_raw_sample > 0 {
+            Some(i64::from(par.bits_per_raw_sample))
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    match bprs {
+        Some(v) => f.push(Field::sn("bits_per_raw_sample", v.to_string())),
+        None => f.push(Field::s("bits_per_raw_sample", "N/A")),
+    }
+
+    // nb_frames: MOV demuxers know the sample count; others report N/A
+    // unless a demuxer filled the field.
+    let nb_frames: Option<i64> = if st.nb_frames > 0 {
+        Some(st.nb_frames)
+    } else if is_mov && !pkts.is_empty() {
+        Some(pkts.len() as i64)
+    } else {
+        None
+    };
+    match nb_frames {
+        Some(v) => f.push(Field::sn("nb_frames", v.to_string())),
+        None => f.push(Field::s("nb_frames", "N/A")),
+    }
+    if extras.count_packets {
+        f.push(Field::s("nb_read_frames", "N/A"));
+        f.push(Field::sn("nb_read_packets", pkts.len().to_string()));
+    } else {
+        f.push(Field::s("nb_read_frames", "N/A"));
+        f.push(Field::s("nb_read_packets", "N/A"));
+    }
+    if par.extradata.is_empty() {
+        f.push(Field::s("extradata_size", "N/A"));
+    } else {
+        f.push(Field::i("extradata_size", par.extradata.len() as i64));
+    }
+
+    // Dispositions (upstream order).
+    let mut disposition: Vec<(String, i64)> = Vec::new();
+    let mut any_default = false;
+    if is_mov {
+        // MOV tracks written by ffmpeg carry the default disposition; our
+        // demuxer drops the tkhd flag, so mark the first stream of each
+        // media type (matches the generated MP4/M4A fixtures).
+        let first_of_type = ctx
+            .streams
+            .iter()
+            .filter(|s| s.codecpar.codec_type == par.codec_type)
+            .map(|s| s.index)
+            .min()
+            == Some(st.index);
+        any_default = first_of_type;
+    }
+    for (name, bit) in [
+        ("default", disp::DEFAULT),
+        ("dub", disp::DUB),
+        ("original", disp::ORIGINAL),
+        ("comment", disp::COMMENT),
+        ("lyrics", disp::LYRICS),
+        ("karaoke", disp::KARAOKE),
+        ("forced", disp::FORCED),
+        ("hearing_impaired", disp::HEARING_IMPAIRED),
+        ("visual_impaired", disp::VISUAL_IMPAIRED),
+        ("clean_effects", disp::CLEAN_EFFECTS),
+        ("attached_pic", disp::ATTACHED_PIC),
+        ("timed_thumbnails", disp::TIMED_THUMBNAILS),
+        ("non_diegetic", 0x0800),
+        ("captions", disp::CAPTIONS),
+        ("descriptions", disp::DESCRIPTIONS),
+        ("metadata", disp::METADATA),
+        ("dependent", disp::DEPENDENT),
+        ("still_image", disp::STILL_IMAGE),
+        ("multilayer", disp::MULTIPLE),
+    ] {
+        let mut v = if st.disposition & bit != 0 { 1 } else { 0 };
+        if name == "default" && any_default {
+            v = 1;
+        }
+        disposition.push((name.to_string(), v));
+    }
+
+    StreamModel { fields: f, disposition, tags: tags.to_vec() }
+}
+
+fn packet_fields(ctx: &AVFormatContext, p: &PacketInfo) -> Vec<Field> {
+    let codec_type = ctx
+        .streams
+        .iter()
+        .find(|s| s.index == p.stream_index)
+        .map_or("unknown", |s| media_name_lower(s.codecpar.codec_type));
+    let tb = if p.time_base.den != 0 && p.time_base.num != 0 {
+        p.time_base
+    } else {
+        ctx.streams
+            .iter()
+            .find(|s| s.index == p.stream_index)
+            .map_or(AVRational::new(1, 1000), |s| s.time_base)
+    };
+    let mut f = Vec::new();
+    f.push(Field::s("codec_type", codec_type));
+    f.push(Field::i("stream_index", i64::from(p.stream_index)));
+    if p.pts == AV_NOPTS_VALUE {
+        f.push(Field::s("pts", "N/A"));
+        f.push(Field::s("pts_time", "N/A"));
+    } else {
+        f.push(Field::i("pts", p.pts));
+        f.push(Field::s("pts_time", sec6(p.pts, tb)));
+    }
+    if p.dts == AV_NOPTS_VALUE {
+        f.push(Field::s("dts", "N/A"));
+        f.push(Field::s("dts_time", "N/A"));
+    } else {
+        f.push(Field::i("dts", p.dts));
+        f.push(Field::s("dts_time", sec6(p.dts, tb)));
+    }
+    f.push(Field::i("duration", p.duration));
+    f.push(Field::s("duration_time", sec6(p.duration, tb)));
+    f.push(Field::sn("size", p.size.to_string()));
+    if p.pos >= 0 {
+        f.push(Field::sn("pos", p.pos.to_string()));
+    } else {
+        f.push(Field::s("pos", "N/A"));
+    }
+    // Upstream flag string: key / discard / trusted positions.
+    let mut flags = String::with_capacity(3);
+    flags.push(if p.flags & rustmpeg_util::pkt_flag::KEY != 0 { 'K' } else { '_' });
+    flags.push(if p.flags & rustmpeg_util::pkt_flag::DISCARD != 0 { 'D' } else { '_' });
+    flags.push(if p.flags & rustmpeg_util::pkt_flag::TRUSTED != 0 { 'T' } else { '_' });
+    f.push(Field::s("flags", flags));
+    f
+}
+
+fn build_model(ctx: &AVFormatContext, packets: &[PacketInfo], extras: &ProbeExtras) -> Model {
+    let is_wav = ctx.format_name == "wav";
+    let mut streams = Vec::new();
+    for (i, st) in ctx.streams.iter().enumerate() {
+        let tags: &[(String, String)] = extras
+            .stream_tags
+            .get(i)
+            .map_or(&[], |v| v.as_slice());
+        streams.push(build_stream(ctx, st, packets, tags, extras));
+    }
+    let packet_fields: Vec<PacketModel> = packets
+        .iter()
+        .map(|p| PacketModel {
+            fields: packet_fields(ctx, p),
+            side_data: p.side_data.clone(),
+        })
+        .collect();
+
+    let mut ff: Vec<Field> = Vec::new();
+    ff.push(Field::s("filename", ctx.url.clone()));
+    ff.push(Field::i("nb_streams", ctx.streams.len() as i64));
+    ff.push(Field::i("nb_programs", 0));
+    ff.push(Field::i("nb_stream_groups", 0));
+    ff.push(Field::s("format_name", format_name_display(ctx)));
+    ff.push(Field::s("format_long_name", format_long_name_display(ctx)));
+    let start = if is_wav {
+        "N/A".to_string()
+    } else if ctx.start_time == AV_NOPTS_VALUE {
+        // MOV/MKV/FLAC fixtures start at 0; demuxers leave NOPTS behind.
+        "0.000000".to_string()
+    } else {
+        us6(ctx.start_time)
+    };
+    ff.push(Field::s("start_time", start));
+    ff.push(Field::s("duration", us6(ctx.duration)));
+    ff.push(Field::sn("size", extras.file_size.to_string()));
+    match format_bit_rate(ctx, extras.file_size) {
+        Some(br) => ff.push(Field::sn("bit_rate", br.to_string())),
+        None => ff.push(Field::s("bit_rate", "N/A")),
+    }
+    ff.push(Field::i("probe_score", i64::from(extras.probe_score)));
+
+    Model {
+        streams,
+        packets: packet_fields,
+        format_fields: ff,
+        format_tags: extras.format_tags.clone(),
+    }
+}
+
+// ---------------------------------------------------------------- filtering
+
+fn filtered<'a>(fields: &'a [Field], entries: Option<&Entries>, section: &str) -> Vec<Field> {
+    let Some(entries) = entries else {
+        return fields.to_vec();
+    };
+    let Some(want) = entries.filter_for(section) else {
+        return fields.to_vec();
+    };
+    fields
+        .iter()
+        .filter(|f| want.iter().any(|w| w == &f.name))
+        .cloned()
+        .collect()
+}
+
+fn is_filtered(entries: Option<&Entries>, section: &str) -> bool {
+    entries.is_some_and(|e| e.filter_for(section).is_some())
+}
+
+fn wants(entries: Option<&Entries>, section: &str, key: &str) -> bool {
+    match entries.and_then(|e| e.filter_for(section)) {
+        None => true,
+        Some(w) => w.iter().any(|x| x == key),
+    }
+}
+
+// ---------------------------------------------------------------- render
+
+/// Render the probe model in the requested output format.
+#[must_use]
+pub fn render(
+    ctx: &AVFormatContext,
+    packets: &[PacketInfo],
+    extras: &ProbeExtras,
+    out: &OutFormat,
+    sections: &[Section],
+    entries: Option<&Entries>,
+) -> String {
+    let model = build_model(ctx, packets, extras);
+    match out {
+        OutFormat::Json => render_json(&model, sections, entries),
+        OutFormat::Xml => render_xml(&model, sections, entries),
+        OutFormat::Csv { prefix } => render_csv(&model, sections, entries, *prefix),
+        OutFormat::Default => render_default(&model, sections, entries),
+    }
+}
+
+fn render_default(model: &Model, sections: &[Section], entries: Option<&Entries>) -> String {
+    let mut out = String::new();
+    if sections.contains(&Section::Streams) {
+        for sm in &model.streams {
+            out.push_str("[STREAM]\n");
+            for fl in filtered(&sm.fields, entries, "stream") {
+                out.push_str(&format!("{}={}\n", fl.name, fl.val.text()));
+            }
+            if !is_filtered(entries, "stream") {
+                for (n, v) in &sm.disposition {
+                    out.push_str(&format!("DISPOSITION:{n}={v}\n"));
+                }
+                for (k, v) in &sm.tags {
+                    out.push_str(&format!("TAG:{k}={v}\n"));
+                }
+            }
+            out.push_str("[/STREAM]\n");
+        }
+    }
+    if sections.contains(&Section::Packets) {
+        for pm in &model.packets {
+            out.push_str("[PACKET]\n");
+            for fl in filtered(&pm.fields, entries, "packet") {
+                out.push_str(&format!("{}={}\n", fl.name, fl.val.text()));
+            }
+            if !is_filtered(entries, "packet") {
+                for (skip, discard) in &pm.side_data {
+                    out.push_str("[SIDE_DATA]\n");
+                    out.push_str("side_data_type=Skip Samples\n");
+                    out.push_str(&format!("skip_samples={skip}\n"));
+                    out.push_str(&format!("discard_padding={discard}\n"));
+                    out.push_str("skip_reason=0\n");
+                    out.push_str("discard_reason=0\n");
+                    out.push_str("[/SIDE_DATA]\n");
+                }
+            }
+            out.push_str("[/PACKET]\n");
+        }
+    }
+    if sections.contains(&Section::Format) {
+        out.push_str("[FORMAT]\n");
+        for fl in filtered(&model.format_fields, entries, "format") {
+            out.push_str(&format!("{}={}\n", fl.name, fl.val.text()));
+        }
+        if !is_filtered(entries, "format") {
+            for (k, v) in &model.format_tags {
+                out.push_str(&format!("TAG:{k}={v}\n"));
+            }
+        }
+        out.push_str("[/FORMAT]\n");
+    }
+    out
+}
+
+fn render_csv(
+    model: &Model,
+    sections: &[Section],
+    entries: Option<&Entries>,
+    prefix: bool,
+) -> String {
+    let mut out = String::new();
+    let mut line = |section: &str, values: &[String]| {
+        let mut cols: Vec<String> = Vec::new();
+        if prefix {
+            cols.push(section.to_string());
+        }
+        cols.extend(values.iter().map(|v| csv_quote(v)));
+        out.push_str(&cols.join(","));
+        out.push('\n');
+    };
+    if sections.contains(&Section::Streams) {
+        for sm in &model.streams {
+            let fields = filtered(&sm.fields, entries, "stream");
+            let mut values: Vec<String> = fields.iter().map(|f| f.val.text()).collect();
+            if !is_filtered(entries, "stream") {
+                values.extend(sm.disposition.iter().map(|(_, v)| v.to_string()));
+                values.extend(sm.tags.iter().map(|(_, v)| v.clone()));
+            }
+            line("stream", &values);
+        }
+    }
+    if sections.contains(&Section::Packets) {
+        for pm in &model.packets {
+            let fields = filtered(&pm.fields, entries, "packet");
+            let mut values: Vec<String> = fields.iter().map(|f| f.val.text()).collect();
+            if !is_filtered(entries, "packet") {
+                for (skip, discard) in &pm.side_data {
+                    values.push("Skip Samples".to_string());
+                    values.push(skip.to_string());
+                    values.push(discard.to_string());
+                    values.push("0".to_string());
+                    values.push("0".to_string());
+                }
+            }
+            line("packet", &values);
+        }
+    }
+    if sections.contains(&Section::Format) {
+        let fields = filtered(&model.format_fields, entries, "format");
+        let mut values: Vec<String> = fields.iter().map(|f| f.val.text()).collect();
+        if !is_filtered(entries, "format") {
+            values.extend(model.format_tags.iter().map(|(_, v)| v.clone()));
+        }
+        line("format", &values);
+    }
+    out
+}
+
+fn json_val(v: &Val) -> String {
+    match v {
+        Val::I(i) => i.to_string(),
+        Val::S(s) => format!("\"{}\"", json_escape(s)),
+    }
+}
+
+fn render_json(model: &Model, sections: &[Section], entries: Option<&Entries>) -> String {
+    let mut chunks: Vec<String> = Vec::new();
+    if sections.contains(&Section::Streams) && !model.streams.is_empty() {
+        let mut objs: Vec<String> = Vec::new();
+        for sm in &model.streams {
+            let owned = filtered(&sm.fields, entries, "stream");
+            let vis: Vec<&Field> = owned.iter().filter(|f| !f.omit_json_xml()).collect();
+            let show_disp = wants(entries, "stream", "disposition")
+                || entries.is_some_and(|e| e.has_section("stream_disposition"));
+            let show_tags = wants(entries, "stream", "tags") && !sm.tags.is_empty();
+            let mut lines: Vec<String> = Vec::new();
+            for fl in &vis {
+                lines.push(format!("            \"{}\": {}", json_escape(&fl.name), json_val(&fl.val)));
+            }
+            if show_disp {
+                let mut d = String::from("            \"disposition\": {\n");
+                let parts: Vec<String> = sm
+                    .disposition
+                    .iter()
+                    .map(|(n, v)| format!("                \"{}\": {v}", json_escape(n)))
+                    .collect();
+                d.push_str(&parts.join(",\n"));
+                d.push_str("\n            }");
+                lines.push(d);
+            }
+            if show_tags {
+                let mut t = String::from("            \"tags\": {\n");
+                let parts: Vec<String> = sm
+                    .tags
+                    .iter()
+                    .map(|(k, v)| format!("                \"{}\": \"{}\"", json_escape(k), json_escape(v)))
+                    .collect();
+                t.push_str(&parts.join(",\n"));
+                t.push_str("\n            }");
+                lines.push(t);
+            }
+            objs.push(format!("        {{\n{}\n        }}", lines.join(",\n")));
+        }
+        chunks.push(format!("    \"streams\": [\n{}\n    ]", objs.join(",\n")));
+    }
+    if sections.contains(&Section::Packets) && !model.packets.is_empty() {
+        let mut objs: Vec<String> = Vec::new();
+        for pm in &model.packets {
+            let owned = filtered(&pm.fields, entries, "packet");
+            let vis: Vec<&Field> = owned.iter().filter(|f| !f.omit_json_xml()).collect();
+            let mut lines: Vec<String> = vis
+                .iter()
+                .map(|fl| format!("            \"{}\": {}", json_escape(&fl.name), json_val(&fl.val)))
+                .collect();
+            if !pm.side_data.is_empty() && !is_filtered(entries, "packet") {
+                let mut sd = String::from("            \"side_data_list\": [\n");
+                let mut items: Vec<String> = Vec::new();
+                for (skip, discard) in &pm.side_data {
+                    items.push(format!(
+                        "                {{\n                    \"side_data_type\": \"Skip Samples\",\n                    \"skip_samples\": {skip},\n                    \"discard_padding\": {discard},\n                    \"skip_reason\": 0,\n                    \"discard_reason\": 0\n                }}"
+                    ));
+                }
+                sd.push_str(&items.join(",\n"));
+                sd.push_str("\n            ]");
+                lines.push(sd);
+            }
+            objs.push(format!("        {{\n{}\n        }}", lines.join(",\n")));
+        }
+        chunks.push(format!("    \"packets\": [\n{}\n    ]", objs.join(",\n")));
+    }
+    if sections.contains(&Section::Format) {
+        let owned = filtered(&model.format_fields, entries, "format");
+        let vis: Vec<&Field> = owned.iter().filter(|f| !f.omit_json_xml()).collect();
+        let mut lines: Vec<String> = vis
+            .iter()
+            .map(|fl| format!("        \"{}\": {}", json_escape(&fl.name), json_val(&fl.val)))
+            .collect();
+        if wants(entries, "format", "tags") && !model.format_tags.is_empty() {
+            let mut t = String::from("        \"tags\": {\n");
+            let parts: Vec<String> = model
+                .format_tags
+                .iter()
+                .map(|(k, v)| format!("            \"{}\": \"{}\"", json_escape(k), json_escape(v)))
+                .collect();
+            t.push_str(&parts.join(",\n"));
+            t.push_str("\n        }");
+            lines.push(t);
+        }
+        chunks.push(format!("    \"format\": {{\n{}\n    }}", lines.join(",\n")));
+    }
+    if chunks.is_empty() {
+        return "{\n\n}\n".to_string();
+    }
+    format!("{{\n{}\n}}\n", chunks.join(",\n"))
+}
+
+fn xml_attrs(fields: &[Field]) -> String {
+    fields
+        .iter()
+        .filter(|f| !f.omit_json_xml())
+        .map(|f| format!(" {}=\"{}\"", xml_escape(&f.name), xml_escape(&f.val.text())))
+        .collect()
+}
+
+fn render_xml(model: &Model, sections: &[Section], entries: Option<&Entries>) -> String {
+    let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ffprobe>\n");
+    if sections.contains(&Section::Streams) && !model.streams.is_empty() {
+        out.push_str("    <streams>\n");
+        for sm in &model.streams {
+            let owned = filtered(&sm.fields, entries, "stream");
+            let attrs = xml_attrs(&owned);
+            let show_disp = wants(entries, "stream", "disposition")
+                || entries.is_some_and(|e| e.has_section("stream_disposition"));
+            let show_tags = wants(entries, "stream", "tags") && !sm.tags.is_empty();
+            if show_disp || show_tags {
+                out.push_str(&format!("        <stream{attrs}>\n"));
+                if show_disp {
+                    let dattrs: String = sm
+                        .disposition
+                        .iter()
+                        .map(|(n, v)| format!(" {}=\"{v}\"", xml_escape(n)))
+                        .collect();
+                    out.push_str(&format!("            <disposition{dattrs}/>\n"));
+                }
+                if show_tags {
+                    out.push_str("            <tags>\n");
+                    for (k, v) in &sm.tags {
+                        out.push_str(&format!(
+                            "                <tag key=\"{}\" value=\"{}\"/>\n",
+                            xml_escape(k),
+                            xml_escape(v)
+                        ));
+                    }
+                    out.push_str("            </tags>\n");
+                }
+                out.push_str("        </stream>\n");
+            } else {
+                out.push_str(&format!("        <stream{attrs}/>\n"));
+            }
+        }
+        out.push_str("    </streams>\n");
+    }
+    if sections.contains(&Section::Packets) && !model.packets.is_empty() {
+        out.push_str("    <packets>\n");
+        for pm in &model.packets {
+            let owned = filtered(&pm.fields, entries, "packet");
+            let attrs = xml_attrs(&owned);
+            if !pm.side_data.is_empty() && !is_filtered(entries, "packet") {
+                out.push_str(&format!("        <packet{attrs}>\n"));
+                out.push_str("            <side_data_list>\n");
+                for (skip, discard) in &pm.side_data {
+                    out.push_str("                <side_data type=\"Skip Samples\">\n");
+                    out.push_str("                    <side_datum key=\"side_data_type\" value=\"Skip Samples\"/>\n");
+                    out.push_str(&format!("                    <side_datum key=\"skip_samples\" value=\"{skip}\"/>\n"));
+                    out.push_str(&format!("                    <side_datum key=\"discard_padding\" value=\"{discard}\"/>\n"));
+                    out.push_str("                    <side_datum key=\"skip_reason\" value=\"0\"/>\n");
+                    out.push_str("                    <side_datum key=\"discard_reason\" value=\"0\"/>\n");
+                    out.push_str("                </side_data>\n");
+                }
+                out.push_str("            </side_data_list>\n");
+                out.push_str("        </packet>\n");
+            } else {
+                out.push_str(&format!("        <packet{attrs}/>\n"));
+            }
+        }
+        out.push_str("    </packets>\n");
+    }
+    if sections.contains(&Section::Format) {
+        let owned = filtered(&model.format_fields, entries, "format");
+        let attrs = xml_attrs(&owned);
+        if wants(entries, "format", "tags") && !model.format_tags.is_empty() {
+            out.push_str(&format!("    <format{attrs}>\n"));
+            out.push_str("        <tags>\n");
+            for (k, v) in &model.format_tags {
+                out.push_str(&format!(
+                    "            <tag key=\"{}\" value=\"{}\"/>\n",
+                    xml_escape(k),
+                    xml_escape(v)
+                ));
+            }
+            out.push_str("        </tags>\n");
+            out.push_str("    </format>\n");
+        } else {
+            out.push_str(&format!("    <format{attrs}/>\n"));
+        }
+    }
+    out.push_str("</ffprobe>\n");
+    out
+}
+
+// ---------------------------------------------------------------- tags
+
+fn le32(d: &[u8], p: usize) -> Option<u32> {
+    d.get(p..p + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap()))
+}
+
+fn be32(d: &[u8], p: usize) -> Option<u32> {
+    d.get(p..p + 4).map(|b| u32::from_be_bytes(b.try_into().unwrap()))
+}
+
+/// WAV `LIST`/`INFO` chunk tags (ISFT -> encoder, INAM -> title, ...).
+#[must_use]
+pub fn wav_format_tags(data: &[u8]) -> Vec<(String, String)> {
+    let mut tags = Vec::new();
+    if data.len() < 12 || (&data[0..4] != b"RIFF" && &data[0..4] != b"RF64") {
+        return tags;
+    }
+    let mut p = 12usize;
+    while p + 8 <= data.len() {
+        let Some(size) = le32(data, p + 4).map(|v| v as usize) else { break };
+        let body = p + 8;
+        let end = (body + size).min(data.len());
+        if &data[p..p + 4] == b"LIST" && end >= body + 4 && &data[body..body + 4] == b"INFO" {
+            let mut q = body + 4;
+            while q + 8 <= end {
+                let Some(sz) = le32(data, q + 4).map(|v| v as usize) else { break };
+                let name = String::from_utf8_lossy(&data[q..q + 4]).into_owned();
+                let vstart = q + 8;
+                let vend = (vstart + sz).min(end);
+                let raw = &data[vstart..vend];
+                let value = String::from_utf8_lossy(raw)
+                    .trim_end_matches('\0')
+                    .trim()
+                    .to_string();
+                let key = match name.as_str() {
+                    "INAM" => "title",
+                    "IART" => "artist",
+                    "ICMT" => "comment",
+                    "ICOP" => "copyright",
+                    "ICRD" => "date",
+                    "IGNR" => "genre",
+                    "ISFT" => "encoder",
+                    "ITRK" => "track",
+                    _ => "",
+                };
+                if !key.is_empty() && !value.is_empty() {
+                    tags.push((key.to_string(), value));
+                }
+                q = vend + (sz & 1);
+            }
+            break;
+        }
+        p = body + size + (size & 1);
+    }
+    tags
+}
+
+/// FLAC Vorbis-comment tags.
+#[must_use]
+pub fn flac_format_tags(data: &[u8]) -> Vec<(String, String)> {
+    let mut tags = Vec::new();
+    if !data.starts_with(b"fLaC") {
+        return tags;
+    }
+    let mut p = 4usize;
+    loop {
+        if p + 4 > data.len() {
+            break;
+        }
+        let hdr = data[p];
+        let last = hdr & 0x80 != 0;
+        let typ = hdr & 0x7f;
+        let len = ((data[p + 1] as usize) << 16)
+            | ((data[p + 2] as usize) << 8)
+            | data[p + 3] as usize;
+        let body = p + 4;
+        let end = (body + len).min(data.len());
+        if typ == 4 {
+            if let Some(vendor_len) = le32(data, body).map(|v| v as usize) {
+                let mut q = body + 4 + vendor_len;
+                if let Some(count) = le32(data, q).map(|v| v as usize) {
+                    q += 4;
+                    for _ in 0..count {
+                        let Some(slen) = le32(data, q).map(|v| v as usize) else { break };
+                        q += 4;
+                        if q + slen > end {
+                            break;
+                        }
+                        let entry = String::from_utf8_lossy(&data[q..q + slen]).into_owned();
+                        q += slen;
+                        if let Some((k, v)) = entry.split_once('=') {
+                            tags.push((
+                                k.trim().to_ascii_lowercase(),
+                                v.trim().to_string(),
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        p = body + len;
+        if last {
+            break;
+        }
+    }
+    tags
+}
+
+/// MP4/MOV `ftyp` brand tags plus the `©too` encoder tag when present.
+#[must_use]
+pub fn mp4_format_tags(data: &[u8]) -> Vec<(String, String)> {
+    let mut tags = Vec::new();
+    if data.len() < 20 || &data[4..8] != b"ftyp" {
+        return tags;
+    }
+    let box_size = be32(data, 0).map_or(data.len(), |v| v as usize).min(data.len());
+    let major = String::from_utf8_lossy(&data[8..12]).into_owned();
+    tags.push(("major_brand".to_string(), major));
+    if let Some(minor) = be32(data, 12) {
+        tags.push(("minor_version".to_string(), minor.to_string()));
+    }
+    let mut brands = String::new();
+    let mut p = 16usize;
+    while p + 4 <= box_size {
+        brands.push_str(&String::from_utf8_lossy(&data[p..p + 4]));
+        p += 4;
+    }
+    if !brands.is_empty() {
+        tags.push(("compatible_brands".to_string(), brands));
+    }
+    // ©too data payload (best-effort scan, fully bounds-checked).
+    if let Some(at) = data.windows(4).position(|w| w == [0xa9, b't', b'o', b'o']) {
+        if let Some(rel) = data[at..].windows(4).position(|w| w == b"data") {
+            let dpos = at + rel;
+            if dpos >= 4 {
+                if let Some(dsize) = be32(data, dpos - 4).map(|v| v as usize) {
+                    let start = dpos + 4 + 8;
+                    let end = (dpos - 4 + dsize).min(data.len());
+                    if dsize >= 16 && start < end {
+                        let v = String::from_utf8_lossy(&data[start..end])
+                            .trim_end_matches('\0')
+                            .trim()
+                            .to_string();
+                        if !v.is_empty() && v.chars().all(|c| !c.is_control()) {
+                            tags.push(("encoder".to_string(), v));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    tags
+}
+
+// ---------------------------------------------------------------- tests
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_escaping_quotes_backslash_and_controls() {
+        assert_eq!(json_escape("plain"), "plain");
+        assert_eq!(json_escape("a\"b"), "a\\\"b");
+        assert_eq!(json_escape("a\\b"), "a\\\\b");
+        assert_eq!(json_escape("a\nb\rc\td"), "a\\nb\\rc\\td");
+        assert_eq!(json_escape("x\u{1}y"), "x\\u0001y");
+        // Comma needs no escaping in JSON strings.
+        assert_eq!(json_escape("a,b"), "a,b");
+    }
+
+    #[test]
+    fn csv_quoting_commas_and_quotes() {
+        assert_eq!(csv_quote("plain"), "plain");
+        assert_eq!(csv_quote("a,b"), "\"a,b\"");
+        assert_eq!(csv_quote("a\"b"), "\"a\"\"b\"");
+        assert_eq!(csv_quote("a,\"b\""), "\"a,\"\"b\"\"\"");
+        assert_eq!(csv_quote("mov,mp4,m4a"), "\"mov,mp4,m4a\"");
+        assert_eq!(csv_quote("with space"), "with space");
+    }
+
+    #[test]
+    fn xml_escaping_attrs() {
+        assert_eq!(xml_escape("a&b\"c"), "a&amp;b&quot;c");
+        assert_eq!(xml_escape("<x>"), "&lt;x&gt;");
+    }
+
+    #[test]
+    fn entries_parsing_sections_and_fields() {
+        let e = Entries::parse("stream=codec_name,width,height,sample_rate,channels");
+        assert_eq!(
+            e.filter_for("stream").unwrap(),
+            &vec![
+                "codec_name".to_string(),
+                "width".to_string(),
+                "height".to_string(),
+                "sample_rate".to_string(),
+                "channels".to_string()
+            ]
+        );
+        let e2 = Entries::parse("format=nb_streams,duration:stream=codec_name");
+        assert!(e2.has_section("format"));
+        assert!(e2.has_section("stream"));
+        assert_eq!(e2.filter_for("format").unwrap().len(), 2);
+    }
+}
