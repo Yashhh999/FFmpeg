@@ -1337,10 +1337,10 @@
    "c_file": "libavcodec/aasc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::aasc",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 batch2: synthetic raw-path verified (MSRLE shared core)"
   },
   {
    "c_file": "libavcodec/ac3.c",
@@ -9077,10 +9077,10 @@
    "c_file": "libavcodec/mmvideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::mmvideo",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 batch2: synthetic intra verified"
   },
   {
    "c_file": "libavcodec/mobiclip.c",
@@ -14702,10 +14702,10 @@
    "c_file": "libavcodec/wnv1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::wnv1",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 batch2: synthetic solid-128 verified"
   },
   {
    "c_file": "libavcodec/wrapped_avframe.c",
@@ -15683,10 +15683,10 @@
    "c_file": "libavcodec/zerocodec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::zerocodec",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 batch2: synthetic key+inter zlib verified"
   },
   {
    "c_file": "libavcodec/zlib_wrapper.c",

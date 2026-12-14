@@ -1967,3 +1967,6 @@
 
 ## wave-32 cont - batch decoders
 - Added targa_y216, y41p, avrn, sgirle, bethsoftvid decoders. y41p verified against oracle-encoded packet.
+
+## wave-32 cont - batch 2 decoders
+- Added aasc, wnv1, zerocodec, mmvideo. Synthetic packet tests cover raw/intra/inter paths.
