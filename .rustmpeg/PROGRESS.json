@@ -2561,10 +2561,10 @@
    "c_file": "libavcodec/avrndec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::avrn",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 batch: synthetic verified; y41p oracle-encoded packet pixel-identical"
   },
   {
    "c_file": "libavcodec/avs.c",
@@ -2624,10 +2624,10 @@
    "c_file": "libavcodec/bethsoftvideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::bethsoft",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 batch: synthetic verified; y41p oracle-encoded packet pixel-identical"
   },
   {
    "c_file": "libavcodec/bfi.c",
@@ -12227,10 +12227,10 @@
    "c_file": "libavcodec/sgirledec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::sgirle",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 batch: synthetic verified; y41p oracle-encoded packet pixel-identical"
   },
   {
    "c_file": "libavcodec/sheervideo.c",
@@ -12605,10 +12605,10 @@
    "c_file": "libavcodec/targa_y216dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::y216",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 batch: synthetic verified; y41p oracle-encoded packet pixel-identical"
   },
   {
    "c_file": "libavcodec/targaenc.c",
@@ -15629,10 +15629,10 @@
    "c_file": "libavcodec/y41pdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::y41p",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-32 batch: synthetic verified; y41p oracle-encoded packet pixel-identical"
   },
   {
    "c_file": "libavcodec/y41penc.c",

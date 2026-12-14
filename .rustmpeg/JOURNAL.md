@@ -1964,3 +1964,6 @@
 ## wave-32 cont - FlashSV decoder
 - Ported flashsv.c (v1 + v2 color-depth-0/hybrid blocks, palette, diff blocks; zlibprime_curr returns PATCHWELCOME like upstream).
 - Oracle: FFmpeg 9.1 flashsv-encoded red frame pixel-identical.
+
+## wave-32 cont - batch decoders
+- Added targa_y216, y41p, avrn, sgirle, bethsoftvid decoders. y41p verified against oracle-encoded packet.
