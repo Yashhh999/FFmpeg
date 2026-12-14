@@ -2006,3 +2006,6 @@
 
 ## wave-41 - XSub
 - XSub bitmap subtitle decoder (timecode header, palette, interlaced RLE). Synthetic verified.
+
+## wave-41 cont - MovText
+- 3GPP timed-text decoder (tx3g extradata, styl/hlit/hclr/twrp boxes to ASS). Oracle packet verified.

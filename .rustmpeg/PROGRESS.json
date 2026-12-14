@@ -9131,10 +9131,10 @@
    "c_file": "libavcodec/movtextdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::movtext",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-41: mov_text oracle-encoded packet verified"
   },
   {
    "c_file": "libavcodec/movtextenc.c",

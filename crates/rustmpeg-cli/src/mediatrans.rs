@@ -248,6 +248,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_SCREENPRESSO => Some(Box::new(rustmpeg_codecs_video::screenpresso::ScreenpressoDecoder::new())),
         AV_CODEC_ID_PGX => Some(Box::new(rustmpeg_codecs_video::pgx::PgxDecoder::new())),
         AV_CODEC_ID_RADIANCE_HDR => Some(Box::new(rustmpeg_codecs_video::hdr::HdrDecoder::new())),
+        AV_CODEC_ID_MOV_TEXT => Some(Box::new(rustmpeg_codecs_video::movtext::MovTextDecoder::new())),
         AV_CODEC_ID_XSUB => Some(Box::new(rustmpeg_codecs_video::xsub::XsubDecoder::new())),
         AV_CODEC_ID_YUV4 => Some(Box::new(rustmpeg_codecs_video::yuv4dec::Yuv4Decoder::new())),
         AV_CODEC_ID_PDV => Some(Box::new(rustmpeg_codecs_video::pdvdec::PdvDecoder::new())),
