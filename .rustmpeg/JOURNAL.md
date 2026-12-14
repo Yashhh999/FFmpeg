@@ -118,3 +118,7 @@
 - ffprobe: MP4 probing added (Qoder in-progress change, kept).
 - Workspace tests all green.
 
+
+## 2026-12-14 — Wave-12a: SIMD pixelops
+- rustmpeg-simd/pixelops.rs: AVX2 sad_u16, ssd_u8, sum_u8 with scalar oracles, dispatched via has_avx2() AND is_x86_feature_detected!(avx2); odd tails exact. 8/8 tests pass. (Partial x86 asm coverage; registry entries stay PENDING until full-file parity.)
+

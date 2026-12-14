@@ -13,5 +13,7 @@
 
 pub mod dispatch;
 pub mod kernels;
+pub mod pixelops;
 
 pub use dispatch::{cpu_flags, has_avx2, has_sse41, supports};
+pub use pixelops::{sad_u16, sad_u16_scalar, ssd_u8, ssd_u8_scalar, sum_u8, sum_u8_scalar};

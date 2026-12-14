@@ -8,8 +8,8 @@ Ground truth: system `ffmpeg` binary + upstream FATE suite
 | Vector set | Needs system ffmpeg? | Status |
 |---|---|---|
 | Wave-0 KATs (error strings, rational, rescale, CRC, bitstream golden bytes) | No — values derived from upstream C source + published CRC check values | **PASS** (52 tests green, 2026-12-14) |
-| FATE decode suite (raw-frame MD5) | Yes | BLOCKED — install ffmpeg on host |
-| FATE encode suite (byte/framediff) | Yes | BLOCKED |
+| Per-crate oracle tests vs system ffmpeg 9.1 (installed Wave-1) | Yes | **PASS** for implemented modules: WAV payload byte-equal, PNG/Adam7 exact, Matroska bidirectional, ADPCM sample-exact, FLAC sample-exact, MJPEG Y≤6, MP4 via oracle ffprobe (`.rustmpeg/JOURNAL.md` waves 1–11) |
+| Unified FATE-suite runner (`tests/fate/*.mak` vectors, framemd5) | Yes | NOT YET IMPLEMENTED — per-crate oracle tests stand in until then |
 
 ## Install oracle ffmpeg (Windows host)
 
