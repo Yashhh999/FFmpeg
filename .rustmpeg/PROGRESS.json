@@ -11300,19 +11300,19 @@
    "c_file": "libavcodec/ra144.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::ra144",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-48: ra144 core ported"
   },
   {
    "c_file": "libavcodec/ra144dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::ra144",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-48: ra144 oracle sample-exact"
   },
   {
    "c_file": "libavcodec/ra144enc.c",

@@ -2033,3 +2033,6 @@
 
 ## wave-47 - G728
 - G.728 LD-CELP decoder (hybrid windows, Levinson-Durbin LPC, codebook excitation). Synthetic verified.
+
+## wave-48 - RA144
+- RealAudio 1.0 decoder (LPC reflection interpolation, adaptive+fixed codebooks). Sample-exact vs oracle.
