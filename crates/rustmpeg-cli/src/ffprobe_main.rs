@@ -86,13 +86,29 @@ pub fn run(args: &[String]) -> i32 {
     };
     let is_mkv = rustmpeg_formats_matroska::demux::MatroskaDemuxer::probe_bytes(&data) > 0;
     let is_wav = WavDemuxer::probe_bytes(&data) > 0;
-    if !is_wav && !is_mkv {
+    let is_mp4 = rustmpeg_formats_mp4::demux::MovDemuxer::probe_bytes(&data) > 0;
+    if !is_wav && !is_mkv && !is_mp4 {
         eprintln!("{}: Invalid data found when processing input", opts.url);
         return 1;
     }
     let mut ctx = AVFormatContext::new(&opts.url);
     let mut npackets = 0i64;
-    if is_mkv {
+    if is_mp4 {
+        let mut demux = rustmpeg_formats_mp4::MovDemuxer::new();
+        use rustmpeg_format_core::context::InputFormat as _;
+        let mut io = MemoryIo::from_slice(&data);
+        if let Err(c) = demux.read_header(&mut ctx, &mut io) {
+            eprintln!("{}: {}", opts.url, av_err2str(c));
+            return 1;
+        }
+        loop {
+            match demux.read_packet(&mut ctx, &mut io) {
+                Ok(_) => npackets += 1,
+                Err(c) if c == AVERROR_EOF => break,
+                Err(_) => break,
+            }
+        }
+    } else if is_mkv {
         let mut demux = rustmpeg_formats_matroska::MatroskaDemuxer::new();
         use rustmpeg_format_core::context::InputFormat as _;
         let mut io = MemoryIo::from_slice(&data);

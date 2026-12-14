@@ -6,6 +6,7 @@ pub mod aac;
 pub mod aac_swb;
 pub mod aac_tables;
 pub mod adpcm;
+pub mod flac;
 pub mod g711;
 pub mod pcm;
 
@@ -15,3 +16,5 @@ pub use adpcm::{AdpcmDecoder, AdpcmEncoder};
 pub use g711::{G711Decoder, G711Encoder};
 
 pub use aac::AacDecoder;
+
+pub use flac::FlacDecoder;

@@ -5261,10 +5261,10 @@
    "c_file": "libavcodec/flac.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/flac.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-11 (frame header tables/port)"
   },
   {
    "c_file": "libavcodec/flac_parser.c",
@@ -5279,19 +5279,19 @@
    "c_file": "libavcodec/flacdata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/flac.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-11 (blocksize/samplerate tables)"
   },
   {
    "c_file": "libavcodec/flacdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/flac.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-11 (FLAC decode sample-exact vs oracle; LPC/fixed/residual, streaminfo/header tables literal)"
   },
   {
    "c_file": "libavcodec/flacdsp.c",

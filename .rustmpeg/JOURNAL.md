@@ -112,3 +112,9 @@
 ## 2026-12-14 â€” Wave-10: MJPEG
 - MJPEG baseline decoder: DHT/DQT/SOF0/SOS, Huffman DC/AC, dequant, direct IDCT, MCU-ordered blocks, restart markers. Oracle JPEG (32x24 yuvj420p) Y-plane maxdiff <=6 vs oracle decode.
 - Table extraction bugs fixed (bits array size prefix, MCU-padded block counts).
+
+## 2026-12-14 — Wave-11: FLAC decoder (resumed from Qoder session)
+- FLAC decode (flac.rs): STREAMINFO body offsets fixed (apply_streaminfo(&buf[8]) semantics — body-relative, not +10), bps precedence, blocksize table literal (code6=get_bits8+1, code7=get_bits16+1, code0 reserved), samplerate table literal (code6=22050), channel-assignment mapping (<8 independent ch=assign+1; 8..10 decorrelation assign-7), UTF-8 frame number read BEFORE blocksize/samplerate extra bits. Oracle: t_oracle.flac (mono 22050, 4410 samples) decodes SAMPLE-EXACT vs ffmpeg-9.1 t_ref.s16.
+- ffprobe: MP4 probing added (Qoder in-progress change, kept).
+- Workspace tests all green.
+
