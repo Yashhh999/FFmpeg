@@ -364,3 +364,8 @@
 - zero12v.rs: port of 012v.c (release/9.1). Uncompressed 4:2:2 10-bit packed -> YUV422P16, temp-array tail semantics (0x8000 fill), stride auto-detect for codec_tag '012v'.
 - Synthetic hand-packed group verified. No oracle encoder.
 - Workspace: 102 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): TSCC2 decoder
+- tscc2.rs + generated tscc2_tables.rs (quants + DC/NC/AC VLC lens/syms, comments stripped): port of tscc2.c release/9.1. LE bit reader, OUTPUT_LE VLCs via manual bit-walker over incremental canonical codes (rev-code placement), DCT1D 4x4 IDCT with dequant, slice quant RLE, raw/fill MB paths.
+- Synthetic: skip-frame + 3-plane fill MB verified. DCT path code-parity (no oracle encoder).
+- Workspace: 103 test binaries green.
