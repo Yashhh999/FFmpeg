@@ -2651,8 +2651,8 @@
    "c_file": "libavcodec/bink.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/bink.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -2660,8 +2660,8 @@
    "c_file": "libavcodec/binkaudio.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/bink.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -2669,8 +2669,8 @@
    "c_file": "libavcodec/binkdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/bink.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },

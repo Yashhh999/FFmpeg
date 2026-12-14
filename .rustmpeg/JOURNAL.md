@@ -369,3 +369,8 @@
 - tscc2.rs + generated tscc2_tables.rs (quants + DC/NC/AC VLC lens/syms, comments stripped): port of tscc2.c release/9.1. LE bit reader, OUTPUT_LE VLCs via manual bit-walker over incremental canonical codes (rev-code placement), DCT1D 4x4 IDCT with dequant, slice quant RLE, raw/fill MB paths.
 - Synthetic: skip-frame + 3-plane fill MB verified. DCT path code-parity (no oracle encoder).
 - Workspace: 103 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): Bink video decoder
+- bink.rs + generated bink_tables.rs (scan/trees/patterns/quants/seeds): port of bink.c + binkdsp.c (release/9.1). Bundle Huffman (read_tree merge/symbols, LE static trees), read_runs/motion/block_types/patterns/colors(with col_high trees)/dcs, read_dct_coeffs tree-walk, read_residue bit-plane, Bink IDCT (A1..A4, munge row), scale_block, both version 'b' (fixed bundles + calc quant) and >'b' (per-row bundles) paths, alpha plane, plane swap for >=h.
+- Synthetic: version-k fill planes incl. >=i 32-bit skip + plane swap order verified. No oracle encoder.
+- Workspace: 104 test binaries green.
