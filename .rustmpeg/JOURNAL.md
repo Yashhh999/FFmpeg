@@ -295,3 +295,9 @@
 - Forensics: CHECKPOINT idx and pos are both in dword units (idx=(b+2)*2 for dxt1 is a dword distance, tex_data+4*(pos-idx)); fill_optable prefix loop stores the just-computed val0 (increment-after-body semantics).
 - Oracle bit-exact: DXT1 RGBA via AVI (dxv encoder, new header). YCG6/YG10/DXT5 paths are code-parity ports (no oracle encoder).
 - Workspace: 89 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): Fraps decoder
+- fraps.rs: port of fraps.c release/9.1 + huffman.c ff_huff_build_tree (ZERO_COUNT). v0 reordered YUV420, v1 BGR24 flip + PAL8, v2/v4 Huffman YUV420 planes (bswap32 payload, above-row delta, chroma +0x80), v3/v5 pseudo-YUV RGB.
+- Forensics: tree insertion breaks on >= (equality too, since HNODE_FIRST unset) — '>' alone builds a different tree and desyncs codes; ff_vlc_init_from_lengths assigns incrementally in DFS order (no sorting).
+- Oracle: no Fraps encoder; v2 packet hand-built (balanced tree) and cross-decoded with oracle ffmpeg via patched AVI — pixel-identical. v0/v1 synthetic expectations.
+- Workspace: 90 test binaries green.
