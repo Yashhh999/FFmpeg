@@ -39,6 +39,25 @@ const AVI_HEADERS: &[([u8; 4], [u8; 4])] = &[
 /// upstream. Obscure vendor fourccs are omitted; unknown tags map to
 /// `AV_CODEC_ID_NONE` (packets are still delivered).
 pub const BMP_TAGS: &[(i32, u32)] = &[
+    // Ut Video
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'L', b'R', b'G')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'L', b'R', b'A')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'L', b'Y', b'0')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'L', b'H', b'0')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'L', b'Y', b'2')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'L', b'H', b'2')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'L', b'Y', b'4')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'L', b'H', b'4')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'Q', b'Y', b'0')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'Q', b'Y', b'2')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'Q', b'R', b'G')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'Q', b'R', b'A')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'M', b'Y', b'2')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'M', b'H', b'2')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'M', b'Y', b'4')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'M', b'H', b'4')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'M', b'R', b'G')),
+    (AV_CODEC_ID_UTVIDEO, tg(b'U', b'M', b'R', b'A')),
     // H.264
     (AV_CODEC_ID_H264, tg(b'H', b'2', b'6', b'4')),
     (AV_CODEC_ID_H264, tg(b'h', b'2', b'6', b'4')),
@@ -900,7 +919,7 @@ impl AviDemuxer {
                 num: i32::try_from(num).unwrap_or(i32::MAX),
                 den: i32::try_from(den).unwrap_or(i32::MAX),
             };
-            ctx.streams[si].codecpar.sample_aspect_ratio = ctx.streams[si].sample_aspect_ratio;
+            // upstream keeps codecpar SAR unset (dump.c guesses from stream)
         }
     }
 

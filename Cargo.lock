@@ -20,6 +20,7 @@ dependencies = [
  "rustmpeg-filter",
  "rustmpeg-format-core",
  "rustmpeg-formats-ac3",
+ "rustmpeg-formats-avi",
  "rustmpeg-formats-flac",
  "rustmpeg-formats-matroska",
  "rustmpeg-formats-mp3",
@@ -67,7 +68,10 @@ dependencies = [
 name = "rustmpeg-codecs-video"
 version = "0.1.0"
 dependencies = [
+ "rustmpeg-bitstream",
  "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-formats-avi",
  "rustmpeg-swscale",
  "rustmpeg-util",
 ]

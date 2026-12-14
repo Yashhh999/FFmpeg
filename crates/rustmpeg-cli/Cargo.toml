@@ -48,5 +48,7 @@ rustmpeg-formats-tta = { path = "../rustmpeg-formats-tta" }
 
 rustmpeg-formats-wavpack = { path = "../rustmpeg-formats-wavpack" }
 
+rustmpeg-formats-avi = { path = "../rustmpeg-formats-avi" }
+
 [lints]
 workspace = true

@@ -37,6 +37,9 @@ pub const AV_PIX_FMT_MONOBLACK: i32 = 10;
 pub const AV_PIX_FMT_YUV410P: i32 = 6;
 pub const AV_PIX_FMT_YUV411P: i32 = 7;
 pub const AV_PIX_FMT_GBRP: i32 = 71;
+pub const AV_PIX_FMT_GBRP10LE: i32 = 75;
+pub const AV_PIX_FMT_GBRAP: i32 = 111;
+pub const AV_PIX_FMT_GBRAP10LE: i32 = 163;
 pub const AV_PIX_FMT_RGB565LE: i32 = 37;
 pub const AV_PIX_FMT_BGR565LE: i32 = 41;
 

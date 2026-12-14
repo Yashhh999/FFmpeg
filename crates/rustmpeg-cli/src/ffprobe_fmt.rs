@@ -390,6 +390,7 @@ pub fn codec_name(id: i32) -> &'static str {
         AV_CODEC_ID_HEVC => "hevc",
         AV_CODEC_ID_MPEG4 => "mpeg4",
         AV_CODEC_ID_MJPEG => "mjpeg",
+        AV_CODEC_ID_UTVIDEO => "utvideo",
         AV_CODEC_ID_PNG => "png",
         AV_CODEC_ID_FLAC => "flac",
         AV_CODEC_ID_AC3 => "ac3",
@@ -434,6 +435,7 @@ pub fn codec_long_name(id: i32) -> &'static str {
         AV_CODEC_ID_HEVC => "H.265 / HEVC (High Efficiency Video Coding)",
         AV_CODEC_ID_MPEG4 => "MPEG-4 part 2",
         AV_CODEC_ID_MJPEG => "MJPEG (Motion JPEG)",
+        AV_CODEC_ID_UTVIDEO => "Ut Video",
         AV_CODEC_ID_PNG => "PNG (Portable Network Graphics)",
         AV_CODEC_ID_FLAC => "FLAC (Free Lossless Audio Codec)",
         AV_CODEC_ID_AC3 => "ATSC A/52A (AC-3)",
@@ -612,7 +614,7 @@ fn dar_str(st: &AVStream) -> String {
     format!("{}:{}", n / g, d / g)
 }
 
-fn color_range_str(v: i32) -> &'static str {
+pub fn color_range_str_pub(v: i32) -> &'static str {
     match v {
         1 => "tv",        // AVColorRange MPEG
         2 => "pc",        // AVColorRange JPEG
@@ -620,7 +622,7 @@ fn color_range_str(v: i32) -> &'static str {
     }
 }
 
-fn color_space_str(v: i32) -> &'static str {
+pub fn color_space_str_pub(v: i32) -> &'static str {
     match v {
         0 => "unknown", // RGB is reported as unknown by ffprobe here
         1 => "bt709",
@@ -639,7 +641,7 @@ fn color_space_str(v: i32) -> &'static str {
     }
 }
 
-fn color_transfer_str(v: i32) -> &'static str {
+pub fn color_transfer_str_pub(v: i32) -> &'static str {
     match v {
         1 => "bt709",
         4 => "bt470m",
@@ -654,7 +656,7 @@ fn color_transfer_str(v: i32) -> &'static str {
     }
 }
 
-fn color_primaries_str(v: i32) -> &'static str {
+pub fn color_primaries_str_pub(v: i32) -> &'static str {
     match v {
         1 => "bt709",
         4 => "bt470m",
@@ -873,10 +875,10 @@ fn build_stream(
             "yuv420p".to_string()
         };
         f.push(Field::s("pix_fmt", pix));
-        f.push(Field::s("color_range", color_range_str(par.color_range)));
-        f.push(Field::s("color_space", color_space_str(par.color_space)));
-        f.push(Field::s("color_transfer", color_transfer_str(par.color_trc)));
-        f.push(Field::s("color_primaries", color_primaries_str(par.color_primaries)));
+        f.push(Field::s("color_range", color_range_str_pub(par.color_range)));
+        f.push(Field::s("color_space", color_space_str_pub(par.color_space)));
+        f.push(Field::s("color_transfer", color_transfer_str_pub(par.color_trc)));
+        f.push(Field::s("color_primaries", color_primaries_str_pub(par.color_primaries)));
         // Compressed-video SPS VUI normally signals left chroma
         // siting for yuv420p material; our demuxers leave it unspecified.
         let chroma = if par.chroma_location == 0
@@ -889,13 +891,7 @@ fn build_stream(
             chroma_location_str(par.chroma_location)
         };
         f.push(Field::s("chroma_location", chroma));
-        // Field order is not carried by our demuxers; progressive is the
-        // assumption upstream's find_stream_info makes for these fixtures.
-        let fo = if par.field_order == 0 {
-            "progressive"
-        } else {
-            field_order_str(par.field_order)
-        };
+        let fo = field_order_str(par.field_order);
         f.push(Field::s("field_order", fo));
         if let Some((_, _, _, nal)) = avcc {
             f.push(Field::s("is_avc", "true"));
@@ -1054,6 +1050,8 @@ fn build_stream(
             None
         } else if par.bits_per_raw_sample > 0 {
             Some(i64::from(par.bits_per_raw_sample))
+        } else if par.codec_id == AV_CODEC_ID_UTVIDEO {
+            None
         } else {
             Some(8)
         }
@@ -1299,10 +1297,49 @@ fn build_frame_fields(ctx: &AVFormatContext, r: &FrameRecord, is_wav: bool) -> V
     } else {
         out.push(Field::i("width", i64::from(f.width)));
         out.push(Field::i("height", i64::from(f.height)));
+        out.push(Field::i("crop_top", 0));
+        out.push(Field::i("crop_bottom", 0));
+        out.push(Field::i("crop_left", 0));
+        out.push(Field::i("crop_right", 0));
         out.push(Field::s(
             "pix_fmt",
             av_pix_fmt_name(f.format).unwrap_or("unknown"),
         ));
+        // av_guess_sample_aspect_ratio: codecpar SAR else stream SAR
+        let sar = st
+            .map(|s| {
+                if s.codecpar.sample_aspect_ratio.num > 0 {
+                    s.codecpar.sample_aspect_ratio
+                } else {
+                    s.sample_aspect_ratio
+                }
+            })
+            .unwrap_or_default();
+        if sar.num > 0 {
+            out.push(Field::s("sample_aspect_ratio", format!("{}:{}", sar.num, sar.den)));
+        } else {
+            out.push(Field::s("sample_aspect_ratio", "N/A"));
+        }
+        out.push(Field::s("pict_type", if r.key_frame != 0 { "I" } else { "P" }));
+        out.push(Field::i("interlaced_frame", (f.flags & 1) as i64));
+        out.push(Field::i("top_field_first", (f.flags & 2) as i64));
+        out.push(Field::i("lossless", 0));
+        out.push(Field::i("repeat_pict", 0));
+        let (cr, cs, cp, ct, cl) = st.map(|s| {
+            (
+                s.codecpar.color_range,
+                s.codecpar.color_space,
+                s.codecpar.color_primaries,
+                s.codecpar.color_trc,
+                s.codecpar.chroma_location,
+            )
+        }).unwrap_or((2, 2, 2, 2, 0));
+        out.push(Field::s("color_range", color_range_str_pub(cr)));
+        out.push(Field::s("color_space", color_space_str_pub(cs)));
+        out.push(Field::s("color_primaries", color_primaries_str_pub(cp)));
+        out.push(Field::s("color_trc", color_transfer_str_pub(ct)));
+        out.push(Field::s("chroma_location", chroma_location_str(cl)));
+        out.push(Field::s("alpha_mode", "unspecified"));
     }
     out
 }
@@ -2285,6 +2322,59 @@ pub fn tta_format_tags(data: &[u8]) -> Vec<(String, String)> {
         if !key.is_empty() && !value.is_empty() {
             tags.push((key, value));
         }
+    }
+    tags
+}
+
+/// AVI `LIST/INFO` chunk tags (ISFT -> software, INAM -> title, ...).
+#[must_use]
+pub fn avi_format_tags(data: &[u8]) -> Vec<(String, String)> {
+    let mut tags = Vec::new();
+    fn find_info(data: &[u8], start: usize, end: usize) -> Option<(usize, usize)> {
+        let mut p = start;
+        while p + 8 <= end {
+            let sz = le32(data, p + 4).map(|v| v as usize).unwrap_or(0);
+            let body = p + 8;
+            let bend = (body + sz).min(end);
+            if &data[p..p + 4] == b"LIST" && bend >= body + 4 && &data[body..body + 4] == b"INFO" {
+                return Some((body + 4, bend));
+            }
+            if &data[p..p + 4] == b"RIFF" || &data[p..p + 4] == b"LIST" {
+                if let Some(r) = find_info(data, body + 4, bend) {
+                    return Some(r);
+                }
+            }
+            p = body + sz + (sz & 1);
+        }
+        None
+    }
+    let Some((mut p, end)) = find_info(data, 0, data.len()) else {
+        return tags;
+    };
+    while p + 8 <= end {
+        let Some(sz) = le32(data, p + 4).map(|v| v as usize) else { break };
+        let name = String::from_utf8_lossy(&data[p..p + 4]).into_owned();
+        let vstart = p + 8;
+        let vend = (vstart + sz).min(end);
+        let value = String::from_utf8_lossy(&data[vstart..vend])
+            .trim_end_matches('\0')
+            .trim()
+            .to_string();
+        let key = match name.as_str() {
+            "ISFT" => "software",
+            "INAM" => "title",
+            "IART" => "artist",
+            "ICMT" => "comment",
+            "ICOP" => "copyright",
+            "ICRD" => "date",
+            "IGNR" => "genre",
+            "ITRK" => "track",
+            _ => "",
+        };
+        if !key.is_empty() && !value.is_empty() {
+            tags.push((key.to_string(), value));
+        }
+        p = vend + (sz & 1);
     }
     tags
 }

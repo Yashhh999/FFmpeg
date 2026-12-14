@@ -13199,19 +13199,19 @@
    "c_file": "libavcodec/utvideodec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-video/src/utvideo.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-23: Ut Video decoder (Huffman planes, left/median/gradient restore, pro 10-bit, packed mode, RGB plane restore). Bit-exact vs oracle (yuv420p/gbrp, none/left/median). Gradient encode unavailable in oracle encoder; decoder path ported."
   },
   {
    "c_file": "libavcodec/utvideodsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-video/src/utvideo.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-23: restore_rgb_planes(_10) C paths."
   },
   {
    "c_file": "libavcodec/utvideoenc.c",
@@ -22202,7 +22202,7 @@
    "rust_module": "rustmpeg-formats-avi/src/demux.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-12i AVI demux (hdrl/strh/strf, idx1+scan, rec lists); oracle packets match ffprobe"
+   "notes": "wave-12i AVI demux (hdrl/strh/strf, idx1+scan, rec lists); oracle packets match ffprobe Wave-23: ffprobe AVI branch wired (streams/banner/packets/frames parity on UTVIDEO fixture; INFO tags extractor; UtVideo fourcc->pix_fmt/colorspace fill)."
   },
   {
    "c_file": "libavformat/avienc.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 141
+ "done_count": 143
 }

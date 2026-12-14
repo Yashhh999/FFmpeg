@@ -232,3 +232,10 @@
 - ffprobe: first-frame decoder params fill stream fields (find_stream_info emulation for shn); packet/frame NOPTS duration printed as N/A (omitted json/xml); banner bitrate N/A when unknown.
 - Oracle: samples bit-exact (mono/stereo S16HL, U8); ffprobe byte-identical (all writers, banner/packets/frames/streams/format).
 - Workspace: 69 test binaries green.
+
+## 2026-12-14 — Wave-23: Ut Video decoder + ffprobe AVI wiring (bit-exact)
+- rustmpeg-codecs-video utvideo.rs: literal port of utvideodec.c (build_huff reversed-order canonical VLC via VlcTable, slice bswap+BE reads, left/median/gradient restore incl. interlaced variants, pro 10-bit planes, packed mode, RGB plane restore). Forensic: median3_c is clamp(c, min(a,b), max(a,b)) — a naive median reimplementation diverges.
+- ffprobe AVI branch wired (was missing): detection, packets, INFO tags (ISFT->software), UtVideo tag->pix_fmt/colorspace fill, stream frames collect. Banner: avcodec_string color parenthetical (cs/range/prim/trc), SAR bracket-vs-comma (codecpar vs stream guess), per-stream Metadata from extractor tags (MP4 handler_name/encoder + MKV). Video frame fields completed (crop/pict_type/interlaced/lossless/repeat/color/chroma/alpha). field_order UNKNOWN prints "unknown" (omitted json/xml).
+- BMP_TAGS: added 18 UtVideo fourccs -> AV_CODEC_ID_UTVIDEO. AVI demuxer no longer copies stream SAR into codecpar (upstream parity for SAR guess form).
+- Oracle: UtVideo planes bit-exact (yuv420p none/left/median, gbrp median); ffprobe AVI banner/streams/packets/frames/format byte-identical; MP4 banner regression fixed (stream metadata block).
+- Workspace: 70 test binaries green.

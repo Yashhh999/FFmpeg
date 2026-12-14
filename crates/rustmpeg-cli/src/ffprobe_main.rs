@@ -195,6 +195,7 @@ pub fn run(args: &[String]) -> i32 {
     let is_g726 = matches!(opts.input_format.as_deref(), Some("g726" | "g726le"));
     let is_g722 = opts.input_format.as_deref() == Some("g722");
     let is_shn = rustmpeg_formats_raw::shorten::probe_bytes(&data) > 0;
+    let is_avi = rustmpeg_formats_avi::AviDemuxer::probe_bytes(&data) > 0;
     // Forced raw format (-f g726) overrides content probing entirely.
     let raw_forced = is_g726 || is_g722;
     let (is_wav, is_mkv, is_mp4, is_flac, is_ac3, is_mp3, is_tta) = if raw_forced {
@@ -204,12 +205,13 @@ pub fn run(args: &[String]) -> i32 {
     };
     let is_wv = is_wv && !raw_forced;
     let is_shn = is_shn && !raw_forced;
+    let is_avi = is_avi && !raw_forced && !is_wv;
     // wvpk magic is exact (score 100): never let the loose mp3 probe win.
     let is_mp3 = is_mp3 && !is_wv;
     let g726_le = opts.input_format.as_deref() == Some("g726le");
     let g726_code_size: i32 = opts.code_size.as_deref().and_then(|v| v.parse().ok()).unwrap_or(4);
     let g726_sample_rate: i32 = opts.sample_rate_opt.as_deref().and_then(|v| v.parse().ok()).unwrap_or(8000);
-    if !is_wav && !is_mkv && !is_mp4 && !is_flac && !is_ac3 && !is_mp3 && !is_tta && !is_g726 && !is_wv && !is_g722 && !is_shn {
+    if !is_wav && !is_mkv && !is_mp4 && !is_flac && !is_ac3 && !is_mp3 && !is_tta && !is_g726 && !is_wv && !is_g722 && !is_shn && !is_avi {
         eprintln!("{}: Invalid data found when processing input", opts.url);
         return 1;
     }
@@ -229,6 +231,8 @@ pub fn run(args: &[String]) -> i32 {
         rustmpeg_formats_wavpack::probe_bytes(&data)
     } else if is_shn {
         rustmpeg_formats_raw::shorten::probe_bytes(&data)
+    } else if is_avi {
+        rustmpeg_formats_avi::AviDemuxer::probe_bytes(&data)
     } else if is_g726 || is_g722 {
         0 // forced raw demuxer: upstream reports probe_score 0
     } else {
@@ -256,6 +260,8 @@ pub fn run(args: &[String]) -> i32 {
         ffprobe_fmt::tta_format_tags(&data)
     } else if is_wv {
         ffprobe_fmt::tta_format_tags(&data)
+    } else if is_avi {
+        ffprobe_fmt::avi_format_tags(&data)
     } else if is_mkv {
         mkv_info.format_tags.clone()
     } else {
@@ -543,6 +549,47 @@ pub fn run(args: &[String]) -> i32 {
                 Err(_) => break,
             }
         }
+    } else if is_avi {
+        let mut demux = rustmpeg_formats_avi::AviDemuxer::new();
+        let mut io = MemoryIo::from_slice(&data);
+        if let Err(c) = demux.read_header(&mut ctx, &mut io) {
+            eprintln!("{}: {}", opts.url, av_err2str(c));
+            return 1;
+        }
+        // UtVideo fourcc determines pix_fmt/colorspace in the decoder
+        // (decode_init); mirror into codecpar like find_stream_info does.
+        for st in ctx.streams.iter_mut() {
+            if st.codecpar.codec_id == AV_CODEC_ID_UTVIDEO {
+                let tag = st.codecpar.codec_tag;
+                let mktag = |a: u8, b: u8, c: u8, d: u8| u32::from_le_bytes([a, b, c, d]);
+                let (pf, cs) = match tag {
+                    x if x == mktag(b'U', b'L', b'R', b'G') || x == mktag(b'U', b'M', b'R', b'G') => (AV_PIX_FMT_GBRP, 0),
+                    x if x == mktag(b'U', b'L', b'R', b'A') || x == mktag(b'U', b'M', b'R', b'A') => (AV_PIX_FMT_GBRAP, 0),
+                    x if x == mktag(b'U', b'L', b'Y', b'0') || x == mktag(b'U', b'M', b'Y', b'2') => (AV_PIX_FMT_YUV420P, 5),
+                    x if x == mktag(b'U', b'L', b'Y', b'2') => (AV_PIX_FMT_YUV422P, 5),
+                    x if x == mktag(b'U', b'L', b'Y', b'4') || x == mktag(b'U', b'M', b'Y', b'4') => (AV_PIX_FMT_YUV444P, 5),
+                    x if x == mktag(b'U', b'L', b'H', b'0') => (AV_PIX_FMT_YUV420P, 1),
+                    x if x == mktag(b'U', b'L', b'H', b'2') || x == mktag(b'U', b'M', b'H', b'2') => (AV_PIX_FMT_YUV422P, 1),
+                    x if x == mktag(b'U', b'L', b'H', b'4') || x == mktag(b'U', b'M', b'H', b'4') => (AV_PIX_FMT_YUV444P, 1),
+                    x if x == mktag(b'U', b'Q', b'Y', b'0') => (AV_PIX_FMT_YUV420P10LE, 0),
+                    x if x == mktag(b'U', b'Q', b'Y', b'2') => (AV_PIX_FMT_YUV422P10LE, 0),
+                    x if x == mktag(b'U', b'Q', b'R', b'G') => (AV_PIX_FMT_GBRP10LE, 0),
+                    x if x == mktag(b'U', b'Q', b'R', b'A') => (AV_PIX_FMT_GBRAP10LE, 0),
+                    _ => (st.codecpar.format, st.codecpar.color_space),
+                };
+                st.codecpar.format = pf;
+                if cs != 0 {
+                    st.codecpar.color_space = cs;
+                }
+            }
+        }
+        loop {
+            match demux.read_packet(&mut ctx, &mut io) {
+                Ok(p) => packets.push(PacketInfo::from_packet(&p)),
+                Err(c) if c == AVERROR_EOF => break,
+                Err(_) => break,
+            }
+        }
     } else if is_shn {
         let mut demux = rustmpeg_formats_raw::ShortenDemuxer::new();
         let mut io = MemoryIo::from_slice(&data);
@@ -621,9 +668,28 @@ pub fn run(args: &[String]) -> i32 {
     // stream bit_rate (packet bytes over duration).
     estimate_stream_fields(&mut ctx, &packets);
 
+    // Per-stream tags (MP4 hdlr/meta, MKV) feed both the banner
+    // stream Metadata blocks and -show_streams tags.
+    let mut stream_tags: Vec<Vec<(String, String)>> = vec![Vec::new(); ctx.streams.len()];
+    if is_mp4 {
+        let is_video: Vec<bool> = ctx
+            .streams
+            .iter()
+            .map(|s| s.codecpar.codec_type == AVMEDIA_TYPE_VIDEO)
+            .collect();
+        stream_tags = ffprobe_fmt::mp4_stream_tags(&data, &is_video);
+        stream_tags.resize(ctx.streams.len(), Vec::new());
+    } else if is_mkv {
+        for (i, t) in mkv_info.stream_tags.iter().enumerate() {
+            if i < stream_tags.len() {
+                stream_tags[i] = t.clone();
+            }
+        }
+    }
+
     // upstream: -hide_banner suppresses only the version header; the
     // Input/Duration/Stream block always prints.
-    print_banner(&opts.url, &ctx, data.len() as u64, &format_tags);
+    print_banner(&opts.url, &ctx, data.len() as u64, &format_tags, &stream_tags);
 
     let out_format = OutFormat::parse(&opts.of);
     let entries = opts.show_entries.as_ref().map(|s| Entries::parse(s));
@@ -648,27 +714,11 @@ pub fn run(args: &[String]) -> i32 {
         Vec::new()
     };
 
-    let mut stream_tags: Vec<Vec<(String, String)>> = vec![Vec::new(); ctx.streams.len()];
-    if is_mp4 {
-        let is_video: Vec<bool> = ctx
-            .streams
-            .iter()
-            .map(|s| s.codecpar.codec_type == AVMEDIA_TYPE_VIDEO)
-            .collect();
-        stream_tags = ffprobe_fmt::mp4_stream_tags(&data, &is_video);
-        stream_tags.resize(ctx.streams.len(), Vec::new());
-    } else if is_mkv {
-        for (i, t) in mkv_info.stream_tags.iter().enumerate() {
-            if i < stream_tags.len() {
-                stream_tags[i] = t.clone();
-            }
-        }
-    }
     // -show_frames/-count_frames: decode via a second demux pass.
     let want_frames = opts.frames
         || entries.as_ref().is_some_and(|e| e.has_section("frame") || e.has_section("frames"));
     let frame_records: Vec<ffprobe_fmt::FrameRecord> = if want_frames || opts.count_frames {
-        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac, is_ac3, is_mp3, is_tta, is_g726, g726_code_size, g726_sample_rate, g726_le, is_wv, is_g722, is_shn)
+        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac, is_ac3, is_mp3, is_tta, is_g726, g726_code_size, g726_sample_rate, g726_le, is_wv, is_g722, is_shn, is_avi)
     } else {
         Vec::new()
     };
@@ -1479,6 +1529,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_ADPCM_G722 => Some(Box::new(rustmpeg_codecs_audio::g722::G722Decoder::new())),
         AV_CODEC_ID_SHORTEN => Some(Box::new(rustmpeg_codecs_audio::shorten::ShortenDecoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
+        AV_CODEC_ID_UTVIDEO => Some(Box::new(rustmpeg_codecs_video::utvideo::UtvideoDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
     }
@@ -1532,6 +1583,7 @@ fn collect_frames(
     is_wv: bool,
     is_g722: bool,
     is_shn: bool,
+    is_avi: bool,
 ) -> Vec<ffprobe_fmt::FrameRecord> {
     use rustmpeg_codec_core::traits::{Decoder as _, AVERROR_EAGAIN};
     use rustmpeg_format_core::context::InputFormat as _;
@@ -1648,6 +1700,18 @@ fn collect_frames(
         true
     } else if is_shn {
         let mut d = rustmpeg_formats_raw::ShortenDemuxer::new();
+        match d.read_header(&mut sctx, &mut io) {
+            Ok(()) => loop {
+                match d.read_packet(&mut sctx, &mut io) {
+                    Ok(p) => raw.push(p),
+                    Err(_) => break,
+                }
+            },
+            Err(_) => {}
+        }
+        true
+    } else if is_avi {
+        let mut d = rustmpeg_formats_avi::AviDemuxer::new();
         match d.read_header(&mut sctx, &mut io) {
             Ok(()) => loop {
                 match d.read_packet(&mut sctx, &mut io) {
@@ -1805,7 +1869,7 @@ fn estimate_stream_fields(ctx: &mut AVFormatContext, packets: &[PacketInfo]) {
     }
 }
 
-fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64, format_tags: &[(String, String)]) {
+fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64, format_tags: &[(String, String)], stream_tags: &[Vec<(String, String)>]) {
     eprintln!("Input #0, {}, from '{}':", ctx.format_name, url);
     if !format_tags.is_empty() {
         eprintln!("  Metadata:");
@@ -1850,12 +1914,14 @@ fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64, format_tags: &
             stream_desc(st)
         );
         // Per-stream metadata block (upstream dump_metadata, indent 4,
-        // language key excluded from the block listing).
-        let visible: Vec<&(String, String)> = st
-            .metadata
-            .iter()
-            .filter(|(k, _)| k != "language")
-            .collect();
+        // language key excluded from the block listing). Extractor tags
+        // (MP4/MKV) take precedence over demuxer metadata.
+        let extra_tags: &[(String, String)] = stream_tags.get(i).map_or(&[], |v| v.as_slice());
+        let visible: Vec<&(String, String)> = if !extra_tags.is_empty() {
+            extra_tags.iter().filter(|(k, _)| k != "language").collect()
+        } else {
+            st.metadata.iter().filter(|(k, _)| k != "language").collect()
+        };
         if !visible.is_empty() {
             eprintln!("    Metadata:");
             for (k2, v) in visible {
@@ -1945,31 +2011,67 @@ fn stream_desc(st: &rustmpeg_format_core::context::AVStream) -> String {
         } else {
             pix_fmt_short(p.format)
         };
-        let field_part = match p.field_order {
-            1 => "(progressive)".to_string(),
-            2 => "(top first)".to_string(),
-            3 => "(bottom first)".to_string(),
-            4 => "(top coded first (swapped))".to_string(),
-            5 => "(bottom coded first (swapped))".to_string(),
-            _ => String::new(),
+        // avcodec_string parenthetical: [range, ] [cs/pri/trc | cs, ]
+        // [field_order] — one paren group, comma-separated.
+        let mut paren_parts: Vec<String> = Vec::new();
+        if p.color_range != 0 {
+            paren_parts.push(ffprobe_fmt::color_range_str_pub(p.color_range).to_string());
+        }
+        if p.color_space != 2 || (p.color_primaries != 2 && p.color_primaries != 0) || (p.color_trc != 2 && p.color_trc != 0) {
+            let col = ffprobe_fmt::color_space_str_pub(p.color_space);
+            let pri = ffprobe_fmt::color_primaries_str_pub(p.color_primaries);
+            let trc = ffprobe_fmt::color_transfer_str_pub(p.color_trc);
+            if col != pri || col != trc {
+                paren_parts.push(format!("{col}/{pri}/{trc}"));
+            } else if col != "unknown" {
+                paren_parts.push(col.to_string());
+            }
+        }
+        match p.field_order {
+            1 => paren_parts.push("progressive".to_string()),
+            2 => paren_parts.push("top first".to_string()),
+            3 => paren_parts.push("bottom first".to_string()),
+            4 => paren_parts.push("top coded first (swapped)".to_string()),
+            5 => paren_parts.push("bottom coded first (swapped)".to_string()),
+            _ => {}
+        }
+        let paren_part = if paren_parts.is_empty() {
+            String::new()
+        } else {
+            format!("({})", paren_parts.join(", "))
         };
         let mut out = format!(
             "{}{}{}, {}{}",
-            name, profile_part, tag_part, pix, field_part
+            name, profile_part, tag_part, pix, paren_part
         );
         if p.width > 0 {
             out.push_str(&format!(", {}x{}", p.width, p.height));
-            let sar = p.sample_aspect_ratio;
-            if sar.num > 0 {
+            // avcodec_string bracket form when codecpar SAR is set;
+            // dump.c comma form when only the stream SAR guess exists.
+            let (sar, bracket) = if p.sample_aspect_ratio.num > 0 {
+                (p.sample_aspect_ratio, true)
+            } else if st.sample_aspect_ratio.num > 0 {
+                (st.sample_aspect_ratio, false)
+            } else {
+                (p.sample_aspect_ratio, true)
+            };
+            if sar.num > 0 && sar.den > 0 {
                 let (dn, dd, _) = rustmpeg_util::av_reduce(
                     p.width as i64 * sar.num as i64,
                     p.height as i64 * sar.den as i64,
                     1024 * 1024,
                 );
-                out.push_str(&format!(
-                    " [SAR {}:{} DAR {}:{}]",
-                    sar.num, sar.den, dn, dd
-                ));
+                if bracket {
+                    out.push_str(&format!(
+                        " [SAR {}:{} DAR {}:{}]",
+                        sar.num, sar.den, dn, dd
+                    ));
+                } else {
+                    out.push_str(&format!(
+                        ", SAR {}:{} DAR {}:{}",
+                        sar.num, sar.den, dn, dd
+                    ));
+                }
             }
         }
         if p.bit_rate > 0 {
