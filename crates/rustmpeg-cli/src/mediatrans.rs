@@ -31,6 +31,7 @@ pub enum Container {
     Tta,
     G726,
     G726Le,
+    G722,
     Wavpack,
     Unknown,
 }
@@ -77,6 +78,7 @@ fn demux_all(
         Container::G726 => Box::new(rustmpeg_formats_raw::G726Demuxer::new(g726_code_size, g726_sample_rate, false)),
         Container::G726Le => Box::new(rustmpeg_formats_raw::G726Demuxer::new(g726_code_size, g726_sample_rate, true)),
         Container::Wavpack => Box::new(rustmpeg_formats_wavpack::WavpackDemuxer::new()),
+        Container::G722 => Box::new(rustmpeg_formats_raw::G722Demuxer::new()),
         Container::Unknown => return Err(AVERROR_INVALIDDATA),
     };
     demux.read_header(ctx, &mut io)?;
@@ -153,6 +155,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_TTA => Some(Box::new(rustmpeg_codecs_audio::tta::TtaDecoder::new())),
         AV_CODEC_ID_ADPCM_G726 | AV_CODEC_ID_ADPCM_G726LE => Some(Box::new(rustmpeg_codecs_audio::g726::G726Decoder::new(codec_id))),
         AV_CODEC_ID_WAVPACK => Some(Box::new(rustmpeg_codecs_audio::wavpack::WavpackDecoder::new())),
+        AV_CODEC_ID_ADPCM_G722 => Some(Box::new(rustmpeg_codecs_audio::g722::G722Decoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -293,6 +296,7 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     let forced = match input.format.as_deref() {
         Some("g726") => Some(Container::G726),
         Some("g726le") => Some(Container::G726Le),
+        Some("g722") => Some(Container::G722),
         _ => None,
     };
     let container = forced.unwrap_or_else(|| probe_container(&data));
@@ -793,6 +797,15 @@ fn mux_packets(
         }
         Container::Wavpack => {
             let mut mux = rustmpeg_formats_wavpack::WavpackMuxer::new();
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
+        }
+        Container::G722 => {
+            let mut mux = rustmpeg_formats_raw::G722Muxer::new();
             mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
             for p in pkts {
                 mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;

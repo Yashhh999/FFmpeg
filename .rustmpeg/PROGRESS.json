@@ -5477,28 +5477,28 @@
    "c_file": "libavcodec/g722.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/g722.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-21: predictors + inv-quant tables verbatim."
   },
   {
    "c_file": "libavcodec/g722dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/g722.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-21: G.722 decoder (6/7/8 bits/codeword), bit-exact vs oracle at 48/56/64k."
   },
   {
    "c_file": "libavcodec/g722dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/g722.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-21: QMF apply_qmf C path port."
   },
   {
    "c_file": "libavcodec/g722enc.c",
@@ -23090,10 +23090,10 @@
    "c_file": "libavformat/g722.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-raw/src/g722.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-21: raw demuxer (16k mono, 1024B packets, tb 1/16000) + passthrough muxer."
   },
   {
    "c_file": "libavformat/g723_1.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 135
+ "done_count": 139
 }

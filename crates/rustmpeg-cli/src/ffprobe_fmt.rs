@@ -383,6 +383,7 @@ pub fn codec_name(id: i32) -> &'static str {
         AV_CODEC_ID_ADPCM_G726 => "adpcm_g726",
         AV_CODEC_ID_ADPCM_G726LE => "adpcm_g726le",
         AV_CODEC_ID_WAVPACK => "wavpack",
+        AV_CODEC_ID_ADPCM_G722 => "adpcm_g722",
         AV_CODEC_ID_AAC => "aac",
         AV_CODEC_ID_H264 => "h264",
         AV_CODEC_ID_HEVC => "hevc",
@@ -425,6 +426,7 @@ pub fn codec_long_name(id: i32) -> &'static str {
         AV_CODEC_ID_ADPCM_G726 => "G.726 ADPCM",
         AV_CODEC_ID_ADPCM_G726LE => "G.726 ADPCM little-endian",
         AV_CODEC_ID_WAVPACK => "WavPack",
+        AV_CODEC_ID_ADPCM_G722 => "G.722 ADPCM",
         AV_CODEC_ID_AAC => "AAC (Advanced Audio Coding)",
         AV_CODEC_ID_H264 => "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
         AV_CODEC_ID_HEVC => "H.265 / HEVC (High Efficiency Video Coding)",
@@ -941,6 +943,8 @@ fn build_stream(
         // upstream: bits_per_sample = av_get_bits_per_sample(codec_id)
         let bps: i64 = if is_pcm(par.codec_id) {
             pcm_bits(par.codec_id).unwrap_or(i64::from(par.bits_per_coded_sample))
+        } else if par.codec_id == AV_CODEC_ID_ADPCM_G722 {
+            4
         } else {
             0
         };

@@ -217,3 +217,10 @@
 - CLI: Container::Wavpack (probe order: exact wvpk magic before loose mp3 probe — mp3 probe false-positives on wv data), decoder factories, codec names.
 - Oracle: samples BIT-EXACT (mono/stereo 16-bit, s32, float via CLI s16 conversion); ffprobe banner/packets/frames/streams/format byte-identical (all writers) on 4 fixtures.
 - Workspace: 67 test binaries green.
+
+## 2026-12-14 — Wave-21: G.722 decoder + raw demuxer (bit-exact)
+- rustmpeg-codecs-audio g722.rs: literal port of g722dec.c/g722.c/g722dsp.c C paths (adaptive predictors, inv-quant tables, QMF). 6/7/8 bits-per-codeword via set_bits_per_codeword (upstream AVOption). Bit-exact vs oracle at 48/56/64 kbps.
+- rustmpeg-formats-raw g722.rs: raw demuxer (16 kHz mono, bits_per_coded_sample=4 upstream quirk kept in codecpar, tb=1/16000, NOPTS start) + passthrough muxer.
+- CLI: -f g722 forced-format routing (ffmpeg + ffprobe), decoder factories, names adpcm_g722/(g722). ffprobe: av_get_bits_per_sample(G722)=4, stream bit_rate from demuxer estimate constant.
+- Oracle: samples bit-exact; ffprobe banner/packets/frames/streams/format byte-identical (all writers).
+- Workspace: 68 test binaries green.

@@ -193,19 +193,21 @@ pub fn run(args: &[String]) -> i32 {
     let is_tta = rustmpeg_formats_tta::probe_bytes(&data) > 0;
     let is_wv = rustmpeg_formats_wavpack::probe_bytes(&data) > 0;
     let is_g726 = matches!(opts.input_format.as_deref(), Some("g726" | "g726le"));
+    let is_g722 = opts.input_format.as_deref() == Some("g722");
     // Forced raw format (-f g726) overrides content probing entirely.
-    let (is_wav, is_mkv, is_mp4, is_flac, is_ac3, is_mp3, is_tta) = if is_g726 {
+    let raw_forced = is_g726 || is_g722;
+    let (is_wav, is_mkv, is_mp4, is_flac, is_ac3, is_mp3, is_tta) = if raw_forced {
         (false, false, false, false, false, false, false)
     } else {
         (is_wav, is_mkv, is_mp4, is_flac, is_ac3, is_mp3, is_tta)
     };
-    let is_wv = is_wv && !is_g726;
+    let is_wv = is_wv && !raw_forced;
     // wvpk magic is exact (score 100): never let the loose mp3 probe win.
     let is_mp3 = is_mp3 && !is_wv;
     let g726_le = opts.input_format.as_deref() == Some("g726le");
     let g726_code_size: i32 = opts.code_size.as_deref().and_then(|v| v.parse().ok()).unwrap_or(4);
     let g726_sample_rate: i32 = opts.sample_rate_opt.as_deref().and_then(|v| v.parse().ok()).unwrap_or(8000);
-    if !is_wav && !is_mkv && !is_mp4 && !is_flac && !is_ac3 && !is_mp3 && !is_tta && !is_g726 && !is_wv {
+    if !is_wav && !is_mkv && !is_mp4 && !is_flac && !is_ac3 && !is_mp3 && !is_tta && !is_g726 && !is_wv && !is_g722 {
         eprintln!("{}: Invalid data found when processing input", opts.url);
         return 1;
     }
@@ -223,7 +225,7 @@ pub fn run(args: &[String]) -> i32 {
         rustmpeg_formats_tta::probe_bytes(&data)
     } else if is_wv {
         rustmpeg_formats_wavpack::probe_bytes(&data)
-    } else if is_g726 {
+    } else if is_g726 || is_g722 {
         0 // forced raw demuxer: upstream reports probe_score 0
     } else {
         100
@@ -523,6 +525,20 @@ pub fn run(args: &[String]) -> i32 {
                 Err(_) => break,
             }
         }
+    } else if is_g722 {
+        let mut demux = rustmpeg_formats_raw::G722Demuxer::new();
+        let mut io = MemoryIo::from_slice(&data);
+        if let Err(c) = demux.read_header(&mut ctx, &mut io) {
+            eprintln!("{}: {}", opts.url, av_err2str(c));
+            return 1;
+        }
+        loop {
+            match demux.read_packet(&mut ctx, &mut io) {
+                Ok(p) => packets.push(PacketInfo::from_packet(&p)),
+                Err(c) if c == AVERROR_EOF => break,
+                Err(_) => break,
+            }
+        }
     } else {
         let mut demux = WavDemuxer::new();
         let mut io = MemoryIo::from_slice(&data);
@@ -602,7 +618,7 @@ pub fn run(args: &[String]) -> i32 {
     let want_frames = opts.frames
         || entries.as_ref().is_some_and(|e| e.has_section("frame") || e.has_section("frames"));
     let frame_records: Vec<ffprobe_fmt::FrameRecord> = if want_frames || opts.count_frames {
-        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac, is_ac3, is_mp3, is_tta, is_g726, g726_code_size, g726_sample_rate, g726_le, is_wv)
+        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac, is_ac3, is_mp3, is_tta, is_g726, g726_code_size, g726_sample_rate, g726_le, is_wv, is_g722)
     } else {
         Vec::new()
     };
@@ -1410,6 +1426,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_TTA => Some(Box::new(rustmpeg_codecs_audio::tta::TtaDecoder::new())),
         AV_CODEC_ID_ADPCM_G726 | AV_CODEC_ID_ADPCM_G726LE => Some(Box::new(rustmpeg_codecs_audio::g726::G726Decoder::new(codec_id))),
         AV_CODEC_ID_WAVPACK => Some(Box::new(rustmpeg_codecs_audio::wavpack::WavpackDecoder::new())),
+        AV_CODEC_ID_ADPCM_G722 => Some(Box::new(rustmpeg_codecs_audio::g722::G722Decoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -1462,6 +1479,7 @@ fn collect_frames(
     g726_sample_rate: i32,
     g726_le: bool,
     is_wv: bool,
+    is_g722: bool,
 ) -> Vec<ffprobe_fmt::FrameRecord> {
     use rustmpeg_codec_core::traits::{Decoder as _, AVERROR_EAGAIN};
     use rustmpeg_format_core::context::InputFormat as _;
@@ -1554,6 +1572,18 @@ fn collect_frames(
         true
     } else if is_wv {
         let mut d = rustmpeg_formats_wavpack::WavpackDemuxer::new();
+        match d.read_header(&mut sctx, &mut io) {
+            Ok(()) => loop {
+                match d.read_packet(&mut sctx, &mut io) {
+                    Ok(p) => raw.push(p),
+                    Err(_) => break,
+                }
+            },
+            Err(_) => {}
+        }
+        true
+    } else if is_g722 {
+        let mut d = rustmpeg_formats_raw::G722Demuxer::new();
         match d.read_header(&mut sctx, &mut io) {
             Ok(()) => loop {
                 match d.read_packet(&mut sctx, &mut io) {
@@ -1810,6 +1840,7 @@ fn stream_desc(st: &rustmpeg_format_core::context::AVStream) -> String {
             AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => " (mp3float)",
             AV_CODEC_ID_ADPCM_G726 => " (g726)",
             AV_CODEC_ID_ADPCM_G726LE => " (g726le)",
+            AV_CODEC_ID_ADPCM_G722 => " (g722)",
             _ => "",
         };
         // dump_stream_format: ", start %.6f" when start_time set and nonzero.
