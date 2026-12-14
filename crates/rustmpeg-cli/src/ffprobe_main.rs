@@ -1604,6 +1604,8 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_SCREENPRESSO => Some(Box::new(rustmpeg_codecs_video::screenpresso::ScreenpressoDecoder::new())),
         AV_CODEC_ID_PGX => Some(Box::new(rustmpeg_codecs_video::pgx::PgxDecoder::new())),
         AV_CODEC_ID_RADIANCE_HDR => Some(Box::new(rustmpeg_codecs_video::hdr::HdrDecoder::new())),
+        AV_CODEC_ID_TARGA => Some(Box::new(rustmpeg_codecs_video::targa::TargaDecoder::new())),
+        AV_CODEC_ID_XPM => Some(Box::new(rustmpeg_codecs_video::xpm::XpmDecoder::new())),
         AV_CODEC_ID_ASS => Some(Box::new(rustmpeg_codecs_video::subtitles::AssSubtitleDecoder::new())),
         AV_CODEC_ID_SUBVIEWER => Some(Box::new(rustmpeg_codecs_video::subtitles::SubViewerDecoder::new())),
         AV_CODEC_ID_REALTEXT => Some(Box::new(rustmpeg_codecs_video::subtitles::RealTextDecoder::new())),

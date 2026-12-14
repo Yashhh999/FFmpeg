@@ -1982,3 +1982,6 @@
 
 ## wave-34 - batch34 decoders
 - Added bintext/xbin/idf, screenpresso, pgx, hdr, mss1 (+mss12 models). Synthetic verified; pgx/hdr flat paths.
+
+## wave-35 - Targa + XPM
+- Targa decoder (raw/RLE/palette/flips) oracle-verified; XPM decoder with generated color table.
