@@ -27,7 +27,7 @@ fn parse_streaminfo(data: &[u8]) -> Result<FlacStreamInfo, i32> {
     // min/max framesize u24be, then 20b sr | 3b ch-1 | 4b bps-1 | 36b total, md5[16].
     if data.len() < 34 { return Err(AVERROR_INVALIDDATA); }
     let v = |o: usize| data[o] as u32;
-    Ok(FlacStreamInfo {
+    let info = FlacStreamInfo {
         min_blocksize: ((v(0) << 8) | v(1)) as i32,
         max_blocksize: ((v(2) << 8) | v(3)) as i32,
         min_framesize: ((v(4) << 16) | (v(5) << 8) | v(6)) as i32,
@@ -36,7 +36,16 @@ fn parse_streaminfo(data: &[u8]) -> Result<FlacStreamInfo, i32> {
         channels: (((v(12) >> 1) & 0x7) + 1) as i32,
         bps: ((((v(12) & 0x1) << 4) | (v(13) >> 4)) + 1) as i32,
         total_samples: (((v(13) & 0x0F) as i64) << 32) | ((v(14) as i64) << 24) | ((v(15) as i64) << 16) | ((v(16) as i64) << 8) | v(17) as i64,
-    })
+    };
+    // ff_flac_parse_streaminfo validations (upstream clamps to 16 then fails;
+    // the observable behavior through this decoder is the error return)
+    if info.max_blocksize < 16 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    if info.bps < 4 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    Ok(info)
 }
 
 pub fn flac_parse_streaminfo(data: &[u8]) -> Result<FlacStreamInfo, i32> { parse_streaminfo(data) }
@@ -143,6 +152,11 @@ impl FlacDecoder {
         if bps == 0 {
             bps = info.bps;
         }
+        // decode_frame_header: frame bps explicitly coded and different from
+        // STREAMINFO bps ("switching bps mid-stream is not supported")
+        if bps_code != 0 && bps_for(bps_code, &info) != info.bps && info.bps != 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
         // CRC-8 of header bits so far: upstream validates; we skip computation check (tolerant)
         let _crc = gb.get_bits(8);
         let mut decoded: Vec<Vec<i32>> = vec![vec![0i32; blocksize as usize]; channels as usize];
@@ -202,10 +216,17 @@ impl FlacDecoder {
         frame.nb_samples = blocksize;
         frame.channels = channels;
         frame.sample_rate = sample_rate;
+        // upstream flac_channel_layouts[8] masks (flac.c)
         frame.channel_layout = match channels {
-            1 => 0x4,
-            2 => 0x3,
-            _ => (1u64 << channels.min(63)) - 1,
+            1 => 0x4,    // MONO: FC
+            2 => 0x3,    // STEREO: FL|FR
+            3 => 0x7,    // SURROUND: FL|FR|FC
+            4 => 0x33,   // QUAD: FL|FR|BL|BR
+            5 => 0x37,   // 5.0: +FC
+            6 => 0x3F,   // 5.1: +LFE
+            7 => 0x13F,  // 6.1: +BC
+            8 => 0x63F,  // 7.1: +SL|SR
+            _ => 0,      // UNSPEC for >8
         };
         frame.time_base = AVRational::new(1, sample_rate.max(1));
         if bps <= 16 {
@@ -243,26 +264,24 @@ impl FlacDecoder {
 }
 
 fn read_utf8_number(gb: &mut GetBitContext) -> Result<i64, i32> {
-    // FLAC frame number: UTF-8 coded integer (flac_parse.h ff_flac_parse_utf8_number simplified for <128 common + extended)
-    let first = gb.get_bits(8) as u8;
-    if first & 0x80 == 0 {
-        return Ok(first as i64);
+    // Literal GET_UTF8 macro (libavutil/common.h): val/top are uint32_t;
+    // continuation byte accepted iff (byte-128)>>6 == 0 (byte in [128,192));
+    // first byte 0xFE/0xFF or a lone continuation prefix is an error; the
+    // final mask (top<<1)-1 strips overlong leading bits.
+    let mut val = gb.get_bits(8);
+    let mut top = (val & 128) >> 1;
+    if (val & 0xC0) == 0x80 || val >= 0xFE {
+        return Err(AVERROR_INVALIDDATA);
     }
-    let mut extra = 0;
-    let mut val = (first & 0x3F) as i64;
-    if first & 0xE0 == 0xC0 { extra = 1; }
-    else if first & 0xF0 == 0xE0 { extra = 2; }
-    else if first & 0xF8 == 0xF0 { extra = 3; }
-    else if first & 0xFC == 0xF8 { extra = 4; }
-    else if first & 0xFE == 0xFC { extra = 5; }
-    else if first == 0xFE { extra = 6; }
-    else { return Err(AVERROR_INVALIDDATA); }
-    for _ in 0..extra {
-        let b = gb.get_bits(8) as u8;
-        if b & 0xC0 != 0x80 { return Err(AVERROR_INVALIDDATA); }
-        val = (val << 6) | (b & 0x3F) as i64;
+    while val & top != 0 {
+        let tmp = (gb.get_bits(8) as u32).wrapping_sub(128);
+        if tmp >> 6 != 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        val = (val << 6).wrapping_add(tmp);
+        top <<= 5;
     }
-    Ok(val)
+    Ok((val & ((top << 1).wrapping_sub(1))) as i64)
 }
 
 fn blocksize_for(code: i32, _info: &FlacStreamInfo, gb: &mut GetBitContext, _strategy: u32) -> Result<i32, i32> {
@@ -435,22 +454,26 @@ fn decode_residuals_wide(gb: &mut GetBitContext, decoded: &mut [i64], pred_order
     if (samples << rice_order) != blocksize as usize { return Err(AVERROR_INVALIDDATA); }
     let rice_bits = 4 + method;
     let esc = (1u32 << rice_bits) - 1;
-    let mut i = pred_order;
+    // upstream: `decoded += pred_order; i = pred_order;` then per partition
+    // `for (; i < samples; i++) *decoded++ = ...; i = 0;` — the write pointer
+    // never resets, only the counter does. Partition 0 writes absolute
+    // [pred_order, samples), partition p writes [p*samples, (p+1)*samples).
+    let mut idx = pred_order;
     for _part in 0..(1usize << rice_order) {
         let tmp = gb.get_bits(rice_bits as i32);
+        let end = if _part == 0 { samples } else { idx + samples };
         if tmp == esc {
             let bits = gb.get_bits(5) as i32;
-            while i < samples {
-                decoded[i] = gb.get_sbits(bits) as i64;
-                i += 1;
+            while idx < end {
+                decoded[idx] = gb.get_sbits(bits) as i64;
+                idx += 1;
             }
         } else {
-            while i < samples {
-                decoded[i] = get_golomb_flac(gb, tmp as i32)? as i64;
-                i += 1;
+            while idx < end {
+                decoded[idx] = get_golomb_flac(gb, tmp as i32)? as i64;
+                idx += 1;
             }
         }
-        i = 0;
     }
     Ok(())
 }
@@ -546,42 +569,47 @@ fn decode_residuals(gb: &mut GetBitContext, decoded: &mut [i32], pred_order: usi
     }
     let rice_bits = 4 + method;
     let esc = (1u32 << rice_bits) - 1;
-    let mut i = pred_order;
+    // upstream pointer model (see wide path): running write index, counter reset only
+    let mut idx = pred_order;
     for _part in 0..(1usize << rice_order) {
         let tmp = gb.get_bits(rice_bits as i32);
+        let end = if _part == 0 { samples } else { idx + samples };
         if tmp == esc {
             let bits = gb.get_bits(5) as i32;
-            while i < samples {
-                decoded[i] = gb.get_sbits(bits);
-                i += 1;
+            while idx < end {
+                decoded[idx] = gb.get_sbits(bits);
+                idx += 1;
             }
         } else {
-            while i < samples {
-                decoded[i] = get_golomb_flac(gb, tmp as i32)?;
-                i += 1;
+            while idx < end {
+                decoded[idx] = get_golomb_flac(gb, tmp as i32)?;
+                idx += 1;
             }
         }
-        i = 0;
     }
     Ok(())
 }
 
 fn get_golomb_flac(gb: &mut GetBitContext, k: i32) -> Result<i32, i32> {
-    // get_sr_golomb_flac: unary quotient + k-bit remainder, zigzag sign
-    let mut q = 0i32;
-    loop {
-        let b = gb.get_bits1();
-        if b != 0 {
-            break;
-        }
-        q += 1;
-        if q > 30 {
-            return Err(AVERROR_INVALIDDATA);
-        }
+    // get_sr_golomb_flac(gb, k, real_limit, esc_len=1): get_ur_golomb_jpegls
+    // slow path (golomb.h). limit == real_limit computed by caller from Rice
+    // param: (tmp > 1) ? (INT_MAX >> (tmp - 1)) + 2 : INT_MAX.
+    let limit = if k > 1 { (i32::MAX >> (k - 1)) + 2 } else { i32::MAX };
+    let mut i = 0i32;
+    while i < limit && gb.get_bits1() == 0 && gb.bits_left() > 0 {
+        i += 1;
     }
-    let r = if k > 0 { gb.get_bits(k) as i32 } else { 0 };
-    let v = (q << k) + r;
-    Ok(if v & 1 != 0 { -((v + 1) >> 1) } else { v >> 1 })
+    let v: u32 = if i < limit - 1 {
+        let r = if k > 0 { gb.get_bits(k) } else { 0 };
+        r.wrapping_add((i as u32) << k)
+    } else if i == limit - 1 {
+        // escape: one extra bit; value = bit + 1 (valid zigzag codes 1,2)
+        gb.get_bits1() + 1
+    } else {
+        // unsigned -1 sentinel -> zigzag 0x80000000 -> caller errors INVALIDDATA
+        return Err(AVERROR_INVALIDDATA);
+    };
+    Ok(((v >> 1) as i32) ^ (-((v & 1) as i32)))
 }
 
 impl Decoder for FlacDecoder {
