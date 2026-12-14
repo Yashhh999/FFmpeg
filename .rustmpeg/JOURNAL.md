@@ -306,3 +306,8 @@
 - tscc.rs: port of tscc.c release/9.1. zlib-inflate (bitstream inflate_zlib) then shared MSRLE 8/16/24/32 RLE core (extracted as decode_msrle_8_16_24_32 in msrle.rs); persistent frame (ff_reget_buffer semantics); PAL8 palette from packet side data / extradata.
 - Oracle: no TSCC encoder; hand-built zlib(MSRLE) packet cross-decoded pixel-identical via patched AVI; unknown bpp -> PATCHWELCOME.
 - Workspace: 91 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): Lagarith decoder
+- lagarith.rs: port of lagarith.c + lagarithrac (release/9.1). Sparse VLC prob header (softfloat_reciprocal/mul bit-exact scaling), range coder (refill AV_RB16>>1, hash shortcut), zero-run/raw/solid plane modes, median+left predictors (YUY2 special line-1 head), YV12/YUY2/RGB24/RGBA frame types with negative-stride flip + decorrelate swaps.
+- Oracle: no lagarith encoder in oracle build (decoder only) — synthetic solid/raw-plane tests with hand-computed predictor expectations; range-coded path code-parity.
+- Workspace: 92 test binaries green.

@@ -6971,8 +6971,8 @@
    "c_file": "libavcodec/lagarith.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/lagarith.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -6980,8 +6980,8 @@
    "c_file": "libavcodec/lagarithrac.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/lagarith.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },

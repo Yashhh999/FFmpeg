@@ -1580,6 +1580,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_DXV => Some(Box::new(rustmpeg_codecs_video::dxv::DxvDecoder::new())),
         AV_CODEC_ID_FRAPS => Some(Box::new(rustmpeg_codecs_video::fraps::FrapsDecoder::new())),
         AV_CODEC_ID_TSCC => Some(Box::new(rustmpeg_codecs_video::tscc::TsccDecoder::new())),
+        AV_CODEC_ID_LAGARITH => Some(Box::new(rustmpeg_codecs_video::lagarith::LagarithDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
     }
