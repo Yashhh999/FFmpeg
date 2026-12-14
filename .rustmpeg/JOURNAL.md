@@ -2063,3 +2063,7 @@
   (480/480 samples) via raw-g729 synthetic packets. Key traps: FRAC_BITS=14 in
   lsp.c lsp2poly; ff_acelp_interpolate is IN-PLACE (reads see earlier writes);
   postfilter is passed pitch_delay_int[0] for both subframes.
+
+## wave-50 (cont) - QCELP
+- QCELP decoder (float): oracle maxerr 9.3e-6 on synthetic QCP RATE_FULL frames.
+  Bitmap unpacking via generated tables (field ids); erasure/I_F_Q path included.

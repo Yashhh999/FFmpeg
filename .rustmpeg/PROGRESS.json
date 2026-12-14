@@ -11057,10 +11057,10 @@
    "c_file": "libavcodec/qcelpdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/qcelp.rs (+ qcelp_tables.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: QCELP decoder; oracle maxerr 9.3e-6 on synthetic QCP RATE_FULL frames + erasure path."
   },
   {
    "c_file": "libavcodec/qdm2.c",
