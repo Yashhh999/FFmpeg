@@ -2027,3 +2027,6 @@
 
 ## wave-46 - MxPEG
 - MxPEG decoder via MJPEG passthrough for complete frames (MXM partial updates noted as MJPEG-bitmask dependency).
+
+## wave-46 cont - Nellymoser (partial)
+- Nellymoser decoder implemented (bands/dequant/bit-alloc/window overlap); IMDCT kernel differs from av_tx rotations - RMS-verified only, marked BLOCKED for exactness.

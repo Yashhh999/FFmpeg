@@ -9806,10 +9806,10 @@
    "c_file": "libavcodec/nellymoserdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "rustmpeg-codecs-audio::nellymoser",
+   "status": "BLOCKED",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-46: implemented; direct IMDCT kernel vs av_tx rotations mismatch (RMS within 5%, maxerr 0.23) - needs faithful tx MDCT port"
   },
   {
    "c_file": "libavcodec/nellymoserenc.c",
