@@ -343,3 +343,9 @@
 - smacker.rs: port of smacker.c video path (release/9.1). LE bit reader throughout, header trees from extradata (sub-tree VLCs via init_sparse_le + get_vlc2_le, escapes, bigtree recode tables with SMK_NODE offsets), MRU history (last_reset + smk_get_code), MONO/FULL(+SMK4 modes)/SKIP/FILL blocks, BE24 palette per frame, persistent plane.
 - Synthetic: hand-built extradata (single-leaf subtrees, 2-leaf bigtrees with lo/hi vals) + FILL frame verified. Sub-VLC (multi-leaf) path code-parity.
 - Workspace: 98 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): FFV1 decoder (bit-exact)
+- ffv1dec.rs: port of ffv1dec.c + ffv1_parse.c + ffv1dec_template.c + rangecoder (release/9.1). Range coder (build_rac_states bit-exact), Golomb-Rice (get_ur_golomb limit path) + range-coded symbols, extradata global header (versions 3/4, quant tables, initial states, CRC via util av_crc), frame/slice headers, context quant tables (5-input), run mode (ff_log2_run from mathtables.c), YUV + RGB/RCT paths, slices via trailer chain, ping-pong row buffers.
+- Forensics: right-edge context write is sample[0][w]=sample[0][w-1] in C pointer terms = our index w+3 (off-by-one from naive translation); slice trailer walk must not double-count trailer size.
+- Oracle bit-exact: v3 yuv420p/yuv444p/yuv420p10le/gbrp10le + v1 yuv420p (AVI, 2x2 slices).
+- Workspace: 99 test binaries green.
