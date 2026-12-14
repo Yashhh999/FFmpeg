@@ -39,6 +39,9 @@ const AVI_HEADERS: &[([u8; 4], [u8; 4])] = &[
 /// upstream. Obscure vendor fourccs are omitted; unknown tags map to
 /// `AV_CODEC_ID_NONE` (packets are still delivered).
 pub const BMP_TAGS: &[(i32, u32)] = &[
+    // LCL
+    (AV_CODEC_ID_MSZH, tg(b'M', b'S', b'Z', b'H')),
+    (AV_CODEC_ID_ZLIB, tg(b'Z', b'L', b'I', b'B')),
     // Huffyuv
     (AV_CODEC_ID_HUFFYUV, tg(b'H', b'F', b'Y', b'U')),
     (AV_CODEC_ID_FFVHUFF, tg(b'F', b'F', b'V', b'H')),

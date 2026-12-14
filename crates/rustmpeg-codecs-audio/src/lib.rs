@@ -6,6 +6,8 @@ pub mod aac;
 pub mod aac_swb;
 pub mod aac_tables;
 pub mod adpcm;
+pub mod adx;
+pub mod dfpwm;
 pub mod ac3;
 pub mod ac3_tables;
 pub mod mp3;
@@ -24,6 +26,8 @@ pub mod pcm;
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 
 pub use adpcm::{AdpcmDecoder, AdpcmEncoder};
+pub use adx::AdxDecoder;
+pub use dfpwm::DfpwmDecoder;
 pub use g711::{G711Decoder, G711Encoder};
 pub use g722::G722Decoder;
 pub use shorten::ShortenDecoder;

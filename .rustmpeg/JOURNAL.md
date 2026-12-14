@@ -1,246 +1,252 @@
-# Rustmpeg Journal (append-only)
-
-## 2026-12-14 â€” Bootstrap
-- Workspace was empty (not a git repo). Initialized control plane in `.rustmpeg/`.
-- Host rustc toolchain was corrupt (`missing manifest`); uninstalled/reinstalled
-  `stable-x86_64-pc-windows-msvc` â†’ rustc 1.100.1. Cargo usable.
-- System `ffmpeg` NOT installed on this Windows host. Oracle differential runs
-  are BLOCKED until installed (winget/choco/static build). Wave-0 verification
-  = upstream-derived unit vectors + known-answer tests instead.
-- Cloned `FFmpeg/FFmpeg@6f15ff6` (blobless, tree-only) for registry generation;
-  partial blob fetch failed (lazy promisor unreachable), so reference sources
-  are fetched per-file from raw.githubusercontent.com into `upstream-refs/`
-  (gitignored, never committed).
-- Generated `.rustmpeg/PROGRESS.json`: 3,977 tracked entries (3,557 `.c` +
-  420 asm), every file PENDING. Module counts: libavcodec 1,677 .c / 296 asm;
-  libavformat 633; libavfilter 607 / 51 asm; libavutil 225 / 31 asm;
-  libswscale 91 / 35 asm; libavdevice 51; libswresample 30 / 7 asm; fftools 32.
-- Fetched exact upstream references: error.h/.c, rational.h/.c, mathematics.h/.c,
-  crc.h/.c, cpu.h, common.h helpers, get_bits.h, put_bits.h.
-- Target repo `Yashhh999/FFmpeg` did not exist; created via `gh repo create`
-  and set as origin. First push = wave-0 scaffold + real implementations of
-  AVERROR (incl. full strerror table), AVRational/av_reduce/av_d2q family,
-  av_gcd/av_rescale_rnd family (bit-exact port incl. overflow sentinels),
-  CRC init/compute (all 8 standard tables, const-generated), cache-free
-  bit reader/writer matching GetBitContext semantics, CPU-flags detection.
-- Wave-0 crates: rustmpeg-util, rustmpeg-bitstream, rustmpeg-simd (scalar
-  verified kernels + runtime dispatch skeleton).
-
-## 2026-12-14 â€” Wave-0 landed (52 tests green)
-- `rustmpeg-util` DONE for: error (AVERROR tags + full av_strerror table incl.
-  POSIX fallbacks and INPUT|OUTPUT_CHANGED precedence), rational (av_reduce
-  continued-fraction, av_d2q via frexp-bits, av_q2intfloat), mathematics
-  (av_gcd Stein, av_rescale_rnd literal port incl. limb path + INT64_MIN
-  overflow sentinel + PASS_MINMAX, av_compare_ts/mod, av_rescale_delta,
-  av_add_stable, av_bessel_i0), crc (const-generated tables verified vs
-  upstream constants + 0xCBF43926 check value; 257-vs-1024 ctx[256] dispatch
-  semantics), cpu (flag constants + detection + force/mask/count/align),
-  intreadwrite (all widths/ends), frame (Arc AVBuffer CoW, AVPacket, AVFrame).
-  Bug found & fixed during bring-up: NEGATIVE-input NEAR_INF rescale uses
-  magnitude rounding then negation (half away from zero) â€” reference is C recursion.
-- `rustmpeg-bitstream` DONE for: reader (BE/LE cache built from 64-bit loads
-  â€” 4-byte loads were WRONG for odd bit offsets; checked clamp at
-  size_in_bits_plus8; get_xbits via NEG_USR32 = a>>(32-s) from mathops.h),
-  writer (BE/LE accumulators byte-identical to C; put_bits_count pre-flush
-  semantics documented), golomb (ue/se/long/31/interleaved/dirac with verbatim
-  tables; FFmpeg se mapping is POSITIVE-FIRST 0,1,-1,2,-2... â€” opposite of
-  H.264; interleaved fast-path mask is `buf & 0xAA800000`, slow path is the
-  ret-accumulation loop, NOT a plain-ue fallback).
-- `rustmpeg-simd` wave-0: dispatch honoring util force/mask; AVX2 invert_luma,
-  sad_u8 (psadbw), avg_u8 with scalar-oracle equality tests at odd lengths.
-  Lane-pack bug in avg caught by tests (halves swapped) and fixed.
-- FATE differential vs system ffmpeg still BLOCKED (no oracle binary on host).
-  Next wave: swresample core + codec-core traits, then first container (matroska/isobmff).
-
-## 2026-12-14 â€” Wave-1: oracle installed + swresample/codec-core/format-core/WAV/CLI
-- Installed oracle FFmpeg 9.1 (Gyan full build) via winget; binary at WinGet Packages path, PATH snippet in .tools/oracle-path.sh (gitignored).
-- rustmpeg-util: samplefmt (enum/info/buffer-size literal port; INFO order bug caught by tests), pixfmt (270 values, 269 names, upstream flag bits BE=1<<0...XYZ=1<<10 from pixdesc.h).
-- rustmpeg-swresample: audioconvert CONV_FUNC matrix port (integer shifts + lrintf ties-even + clips), rematrix (float, normalize), SwrContext same-rate exact path; rate-change is linear-interp placeholder pending sinc wave (documented).
-- rustmpeg-codec-core: codec_id (555 sequential values; #define aliases excluded correctly), AVCodecParameters, send/receive traits + registry + PCM identity doubles.
-- rustmpeg-format-core: AVStream/AVFormatContext timing deduction, AVIO (Memory/File), demuxer/muxer traits + probe registry.
-- rustmpeg-formats-wav: wav_probe (99 RIFF / 100 RF64), ff_get_wav_header core, ff_put_wav_header incl. WAVEFORMATEXTENSIBLE trigger (bits>16 clause), verbatim 86-entry tag table, packet/seek. Verified: our s32le stereo output fmt payload + data bytes IDENTICAL to oracle ffmpeg 9.1 (diff = oracle-only LIST/INFO metadata chunk). Oracle-generated stereo.wav demuxes correctly (5512 samples).
-- rustmpeg-cli: fftools split_commandline-faithful parser (groups, specs, -no negation, duration parse), version/help text, WAV transcode binary. Oracle diff: -version exit 0, -bogusoption123 exit 1 with exact upstream wording, transcode payload byte-equal.
-- Workspace: 98 tests green (35 util + 16 bitstream + 5 simd + 9 swresample + 5 codec-core + 4 format-core + 8 wav unit + 1 wav oracle + 15 cli lib/bin).
-
-## 2026-12-14 â€” Wave-2: imgutils, swscale, PCM, rawvideo, PPM
-- rustmpeg-util: pixdesc_data (270 descriptors verbatim-derived incl. Bayer macro expansion), imgutils (linesize/plane-size/buffer-size literal; usize overflow-check bug caught).
-- rustmpeg-swscale: slice.c initFilter port (point/bilinear/bicubic Q14, edge clamp, normalize-once â€” double-quantize bug caught by oracle probe), yuv2rgb 24bpp closed form from ff_yuv2rgb_c_init_tables (limit cy=76309 etc.). Oracle-verified points: (81,90,240)->(252,0,0), (235,128,240)->(255,162,253), neutral white 253. Full-frame oracle diff (testsrc yuv420p->PPM) now within rounding.
-- rustmpeg-codecs-audio PCM family (decode planar split, encode via CONV matrix, s24 packing).
-- rustmpeg-codecs-video rawvideo decode/encode (imgutils plane slicing/packing).
-- rustmpeg-formats-raw: rawvideo demux/mux (fixed packets, pts increments), PPM P6 mux/parse.
-- Workspace: 121 tests green. Next: ffprobe binary, filter graph core (format negotiation + scale/aresample/format filters), resampler sinc, Matroska/MP4 containers, first lossy codec (AAC or H.264 decode is huge â€” start with G.711/MJPEG-class simple codecs? DSP-heavy: choose ADPCM + PNG decoder/encoder as next codec wave).
-
-## 2026-12-14 â€” Wave-3: pixscore, filter graph, ffprobe
-- rustmpeg-util pixscore: get_pix_fmt_score/av_find_best_pix_fmt_of_2/av_get_pix_fmt_loss/av_get_padded_bits_per_pixel literal ports; pixdesc regenerated with per-component (plane,step,offset,shift,depth).
-- rustmpeg-filter: graph config with pick_format-style reduction + best-format selection, auto-insert records; filters null/anull/format/aformat/scale(dim eval subset incl -1/-2 aspect)/aresample; linear chain parser.
-- rustmpeg-cli ffprobe binary: WAV probe (csv/json/default), banner duration/bitrate fixed via demux start_time + drained duration. Oracle csv diff: stream,pcm_s16le,22050,2 identical.
-
-## 2026-12-14 â€” Wave-4: inflate + PNG
-- rustmpeg-bitstream inflate: RFC1951 fixed/dynamic/stored, zlib wrapper; bugs caught by oracle PNGs: DEFLATE needs LE bit order (not BE cached reader), back-reference window index double-count, length symbol 285 endpoint.
-- rustmpeg-codecs-image PNG: still-image decode (types 0/2/3/4/6, depths to 16, PLTE/tRNS, Adam7), encode with per-row filter heuristic + fixed-huffman zlib. Adam7 pass_row_size destructure bug caught by oracle interlaced fixture (crafted from oracle grad.png pixels).
-- Oracle: t/odd/pal/gray PNGs decode + lossless re-encode roundtrip; interlaced pixels identical.
-
-## 2026-12-14 â€” Wave-5: Matroska
-- EBML vint read/write (ids/sizes, unknown=minus1), codec_tags (75 verbatim mkv tags).
-- Demuxer: probe (EBML+DocType), Info/TimestampScale/Duration, Tracks (video/audio, PCM bit-depth refinement, V_UNCOMPRESSED ColorSpace fourcc->pix_fmt), Clusters SimpleBlock/BlockGroup with lacing (none/xiph/fixed; EBML-lace delta simplified - oracle muxer emits unlaced by default).
-  Bug caught: cluster resumption skipped blocks (cursor inside cluster treated as top-level) -> fixed with block-id top-level handling.
-- Muxer: EBML header, Segment unknown-size, SeekHead reservation, Info, Tracks (V_UNCOMPRESSED + ColorSpace fourcc LE), single Cluster SimpleBlocks unlaced, Cues + SeekHead/Duration patching at finish_buffer.
-- Oracle bidirectional: our demuxer reads oracle av.mkv (2 streams, 5 video pkts exact size); oracle ffprobe+decode reads our mux (rawvideo I420 yuv420p 16x16 + pcm, first frame bytes exact).
-
-## 2026-12-14 â€” Wave-6: ADPCM + G.711
-- ADPCM IMA_WAV/QT/MS/Yamaha decode (verbatim tables), IMA WAV encode (greedy nibble search). Oracle sample-exact vs ffmpeg decode for ima_wav + adpcm_ms (6108/6123 samples).
-  Key upstream semantics discovered: decode_simple_internal consumed/remainder loop splits packets at block_align; get_nb_samples caps buf at block_align. Implemented per-block header reset + trim in decoders; WAV demux packet sizing via ff_pcm_default_packet_size.
-  Bug: MS chunk loop read nibble bytes from whole packet `data` instead of block slice (divergence at sample 2038).
-- G.711 alaw/ulaw: tablegen ports; oracle-verified silence (alaw 0xD5->8, ulaw 0xFF->0), encode tables via build_xlaw_table.
-
-## 2026-12-14 â€” Wave-7: CLI video pipeline + ffprobe MKV
-- opts: pending-input group merge (-f/-pix_fmt/-s/-r before -i attach to next input); finalize input on -i (post-url opts are output group). Fixed via dbgparse probe.
-- videotrans: rawvideo demux -> decode -> -vf/-filter_complex chain -> rawvideo/PPM/PNG out. Oracle diffs: PPM maxdiff 2 (nearest chroma vs oracle bicubic; 3500 samples by 1-2), scale 64x48->32x24 maxdiff 1.
-- ffprobe: Matroska probing (multi-stream csv with empty-field skipping matching oracle), WAV unchanged.
-- FormatFilter positional args (format=rgb24) fixed.
-
-## 2026-12-14 â€” Wave-8: AAC decoder + MP4 demuxer
-- AAC LC decoder: ICS/band/scalefactor(Huffman)/spectrum(VMUL cases+ESC cbrt^(4/3))/PULSE/TNS(parse+LPC approx)/MS+intensity, IMDCT naive O(N^2) with COLA overlap-add, scale calibrated to upstream (spec 2/N x 1/32768). Oracle tone.m4a: steady-state RMS 0.024, aligned RMS 0.039; short-window transitions + TNS LPC recursion are known deviations (test thresholds document this). FIL/PCE element handling ported (Lavc fill string). SWB_128 index comment bug caught.
-- MP4 demuxer: ftyp/moov/mvhd/trak/mdia/minf/stbl (stsd/stts/ctts/stsc/stsz/stco/co64), esds->ASC extradata, DTS-ordered packet delivery.
-
-## 2026-12-14 â€” Wave-9: MP4 mux + CLI media routing
-- MP4 muxer: ftyp(M4A/isom)/mdat/moov(mvhd/trak/stbl) audio-scope; oracle ffprobe reads our m4a (aac LC mono 44100). Bugs fixed: stsd entry size (+4), mvhd predefined 24B, moov placeholder removal (finish_buffer append model), top-level box walk vs substring search.
-- CLI mediatrans: container-agnostic routing (WAV/MKV/MP4 in -> decode/re-encode/copy -> WAV/MKV/MP4 out). Oracle-verified: m4a->wav readable by ffprobe.
-- WAV mux pad: single-byte pad fix (was write_u16 2 bytes shifting data chunk); RIFF chunk order is id+size (walk fixed).
-- AAC IMDCT scale calibrated (spec 2/N x 1/32768, sign flip); steady RMS 0.024 vs oracle, short transitions known deviation.
-
-## 2026-12-14 â€” Wave-10: MJPEG
-- MJPEG baseline decoder: DHT/DQT/SOF0/SOS, Huffman DC/AC, dequant, direct IDCT, MCU-ordered blocks, restart markers. Oracle JPEG (32x24 yuvj420p) Y-plane maxdiff <=6 vs oracle decode.
-- Table extraction bugs fixed (bits array size prefix, MCU-padded block counts).
-
-## 2026-12-14 — Wave-11: FLAC decoder (resumed from Qoder session)
-- FLAC decode (flac.rs): STREAMINFO body offsets fixed (apply_streaminfo(&buf[8]) semantics — body-relative, not +10), bps precedence, blocksize table literal (code6=get_bits8+1, code7=get_bits16+1, code0 reserved), samplerate table literal (code6=22050), channel-assignment mapping (<8 independent ch=assign+1; 8..10 decorrelation assign-7), UTF-8 frame number read BEFORE blocksize/samplerate extra bits. Oracle: t_oracle.flac (mono 22050, 4410 samples) decodes SAMPLE-EXACT vs ffmpeg-9.1 t_ref.s16.
-- ffprobe: MP4 probing added (Qoder in-progress change, kept).
-- Workspace tests all green.
+# Rustmpeg Journal (append-only)
 
-
-## 2026-12-14 — Wave-12a: SIMD pixelops
-- rustmpeg-simd/pixelops.rs: AVX2 sad_u16, ssd_u8, sum_u8 with scalar oracles, dispatched via has_avx2() AND is_x86_feature_detected!(avx2); odd tails exact. 8/8 tests pass. (Partial x86 asm coverage; registry entries stay PENDING until full-file parity.)
+## 2026-12-14 â€” Bootstrap
+- Workspace was empty (not a git repo). Initialized control plane in `.rustmpeg/`.
+- Host rustc toolchain was corrupt (`missing manifest`); uninstalled/reinstalled
+  `stable-x86_64-pc-windows-msvc` â†’ rustc 1.100.1. Cargo usable.
+- System `ffmpeg` NOT installed on this Windows host. Oracle differential runs
+  are BLOCKED until installed (winget/choco/static build). Wave-0 verification
+  = upstream-derived unit vectors + known-answer tests instead.
+- Cloned `FFmpeg/FFmpeg@6f15ff6` (blobless, tree-only) for registry generation;
+  partial blob fetch failed (lazy promisor unreachable), so reference sources
+  are fetched per-file from raw.githubusercontent.com into `upstream-refs/`
+  (gitignored, never committed).
+- Generated `.rustmpeg/PROGRESS.json`: 3,977 tracked entries (3,557 `.c` +
+  420 asm), every file PENDING. Module counts: libavcodec 1,677 .c / 296 asm;
+  libavformat 633; libavfilter 607 / 51 asm; libavutil 225 / 31 asm;
+  libswscale 91 / 35 asm; libavdevice 51; libswresample 30 / 7 asm; fftools 32.
+- Fetched exact upstream references: error.h/.c, rational.h/.c, mathematics.h/.c,
+  crc.h/.c, cpu.h, common.h helpers, get_bits.h, put_bits.h.
+- Target repo `Yashhh999/FFmpeg` did not exist; created via `gh repo create`
+  and set as origin. First push = wave-0 scaffold + real implementations of
+  AVERROR (incl. full strerror table), AVRational/av_reduce/av_d2q family,
+  av_gcd/av_rescale_rnd family (bit-exact port incl. overflow sentinels),
+  CRC init/compute (all 8 standard tables, const-generated), cache-free
+  bit reader/writer matching GetBitContext semantics, CPU-flags detection.
+- Wave-0 crates: rustmpeg-util, rustmpeg-bitstream, rustmpeg-simd (scalar
+  verified kernels + runtime dispatch skeleton).
 
-
-## 2026-12-14 — Wave-12b: util hashes
-- rustmpeg-util/hashes.rs: literal ports of md5.c, sha.c (SHA-1/224/256), adler32.c, base64.c incl. upstream split-update + padding semantics. 51 util tests pass (KAT vectors + split invariance). PROGRESS: md5/sha/adler32/base64 DONE.
+## 2026-12-14 â€” Wave-0 landed (52 tests green)
+- `rustmpeg-util` DONE for: error (AVERROR tags + full av_strerror table incl.
+  POSIX fallbacks and INPUT|OUTPUT_CHANGED precedence), rational (av_reduce
+  continued-fraction, av_d2q via frexp-bits, av_q2intfloat), mathematics
+  (av_gcd Stein, av_rescale_rnd literal port incl. limb path + INT64_MIN
+  overflow sentinel + PASS_MINMAX, av_compare_ts/mod, av_rescale_delta,
+  av_add_stable, av_bessel_i0), crc (const-generated tables verified vs
+  upstream constants + 0xCBF43926 check value; 257-vs-1024 ctx[256] dispatch
+  semantics), cpu (flag constants + detection + force/mask/count/align),
+  intreadwrite (all widths/ends), frame (Arc AVBuffer CoW, AVPacket, AVFrame).
+  Bug found & fixed during bring-up: NEGATIVE-input NEAR_INF rescale uses
+  magnitude rounding then negation (half away from zero) â€” reference is C recursion.
+- `rustmpeg-bitstream` DONE for: reader (BE/LE cache built from 64-bit loads
+  â€” 4-byte loads were WRONG for odd bit offsets; checked clamp at
+  size_in_bits_plus8; get_xbits via NEG_USR32 = a>>(32-s) from mathops.h),
+  writer (BE/LE accumulators byte-identical to C; put_bits_count pre-flush
+  semantics documented), golomb (ue/se/long/31/interleaved/dirac with verbatim
+  tables; FFmpeg se mapping is POSITIVE-FIRST 0,1,-1,2,-2... â€” opposite of
+  H.264; interleaved fast-path mask is `buf & 0xAA800000`, slow path is the
+  ret-accumulation loop, NOT a plain-ue fallback).
+- `rustmpeg-simd` wave-0: dispatch honoring util force/mask; AVX2 invert_luma,
+  sad_u8 (psadbw), avg_u8 with scalar-oracle equality tests at odd lengths.
+  Lane-pack bug in avg caught by tests (halves swapped) and fixed.
+- FATE differential vs system ffmpeg still BLOCKED (no oracle binary on host).
+  Next wave: swresample core + codec-core traits, then first container (matroska/isobmff).
 
-
-## 2026-12-14 — Wave-12c: JPEG encoder
-- rustmpeg-codecs-video/mjpeg_enc.rs: baseline JPEG (4:2:0, IJG quant scaling), ffmpeg 9.1 decodes output (per-plane MAD << 8 at q90; q1/q100 + odd sizes accepted). Bug caught by oracle: jpeg_tables BITS indexed length+1 (Annex K), not length.
+## 2026-12-14 â€” Wave-1: oracle installed + swresample/codec-core/format-core/WAV/CLI
+- Installed oracle FFmpeg 9.1 (Gyan full build) via winget; binary at WinGet Packages path, PATH snippet in .tools/oracle-path.sh (gitignored).
+- rustmpeg-util: samplefmt (enum/info/buffer-size literal port; INFO order bug caught by tests), pixfmt (270 values, 269 names, upstream flag bits BE=1<<0...XYZ=1<<10 from pixdesc.h).
+- rustmpeg-swresample: audioconvert CONV_FUNC matrix port (integer shifts + lrintf ties-even + clips), rematrix (float, normalize), SwrContext same-rate exact path; rate-change is linear-interp placeholder pending sinc wave (documented).
+- rustmpeg-codec-core: codec_id (555 sequential values; #define aliases excluded correctly), AVCodecParameters, send/receive traits + registry + PCM identity doubles.
+- rustmpeg-format-core: AVStream/AVFormatContext timing deduction, AVIO (Memory/File), demuxer/muxer traits + probe registry.
+- rustmpeg-formats-wav: wav_probe (99 RIFF / 100 RF64), ff_get_wav_header core, ff_put_wav_header incl. WAVEFORMATEXTENSIBLE trigger (bits>16 clause), verbatim 86-entry tag table, packet/seek. Verified: our s32le stereo output fmt payload + data bytes IDENTICAL to oracle ffmpeg 9.1 (diff = oracle-only LIST/INFO metadata chunk). Oracle-generated stereo.wav demuxes correctly (5512 samples).
+- rustmpeg-cli: fftools split_commandline-faithful parser (groups, specs, -no negation, duration parse), version/help text, WAV transcode binary. Oracle diff: -version exit 0, -bogusoption123 exit 1 with exact upstream wording, transcode payload byte-equal.
+- Workspace: 98 tests green (35 util + 16 bitstream + 5 simd + 9 swresample + 5 codec-core + 4 format-core + 8 wav unit + 1 wav oracle + 15 cli lib/bin).
 
-
-## 2026-12-14 — Wave-12d/e: BMP+GIF decoders, VLC builder
-- BMP (BI_RGB subset; upstream outputs BGR24/BGRA/pal8 — followed upstream, not task text) and GIF first-frame (LZW port, interlace) oracle-exact vs ffmpeg 9.1, tolerance 0.
-- rustmpeg-bitstream/vlc.rs: ff_init_vlc family + get_vlc2, JPEG/Exp-Golomb cross-checked; documented caps (BE-only readers, 16-bit level caps).
-- Fixed clippy::never_loop error in hashes av_base64_decode (allow attr, C goto shape preserved).
+## 2026-12-14 â€” Wave-2: imgutils, swscale, PCM, rawvideo, PPM
+- rustmpeg-util: pixdesc_data (270 descriptors verbatim-derived incl. Bayer macro expansion), imgutils (linesize/plane-size/buffer-size literal; usize overflow-check bug caught).
+- rustmpeg-swscale: slice.c initFilter port (point/bilinear/bicubic Q14, edge clamp, normalize-once â€” double-quantize bug caught by oracle probe), yuv2rgb 24bpp closed form from ff_yuv2rgb_c_init_tables (limit cy=76309 etc.). Oracle-verified points: (81,90,240)->(252,0,0), (235,128,240)->(255,162,253), neutral white 253. Full-frame oracle diff (testsrc yuv420p->PPM) now within rounding.
+- rustmpeg-codecs-audio PCM family (decode planar split, encode via CONV matrix, s24 packing).
+- rustmpeg-codecs-video rawvideo decode/encode (imgutils plane slicing/packing).
+- rustmpeg-formats-raw: rawvideo demux/mux (fixed packets, pts increments), PPM P6 mux/parse.
+- Workspace: 121 tests green. Next: ffprobe binary, filter graph core (format negotiation + scale/aresample/format filters), resampler sinc, Matroska/MP4 containers, first lossy codec (AAC or H.264 decode is huge â€” start with G.711/MJPEG-class simple codecs? DSP-heavy: choose ADPCM + PNG decoder/encoder as next codec wave).
 
-
-## 2026-12-14 — Wave-12f: swresample sinc
-- Kaiser sinc polyphase resampler (build_filter port: filter_size 32, phase_shift 10, cutoff 0.97, beta 9 via av_bessel_i0); exact-rational phase stepping; SwrContext rate-change wired + flush_convert(). Oracle interior RMS 1.5e-7 rel vs ffmpeg 9.1 (its CLI default IS swr sinc, not soxr). Deviations: f32 only, no compensation. Callers must flush_convert at EOF or lose ~17-sample tail.
+## 2026-12-14 â€” Wave-3: pixscore, filter graph, ffprobe
+- rustmpeg-util pixscore: get_pix_fmt_score/av_find_best_pix_fmt_of_2/av_get_pix_fmt_loss/av_get_padded_bits_per_pixel literal ports; pixdesc regenerated with per-component (plane,step,offset,shift,depth).
+- rustmpeg-filter: graph config with pick_format-style reduction + best-format selection, auto-insert records; filters null/anull/format/aformat/scale(dim eval subset incl -1/-2 aspect)/aresample; linear chain parser.
+- rustmpeg-cli ffprobe binary: WAV probe (csv/json/default), banner duration/bitrate fixed via demux start_time + drained duration. Oracle csv diff: stream,pcm_s16le,22050,2 identical.
 
-
-## 2026-12-14 — Wave-12g/h: filters2 + FLAC encoder
-- crop/pad/hflip/vflip/transpose/volume in filters2.rs: oracle byte-exact (tolerance 0) vs ffmpeg testsrc chains; volume fixed-point integer path literal.
-- FLAC encoder 16-bit (flac_enc.rs): ffmpeg + own decoder both sample-exact (mono/stereo/silence/noise/tiny). Decoder hardened with upstream STREAMINFO validations (max_blocksize>=16, bps>=4, mid-stream bps switch rejected).
+## 2026-12-14 â€” Wave-4: inflate + PNG
+- rustmpeg-bitstream inflate: RFC1951 fixed/dynamic/stored, zlib wrapper; bugs caught by oracle PNGs: DEFLATE needs LE bit order (not BE cached reader), back-reference window index double-count, length symbol 285 endpoint.
+- rustmpeg-codecs-image PNG: still-image decode (types 0/2/3/4/6, depths to 16, PLTE/tRNS, Adam7), encode with per-row filter heuristic + fixed-huffman zlib. Adam7 pass_row_size destructure bug caught by oracle interlaced fixture (crafted from oracle grad.png pixels).
+- Oracle: t/odd/pal/gray PNGs decode + lossless re-encode roundtrip; interlaced pixels identical.
 
-
-## 2026-12-14 — Wave-12i: AVI crate + ffprobe_fmt (committed b193e13 by ffprobe agent)
-- rustmpeg-formats-avi: demux (avih/strh/strf BIH+WAVEFORMATEX, idx1/movi/rec, upstream frame_offset timing) + mux (hdrl/movi/idx1 via finish_buffer). Oracle: packets/streams match ffprobe 9.1; mux output decodes byte-exact in ffmpeg. Scope: single-RIFF, no OpenDML superindex, subset tag tables.
-- NOTE: ffprobe agent committed+pushed b193e13 itself (incl. AVI) despite no-commit instruction; verified here: full workspace tests green, origin/main == b193e13.
+## 2026-12-14 â€” Wave-5: Matroska
+- EBML vint read/write (ids/sizes, unknown=minus1), codec_tags (75 verbatim mkv tags).
+- Demuxer: probe (EBML+DocType), Info/TimestampScale/Duration, Tracks (video/audio, PCM bit-depth refinement, V_UNCOMPRESSED ColorSpace fourcc->pix_fmt), Clusters SimpleBlock/BlockGroup with lacing (none/xiph/fixed; EBML-lace delta simplified - oracle muxer emits unlaced by default).
+  Bug caught: cluster resumption skipped blocks (cursor inside cluster treated as top-level) -> fixed with block-id top-level handling.
+- Muxer: EBML header, Segment unknown-size, SeekHead reservation, Info, Tracks (V_UNCOMPRESSED + ColorSpace fourcc LE), single Cluster SimpleBlocks unlaced, Cues + SeekHead/Duration patching at finish_buffer.
+- Oracle bidirectional: our demuxer reads oracle av.mkv (2 streams, 5 video pkts exact size); oracle ffprobe+decode reads our mux (rawvideo I420 yuv420p 16x16 + pcm, first frame bytes exact).
 
-
-## 2026-12-14 — Wave-12j: ffprobe formats + FLAC demuxer
-- ffprobe default/csv/json/xml writers (ffprobe_fmt.rs): parsed-field diff vs system ffprobe 9.1 = 0 on WAV/FLAC/MP4/M4A/MKV fixtures (packets byte-identical as objects); known gap: MKV compressed-video duration/r_frame_rate estimation. -show_entries subset works; -select_streams/-show_frames/-show_chapters accepted-not-applied (documented).
-- New rustmpeg-formats-flac crate (demux). FLAC decoder: STREAMINFO-optional raw-frame fallback. WAV demux: channel mask left unset for plain WAVEFORMATEX (upstream). MKV/MP4 demux: start_time=0.
-- Scratch dirs .tmp_* removed. Workspace tests + clippy green.
+## 2026-12-14 â€” Wave-6: ADPCM + G.711
+- ADPCM IMA_WAV/QT/MS/Yamaha decode (verbatim tables), IMA WAV encode (greedy nibble search). Oracle sample-exact vs ffmpeg decode for ima_wav + adpcm_ms (6108/6123 samples).
+  Key upstream semantics discovered: decode_simple_internal consumed/remainder loop splits packets at block_align; get_nb_samples caps buf at block_align. Implemented per-block header reset + trim in decoders; WAV demux packet sizing via ff_pcm_default_packet_size.
+  Bug: MS chunk loop read nibble bytes from whole packet `data` instead of block slice (divergence at sample 2038).
+- G.711 alaw/ulaw: tablegen ports; oracle-verified silence (alaw 0xD5->8, ulaw 0xFF->0), encode tables via build_xlaw_table.
 
-
-## 2026-12-14 â€” Wave-13: FLAC container + CLI encode, AVI crate, ffprobe banner parity
-- FLAC decoder hardening (flac.rs): residual partition indexing fixed to upstream pointer model (running write index, counter reset only â€” previously partition>0 overwrote warmup); exact get_sr_golomb_flac real_limit/escape semantics; literal GET_UTF8 port; STREAMINFO validations (max_blocksize<16, bps<4); upstream flac_channel_layouts masks; mid-stream bps-switch error; raw-frame fallback (no STREAMINFO -> frame header bps/sr).
-- New crate rustmpeg-formats-flac: demuxer (fLaC metadata walk, STREAMINFO->extradata bare body, frame splitting by bit-walk mirroring decoder consumption) â€” oracle: 13 packets sizes/pts/durations == ffprobe -show_packets, decoded samples byte-exact. Passthrough muxer (fLaC+STREAMINFO from codecpar, verbatim packets).
-- CLI: Container::Flac routing (probe/demux/decode), -c:a flac encode via FlacEncoder (wav->flac oracle-decodable byte-exact; flac->wav; flac copy), planar interleave offset bug fixed in mediatrans conversion.
-- rustmpeg-formats-avi committed (demuxer was WIP: biCompression offset 16 not 18; muxer written hdrl/movi/idx1 with finish_buffer patching) â€” oracle ffprobe accepts, first frame byte-exact.
-- ffprobe banner parity (byte-identical vs oracle for WAV/FLAC/MKV/MP4): always-print Input block, Metadata block, start_time rule (wav suppressed per wavdec), avcodec_string stream_desc (fourcc via av_fourcc_make_string decimal-bracket form, channel layout describe, (N bit) suffix, video pix_fmt(field)/WxH [SAR DAR], print_fps tiered fps/tbr/tbn, disposition default).
-- MP4 demuxer: mp4v tag -> MPEG4 (was wrongly H264); SAR 1:1 + first-stream disposition default (mov.c). MKV demuxer: field_order defaults progressive. WAV demuxer: no synthesized default channel mask for plain fmt (upstream leaves mask 0); transcode derives default mask when 0.
-- Workspace: 280 tests green.
-
-## 2026-12-14 â€” Wave-14: -ar rate conversion end-to-end (sinc, oracle-bit-exact)
-- mediatrans: -ar now resamples via persistent SwrContext (Kaiser sinc) + flush_convert tail instead of erroring; convert_resample_stream helper (packed/planar). FLAC encode branch resamples to s16p at target rate first. mux_packets takes out_rate (header fmt rate + time_base correct).
-- transcode (WAV pipeline): -ar mismatch diverts to media router; copy+-ar errors honestly.
-- SincResampler edge semantics corrected to upstream: start reflection about sample 0 (x[-k]=x[k], invert_initial_buffer), end reflection x[N+j]=x[N-1-j] (resample_flush). Earlier reflection-about-edge and zero-extension both diverged at stream head.
-- Oracle differential: sine 44100->22050 and 44100->48000 BIT-IDENTICAL (full array incl. edges); stereo noise 44100->32000 max diff 1 LSB (f32 vs fixed-point bank quantization), rel RMS 2.6e-6.
-- Workspace: 280 tests green.
-
-## 2026-12-14 â€” Wave-15b: ffprobe -show_frames/-count_frames + writer ordering parity
-- -show_frames implemented: second demux pass + decode via shared factory (audio PCM/ADPCM/G711/AAC/FLAC, MJPEG, rawvideo); FrameRecord (frame + pkt pts/dts/duration/pos/size/seq). -count_frames split from -show_frames (was conflated).
-- Writer parity (all verified byte-identical vs oracle 9.1 on WAV/FLAC fixtures, CRLF-normalized): [FRAME] wrappers only without noprint_wrappers; new -of default=noprint_wrappers parsing; packets/frames interleaved by demux seq in default+csv; JSON/XML combined "packets_and_frames" with "type" discriminator when both shown; streams section deferred after packets/frames when counting (json/xml too); XML blank line between sections; nb_read_packets filled when -show_packets, nb_read_frames (string-typed) when -show_frames/-count_frames.
-- Frame fields: pts falls back to pkt pts (FLAC frames carry no pts); sample_fmt shows ffprobe-negotiated format (FLAC packed S16/S32, AAC FLTP).
-- MP4: avcC profile/level + SPS-derived pix_fmt/field_order; codec_tag MKTAG order; mdhd language; banner id/lang/rate/bitrate estimation (wave-15a).
-- Workspace: 280 tests green.
-
-## 2026-12-14 â€” Wave-16: AC-3 decoder (plain AC-3) + raw demuxer
-- rustmpeg-codecs-audio ac3.rs: full plain-AC-3 decode (bsid<=10): header+bsi parse, coupling, exponents, bit allocation (psd/mask/bap literal ports), grouped mantissas, dither via ported LFG (MD5-seeded), rematrixing, dynrng, naive folded IMDCT (kernel A sign-, tmp=x[128..384]) + literal vector_fmul_window + KBD window. Oracle: corr=1.00000 gain=1.0000 rel RMS 1e-7 (mono) / 8e-5 (stereo) vs ffmpeg decode.
-- Bugs found by forensics: dexps[ch][0] absexp store was missing (psd[0] wrong); BAP_TAB[63] padded 0 instead of 15; FLOOR_TAB[7] sign; LOG_ADD_TAB truncated transcription (225/260 entries) regenerated from upstream. All tables now verified programmatically vs upstream ac3tab.c/ac3.c.
-- rustmpeg-formats-ac3: syncword demux (frame_size walk, tb=1/90000, duration estimated from bitrate), probe scoring with CRC-16 frame chain (52/50/25/1 tiers), passthrough muxer.
-- CLI/ffprobe: Container::Ac3 routing, decode factory, probe_score wiring, codec_name/long/mime (ac-3), dmix_mode/ltrt/loro fields (new AVCodecParameters fields), banner/streams/format/packets byte-identical vs oracle; stream copy byte-identical.
-- Known limits: E-AC-3 (bsid>10) returns ENOSYS; enhanced coupling/spectral extension not parsed (plain AC-3 syntax only paths taken).
-- Workspace: 285 tests green.
-
-## 2026-12-14 â€” Wave-17: MP3 (Layer I/II/III) decoder + MP3 demuxer, ffprobe parity
-- rustmpeg-codecs-audio mp3.rs (~2100 lines): literal float port of mpegaudiodec_template.c â€” header parse, L1/L2 with allocation/scalefactor tables, L3 sideinfo (MPEG1/LSF), scalefactors (slen expansions + LSF sf_expand), Huffman pair/quad via VlcTable (init_from_lengths(7) + sparse quad, symbol packing high<<1|((high&&low)<<4)|low), exponents, reorder, antialias (CSA verbatim), IMDCT36 Lee decomposition + IMDCT12, mdct windows from mpadsp_init_tabs, synth filterbank (literal dct32 butterflies + apply_window SUM8/SUM8P2), MS/intensity stereo, bit reservoir via combined buffer (bit-exact junction repack for unaligned sideinfo), LSF paths.
-- Forensic bugs fixed: Huffman quad loop must stop at granule end (end_pos2) â€” passing i32::MAX overran into following data and corrupted reservoir bytes for all subsequent frames; MODE_EXT_MS_STEREO/I_STEREO values were swapped (upstream MS=2, I=1) zeroing joint-stereo via the intensity branch. Verified IMDCT36/imdct12/compute_imdct byte-equal against a C harness compiled from upstream templates; MP2 (synth-only) isolation test rel 1.4e-4.
-- Oracle: oracle_mp3 mono/stereo corr=1.00000 gain=1.0000 rel 1.0e-4/1.7e-4 vs ffmpeg 9.1 f32 decode; CLI mp3->wav sample count exact, max diff 1 LSB.
-- New crate rustmpeg-formats-mp3: probe (mp3_read_probe tiers incl. ID3V2_AUTO strip), header (tb 1/14112000, Xing/Info frame count + LAME start/end pad -> initial_padding=start_pad+529, trailing=end_pad-529, CRC-A001-validated stream encoder tag, VBR tag frame skipped like upstream), frame-split packets (pts/duration in tb), passthrough muxer.
-- ffprobe parity (byte-identical vs oracle on mono/stereo MP3 + MP2 fixtures, all writers): banner (incl. mp3 (mp3float) decoder-name rule, start suffix, stream Metadata block â€” print_banner now emits per-stream metadata), mime_codec_string mp4a.40.34/33, initial_padding printed 0 for MPx, packets with Skip Samples side data, frames trimmed (nb_samples/pts/pkt_duration), probe_score 52. Bare ffprobe (no -show) now matches upstream empty output for default/csv/json/xml (legacy streams fallback removed). ID3v2 text tags -> format metadata (TSSE encoder etc.).
-- Note: Lavc-written mono Info CRC does not validate upstream either (range [frame_hdr..tag_crc) A001) â€” reproduced faithfully; no stream encoder tag for such files, matching oracle.
-- Workspace: 60 test binaries green.
-
-## 2026-12-14 â€” Wave-18: TTA decoder + demuxer (bit-exact integer path)
-- rustmpeg-codecs-audio tta.rs: literal port of tta.c/ttadata.c/ttadsp.c â€” LE unary (count ones to first zero; polarity matters), adaptive Rice (shift_1/shift_16 tables verbatim), hybrid filter_process with wrapping int32, PRED, channel decorrelation, last-frame early break (bits_left/8==4), packed U8/S16/S32 output (24-bit <<8). Encrypted format rejected (no password plumbing).
-- New crate rustmpeg-formats-tta: probe 80, header+seek-table CRC32 (IEEE_LE) enforcement, extradata = 22B header, tb 1/sr, packets from seek table (pts=dts=i*frame_size). Passthrough muxer.
-- ffprobe parity byte-identical (banner/packets/frames/streams/format, all writers) on mono/stereo/s32 fixtures: APEv2 trailing tag -> format encoder (item = size+flags+key+value), stream channel_layout from decoder layout table (mask 0 for mono -> field omitted; layout_unknown now also when mask==0), bits_per_sample = av_get_bits_per_sample (0 for non-PCM), bits_per_raw_sample from demuxer-carried value, stream bit_rate estimation gated to MOV-family.
-- Oracle: samples BIT-EXACT (mono/stereo s16, s32 at native rate); s32->s16 conversion Â±1 LSB via pre-existing swresample float path.
-- Workspace: 63 test binaries green.
-
-## 2026-12-14 â€” Wave-19: G.726 ADPCM decoder + raw demuxer (bit-exact BE/LE)
-- rustmpeg-codecs-audio g726.rs: decode-path literal port (11-bit float mult, quantizer tables for 16/24/32/40k, predictor updates). Key forensic find: upstream av_clip_intp2 clips to [-(2^p), 2^p-1] (asymmetric), not symmetric â€” caused Â±1 sample drift from sample 75. Verified vs verbatim-extracted C harness + oracle.
-- rustmpeg-formats-raw g726.rs: raw demuxer (code_size default 4, sample_rate 8000, 1020-byte packets, tb 1/90000, trailing-packet CORRUPT flag), passthrough muxer.
-- CLI: input -f g726/g726le selection (mediatrans + ffprobe -f/-i/-code_size), decoder factories, codec names adpcm_g726(e). ffprobe packet flags third char is CORRUPT (not TRUSTED); format start_time omitted when NOPTS (demuxers set 0 explicitly where upstream does).
-- Oracle: decoder bit-exact at 16/32/40k BE+LE; CLI decode equal; ffprobe banner/packets/frames/streams/format byte-identical (all writers). Host clock-skew note: cargo may skip rebuilds when binary mtime is in the future â€” future-touch sources when behavior looks stale.
-- Workspace: 64 test binaries green.
-
-## 2026-12-14 â€” Wave-20: WavPack decoder + demuxer (bit-exact)
-- rustmpeg-codecs-audio wavpack.rs: literal port of wavpack.c PCM/float decode (wv_get_value entropy with median adaptation, decorrelation terms/weights state, UPDATE_WEIGHT_CLIP, joint/false stereo, hybrid error_limit via wp_exp2, multichannel block assembly, INT32INFO/EXTRABITS/FLOATINFO, CRC enforcement). Tables regenerated verbatim from wavpackdata.c. DSD blocks rejected (upstream needs swresample DSD->PCM or raw DSD out; documented).
-- New crate rustmpeg-formats-wavpack: wvpk probe (100), block-header parse (version 0x402..0x410 gate), chaninfo/custom-rate sub-block scan on first parse, packets grouped to FINAL_BLOCK (pts=block_idx), APEv2 EOF bound, extradata=version u16, bits_per_raw_sample from header bpp.
-- CLI: Container::Wavpack (probe order: exact wvpk magic before loose mp3 probe â€” mp3 probe false-positives on wv data), decoder factories, codec names.
-- Oracle: samples BIT-EXACT (mono/stereo 16-bit, s32, float via CLI s16 conversion); ffprobe banner/packets/frames/streams/format byte-identical (all writers) on 4 fixtures.
-- Workspace: 67 test binaries green.
-
-## 2026-12-14 â€” Wave-21: G.722 decoder + raw demuxer (bit-exact)
-- rustmpeg-codecs-audio g722.rs: literal port of g722dec.c/g722.c/g722dsp.c C paths (adaptive predictors, inv-quant tables, QMF). 6/7/8 bits-per-codeword via set_bits_per_codeword (upstream AVOption). Bit-exact vs oracle at 48/56/64 kbps.
-- rustmpeg-formats-raw g722.rs: raw demuxer (16 kHz mono, bits_per_coded_sample=4 upstream quirk kept in codecpar, tb=1/16000, NOPTS start) + passthrough muxer.
-- CLI: -f g722 forced-format routing (ffmpeg + ffprobe), decoder factories, names adpcm_g722/(g722). ffprobe: av_get_bits_per_sample(G722)=4, stream bit_rate from demuxer estimate constant.
-- Oracle: samples bit-exact; ffprobe banner/packets/frames/streams/format byte-identical (all writers).
-- Workspace: 68 test binaries green.
-
-## 2026-12-14 â€” Wave-22: Shorten decoder + raw demuxer (bit-exact)
-- rustmpeg-codecs-audio shorten.rs: literal port of shorten.c (ajkg header, get_uint versioning, WAVE/AIFF verbatim headers, FN command dispatch, LPC subframe decode with coffset/nmean semantics, bitshift, CRC-free). Internal buffering mirrors upstream 8192-byte cadence (frame pkt_pos pattern matches oracle).
-- rustmpeg-formats-raw shorten.rs: shn_probe port (score 51), raw demuxer (1024B packets, NOPTS pts/dts/duration, tb 1/90000) + passthrough muxer. formats-raw gains rustmpeg-bitstream dep for probe.
-- Fixtures: minimal Python/Rust Shorten encoders written for oracle tests (no encoder in ffmpeg); oracle decode of generated files verified against source samples first.
-- ffprobe: first-frame decoder params fill stream fields (find_stream_info emulation for shn); packet/frame NOPTS duration printed as N/A (omitted json/xml); banner bitrate N/A when unknown.
-- Oracle: samples bit-exact (mono/stereo S16HL, U8); ffprobe byte-identical (all writers, banner/packets/frames/streams/format).
-- Workspace: 69 test binaries green.
-
-## 2026-12-14 â€” Wave-23: Ut Video decoder + ffprobe AVI wiring (bit-exact)
-- rustmpeg-codecs-video utvideo.rs: literal port of utvideodec.c (build_huff reversed-order canonical VLC via VlcTable, slice bswap+BE reads, left/median/gradient restore incl. interlaced variants, pro 10-bit planes, packed mode, RGB plane restore). Forensic: median3_c is clamp(c, min(a,b), max(a,b)) â€” a naive median reimplementation diverges.
-- ffprobe AVI branch wired (was missing): detection, packets, INFO tags (ISFT->software), UtVideo tag->pix_fmt/colorspace fill, stream frames collect. Banner: avcodec_string color parenthetical (cs/range/prim/trc), SAR bracket-vs-comma (codecpar vs stream guess), per-stream Metadata from extractor tags (MP4 handler_name/encoder + MKV). Video frame fields completed (crop/pict_type/interlaced/lossless/repeat/color/chroma/alpha). field_order UNKNOWN prints "unknown" (omitted json/xml).
-- BMP_TAGS: added 18 UtVideo fourccs -> AV_CODEC_ID_UTVIDEO. AVI demuxer no longer copies stream SAR into codecpar (upstream parity for SAR guess form).
-- Oracle: UtVideo planes bit-exact (yuv420p none/left/median, gbrp median); ffprobe AVI banner/streams/packets/frames/format byte-identical; MP4 banner regression fixed (stream metadata block).
-- Workspace: 70 test binaries green.
-## 2026-12-14 — Wave-24: Huffyuv/FFVHuff decoder (bit-exact)
-- rustmpeg-codecs-video huffyuv.rs: literal port of huffyuvdec.c paths (classic v0/v1 tables, v2 contexts from extradata, v3 FFVHuff planes, HYMT slicing, predictor LEFT/PLANE/MEDIAN, BGR32-in-0RGB for 24bpp). Forensic: ff_huffyuv_generate_bits_table assigns codes bottom-up (mirrored tree); tables must be built from explicit codes via init_from_codes(12,...); canonical length rebuild diverges. Joint VLCs (vlc[4..]) added with upstream GET_VLC_DUAL semantics (joint-first, singles fallback) for 422/plane rows.
-- pixfmt: added AV_PIX_FMT_0RGB (118) const.
-- Oracle: planes bit-exact vs ffmpeg decode in decoder-native format; huffyuv yuv420p-input stored as 422 bitstream (extradata bpp=16; decoder emits yuv422p, so reference decoded as yuv422p) left+median, bgr24 left (0RGB packed compare), ffvhuff yuv422p median.
-- Workspace: video crate 23 tests green (10 unit + 13 oracle).
+## 2026-12-14 â€” Wave-7: CLI video pipeline + ffprobe MKV
+- opts: pending-input group merge (-f/-pix_fmt/-s/-r before -i attach to next input); finalize input on -i (post-url opts are output group). Fixed via dbgparse probe.
+- videotrans: rawvideo demux -> decode -> -vf/-filter_complex chain -> rawvideo/PPM/PNG out. Oracle diffs: PPM maxdiff 2 (nearest chroma vs oracle bicubic; 3500 samples by 1-2), scale 64x48->32x24 maxdiff 1.
+- ffprobe: Matroska probing (multi-stream csv with empty-field skipping matching oracle), WAV unchanged.
+- FormatFilter positional args (format=rgb24) fixed.
+
+## 2026-12-14 â€” Wave-8: AAC decoder + MP4 demuxer
+- AAC LC decoder: ICS/band/scalefactor(Huffman)/spectrum(VMUL cases+ESC cbrt^(4/3))/PULSE/TNS(parse+LPC approx)/MS+intensity, IMDCT naive O(N^2) with COLA overlap-add, scale calibrated to upstream (spec 2/N x 1/32768). Oracle tone.m4a: steady-state RMS 0.024, aligned RMS 0.039; short-window transitions + TNS LPC recursion are known deviations (test thresholds document this). FIL/PCE element handling ported (Lavc fill string). SWB_128 index comment bug caught.
+- MP4 demuxer: ftyp/moov/mvhd/trak/mdia/minf/stbl (stsd/stts/ctts/stsc/stsz/stco/co64), esds->ASC extradata, DTS-ordered packet delivery.
+
+## 2026-12-14 â€” Wave-9: MP4 mux + CLI media routing
+- MP4 muxer: ftyp(M4A/isom)/mdat/moov(mvhd/trak/stbl) audio-scope; oracle ffprobe reads our m4a (aac LC mono 44100). Bugs fixed: stsd entry size (+4), mvhd predefined 24B, moov placeholder removal (finish_buffer append model), top-level box walk vs substring search.
+- CLI mediatrans: container-agnostic routing (WAV/MKV/MP4 in -> decode/re-encode/copy -> WAV/MKV/MP4 out). Oracle-verified: m4a->wav readable by ffprobe.
+- WAV mux pad: single-byte pad fix (was write_u16 2 bytes shifting data chunk); RIFF chunk order is id+size (walk fixed).
+- AAC IMDCT scale calibrated (spec 2/N x 1/32768, sign flip); steady RMS 0.024 vs oracle, short transitions known deviation.
+
+## 2026-12-14 â€” Wave-10: MJPEG
+- MJPEG baseline decoder: DHT/DQT/SOF0/SOS, Huffman DC/AC, dequant, direct IDCT, MCU-ordered blocks, restart markers. Oracle JPEG (32x24 yuvj420p) Y-plane maxdiff <=6 vs oracle decode.
+- Table extraction bugs fixed (bits array size prefix, MCU-padded block counts).
+
+## 2026-12-14 — Wave-11: FLAC decoder (resumed from Qoder session)
+- FLAC decode (flac.rs): STREAMINFO body offsets fixed (apply_streaminfo(&buf[8]) semantics — body-relative, not +10), bps precedence, blocksize table literal (code6=get_bits8+1, code7=get_bits16+1, code0 reserved), samplerate table literal (code6=22050), channel-assignment mapping (<8 independent ch=assign+1; 8..10 decorrelation assign-7), UTF-8 frame number read BEFORE blocksize/samplerate extra bits. Oracle: t_oracle.flac (mono 22050, 4410 samples) decodes SAMPLE-EXACT vs ffmpeg-9.1 t_ref.s16.
+- ffprobe: MP4 probing added (Qoder in-progress change, kept).
+- Workspace tests all green.
+
+
+## 2026-12-14 — Wave-12a: SIMD pixelops
+- rustmpeg-simd/pixelops.rs: AVX2 sad_u16, ssd_u8, sum_u8 with scalar oracles, dispatched via has_avx2() AND is_x86_feature_detected!(avx2); odd tails exact. 8/8 tests pass. (Partial x86 asm coverage; registry entries stay PENDING until full-file parity.)
+
+
+## 2026-12-14 — Wave-12b: util hashes
+- rustmpeg-util/hashes.rs: literal ports of md5.c, sha.c (SHA-1/224/256), adler32.c, base64.c incl. upstream split-update + padding semantics. 51 util tests pass (KAT vectors + split invariance). PROGRESS: md5/sha/adler32/base64 DONE.
+
+
+## 2026-12-14 — Wave-12c: JPEG encoder
+- rustmpeg-codecs-video/mjpeg_enc.rs: baseline JPEG (4:2:0, IJG quant scaling), ffmpeg 9.1 decodes output (per-plane MAD << 8 at q90; q1/q100 + odd sizes accepted). Bug caught by oracle: jpeg_tables BITS indexed length+1 (Annex K), not length.
+
+
+## 2026-12-14 — Wave-12d/e: BMP+GIF decoders, VLC builder
+- BMP (BI_RGB subset; upstream outputs BGR24/BGRA/pal8 — followed upstream, not task text) and GIF first-frame (LZW port, interlace) oracle-exact vs ffmpeg 9.1, tolerance 0.
+- rustmpeg-bitstream/vlc.rs: ff_init_vlc family + get_vlc2, JPEG/Exp-Golomb cross-checked; documented caps (BE-only readers, 16-bit level caps).
+- Fixed clippy::never_loop error in hashes av_base64_decode (allow attr, C goto shape preserved).
+
+
+## 2026-12-14 — Wave-12f: swresample sinc
+- Kaiser sinc polyphase resampler (build_filter port: filter_size 32, phase_shift 10, cutoff 0.97, beta 9 via av_bessel_i0); exact-rational phase stepping; SwrContext rate-change wired + flush_convert(). Oracle interior RMS 1.5e-7 rel vs ffmpeg 9.1 (its CLI default IS swr sinc, not soxr). Deviations: f32 only, no compensation. Callers must flush_convert at EOF or lose ~17-sample tail.
+
+
+## 2026-12-14 — Wave-12g/h: filters2 + FLAC encoder
+- crop/pad/hflip/vflip/transpose/volume in filters2.rs: oracle byte-exact (tolerance 0) vs ffmpeg testsrc chains; volume fixed-point integer path literal.
+- FLAC encoder 16-bit (flac_enc.rs): ffmpeg + own decoder both sample-exact (mono/stereo/silence/noise/tiny). Decoder hardened with upstream STREAMINFO validations (max_blocksize>=16, bps>=4, mid-stream bps switch rejected).
+
+
+## 2026-12-14 — Wave-12i: AVI crate + ffprobe_fmt (committed b193e13 by ffprobe agent)
+- rustmpeg-formats-avi: demux (avih/strh/strf BIH+WAVEFORMATEX, idx1/movi/rec, upstream frame_offset timing) + mux (hdrl/movi/idx1 via finish_buffer). Oracle: packets/streams match ffprobe 9.1; mux output decodes byte-exact in ffmpeg. Scope: single-RIFF, no OpenDML superindex, subset tag tables.
+- NOTE: ffprobe agent committed+pushed b193e13 itself (incl. AVI) despite no-commit instruction; verified here: full workspace tests green, origin/main == b193e13.
+
+
+## 2026-12-14 — Wave-12j: ffprobe formats + FLAC demuxer
+- ffprobe default/csv/json/xml writers (ffprobe_fmt.rs): parsed-field diff vs system ffprobe 9.1 = 0 on WAV/FLAC/MP4/M4A/MKV fixtures (packets byte-identical as objects); known gap: MKV compressed-video duration/r_frame_rate estimation. -show_entries subset works; -select_streams/-show_frames/-show_chapters accepted-not-applied (documented).
+- New rustmpeg-formats-flac crate (demux). FLAC decoder: STREAMINFO-optional raw-frame fallback. WAV demux: channel mask left unset for plain WAVEFORMATEX (upstream). MKV/MP4 demux: start_time=0.
+- Scratch dirs .tmp_* removed. Workspace tests + clippy green.
+
+
+## 2026-12-14 â€” Wave-13: FLAC container + CLI encode, AVI crate, ffprobe banner parity
+- FLAC decoder hardening (flac.rs): residual partition indexing fixed to upstream pointer model (running write index, counter reset only â€” previously partition>0 overwrote warmup); exact get_sr_golomb_flac real_limit/escape semantics; literal GET_UTF8 port; STREAMINFO validations (max_blocksize<16, bps<4); upstream flac_channel_layouts masks; mid-stream bps-switch error; raw-frame fallback (no STREAMINFO -> frame header bps/sr).
+- New crate rustmpeg-formats-flac: demuxer (fLaC metadata walk, STREAMINFO->extradata bare body, frame splitting by bit-walk mirroring decoder consumption) â€” oracle: 13 packets sizes/pts/durations == ffprobe -show_packets, decoded samples byte-exact. Passthrough muxer (fLaC+STREAMINFO from codecpar, verbatim packets).
+- CLI: Container::Flac routing (probe/demux/decode), -c:a flac encode via FlacEncoder (wav->flac oracle-decodable byte-exact; flac->wav; flac copy), planar interleave offset bug fixed in mediatrans conversion.
+- rustmpeg-formats-avi committed (demuxer was WIP: biCompression offset 16 not 18; muxer written hdrl/movi/idx1 with finish_buffer patching) â€” oracle ffprobe accepts, first frame byte-exact.
+- ffprobe banner parity (byte-identical vs oracle for WAV/FLAC/MKV/MP4): always-print Input block, Metadata block, start_time rule (wav suppressed per wavdec), avcodec_string stream_desc (fourcc via av_fourcc_make_string decimal-bracket form, channel layout describe, (N bit) suffix, video pix_fmt(field)/WxH [SAR DAR], print_fps tiered fps/tbr/tbn, disposition default).
+- MP4 demuxer: mp4v tag -> MPEG4 (was wrongly H264); SAR 1:1 + first-stream disposition default (mov.c). MKV demuxer: field_order defaults progressive. WAV demuxer: no synthesized default channel mask for plain fmt (upstream leaves mask 0); transcode derives default mask when 0.
+- Workspace: 280 tests green.
+
+## 2026-12-14 â€” Wave-14: -ar rate conversion end-to-end (sinc, oracle-bit-exact)
+- mediatrans: -ar now resamples via persistent SwrContext (Kaiser sinc) + flush_convert tail instead of erroring; convert_resample_stream helper (packed/planar). FLAC encode branch resamples to s16p at target rate first. mux_packets takes out_rate (header fmt rate + time_base correct).
+- transcode (WAV pipeline): -ar mismatch diverts to media router; copy+-ar errors honestly.
+- SincResampler edge semantics corrected to upstream: start reflection about sample 0 (x[-k]=x[k], invert_initial_buffer), end reflection x[N+j]=x[N-1-j] (resample_flush). Earlier reflection-about-edge and zero-extension both diverged at stream head.
+- Oracle differential: sine 44100->22050 and 44100->48000 BIT-IDENTICAL (full array incl. edges); stereo noise 44100->32000 max diff 1 LSB (f32 vs fixed-point bank quantization), rel RMS 2.6e-6.
+- Workspace: 280 tests green.
+
+## 2026-12-14 â€” Wave-15b: ffprobe -show_frames/-count_frames + writer ordering parity
+- -show_frames implemented: second demux pass + decode via shared factory (audio PCM/ADPCM/G711/AAC/FLAC, MJPEG, rawvideo); FrameRecord (frame + pkt pts/dts/duration/pos/size/seq). -count_frames split from -show_frames (was conflated).
+- Writer parity (all verified byte-identical vs oracle 9.1 on WAV/FLAC fixtures, CRLF-normalized): [FRAME] wrappers only without noprint_wrappers; new -of default=noprint_wrappers parsing; packets/frames interleaved by demux seq in default+csv; JSON/XML combined "packets_and_frames" with "type" discriminator when both shown; streams section deferred after packets/frames when counting (json/xml too); XML blank line between sections; nb_read_packets filled when -show_packets, nb_read_frames (string-typed) when -show_frames/-count_frames.
+- Frame fields: pts falls back to pkt pts (FLAC frames carry no pts); sample_fmt shows ffprobe-negotiated format (FLAC packed S16/S32, AAC FLTP).
+- MP4: avcC profile/level + SPS-derived pix_fmt/field_order; codec_tag MKTAG order; mdhd language; banner id/lang/rate/bitrate estimation (wave-15a).
+- Workspace: 280 tests green.
+
+## 2026-12-14 â€” Wave-16: AC-3 decoder (plain AC-3) + raw demuxer
+- rustmpeg-codecs-audio ac3.rs: full plain-AC-3 decode (bsid<=10): header+bsi parse, coupling, exponents, bit allocation (psd/mask/bap literal ports), grouped mantissas, dither via ported LFG (MD5-seeded), rematrixing, dynrng, naive folded IMDCT (kernel A sign-, tmp=x[128..384]) + literal vector_fmul_window + KBD window. Oracle: corr=1.00000 gain=1.0000 rel RMS 1e-7 (mono) / 8e-5 (stereo) vs ffmpeg decode.
+- Bugs found by forensics: dexps[ch][0] absexp store was missing (psd[0] wrong); BAP_TAB[63] padded 0 instead of 15; FLOOR_TAB[7] sign; LOG_ADD_TAB truncated transcription (225/260 entries) regenerated from upstream. All tables now verified programmatically vs upstream ac3tab.c/ac3.c.
+- rustmpeg-formats-ac3: syncword demux (frame_size walk, tb=1/90000, duration estimated from bitrate), probe scoring with CRC-16 frame chain (52/50/25/1 tiers), passthrough muxer.
+- CLI/ffprobe: Container::Ac3 routing, decode factory, probe_score wiring, codec_name/long/mime (ac-3), dmix_mode/ltrt/loro fields (new AVCodecParameters fields), banner/streams/format/packets byte-identical vs oracle; stream copy byte-identical.
+- Known limits: E-AC-3 (bsid>10) returns ENOSYS; enhanced coupling/spectral extension not parsed (plain AC-3 syntax only paths taken).
+- Workspace: 285 tests green.
+
+## 2026-12-14 â€” Wave-17: MP3 (Layer I/II/III) decoder + MP3 demuxer, ffprobe parity
+- rustmpeg-codecs-audio mp3.rs (~2100 lines): literal float port of mpegaudiodec_template.c â€” header parse, L1/L2 with allocation/scalefactor tables, L3 sideinfo (MPEG1/LSF), scalefactors (slen expansions + LSF sf_expand), Huffman pair/quad via VlcTable (init_from_lengths(7) + sparse quad, symbol packing high<<1|((high&&low)<<4)|low), exponents, reorder, antialias (CSA verbatim), IMDCT36 Lee decomposition + IMDCT12, mdct windows from mpadsp_init_tabs, synth filterbank (literal dct32 butterflies + apply_window SUM8/SUM8P2), MS/intensity stereo, bit reservoir via combined buffer (bit-exact junction repack for unaligned sideinfo), LSF paths.
+- Forensic bugs fixed: Huffman quad loop must stop at granule end (end_pos2) â€” passing i32::MAX overran into following data and corrupted reservoir bytes for all subsequent frames; MODE_EXT_MS_STEREO/I_STEREO values were swapped (upstream MS=2, I=1) zeroing joint-stereo via the intensity branch. Verified IMDCT36/imdct12/compute_imdct byte-equal against a C harness compiled from upstream templates; MP2 (synth-only) isolation test rel 1.4e-4.
+- Oracle: oracle_mp3 mono/stereo corr=1.00000 gain=1.0000 rel 1.0e-4/1.7e-4 vs ffmpeg 9.1 f32 decode; CLI mp3->wav sample count exact, max diff 1 LSB.
+- New crate rustmpeg-formats-mp3: probe (mp3_read_probe tiers incl. ID3V2_AUTO strip), header (tb 1/14112000, Xing/Info frame count + LAME start/end pad -> initial_padding=start_pad+529, trailing=end_pad-529, CRC-A001-validated stream encoder tag, VBR tag frame skipped like upstream), frame-split packets (pts/duration in tb), passthrough muxer.
+- ffprobe parity (byte-identical vs oracle on mono/stereo MP3 + MP2 fixtures, all writers): banner (incl. mp3 (mp3float) decoder-name rule, start suffix, stream Metadata block â€” print_banner now emits per-stream metadata), mime_codec_string mp4a.40.34/33, initial_padding printed 0 for MPx, packets with Skip Samples side data, frames trimmed (nb_samples/pts/pkt_duration), probe_score 52. Bare ffprobe (no -show) now matches upstream empty output for default/csv/json/xml (legacy streams fallback removed). ID3v2 text tags -> format metadata (TSSE encoder etc.).
+- Note: Lavc-written mono Info CRC does not validate upstream either (range [frame_hdr..tag_crc) A001) â€” reproduced faithfully; no stream encoder tag for such files, matching oracle.
+- Workspace: 60 test binaries green.
+
+## 2026-12-14 â€” Wave-18: TTA decoder + demuxer (bit-exact integer path)
+- rustmpeg-codecs-audio tta.rs: literal port of tta.c/ttadata.c/ttadsp.c â€” LE unary (count ones to first zero; polarity matters), adaptive Rice (shift_1/shift_16 tables verbatim), hybrid filter_process with wrapping int32, PRED, channel decorrelation, last-frame early break (bits_left/8==4), packed U8/S16/S32 output (24-bit <<8). Encrypted format rejected (no password plumbing).
+- New crate rustmpeg-formats-tta: probe 80, header+seek-table CRC32 (IEEE_LE) enforcement, extradata = 22B header, tb 1/sr, packets from seek table (pts=dts=i*frame_size). Passthrough muxer.
+- ffprobe parity byte-identical (banner/packets/frames/streams/format, all writers) on mono/stereo/s32 fixtures: APEv2 trailing tag -> format encoder (item = size+flags+key+value), stream channel_layout from decoder layout table (mask 0 for mono -> field omitted; layout_unknown now also when mask==0), bits_per_sample = av_get_bits_per_sample (0 for non-PCM), bits_per_raw_sample from demuxer-carried value, stream bit_rate estimation gated to MOV-family.
+- Oracle: samples BIT-EXACT (mono/stereo s16, s32 at native rate); s32->s16 conversion Â±1 LSB via pre-existing swresample float path.
+- Workspace: 63 test binaries green.
+
+## 2026-12-14 â€” Wave-19: G.726 ADPCM decoder + raw demuxer (bit-exact BE/LE)
+- rustmpeg-codecs-audio g726.rs: decode-path literal port (11-bit float mult, quantizer tables for 16/24/32/40k, predictor updates). Key forensic find: upstream av_clip_intp2 clips to [-(2^p), 2^p-1] (asymmetric), not symmetric â€” caused Â±1 sample drift from sample 75. Verified vs verbatim-extracted C harness + oracle.
+- rustmpeg-formats-raw g726.rs: raw demuxer (code_size default 4, sample_rate 8000, 1020-byte packets, tb 1/90000, trailing-packet CORRUPT flag), passthrough muxer.
+- CLI: input -f g726/g726le selection (mediatrans + ffprobe -f/-i/-code_size), decoder factories, codec names adpcm_g726(e). ffprobe packet flags third char is CORRUPT (not TRUSTED); format start_time omitted when NOPTS (demuxers set 0 explicitly where upstream does).
+- Oracle: decoder bit-exact at 16/32/40k BE+LE; CLI decode equal; ffprobe banner/packets/frames/streams/format byte-identical (all writers). Host clock-skew note: cargo may skip rebuilds when binary mtime is in the future â€” future-touch sources when behavior looks stale.
+- Workspace: 64 test binaries green.
+
+## 2026-12-14 â€” Wave-20: WavPack decoder + demuxer (bit-exact)
+- rustmpeg-codecs-audio wavpack.rs: literal port of wavpack.c PCM/float decode (wv_get_value entropy with median adaptation, decorrelation terms/weights state, UPDATE_WEIGHT_CLIP, joint/false stereo, hybrid error_limit via wp_exp2, multichannel block assembly, INT32INFO/EXTRABITS/FLOATINFO, CRC enforcement). Tables regenerated verbatim from wavpackdata.c. DSD blocks rejected (upstream needs swresample DSD->PCM or raw DSD out; documented).
+- New crate rustmpeg-formats-wavpack: wvpk probe (100), block-header parse (version 0x402..0x410 gate), chaninfo/custom-rate sub-block scan on first parse, packets grouped to FINAL_BLOCK (pts=block_idx), APEv2 EOF bound, extradata=version u16, bits_per_raw_sample from header bpp.
+- CLI: Container::Wavpack (probe order: exact wvpk magic before loose mp3 probe â€” mp3 probe false-positives on wv data), decoder factories, codec names.
+- Oracle: samples BIT-EXACT (mono/stereo 16-bit, s32, float via CLI s16 conversion); ffprobe banner/packets/frames/streams/format byte-identical (all writers) on 4 fixtures.
+- Workspace: 67 test binaries green.
+
+## 2026-12-14 â€” Wave-21: G.722 decoder + raw demuxer (bit-exact)
+- rustmpeg-codecs-audio g722.rs: literal port of g722dec.c/g722.c/g722dsp.c C paths (adaptive predictors, inv-quant tables, QMF). 6/7/8 bits-per-codeword via set_bits_per_codeword (upstream AVOption). Bit-exact vs oracle at 48/56/64 kbps.
+- rustmpeg-formats-raw g722.rs: raw demuxer (16 kHz mono, bits_per_coded_sample=4 upstream quirk kept in codecpar, tb=1/16000, NOPTS start) + passthrough muxer.
+- CLI: -f g722 forced-format routing (ffmpeg + ffprobe), decoder factories, names adpcm_g722/(g722). ffprobe: av_get_bits_per_sample(G722)=4, stream bit_rate from demuxer estimate constant.
+- Oracle: samples bit-exact; ffprobe banner/packets/frames/streams/format byte-identical (all writers).
+- Workspace: 68 test binaries green.
+
+## 2026-12-14 â€” Wave-22: Shorten decoder + raw demuxer (bit-exact)
+- rustmpeg-codecs-audio shorten.rs: literal port of shorten.c (ajkg header, get_uint versioning, WAVE/AIFF verbatim headers, FN command dispatch, LPC subframe decode with coffset/nmean semantics, bitshift, CRC-free). Internal buffering mirrors upstream 8192-byte cadence (frame pkt_pos pattern matches oracle).
+- rustmpeg-formats-raw shorten.rs: shn_probe port (score 51), raw demuxer (1024B packets, NOPTS pts/dts/duration, tb 1/90000) + passthrough muxer. formats-raw gains rustmpeg-bitstream dep for probe.
+- Fixtures: minimal Python/Rust Shorten encoders written for oracle tests (no encoder in ffmpeg); oracle decode of generated files verified against source samples first.
+- ffprobe: first-frame decoder params fill stream fields (find_stream_info emulation for shn); packet/frame NOPTS duration printed as N/A (omitted json/xml); banner bitrate N/A when unknown.
+- Oracle: samples bit-exact (mono/stereo S16HL, U8); ffprobe byte-identical (all writers, banner/packets/frames/streams/format).
+- Workspace: 69 test binaries green.
+
+## 2026-12-14 â€” Wave-23: Ut Video decoder + ffprobe AVI wiring (bit-exact)
+- rustmpeg-codecs-video utvideo.rs: literal port of utvideodec.c (build_huff reversed-order canonical VLC via VlcTable, slice bswap+BE reads, left/median/gradient restore incl. interlaced variants, pro 10-bit planes, packed mode, RGB plane restore). Forensic: median3_c is clamp(c, min(a,b), max(a,b)) â€” a naive median reimplementation diverges.
+- ffprobe AVI branch wired (was missing): detection, packets, INFO tags (ISFT->software), UtVideo tag->pix_fmt/colorspace fill, stream frames collect. Banner: avcodec_string color parenthetical (cs/range/prim/trc), SAR bracket-vs-comma (codecpar vs stream guess), per-stream Metadata from extractor tags (MP4 handler_name/encoder + MKV). Video frame fields completed (crop/pict_type/interlaced/lossless/repeat/color/chroma/alpha). field_order UNKNOWN prints "unknown" (omitted json/xml).
+- BMP_TAGS: added 18 UtVideo fourccs -> AV_CODEC_ID_UTVIDEO. AVI demuxer no longer copies stream SAR into codecpar (upstream parity for SAR guess form).
+- Oracle: UtVideo planes bit-exact (yuv420p none/left/median, gbrp median); ffprobe AVI banner/streams/packets/frames/format byte-identical; MP4 banner regression fixed (stream metadata block).
+- Workspace: 70 test binaries green.
+## 2026-12-14 — Wave-24: Huffyuv/FFVHuff decoder (bit-exact)
+- rustmpeg-codecs-video huffyuv.rs: literal port of huffyuvdec.c paths (classic v0/v1 tables, v2 contexts from extradata, v3 FFVHuff planes, HYMT slicing, predictor LEFT/PLANE/MEDIAN, BGR32-in-0RGB for 24bpp). Forensic: ff_huffyuv_generate_bits_table assigns codes bottom-up (mirrored tree); tables must be built from explicit codes via init_from_codes(12,...); canonical length rebuild diverges. Joint VLCs (vlc[4..]) added with upstream GET_VLC_DUAL semantics (joint-first, singles fallback) for 422/plane rows.
+- pixfmt: added AV_PIX_FMT_0RGB (118) const.
+- Oracle: planes bit-exact vs ffmpeg decode in decoder-native format; huffyuv yuv420p-input stored as 422 bitstream (extradata bpp=16; decoder emits yuv422p, so reference decoded as yuv422p) left+median, bgr24 left (0RGB packed compare), ffvhuff yuv422p median.
+- Workspace: video crate 23 tests green (10 unit + 13 oracle).
+## 2026-12-14 — Wave-25: QOI, Alias PIX, MSRLE, LCL, ADX, DFPWM decoders (bit-exact)
+- rustmpeg-codecs-video qoi.rs: literal port of qoidec.c (index array, diff/luma/run ops). aliaspix.rs: literal port incl. y-index wrap quirk (out_buf = data + linesize*y++). msrle.rs: msrle.c+msrledec.c (uncompressed fast-path by istride size match; pal4 + 8/16/24/32 RLE; persistent frame buffer — upstream ff_reget_buffer never clears, skipped pixels keep previous frame values; overflow branches replicate upstream continue-without-consume quirks). lcl.rs: lcldec.c (mszh_decomp mask/LZ with zero-mask 32B fast path, zlib via bitstream inflate incl. multithread split, PNG-filter undo for all six imgtypes, bottom-up colorspace conversion). AVI BMP_TAGS gains MSZH/ZLIB fourccs.
+- rustmpeg-codecs-audio adx.rs: adxdec.c+adx.c (header parse from extradata/in-band, scale * 4-bit residual + 2-tap LPC with lrintf coeffs, EOF block handling). dfpwm.rs: dfpwmdec.c au_decompress fs=140, U8 packed.
+- Forensics: msrle encoder always emits pal8 streams; huffyuv-style stored-format checks apply. MSZH has no oracle encoder — verified via hand-built literal/backref synthetic packets against independently computed planes.
+- Oracle: QOI rgb24, Alias PIX bgr24, MSRLE pal8 (pixels+palette), LCL-ZLIB bgr24 planes bit-exact; ADX mono/stereo, DFPWM mono samples bit-exact. CLI/ffprobe factories + codec names wired for all six.
+- Workspace: 77 test binaries, 327 tests green.

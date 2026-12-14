@@ -1544,10 +1544,10 @@
    "c_file": "libavcodec/adx.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/adx.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-25: ff_adx_calculate_coeffs literal port"
   },
   {
    "c_file": "libavcodec/adx_parser.c",
@@ -1562,10 +1562,10 @@
    "c_file": "libavcodec/adxdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/adx.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-25: ADX ADPCM decoder (header parse, scale+LPC synthesis, EOF blocks); oracle mono/stereo samples bit-exact"
   },
   {
    "c_file": "libavcodec/adxenc.c",
@@ -1643,10 +1643,10 @@
    "c_file": "libavcodec/aliaspixdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/aliaspix.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-25: Alias PIX decoder literal port; oracle bgr24 bit-exact"
   },
   {
    "c_file": "libavcodec/aliaspixenc.c",
@@ -4280,10 +4280,10 @@
    "c_file": "libavcodec/dfpwmdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dfpwm.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-25: DFPWM1a decoder literal port (fs=140); oracle u8 samples bit-exact"
   },
   {
    "c_file": "libavcodec/dfpwmenc.c",
@@ -7025,10 +7025,10 @@
    "c_file": "libavcodec/lcldec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/lcl.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-25: LCL MSZH/ZLIB decoder (mszh_decomp LZ, zlib via inflate, PNG-filter undo, all imgtypes); oracle zlib bgr24 bit-exact + synthetic mszh literal/backref"
   },
   {
    "c_file": "libavcodec/lclenc.c",
@@ -9644,19 +9644,19 @@
    "c_file": "libavcodec/msrle.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/msrle.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-25: MSRLE decoder (uncompressed fast path + RLE pal4/8/16/24/32, persistent frame buffer quirk); oracle pal8 pixels+palette bit-exact"
   },
   {
    "c_file": "libavcodec/msrledec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/msrle.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-25: msrledec pal4 and 8/16/24/32 literal port"
   },
   {
    "c_file": "libavcodec/msrleenc.c",
@@ -11120,10 +11120,10 @@
    "c_file": "libavcodec/qoidec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/qoi.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-25: QOI decoder literal port; oracle rgb24 planes bit-exact"
   },
   {
    "c_file": "libavcodec/qoienc.c",
