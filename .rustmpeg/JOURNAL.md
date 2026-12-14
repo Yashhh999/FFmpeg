@@ -289,3 +289,9 @@
 - Forensics: slice tables start at byte 36 (trailing skip(4) after slice_height); magicyuv encoder emits only 8-bit streams for yuv422p10le input (format byte 0x68) — 10-bit path covered by code parity, oracle checks are 8-bit formats.
 - Oracle bit-exact vs magicyuv encodes (AVI): yuv444p, yuv422p, yuv420p, gbrp.
 - Workspace: 88 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): DXV decoder (bit-exact DXT1)
+- dxv.rs: port of dxv.c release/9.1 + lzf.c + texturedsp subset (dxt1/dxt4/rgtc1-gray). New-format (DXT1/DXT5/YCG6/YG10 tags) and old-header (LZF/raw) paths, checkpoint DXT1/5 decompressors, opcode-table + CGO interpreter for YCG6/YG10.
+- Forensics: CHECKPOINT idx and pos are both in dword units (idx=(b+2)*2 for dxt1 is a dword distance, tex_data+4*(pos-idx)); fill_optable prefix loop stores the just-computed val0 (increment-after-body semantics).
+- Oracle bit-exact: DXT1 RGBA via AVI (dxv encoder, new header). YCG6/YG10/DXT5 paths are code-parity ports (no oracle encoder).
+- Workspace: 89 test binaries green.

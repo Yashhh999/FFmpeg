@@ -4748,8 +4748,8 @@
    "c_file": "libavcodec/dxv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/dxv.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -7979,8 +7979,8 @@
    "c_file": "libavcodec/lzf.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/dxv.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
