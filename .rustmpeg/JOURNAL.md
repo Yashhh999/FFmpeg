@@ -349,3 +349,8 @@
 - Forensics: right-edge context write is sample[0][w]=sample[0][w-1] in C pointer terms = our index w+3 (off-by-one from naive translation); slice trailer walk must not double-count trailer size.
 - Oracle bit-exact: v3 yuv420p/yuv444p/yuv420p10le/gbrp10le + v1 yuv420p (AVI, 2x2 slices).
 - Workspace: 99 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): 4XM decoder
+- fourxm.rs + generated fourxm_tables.rs (MV table verbatim): port of 4xm.c release/9.1. P-frame block-type VLC tree with motion/DC/scale mcdc, I-frame Huffman-from-frequencies (merge-two-smallest) + custom AAN IDCT + YCbCr->RGB565 pack, ifr2 two-color blocks, cfrm reassembly, dual frame buffers.
+- Synthetic: ifr2 packet pixel-exact; I/P paths code-parity (no oracle encoder).
+- Workspace: 100 test binaries green.
