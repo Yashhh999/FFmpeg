@@ -29498,10 +29498,10 @@
    "c_file": "libswresample/resample.c",
    "library": "libswresample",
    "target_crate": "rustmpeg-swresample",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-swresample/src/resample.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12f Kaiser sinc f32 path (fixed-point/SIMD/compensation pending); interior RMS 1.5e-7 vs oracle"
   },
   {
    "c_file": "libswresample/resample_dsp.c",

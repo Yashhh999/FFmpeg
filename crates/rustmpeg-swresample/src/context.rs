@@ -8,14 +8,18 @@
 //! audioconvert to float planar â†’ rematrix (pre) â†’ resample â†’ rematrix
 //! (post) â†’ audioconvert to out_fmt planar/packed. Our implementation
 //! converts directly per-plane/per-sample with the same numeric results
-//! for same-rate cases (the dominant fftools graph), and applies the
-//! documented linear interpolation for rate changes when no soxr filter
-//! shape is selected (C default resampler is the Kaiser-windowed sinc â€”
-//! bit-exact sinc lands in the resample wave; rate-change here uses
-//! linear interpolation and is marked as such).
+//! for same-rate cases (the dominant fftools graph). Rate changes go
+//! through the Kaiser windowed-sinc polyphase resampler in
+//! [`crate::resample`] (port of `resample.c` `build_filter`/`resample_init`
+//! defaults, f32 bank — see that module for the honest deviation list vs
+//! C's integer/SIMD paths and soxr). Like C's `swr_convert`, the streaming
+//! resampler delays output by roughly half the filter length: call
+//! [`SwrContext::flush_convert`] at EOF to drain the reflection-extended
+//! tail; process+flush totals exactly `round(in*out_rate/in_rate)` samples.
 
 use crate::convert::{convert_buffer, pair_supported};
 use crate::rematrix;
+use crate::resample::SincResampler;
 use rustmpeg_util::{
     av_get_bytes_per_sample, av_get_packed_sample_fmt, av_get_planar_sample_fmt,
     av_sample_fmt_is_planar, AVRational,
@@ -39,6 +43,8 @@ pub struct SwrContext {
     pub rematrix_map: Option<Vec<i32>>,
     /// Pending output samples from rate conversion (frame-accurate carry).
     pub pending_out: i64,
+    /// Streaming sinc resampler, built by `init` when rates differ.
+    pub resampler: Option<SincResampler>,
 }
 
 /// `SWR_FLAG_RESAMPLE` etc. (swresample.h).
@@ -69,6 +75,7 @@ impl SwrContext {
             initialized: false,
             rematrix_map: None,
             pending_out: 0,
+            resampler: None,
         }
     }
 
@@ -119,6 +126,10 @@ impl SwrContext {
         }
         if self.in_sample_rate != self.out_sample_rate {
             self.flags |= SWR_FLAG_RESAMPLE;
+            self.resampler =
+                Some(SincResampler::with_default_rates(self.in_sample_rate, self.out_sample_rate)?);
+        } else {
+            self.resampler = None;
         }
         self.initialized = true;
         Ok(())
@@ -142,8 +153,8 @@ impl SwrContext {
         out
     }
 
-    /// `swr_convert` (same-rate exact path; rate-change via linear interp
-    /// in float domain â€” see module docs).
+    /// `swr_convert` (same-rate exact path; rate-change via the Kaiser
+    /// sinc resampler in float domain — see module docs).
     ///
     /// Planes: input/output plane slices in "external" layout:
     /// planar â†’ one slice per channel; packed â†’ single slice.
@@ -222,9 +233,20 @@ impl SwrContext {
             return Ok(produced);
         }
 
-        // Rate-change path: float domain linear interpolation.
-        let out_count = self.get_out_samples(in_count as i64);
-        let out_count = out_count.min(out_capacity_samples as i64).max(0) as usize;
+        // Rate-change path: decode to float planar -> rematrix -> Kaiser
+        // sinc resample (streaming, delayed by ~half the filter length,
+        // like C) -> encode. Rebuild the resampler if the (public) rate
+        // fields were mutated after init; that resets the stream.
+        let needs_rebuild = match &self.resampler {
+            Some(r) => r.in_rate() != self.in_sample_rate || r.out_rate() != self.out_sample_rate,
+            None => true,
+        };
+        if needs_rebuild {
+            self.resampler = Some(SincResampler::with_default_rates(
+                self.in_sample_rate,
+                self.out_sample_rate,
+            )?);
+        }
         let mut float_in: Vec<Vec<f32>> = vec![vec![0.0; in_count as usize]; in_ch];
         for ch in 0..in_ch {
             let plane: &[u8] = if in_planar {
@@ -243,21 +265,53 @@ impl SwrContext {
                 }
             }
         }
-        let mut float_out: Vec<Vec<f32>> = vec![vec![0.0; out_count]; out_ch];
-        let ratio = self.in_sample_rate as f64 / self.out_sample_rate as f64;
-        for o in 0..out_count {
-            let pos = o as f64 * ratio;
-            let i0 = pos.floor() as usize;
-            let frac = (pos - i0 as f64) as f32;
-            for ch in 0..in_ch.min(out_ch) {
-                let a = float_in[ch].get(i0).copied().unwrap_or(0.0);
-                let b = float_in[ch].get(i0 + 1).copied().unwrap_or(a);
-                float_out[ch][o] = a * (1.0 - frac) + b * frac;
-            }
+        let matrix = match &self.rematrix_map {
+            Some(map) => rematrix::build_remix_matrix(in_ch, map, true),
+            None => rematrix::default_matrix(in_ch, out_ch),
+        };
+        let mut float_mid: Vec<Vec<f32>> = vec![vec![0.0; in_count as usize]; out_ch];
+        {
+            let src_refs: Vec<&[f32]> = float_in.iter().map(|v| v.as_slice()).collect();
+            let mut dst_refs: Vec<&mut [f32]> =
+                float_mid.iter_mut().map(|v| v.as_mut_slice()).collect();
+            rematrix::apply_matrix_f32(&matrix, &src_refs, &mut dst_refs);
         }
+        let float_out: Vec<Vec<f32>> = {
+            let mid_refs: Vec<&[f32]> = float_mid.iter().map(|v| v.as_slice()).collect();
+            let resampler = self.resampler.as_mut().expect("resampler rebuilt above");
+            resampler.process_planar(&mid_refs, out_capacity_samples.max(0) as usize)
+        };
         let produced = self.encode_out(out_packed_fmt, out_planar, out_bps, &float_out, out_planes, out_capacity_samples);
         self.pending_out = 0;
         Ok(produced)
+    }
+
+    /// Drain the sinc resampler tail at EOF (`swr_convert` with NULL input
+    /// after `resample_flush` reflection). Returns samples produced per
+    /// channel; repeated calls continue until the stream totals
+    /// `round(total_in*out_rate/in_rate)` samples. No-op (0) at same rate.
+    pub fn flush_convert(
+        &mut self,
+        out_planes: &mut [&mut [u8]],
+        out_capacity_samples: i32,
+    ) -> Result<i32, i32> {
+        if !self.initialized {
+            return Err(-22);
+        }
+        if self.in_sample_rate == self.out_sample_rate {
+            return Ok(0);
+        }
+        let out_packed_fmt = av_get_packed_sample_fmt(self.out_sample_fmt);
+        let out_planar = av_sample_fmt_is_planar(self.out_sample_fmt);
+        let out_bps = av_get_bytes_per_sample(self.out_sample_fmt) as usize;
+        let float_out: Vec<Vec<f32>> = match &mut self.resampler {
+            Some(r) => r.flush_planar(out_capacity_samples.max(0) as usize),
+            None => Vec::new(),
+        };
+        if float_out.is_empty() {
+            return Ok(0);
+        }
+        Ok(self.encode_out(out_packed_fmt, out_planar, out_bps, &float_out, out_planes, out_capacity_samples))
     }
 
     fn encode_out(
@@ -425,5 +479,78 @@ mod tests {
         let mut dst = [0u8; 4];
         convert_packed(&mut s, &mut dst, &src, 1).unwrap();
         assert_eq!(f32::from_le_bytes(dst), 0.5);
+    }
+
+    fn sine_bytes(freq: f64, rate: i32, n: usize, amp: f64) -> Vec<u8> {
+        (0..n)
+            .map(|i| (amp * (2.0 * std::f64::consts::PI * freq * i as f64 / rate as f64).sin()) as f32)
+            .flat_map(|v| v.to_le_bytes())
+            .collect()
+    }
+
+    fn read_f32s(bytes: &[u8], count: usize) -> Vec<f32> {
+        (0..count)
+            .map(|i| f32::from_le_bytes(bytes[4 * i..4 * i + 4].try_into().unwrap()))
+            .collect()
+    }
+
+    #[test]
+    fn sinc_rate_change_down_and_up() {
+        // 44100 -> 22050: convert delays by ~half the filter, flush drains
+        // the tail; process+flush length is exact.
+        let n_in = 44100usize;
+        let src = sine_bytes(1000.0, 44100, n_in, 0.5);
+        let mut s = SwrContext::alloc_set_opts(0x4, AV_SAMPLE_FMT_FLTP, 22050, 0x4, AV_SAMPLE_FMT_FLTP, 44100).unwrap();
+        let mut dst = vec![0u8; 22050 * 4];
+        let produced = s.convert(&mut [&mut dst], 22050, &[&src], n_in as i32).unwrap();
+        assert!(produced > 0 && produced < 22050, "streaming delay, got {produced}");
+        let tail = s.flush_convert(&mut [&mut dst[4 * produced as usize..]], 22050 - produced).unwrap();
+        assert_eq!(produced + tail, 22050);
+        let out = read_f32s(&dst, 22050);
+        let skip = 512;
+        let rms_diff = out[skip..out.len() - skip]
+            .iter()
+            .zip((skip..out.len() - skip).map(|i| {
+                (0.5 * (2.0 * std::f64::consts::PI * 1000.0 * i as f64 / 22050.0).sin()) as f32
+            }))
+            .map(|(a, b)| (*a as f64 - b as f64).powi(2))
+            .sum::<f64>();
+        let rms_ideal = 0.5 / (2.0f64).sqrt();
+        let rel = (rms_diff / (out.len() - 2 * skip) as f64).sqrt() / rms_ideal;
+        assert!(rel < 2e-3, "down rel rms {rel:e}");
+
+        // Chunked feeding (two halves) + flush: same total, same interior.
+        let mut s2 = SwrContext::alloc_set_opts(0x4, AV_SAMPLE_FMT_FLTP, 22050, 0x4, AV_SAMPLE_FMT_FLTP, 44100).unwrap();
+        let mut dst2 = vec![0u8; 22050 * 4];
+        let half = n_in / 2;
+        let mut total = 0i32;
+        for (off, cnt) in [(0usize, half), (half, n_in - half)] {
+            let chunk = &src[4 * off..4 * (off + cnt)];
+            let p = s2.convert(&mut [&mut dst2[4 * total as usize..]], 22050 - total, &[chunk], cnt as i32).unwrap();
+            total += p;
+        }
+        let t = s2.flush_convert(&mut [&mut dst2[4 * total as usize..]], 22050 - total).unwrap();
+        total += t;
+        assert_eq!(total, 22050);
+        assert_eq!(read_f32s(&dst2, 22050), out, "chunked must match one-shot");
+    }
+
+    #[test]
+    fn sinc_rate_change_upsample_dc() {
+        // DC through 44100 -> 48000 stays DC (interior).
+        let n_in = 4410usize;
+        let src: Vec<u8> = std::iter::repeat_n(0.25f32, n_in).flat_map(|v| v.to_le_bytes()).collect();
+        let n_out = crate::resample::output_sample_count(n_in, 44100, 48000);
+        let mut s = SwrContext::alloc_set_opts(0x4, AV_SAMPLE_FMT_FLTP, 48000, 0x4, AV_SAMPLE_FMT_FLTP, 44100).unwrap();
+        let mut dst = vec![0u8; n_out * 4];
+        let p = s.convert(&mut [&mut dst], n_out as i32, &[&src], n_in as i32).unwrap();
+        let t = s.flush_convert(&mut [&mut dst[4 * p as usize..]], n_out as i32 - p).unwrap();
+        assert_eq!(p + t, n_out as i32);
+        let out = read_f32s(&dst, n_out);
+        let md = out[100..out.len() - 100]
+            .iter()
+            .map(|v| (*v as f64 - 0.25).abs())
+            .fold(0.0f64, f64::max);
+        assert!(md < 2e-3, "dc dev {md:e}");
     }
 }

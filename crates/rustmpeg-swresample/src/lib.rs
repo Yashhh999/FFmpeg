@@ -11,7 +11,11 @@
 pub mod context;
 pub mod convert;
 pub mod rematrix;
+pub mod resample;
 
 pub use context::{channel_count, convert_packed, SwrContext, SWR_FLAG_RESAMPLE};
 pub use convert::{convert_buffer, convert_sample, pair_supported, silence_byte};
 pub use rematrix::{apply_matrix_f32, build_remix_matrix, default_matrix, normalize_matrix};
+pub use resample::{
+    output_sample_count, resample_planar, FilterType, SincResampler, SincResamplerConfig,
+};

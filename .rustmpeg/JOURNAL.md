@@ -136,3 +136,7 @@
 - rustmpeg-bitstream/vlc.rs: ff_init_vlc family + get_vlc2, JPEG/Exp-Golomb cross-checked; documented caps (BE-only readers, 16-bit level caps).
 - Fixed clippy::never_loop error in hashes av_base64_decode (allow attr, C goto shape preserved).
 
+
+## 2026-12-14 — Wave-12f: swresample sinc
+- Kaiser sinc polyphase resampler (build_filter port: filter_size 32, phase_shift 10, cutoff 0.97, beta 9 via av_bessel_i0); exact-rational phase stepping; SwrContext rate-change wired + flush_convert(). Oracle interior RMS 1.5e-7 rel vs ffmpeg 9.1 (its CLI default IS swr sinc, not soxr). Deviations: f32 only, no compensation. Callers must flush_convert at EOF or lose ~17-sample tail.
+
