@@ -10328,10 +10328,10 @@
    "c_file": "libavcodec/pgssubdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video::pgssub",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-42: pgs synthetic display verified"
   },
   {
    "c_file": "libavcodec/pgxdec.c",

@@ -2012,3 +2012,6 @@
 
 ## wave-42 - DVDSub
 - DVD subtitle decoder (control seqs, 2/8-bit RLE, palette guess). Synthetic verified.
+
+## wave-42 cont - PGS
+- HDMV PGS decoder (palette/object/presentation/display segments, RLE). Synthetic verified.
