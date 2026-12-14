@@ -12,6 +12,7 @@ members = [
     "crates/rustmpeg-formats-ac3",
     "crates/rustmpeg-formats-mp3",
     "crates/rustmpeg-formats-tta",
+    "crates/rustmpeg-formats-wavpack",
     "crates/rustmpeg-cli",
     "crates/rustmpeg-formats-raw",
     "crates/rustmpeg-filter",

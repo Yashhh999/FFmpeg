@@ -46,5 +46,7 @@ rustmpeg-formats-mp3 = { path = "../rustmpeg-formats-mp3" }
 
 rustmpeg-formats-tta = { path = "../rustmpeg-formats-tta" }
 
+rustmpeg-formats-wavpack = { path = "../rustmpeg-formats-wavpack" }
+
 [lints]
 workspace = true

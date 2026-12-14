@@ -31,6 +31,7 @@ pub enum Container {
     Tta,
     G726,
     G726Le,
+    Wavpack,
     Unknown,
 }
 
@@ -45,6 +46,9 @@ pub fn probe_container(data: &[u8]) -> Container {
         Container::Flac
     } else if rustmpeg_formats_ac3::Ac3Demuxer::probe_bytes(data) > 0 {
         Container::Ac3
+    } else if rustmpeg_formats_wavpack::probe_bytes(data) > 0 {
+        // exact "wvpk" magic (score 100) must beat the loose mp3 probe
+        Container::Wavpack
     } else if rustmpeg_formats_mp3::probe_bytes(data) > 0 {
         Container::Mp3
     } else if rustmpeg_formats_tta::probe_bytes(data) > 0 {
@@ -72,6 +76,7 @@ fn demux_all(
         Container::Tta => Box::new(rustmpeg_formats_tta::TtaDemuxer::new()),
         Container::G726 => Box::new(rustmpeg_formats_raw::G726Demuxer::new(g726_code_size, g726_sample_rate, false)),
         Container::G726Le => Box::new(rustmpeg_formats_raw::G726Demuxer::new(g726_code_size, g726_sample_rate, true)),
+        Container::Wavpack => Box::new(rustmpeg_formats_wavpack::WavpackDemuxer::new()),
         Container::Unknown => return Err(AVERROR_INVALIDDATA),
     };
     demux.read_header(ctx, &mut io)?;
@@ -147,6 +152,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => Some(Box::new(rustmpeg_codecs_audio::mp3::Mp3Decoder::new())),
         AV_CODEC_ID_TTA => Some(Box::new(rustmpeg_codecs_audio::tta::TtaDecoder::new())),
         AV_CODEC_ID_ADPCM_G726 | AV_CODEC_ID_ADPCM_G726LE => Some(Box::new(rustmpeg_codecs_audio::g726::G726Decoder::new(codec_id))),
+        AV_CODEC_ID_WAVPACK => Some(Box::new(rustmpeg_codecs_audio::wavpack::WavpackDecoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -346,6 +352,7 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             "tta" => Container::Tta,
             "g726" => Container::G726,
             "g726le" => Container::G726Le,
+            "wv" => Container::Wavpack,
             _ => Container::Unknown,
         }
     } else if out_url_l.ends_with(".wav") {
@@ -611,6 +618,7 @@ fn probe_output_container(cmd: &ParsedCommand) -> Container {
         "tta" => Container::Tta,
         "g726" => Container::G726,
         "g726le" => Container::G726Le,
+        "wv" => Container::Wavpack,
         _ => {
             if url.ends_with(".mkv") || url.ends_with(".webm") {
                 Container::Matroska
@@ -776,6 +784,15 @@ fn mux_packets(
         }
         Container::G726 | Container::G726Le => {
             let mut mux = rustmpeg_formats_raw::G726Muxer::new(out_container == Container::G726Le);
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
+        }
+        Container::Wavpack => {
+            let mut mux = rustmpeg_formats_wavpack::WavpackMuxer::new();
             mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
             for p in pkts {
                 mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;

@@ -27,6 +27,7 @@ dependencies = [
  "rustmpeg-formats-raw",
  "rustmpeg-formats-tta",
  "rustmpeg-formats-wav",
+ "rustmpeg-formats-wavpack",
  "rustmpeg-swresample",
  "rustmpeg-swscale",
  "rustmpeg-util",
@@ -173,6 +174,16 @@ name = "rustmpeg-formats-wav"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-wavpack"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-codecs-audio",
  "rustmpeg-format-core",
  "rustmpeg-util",
 ]

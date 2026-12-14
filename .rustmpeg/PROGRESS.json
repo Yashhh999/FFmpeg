@@ -14504,28 +14504,28 @@
    "c_file": "libavcodec/wavpack.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/wavpack.rs (+wavpack_tables.rs)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-20: WavPack decoder PCM/float paths (lossless+hybrid, mono/stereo/false/multichannel). Bit-exact vs oracle (16/24/float fixtures). DSD blocks rejected (documented)."
   },
   {
    "c_file": "libavcodec/wavpackdata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/wavpack_tables.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-20: exp2/log2 tables generated verbatim from upstream source."
   },
   {
    "c_file": "libavcodec/wavpackenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-wavpack/src/lib.rs (WavpackMuxer passthrough only)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-20: passthrough muxer only; no WavPack encoder."
   },
   {
    "c_file": "libavcodec/wbmpdec.c",
@@ -27230,19 +27230,19 @@
    "c_file": "libavformat/wv.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-wavpack/src/lib.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-20: ff_wv_parse_header port (blocksize clamp 24..1MB)."
   },
   {
    "c_file": "libavformat/wvdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-wavpack/src/lib.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-20: demuxer (wvpk probe=100, block grouping to FINAL, pts=block_idx, APE-tag EOF bound)."
   },
   {
    "c_file": "libavformat/wvedec.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 130
+ "done_count": 135
 }

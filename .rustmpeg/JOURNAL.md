@@ -210,3 +210,10 @@
 - CLI: input -f g726/g726le selection (mediatrans + ffprobe -f/-i/-code_size), decoder factories, codec names adpcm_g726(e). ffprobe packet flags third char is CORRUPT (not TRUSTED); format start_time omitted when NOPTS (demuxers set 0 explicitly where upstream does).
 - Oracle: decoder bit-exact at 16/32/40k BE+LE; CLI decode equal; ffprobe banner/packets/frames/streams/format byte-identical (all writers). Host clock-skew note: cargo may skip rebuilds when binary mtime is in the future — future-touch sources when behavior looks stale.
 - Workspace: 64 test binaries green.
+
+## 2026-12-14 — Wave-20: WavPack decoder + demuxer (bit-exact)
+- rustmpeg-codecs-audio wavpack.rs: literal port of wavpack.c PCM/float decode (wv_get_value entropy with median adaptation, decorrelation terms/weights state, UPDATE_WEIGHT_CLIP, joint/false stereo, hybrid error_limit via wp_exp2, multichannel block assembly, INT32INFO/EXTRABITS/FLOATINFO, CRC enforcement). Tables regenerated verbatim from wavpackdata.c. DSD blocks rejected (upstream needs swresample DSD->PCM or raw DSD out; documented).
+- New crate rustmpeg-formats-wavpack: wvpk probe (100), block-header parse (version 0x402..0x410 gate), chaninfo/custom-rate sub-block scan on first parse, packets grouped to FINAL_BLOCK (pts=block_idx), APEv2 EOF bound, extradata=version u16, bits_per_raw_sample from header bpp.
+- CLI: Container::Wavpack (probe order: exact wvpk magic before loose mp3 probe — mp3 probe false-positives on wv data), decoder factories, codec names.
+- Oracle: samples BIT-EXACT (mono/stereo 16-bit, s32, float via CLI s16 conversion); ffprobe banner/packets/frames/streams/format byte-identical (all writers) on 4 fixtures.
+- Workspace: 67 test binaries green.
