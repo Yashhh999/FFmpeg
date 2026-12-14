@@ -27383,10 +27383,10 @@
    "c_file": "libavutil/adler32.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hashes.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12b hashes.rs literal port (CONFIG_SMALL paths)"
   },
   {
    "c_file": "libavutil/aes.c",
@@ -27491,10 +27491,10 @@
    "c_file": "libavutil/base64.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hashes.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12b hashes.rs literal port (CONFIG_SMALL paths)"
   },
   {
    "c_file": "libavutil/blowfish.c",
@@ -28085,10 +28085,10 @@
    "c_file": "libavutil/md5.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hashes.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12b hashes.rs literal port (CONFIG_SMALL paths)"
   },
   {
    "c_file": "libavutil/mem.c",
@@ -28337,10 +28337,10 @@
    "c_file": "libavutil/sha.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hashes.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12b hashes.rs literal port (CONFIG_SMALL paths)"
   },
   {
    "c_file": "libavutil/sha512.c",

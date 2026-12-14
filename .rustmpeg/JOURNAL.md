@@ -122,3 +122,7 @@
 ## 2026-12-14 — Wave-12a: SIMD pixelops
 - rustmpeg-simd/pixelops.rs: AVX2 sad_u16, ssd_u8, sum_u8 with scalar oracles, dispatched via has_avx2() AND is_x86_feature_detected!(avx2); odd tails exact. 8/8 tests pass. (Partial x86 asm coverage; registry entries stay PENDING until full-file parity.)
 
+
+## 2026-12-14 — Wave-12b: util hashes
+- rustmpeg-util/hashes.rs: literal ports of md5.c, sha.c (SHA-1/224/256), adler32.c, base64.c incl. upstream split-update + padding semantics. 51 util tests pass (KAT vectors + split invariance). PROGRESS: md5/sha/adler32/base64 DONE.
+

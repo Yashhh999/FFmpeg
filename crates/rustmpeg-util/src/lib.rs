@@ -71,3 +71,12 @@ pub use imgutils::{
 pub use pixdesc_data::{av_pix_fmt_desc_get, PixDesc};
 
 pub use pixscore::{av_find_best_pix_fmt_of_2, av_get_pix_fmt_loss, av_get_padded_bits_per_pixel, find_best_sample_fmt_of_2, get_pix_fmt_score, get_sample_fmt_score};
+
+pub mod hashes;
+pub use hashes::{
+    av_adler32_update, av_base64_decode, av_base64_decode_size, av_base64_decode_to_vec,
+    av_base64_encode, av_base64_encode_to_vec, av_base64_size, av_md5_alloc, av_md5_digest,
+    av_md5_final, av_md5_init, av_md5_sum, av_md5_update, av_sha1_digest, av_sha256_digest,
+    av_sha_alloc, av_sha_final, av_sha_init, av_sha_update, AvAdler, AvMd5, AvSha, AV_MD5_SIZE,
+    AV_SHA_SIZE, AVMD5, AVSHA,
+};
