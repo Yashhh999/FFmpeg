@@ -2000,3 +2000,6 @@
 
 ## wave-39 cont - SBC
 - SBC/msSBC decoder (CRC-8 EBU, bit allocation, joint stereo, synthesis filter). Sample-exact vs oracle.
+
+## wave-40 - yuv4/pdv/dsd/cng
+- Added YUV4, PDV, DSD (4 variants), comfort-noise decoders. Synthetic verified.

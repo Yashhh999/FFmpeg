@@ -3875,10 +3875,10 @@
    "c_file": "libavcodec/cngdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/audio",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-40: cng frame verified"
   },
   {
    "c_file": "libavcodec/cngenc.c",
@@ -4523,10 +4523,10 @@
    "c_file": "libavcodec/dsddec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/audio",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-40: dsd repack verified"
   },
   {
    "c_file": "libavcodec/dsdenc.c",
@@ -10301,10 +10301,10 @@
    "c_file": "libavcodec/pdvdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/audio",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-40: pdv synthetic verified"
   },
   {
    "c_file": "libavcodec/pdvenc.c",
@@ -15665,10 +15665,10 @@
    "c_file": "libavcodec/yuv4dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/audio",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-40: yuv4 synthetic verified"
   },
   {
    "c_file": "libavcodec/yuv4enc.c",
