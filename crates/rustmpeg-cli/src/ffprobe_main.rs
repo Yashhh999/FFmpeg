@@ -1279,26 +1279,141 @@ fn stream_desc(st: &rustmpeg_format_core::context::AVStream) -> String {
         } else {
             String::new()
         };
+        let bps_part = {
+            let fmt_bps = rustmpeg_util::av_get_bytes_per_sample(p.format) * 8;
+            if p.bits_per_raw_sample > 0 && p.bits_per_raw_sample != fmt_bps {
+                format!(" ({} bit)", p.bits_per_raw_sample)
+            } else {
+                String::new()
+            }
+        };
         format!(
-            "{}{}, {} Hz, {}, {}{}",
+            "{}{}, {} Hz, {}, {}{}{}",
             name,
             tag_part,
             p.sample_rate,
             ch_desc,
             sample_fmt_name(p.format),
+            bps_part,
             br_part
         )
     } else if p.codec_type == AVMEDIA_TYPE_VIDEO {
-        format!(
-            "{} ({}), {}x{}, {} fps",
-            ffprobe_fmt::codec_name(p.codec_id),
-            pix_fmt_short(p.format),
-            p.width,
-            p.height,
-            st.avg_frame_rate.num
-        )
+        // avcodec_string video branch + dump_stream_format fps/tbr/tbn
+        let name = ffprobe_fmt::codec_name(p.codec_id);
+        let profile_part = match profile_name(p.codec_id, p.profile) {
+            Some(pr) => format!(" ({})", pr),
+            None => String::new(),
+        };
+        let tag_part = if p.codec_tag != 0 {
+            format!(" ({} / 0x{:04X})", fourcc_make_string(p.codec_tag), p.codec_tag)
+        } else {
+            String::new()
+        };
+        let pix = if p.format < 0 {
+            "none".to_string()
+        } else {
+            pix_fmt_short(p.format)
+        };
+        let field_part = match p.field_order {
+            1 => "(progressive)".to_string(),
+            2 => "(top first)".to_string(),
+            3 => "(bottom first)".to_string(),
+            4 => "(top coded first (swapped))".to_string(),
+            5 => "(bottom coded first (swapped))".to_string(),
+            _ => String::new(),
+        };
+        let mut out = format!(
+            "{}{}{}, {}{}",
+            name, profile_part, tag_part, pix, field_part
+        );
+        if p.width > 0 {
+            out.push_str(&format!(", {}x{}", p.width, p.height));
+            let sar = p.sample_aspect_ratio;
+            if sar.num > 0 {
+                let (dn, dd, _) = rustmpeg_util::av_reduce(
+                    p.width as i64 * sar.num as i64,
+                    p.height as i64 * sar.den as i64,
+                    1024 * 1024,
+                );
+                out.push_str(&format!(
+                    " [SAR {}:{} DAR {}:{}]",
+                    sar.num, sar.den, dn, dd
+                ));
+            }
+        }
+        if p.bit_rate > 0 {
+            out.push_str(&format!(", {} kb/s", p.bit_rate / 1000));
+        }
+        // fps / tbr / tbn (dump_stream_format print_fps)
+        let fps_ok = st.avg_frame_rate.num != 0 && st.avg_frame_rate.den != 0;
+        let tbr_ok = st.r_frame_rate.num != 0 && st.r_frame_rate.den != 0;
+        let tbn_ok = st.time_base.num != 0 && st.time_base.den != 0;
+        let mut parts: Vec<String> = Vec::new();
+        if fps_ok {
+            parts.push(print_fps(rational_to_double(st.avg_frame_rate), "fps"));
+        }
+        if tbr_ok {
+            parts.push(print_fps(rational_to_double(st.r_frame_rate), "tbr"));
+        }
+        if tbn_ok {
+            parts.push(print_fps(1.0 / rational_to_double(st.time_base), "tbn"));
+        }
+        if !parts.is_empty() {
+            out.push_str(", ");
+            out.push_str(&parts.join(", "));
+        }
+        if st.disposition & 1 != 0 {
+            out.push_str(" (default)");
+        }
+        out
     } else {
         ffprobe_fmt::codec_name(p.codec_id).to_string()
+    }
+}
+
+/// `print_fps` (libavformat/dump.c): lrint(d*100) tiered formatting.
+fn print_fps(d: f64, postfix: &str) -> String {
+    let v = (d * 100.0).round() as i64;
+    if v == 0 {
+        format!("{:.4} {}", d, postfix)
+    } else if v % 100 != 0 {
+        format!("{:.2} {}", d, postfix)
+    } else if v % (100 * 1000) != 0 {
+        format!("{:.0} {}", d, postfix)
+    } else {
+        format!("{:.0}k {}", d / 1000.0, postfix)
+    }
+}
+
+fn rational_to_double(q: AVRational) -> f64 {
+    if q.den == 0 {
+        0.0
+    } else {
+        q.num as f64 / q.den as f64
+    }
+}
+
+/// `avcodec_profile_name` subset for common codecs (unknown -> None).
+fn profile_name(codec_id: i32, profile: i32) -> Option<&'static str> {
+    match (codec_id, profile) {
+        (AV_CODEC_ID_H264, 66) => Some("Baseline"),
+        (AV_CODEC_ID_H264, 77) => Some("Main"),
+        (AV_CODEC_ID_H264, 88) => Some("Extended"),
+        (AV_CODEC_ID_H264, 100) => Some("High"),
+        (AV_CODEC_ID_H264, 110) => Some("High 10"),
+        (AV_CODEC_ID_H264, 122) => Some("High 4:2:2"),
+        (AV_CODEC_ID_H264, 244) => Some("High 4:4:4 Predictive"),
+        (AV_CODEC_ID_HEVC, 1) => Some("Main"),
+        (AV_CODEC_ID_HEVC, 2) => Some("Main 10"),
+        (AV_CODEC_ID_MPEG4, 0) => Some("Simple Profile"),
+        (AV_CODEC_ID_MPEG4, 1) => Some("Simple Scalable Profile"),
+        (AV_CODEC_ID_MPEG4, 2) => Some("Main Profile"),
+        (AV_CODEC_ID_MPEG4, 3) => Some("Main Scalable Profile"),
+        (AV_CODEC_ID_MPEG4, 4) => Some("Advanced Simple Profile"),
+        (AV_CODEC_ID_AAC, 1) => Some("LC"),
+        (AV_CODEC_ID_AAC, 28) => Some("HE-AAC"),
+        (AV_CODEC_ID_MJPEG, 0) => None,
+        _ => None,
     }
 }
 

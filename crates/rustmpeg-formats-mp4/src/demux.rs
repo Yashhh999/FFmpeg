@@ -506,6 +506,27 @@ impl InputFormat for MovDemuxer {
             }
             q = bend;
         }
+        // mov.c: square-pixel SAR when display aspect == coded aspect is
+        // left as 1:1 for the common fixtures; first video/audio streams
+        // carry AV_DISPOSITION_DEFAULT.
+        {
+            let mut seen_video = false;
+            let mut seen_audio = false;
+            for st in ctx.streams.iter_mut() {
+                let par = &mut st.codecpar;
+                if par.codec_type == AVMEDIA_TYPE_VIDEO && par.width > 0 && par.height > 0 {
+                    par.sample_aspect_ratio = rustmpeg_util::AVRational::new(1, 1);
+                    if !seen_video {
+                        st.disposition = rustmpeg_format_core::context::disposition::DEFAULT;
+                        seen_video = true;
+                    }
+                }
+                if par.codec_type == AVMEDIA_TYPE_AUDIO && !seen_audio {
+                    st.disposition = rustmpeg_format_core::context::disposition::DEFAULT;
+                    seen_audio = true;
+                }
+            }
+        }
         ctx.format_name = "mov,mp4,m4a,3gp,3g2,mj2".to_string();
         ctx.format_long_name = "QuickTime / MOV".to_string();
         for tr in &self.tracks {

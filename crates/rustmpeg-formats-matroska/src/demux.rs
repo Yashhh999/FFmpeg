@@ -588,6 +588,10 @@ impl InputFormat for MatroskaDemuxer {
                 _ => AVMEDIA_TYPE_DATA,
             };
             st.codecpar.codec_id = tr.codec_id;
+            if st.codecpar.codec_type == AVMEDIA_TYPE_VIDEO {
+                // matroskadec defaults field order to progressive
+                st.codecpar.field_order = rustmpeg_codec_core::codec_par::field_order::PROGRESSIVE;
+            }
             st.codecpar.width = tr.width;
             st.codecpar.height = tr.height;
             st.codecpar.sample_rate = tr.sample_rate;

@@ -2,7 +2,7 @@
  "upstream_head": "6f15ff604593a812df10eb506960fe870557fc76",
  "upstream_repo": "https://github.com/FFmpeg/FFmpeg",
  "generated": "2026-12-14",
- "total_tracked": 4007,
+ "total_tracked": 4008,
  "c_files": 3557,
  "asm_files": 420,
  "status_values": [
@@ -22757,10 +22757,10 @@
    "c_file": "libavformat/dump.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/ffprobe_main.rs (avcodec_string subset)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-13: stream_desc: fourcc via av_fourcc_make_string, fps/tbr/tbn print_fps tiers"
   },
   {
    "c_file": "libavformat/dv.c",
@@ -22982,10 +22982,10 @@
    "c_file": "libavformat/flacenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-flac/src/lib.rs (passthrough muxer)",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-13: header+verbatim packets; oracle ffprobe/ffmpeg decode sample-exact"
   },
   {
    "c_file": "libavformat/flacenc_header.c",
@@ -36117,6 +36117,15 @@
    "status": "DONE",
    "oracle": "KAT_PASS",
    "notes": "wave-10"
+  },
+  {
+   "c_file": "fftools/ffprobe_writer.c",
+   "library": "libavformat",
+   "target_crate": "rustmpeg-formats-flac",
+   "rust_module": "rustmpeg-cli/src/ffprobe_fmt.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
  "done_count": 76

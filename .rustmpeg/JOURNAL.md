@@ -156,3 +156,12 @@
 - New rustmpeg-formats-flac crate (demux). FLAC decoder: STREAMINFO-optional raw-frame fallback. WAV demux: channel mask left unset for plain WAVEFORMATEX (upstream). MKV/MP4 demux: start_time=0.
 - Scratch dirs .tmp_* removed. Workspace tests + clippy green.
 
+
+## 2026-12-14 — Wave-13: FLAC container + CLI encode, AVI crate, ffprobe banner parity
+- FLAC decoder hardening (flac.rs): residual partition indexing fixed to upstream pointer model (running write index, counter reset only — previously partition>0 overwrote warmup); exact get_sr_golomb_flac real_limit/escape semantics; literal GET_UTF8 port; STREAMINFO validations (max_blocksize<16, bps<4); upstream flac_channel_layouts masks; mid-stream bps-switch error; raw-frame fallback (no STREAMINFO -> frame header bps/sr).
+- New crate rustmpeg-formats-flac: demuxer (fLaC metadata walk, STREAMINFO->extradata bare body, frame splitting by bit-walk mirroring decoder consumption) — oracle: 13 packets sizes/pts/durations == ffprobe -show_packets, decoded samples byte-exact. Passthrough muxer (fLaC+STREAMINFO from codecpar, verbatim packets).
+- CLI: Container::Flac routing (probe/demux/decode), -c:a flac encode via FlacEncoder (wav->flac oracle-decodable byte-exact; flac->wav; flac copy), planar interleave offset bug fixed in mediatrans conversion.
+- rustmpeg-formats-avi committed (demuxer was WIP: biCompression offset 16 not 18; muxer written hdrl/movi/idx1 with finish_buffer patching) — oracle ffprobe accepts, first frame byte-exact.
+- ffprobe banner parity (byte-identical vs oracle for WAV/FLAC/MKV/MP4): always-print Input block, Metadata block, start_time rule (wav suppressed per wavdec), avcodec_string stream_desc (fourcc via av_fourcc_make_string decimal-bracket form, channel layout describe, (N bit) suffix, video pix_fmt(field)/WxH [SAR DAR], print_fps tiered fps/tbr/tbn, disposition default).
+- MP4 demuxer: mp4v tag -> MPEG4 (was wrongly H264); SAR 1:1 + first-stream disposition default (mov.c). MKV demuxer: field_order defaults progressive. WAV demuxer: no synthesized default channel mask for plain fmt (upstream leaves mask 0); transcode derives default mask when 0.
+- Workspace: 280 tests green.
