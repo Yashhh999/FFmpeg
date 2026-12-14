@@ -1994,3 +1994,6 @@
 
 ## wave-38 - GSM
 - GSM 06.10 decoder (plain+MS framing), generated tables. Sample-exact vs libgsm oracle decode.
+
+## wave-39 - aptX
+- aptX/aptX-HD decoder (QMF tree, adaptive prediction, dither LFSR, parity sync). Sample-exact vs oracle.

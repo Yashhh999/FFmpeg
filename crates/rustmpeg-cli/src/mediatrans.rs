@@ -163,6 +163,8 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_TTA => Some(Box::new(rustmpeg_codecs_audio::tta::TtaDecoder::new())),
         AV_CODEC_ID_ADPCM_G726 | AV_CODEC_ID_ADPCM_G726LE => Some(Box::new(rustmpeg_codecs_audio::g726::G726Decoder::new(codec_id))),
         AV_CODEC_ID_WAVPACK => Some(Box::new(rustmpeg_codecs_audio::wavpack::WavpackDecoder::new())),
+        AV_CODEC_ID_APTX => Some(Box::new(rustmpeg_codecs_audio::aptx::AptxDecoder::new())),
+        AV_CODEC_ID_APTX_HD => Some(Box::new(rustmpeg_codecs_audio::aptx::AptxDecoder::new())),
         AV_CODEC_ID_GSM => Some(Box::new(rustmpeg_codecs_audio::gsm::GsmDecoder::new())),
         AV_CODEC_ID_GSM_MS => Some(Box::new(rustmpeg_codecs_audio::gsm::GsmDecoder::new())),
         AV_CODEC_ID_ADPCM_G722 => Some(Box::new(rustmpeg_codecs_audio::g722::G722Decoder::new())),

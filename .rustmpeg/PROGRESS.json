@@ -1805,19 +1805,19 @@
    "c_file": "libavcodec/aptx.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::aptx",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-39: aptx core ported"
   },
   {
    "c_file": "libavcodec/aptxdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::aptx",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-39: aptx oracle sample-exact"
   },
   {
    "c_file": "libavcodec/aptxenc.c",
