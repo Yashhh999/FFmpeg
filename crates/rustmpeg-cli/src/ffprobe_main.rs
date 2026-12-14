@@ -1537,6 +1537,11 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_MSZH | AV_CODEC_ID_ZLIB => Some(Box::new(rustmpeg_codecs_video::lcl::LclDecoder::new(codec_id))),
         AV_CODEC_ID_ADPCM_ADX => Some(Box::new(rustmpeg_codecs_audio::adx::AdxDecoder::new())),
         AV_CODEC_ID_DFPWM => Some(Box::new(rustmpeg_codecs_audio::dfpwm::DfpwmDecoder::new())),
+        AV_CODEC_ID_R210 | AV_CODEC_ID_R10K | AV_CODEC_ID_AVRP => Some(Box::new(rustmpeg_codecs_video::r210::R210Decoder::new(codec_id))),
+        AV_CODEC_ID_CLJR => Some(Box::new(rustmpeg_codecs_video::cljr::CljrDecoder::new())),
+        AV_CODEC_ID_AVUI => Some(Box::new(rustmpeg_codecs_video::avui::AvuiDecoder::new())),
+        AV_CODEC_ID_BITPACKED => Some(Box::new(rustmpeg_codecs_video::bitpacked::BitpackedDecoder::new())),
+        AV_CODEC_ID_FITS => Some(Box::new(rustmpeg_codecs_video::fits::FitsDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
     }

@@ -2606,10 +2606,10 @@
    "c_file": "libavcodec/avuidec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/avui.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-26: AVUI decoder literal port (APRG interlace detect, skip areas); oracle yuva422p planes bit-exact"
   },
   {
    "c_file": "libavcodec/avuienc.c",
@@ -2696,10 +2696,10 @@
    "c_file": "libavcodec/bitpacked_dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/bitpacked.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-26: Bitpacked UYVY passthrough + yuv422p10 unpack kernel; lossless-checked vs encoder input planes"
   },
   {
    "c_file": "libavcodec/bitpacked_enc.c",
@@ -3848,10 +3848,10 @@
    "c_file": "libavcodec/cljrdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cljr.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-26: CLJR decoder literal port; oracle yuv411p planes bit-exact"
   },
   {
    "c_file": "libavcodec/cljrenc.c",
@@ -5234,19 +5234,19 @@
    "c_file": "libavcodec/fits.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/fits.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-26: avpriv_fits_header_parse_line literal port"
   },
   {
    "c_file": "libavcodec/fitsdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/fits.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-26: FITS decoder literal port (header state machine, DATAMIN/MAX normalize, RGB/gray); oracle gray planes bit-exact"
   },
   {
    "c_file": "libavcodec/fitsenc.c",
@@ -11282,10 +11282,10 @@
    "c_file": "libavcodec/r210dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/r210.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-26: R210/R10K/AVRP 10-bit RGB unpack literal port; oracle r210 gbrp10 planes bit-exact"
   },
   {
    "c_file": "libavcodec/r210enc.c",
