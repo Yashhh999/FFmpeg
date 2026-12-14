@@ -1997,3 +1997,6 @@
 
 ## wave-39 - aptX
 - aptX/aptX-HD decoder (QMF tree, adaptive prediction, dither LFSR, parity sync). Sample-exact vs oracle.
+
+## wave-39 cont - SBC
+- SBC/msSBC decoder (CRC-8 EBU, bit allocation, joint stereo, synthesis filter). Sample-exact vs oracle.

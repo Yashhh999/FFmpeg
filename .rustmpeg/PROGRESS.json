@@ -12101,10 +12101,10 @@
    "c_file": "libavcodec/sbc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::sbc",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-39: sbc core ported"
   },
   {
    "c_file": "libavcodec/sbc_parser.c",
@@ -12119,10 +12119,10 @@
    "c_file": "libavcodec/sbcdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::sbc",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-39: sbc oracle sample-exact"
   },
   {
    "c_file": "libavcodec/sbcdsp.c",
