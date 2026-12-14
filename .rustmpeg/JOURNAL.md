@@ -359,3 +359,8 @@
 - hap.rs: port of hapdec.c + snappy.c (release/9.1). Section headers (24-bit size, long-form LE32 when zero), none/snappy/complex chunk compression, Snappy decompress (all tag types), DXT1/DXT5/DXT5Y/RGTC1 texturedsp expansion, HapM two-texture alpha.
 - Oracle bit-exact: Hap1 (rgb0), Hap5 (rgba, forced via -format hap_alpha), HapQ (rgb0, -format hap_q) via MOV; RGB0 pad byte masked in compare.
 - Workspace: 101 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): 012v decoder
+- zero12v.rs: port of 012v.c (release/9.1). Uncompressed 4:2:2 10-bit packed -> YUV422P16, temp-array tail semantics (0x8000 fill), stride auto-detect for codec_tag '012v'.
+- Synthetic hand-packed group verified. No oracle encoder.
+- Workspace: 102 test binaries green.

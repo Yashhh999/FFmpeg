@@ -626,8 +626,8 @@
    "c_file": "libavcodec/012v.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
+   "rust_module": "crates/rustmpeg-codecs-video/src/zero12v.rs",
+   "status": "done",
    "oracle": "PENDING",
    "notes": ""
   },
