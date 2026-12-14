@@ -108,3 +108,7 @@
 - CLI mediatrans: container-agnostic routing (WAV/MKV/MP4 in -> decode/re-encode/copy -> WAV/MKV/MP4 out). Oracle-verified: m4a->wav readable by ffprobe.
 - WAV mux pad: single-byte pad fix (was write_u16 2 bytes shifting data chunk); RIFF chunk order is id+size (walk fixed).
 - AAC IMDCT scale calibrated (spec 2/N x 1/32768, sign flip); steady RMS 0.024 vs oracle, short transitions known deviation.
+
+## 2026-12-14 — Wave-10: MJPEG
+- MJPEG baseline decoder: DHT/DQT/SOF0/SOS, Huffman DC/AC, dequant, direct IDCT, MCU-ordered blocks, restart markers. Oracle JPEG (32x24 yuvj420p) Y-plane maxdiff <=6 vs oracle decode.
+- Table extraction bugs fixed (bits array size prefix, MCU-padded block counts).

@@ -16,3 +16,5 @@
 /crates/rustmpeg-formats-mp4/tests/*.m4a
 /crates/rustmpeg-formats-mp4/tests/*.f32
 /crates/rustmpeg-codecs-audio/tests/*.aac
+/crates/rustmpeg-codecs-video/tests/*.jpg
+/crates/rustmpeg-codecs-video/tests/*.yuv

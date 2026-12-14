@@ -2,7 +2,7 @@
  "upstream_head": "6f15ff604593a812df10eb506960fe870557fc76",
  "upstream_repo": "https://github.com/FFmpeg/FFmpeg",
  "generated": "2026-12-14",
- "total_tracked": 4006,
+ "total_tracked": 4007,
  "c_files": 3557,
  "asm_files": 420,
  "status_values": [
@@ -8960,10 +8960,10 @@
    "c_file": "libavcodec/mjpegdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mjpeg.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-10"
   },
   {
    "c_file": "libavcodec/mjpegdec_common.c",
@@ -36108,7 +36108,16 @@
    "status": "DONE",
    "oracle": "KAT_PASS",
    "notes": "wave-8"
+  },
+  {
+   "c_file": "libavcodec/jpegtabs.h",
+   "library": "libavcodec",
+   "target_crate": "see rust_module",
+   "rust_module": "rustmpeg-codecs-video/src/jpeg_tables.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-10"
   }
  ],
- "done_count": 74
+ "done_count": 76
 }
