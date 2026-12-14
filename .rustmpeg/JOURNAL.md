@@ -277,3 +277,9 @@
 - Forensics: ZMBV uses ONE continuous zlib stream sync-flushed per frame (dictionary persists across packets) — decode by re-inflating the concatenated stream and slicing the tail; DPX magic endianness (XPDS=LE file); VBN DXT needs double flip (block rows + within-block rows from negative-stride texturedsp); XFACE guess generation reads the mutating buffer in-place; V210 READ_PIXELS loads a fresh word per call.
 - Oracle bit-exact: RPZA, V210, ZMBV (AVI), DPX, PCX, XFACE, XWD, VBN, WBMP (single-image). Synthetic packets: TMV, PTX, AURA2, BFI, CDG, RL2, ULTI, YOP, DFA, AVS, NUV, PNM.
 - Workspace: 86 test binaries green.
+
+## 2026-12-14 — Wave-31 (part): ProRes decoder (bit-exact)
+- prores.rs: port of proresdec.c release/9.1 + proresdsp + simple_idct int16 10/12-bit. DECODE_CODEWORD Rice/exp-Golomb (q = leading_zeros), DC sign-state machine, AC run/level with permuted scan, alpha unpack (8/16-bit), icpf frame + picture/slice index parsing.
+- Forensics: block2/3 placement uses dst+4*dst_stride with BYTE stride on a u16 pointer (upstream quirk) — blocks land 8 rows down; replicated. q in DECODE_CODEWORD is leading-zero count (31-av_log2), not 31-lz.
+- Oracle bit-exact vs prores_ks encodes: hq/lt/standard/proxy (422p10) + 4444 (444p12). Samples extracted from MOV via icpf scan.
+- Workspace: 87 test binaries green.
