@@ -116,7 +116,7 @@ fn takes_arg(name: &str) -> Option<bool> {
         | "rc_eq" | "rc_max_rate" | "rc_min_rate" | "rc_buffer_size" | "rc_buffer_aggressivity"
         | "i_qfactor" | "i_quant_factor" | "i_quant_offset" | "b_quant_factor"
         | "b_quant_offset" | "b_q" | "global_quality" | "compression_level" | "muxpreload"
-        | "muxdelay" | "muxed_size" | "strict" | "top" | "dc" | "vtag" | "sample_rate"
+        | "muxdelay" | "muxed_size" | "strict" | "top" | "dc" | "vtag" | "sample_rate" | "code_size"
         | "channels" | "channel_layout" | "sample_fmt" => true,
         _ => return None,
     })

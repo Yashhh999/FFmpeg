@@ -5,8 +5,10 @@
 
 #![forbid(unsafe_code)]
 
+pub mod g726;
 pub mod ppm;
 pub mod rawvideo;
 
+pub use g726::{G726Demuxer, G726Muxer};
 pub use ppm::{ppm_mux_packet, ppm_parse_header, PpmHeader};
 pub use rawvideo::{RawvideoDemuxer, RawvideoMuxer};

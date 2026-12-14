@@ -29,6 +29,8 @@ pub enum Container {
     Ac3,
     Mp3,
     Tta,
+    G726,
+    G726Le,
     Unknown,
 }
 
@@ -56,6 +58,8 @@ fn demux_all(
     container: Container,
     data: &[u8],
     ctx: &mut AVFormatContext,
+    g726_code_size: i32,
+    g726_sample_rate: i32,
 ) -> Result<(Box<dyn InputFormat>, Vec<AVPacket>), i32> {
     let mut io = MemoryIo::from_slice(data);
     let mut demux: Box<dyn InputFormat> = match container {
@@ -66,6 +70,8 @@ fn demux_all(
         Container::Ac3 => Box::new(rustmpeg_formats_ac3::Ac3Demuxer::new()),
         Container::Mp3 => Box::new(rustmpeg_formats_mp3::Mp3Demuxer::new()),
         Container::Tta => Box::new(rustmpeg_formats_tta::TtaDemuxer::new()),
+        Container::G726 => Box::new(rustmpeg_formats_raw::G726Demuxer::new(g726_code_size, g726_sample_rate, false)),
+        Container::G726Le => Box::new(rustmpeg_formats_raw::G726Demuxer::new(g726_code_size, g726_sample_rate, true)),
         Container::Unknown => return Err(AVERROR_INVALIDDATA),
     };
     demux.read_header(ctx, &mut io)?;
@@ -140,6 +146,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_AC3 => Some(Box::new(rustmpeg_codecs_audio::ac3::Ac3Decoder::new())),
         AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => Some(Box::new(rustmpeg_codecs_audio::mp3::Mp3Decoder::new())),
         AV_CODEC_ID_TTA => Some(Box::new(rustmpeg_codecs_audio::tta::TtaDecoder::new())),
+        AV_CODEC_ID_ADPCM_G726 | AV_CODEC_ID_ADPCM_G726LE => Some(Box::new(rustmpeg_codecs_audio::g726::G726Decoder::new(codec_id))),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -276,13 +283,30 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     }
     let data = std::fs::read(&input.url)
         .map_err(|e| format!("{}: {}", input.url, crate::transcode::io_error_string_pub(&e)))?;
-    let container = probe_container(&data);
+    // Explicit input format (-f) wins over content probing, like upstream.
+    let forced = match input.format.as_deref() {
+        Some("g726") => Some(Container::G726),
+        Some("g726le") => Some(Container::G726Le),
+        _ => None,
+    };
+    let container = forced.unwrap_or_else(|| probe_container(&data));
     if container == Container::Unknown {
         return Err(format!("{}: Invalid data found when processing input", input.url));
     }
+    let g726_code_size: i32 = input
+        .options
+        .get("code_size")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(4);
+    let g726_sample_rate: i32 = input
+        .options
+        .get("sample_rate")
+        .or_else(|| input.options.get("ar"))
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(8000);
     let _ = &container;
     let mut in_ctx = AVFormatContext::new(&input.url);
-    let (_demux, pkts) = demux_all(container, &data, &mut in_ctx)
+    let (_demux, pkts) = demux_all(container, &data, &mut in_ctx, g726_code_size, g726_sample_rate)
         .map_err(|c| format!("{}: {}", input.url, av_err2str(c)))?;
     if in_ctx.streams.is_empty() {
         return Err(format!("{}: Invalid data found when processing input", input.url));
@@ -320,6 +344,8 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             "ac3" | "eac3" => Container::Ac3,
             "mp3" | "mp2" | "mpa" | "m2a" => Container::Mp3,
             "tta" => Container::Tta,
+            "g726" => Container::G726,
+            "g726le" => Container::G726Le,
             _ => Container::Unknown,
         }
     } else if out_url_l.ends_with(".wav") {
@@ -583,6 +609,8 @@ fn probe_output_container(cmd: &ParsedCommand) -> Container {
         "ac3" | "eac3" => Container::Ac3,
         "mp3" | "mp2" | "mpa" | "m2a" => Container::Mp3,
         "tta" => Container::Tta,
+        "g726" => Container::G726,
+        "g726le" => Container::G726Le,
         _ => {
             if url.ends_with(".mkv") || url.ends_with(".webm") {
                 Container::Matroska
@@ -739,6 +767,15 @@ fn mux_packets(
         }
         Container::Tta => {
             let mut mux = rustmpeg_formats_tta::TtaMuxer::new();
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
+        }
+        Container::G726 | Container::G726Le => {
+            let mut mux = rustmpeg_formats_raw::G726Muxer::new(out_container == Container::G726Le);
             mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
             for p in pkts {
                 mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;

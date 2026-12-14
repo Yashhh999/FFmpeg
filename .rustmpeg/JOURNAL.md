@@ -203,3 +203,10 @@
 - ffprobe parity byte-identical (banner/packets/frames/streams/format, all writers) on mono/stereo/s32 fixtures: APEv2 trailing tag -> format encoder (item = size+flags+key+value), stream channel_layout from decoder layout table (mask 0 for mono -> field omitted; layout_unknown now also when mask==0), bits_per_sample = av_get_bits_per_sample (0 for non-PCM), bits_per_raw_sample from demuxer-carried value, stream bit_rate estimation gated to MOV-family.
 - Oracle: samples BIT-EXACT (mono/stereo s16, s32 at native rate); s32->s16 conversion ±1 LSB via pre-existing swresample float path.
 - Workspace: 63 test binaries green.
+
+## 2026-12-14 — Wave-19: G.726 ADPCM decoder + raw demuxer (bit-exact BE/LE)
+- rustmpeg-codecs-audio g726.rs: decode-path literal port (11-bit float mult, quantizer tables for 16/24/32/40k, predictor updates). Key forensic find: upstream av_clip_intp2 clips to [-(2^p), 2^p-1] (asymmetric), not symmetric — caused ±1 sample drift from sample 75. Verified vs verbatim-extracted C harness + oracle.
+- rustmpeg-formats-raw g726.rs: raw demuxer (code_size default 4, sample_rate 8000, 1020-byte packets, tb 1/90000, trailing-packet CORRUPT flag), passthrough muxer.
+- CLI: input -f g726/g726le selection (mediatrans + ffprobe -f/-i/-code_size), decoder factories, codec names adpcm_g726(e). ffprobe packet flags third char is CORRUPT (not TRUSTED); format start_time omitted when NOPTS (demuxers set 0 explicitly where upstream does).
+- Oracle: decoder bit-exact at 16/32/40k BE+LE; CLI decode equal; ffprobe banner/packets/frames/streams/format byte-identical (all writers). Host clock-skew note: cargo may skip rebuilds when binary mtime is in the future — future-touch sources when behavior looks stale.
+- Workspace: 64 test binaries green.

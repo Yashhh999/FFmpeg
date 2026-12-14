@@ -380,6 +380,8 @@ pub fn codec_name(id: i32) -> &'static str {
         AV_CODEC_ID_MP2 => "mp2",
         AV_CODEC_ID_MP1 => "mp1",
         AV_CODEC_ID_TTA => "tta",
+        AV_CODEC_ID_ADPCM_G726 => "adpcm_g726",
+        AV_CODEC_ID_ADPCM_G726LE => "adpcm_g726le",
         AV_CODEC_ID_AAC => "aac",
         AV_CODEC_ID_H264 => "h264",
         AV_CODEC_ID_HEVC => "hevc",
@@ -419,6 +421,8 @@ pub fn codec_long_name(id: i32) -> &'static str {
         AV_CODEC_ID_MP2 => "MP2 (MPEG audio layer 2)",
         AV_CODEC_ID_MP1 => "MP1 (MPEG audio layer 1)",
         AV_CODEC_ID_TTA => "TTA (True Audio)",
+        AV_CODEC_ID_ADPCM_G726 => "G.726 ADPCM",
+        AV_CODEC_ID_ADPCM_G726LE => "G.726 ADPCM little-endian",
         AV_CODEC_ID_AAC => "AAC (Advanced Audio Coding)",
         AV_CODEC_ID_H264 => "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
         AV_CODEC_ID_HEVC => "H.265 / HEVC (High Efficiency Video Coding)",
@@ -1178,11 +1182,11 @@ fn packet_fields(ctx: &AVFormatContext, p: &PacketInfo) -> Vec<Field> {
     } else {
         f.push(Field::s("pos", "N/A"));
     }
-    // Upstream flag string: key / discard / trusted positions.
+    // Upstream flag string: "%c%c%c" KEY / DISCARD / CORRUPT.
     let mut flags = String::with_capacity(3);
     flags.push(if p.flags & rustmpeg_util::pkt_flag::KEY != 0 { 'K' } else { '_' });
     flags.push(if p.flags & rustmpeg_util::pkt_flag::DISCARD != 0 { 'D' } else { '_' });
-    flags.push(if p.flags & rustmpeg_util::pkt_flag::TRUSTED != 0 { 'T' } else { '_' });
+    flags.push(if p.flags & rustmpeg_util::pkt_flag::CORRUPT != 0 { 'C' } else { '_' });
     f.push(Field::s("flags", flags));
     f
 }
@@ -1316,11 +1320,9 @@ fn build_model(ctx: &AVFormatContext, packets: &[PacketInfo], extras: &ProbeExtr
     ff.push(Field::i("nb_stream_groups", 0));
     ff.push(Field::s("format_name", format_name_display(ctx)));
     ff.push(Field::s("format_long_name", format_long_name_display(ctx)));
-    let start = if is_wav {
+    let start = if is_wav || ctx.start_time == AV_NOPTS_VALUE {
+        // NOPTS: print_str_opt "N/A" (omitted in json/xml writers)
         "N/A".to_string()
-    } else if ctx.start_time == AV_NOPTS_VALUE {
-        // MOV/MKV/FLAC fixtures start at 0; demuxers leave NOPTS behind.
-        "0.000000".to_string()
     } else {
         us6(ctx.start_time)
     };

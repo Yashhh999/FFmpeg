@@ -5549,10 +5549,10 @@
    "c_file": "libavcodec/g726.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/g726.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-19: G.726 decoder literal port (decode path only; encoder not ported). Bit-exact vs oracle at 16/32/40k BE+LE. av_clip_intp2 upstream range is [-(2^p), 2^p-1] \u2014 key forensic fix."
   },
   {
    "c_file": "libavcodec/g728_template.c",
@@ -23108,10 +23108,10 @@
    "c_file": "libavformat/g726.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-raw/src/g726.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-19: raw demuxer (code_size/sample_rate options, 1020B packets, tb 1/90000 mirror, trailing CORRUPT flag). Passthrough muxer."
   },
   {
    "c_file": "libavformat/g728dec.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 128
+ "done_count": 130
 }
