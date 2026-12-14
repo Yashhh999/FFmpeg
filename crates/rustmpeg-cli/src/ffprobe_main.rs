@@ -400,6 +400,11 @@ pub fn run(args: &[String]) -> i32 {
         ctx.deduce_timing();
     }
 
+    // avformat_find_stream_info-style estimation for fields the demuxers
+    // leave unset: avg/r frame rate (packet count over duration) and
+    // stream bit_rate (packet bytes over duration).
+    estimate_stream_fields(&mut ctx, &packets);
+
     // upstream: -hide_banner suppresses only the version header; the
     // Input/Duration/Stream block always prints.
     print_banner(&opts.url, &ctx, data.len() as u64, &format_tags);
@@ -1219,6 +1224,49 @@ fn build_flac_ctx(ctx: &mut AVFormatContext, data: &[u8], hdr: &FlacHeader) -> V
 
 // ------------------------------------------------------------ banner
 
+/// Fill avg/r_frame_rate and bit_rate from drained packet statistics
+/// (upstream: avformat_find_stream_info estimation), only where unset.
+fn estimate_stream_fields(ctx: &mut AVFormatContext, packets: &[PacketInfo]) {
+    for st in ctx.streams.iter_mut() {
+        let mine: Vec<&PacketInfo> = packets
+            .iter()
+            .filter(|p| p.stream_index == st.index)
+            .collect();
+        if mine.is_empty() {
+            continue;
+        }
+        let dur_sec = {
+            let d = st.duration_timebase();
+            let f = ctx.duration;
+            let v = if d != AV_NOPTS_VALUE && d > 0 {
+                d as f64 / 1_000_000.0
+            } else if f != AV_NOPTS_VALUE && f > 0 {
+                f as f64 / 1_000_000.0
+            } else {
+                0.0
+            };
+            v
+        };
+        if st.codecpar.codec_type == AVMEDIA_TYPE_VIDEO {
+            if (st.avg_frame_rate.num == 0 || st.avg_frame_rate.den == 0) && dur_sec > 0.0 {
+                let (r, _) = AVRational::reduce(
+                    mine.len() as i64 * 1_000_000,
+                    (dur_sec * 1_000_000.0) as i64,
+                    i64::from(i32::MAX),
+                );
+                st.avg_frame_rate = r;
+            }
+            if st.r_frame_rate.num == 0 || st.r_frame_rate.den == 0 {
+                st.r_frame_rate = st.avg_frame_rate;
+            }
+        }
+        if st.codecpar.bit_rate == 0 && dur_sec > 0.0 {
+            let total_bytes: i64 = mine.iter().map(|p| p.size as i64).sum();
+            st.codecpar.bit_rate = (total_bytes as f64 * 8.0 / dur_sec) as i64;
+        }
+    }
+}
+
 fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64, format_tags: &[(String, String)]) {
     eprintln!("Input #0, {}, from '{}':", ctx.format_name, url);
     if !format_tags.is_empty() {
@@ -1242,10 +1290,22 @@ fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64, format_tags: &
         String::new()
     };
     eprintln!("  Duration: {}{}, bitrate: {} kb/s", fmt_duration_h(&ctx), start_part, bitrate);
+    let show_ids = ctx.format_name.starts_with("mov");
     for (i, st) in ctx.streams.iter().enumerate() {
+        let id_part = if show_ids {
+            format!("[{:#x}]", st.id)
+        } else {
+            String::new()
+        };
+        let lang_part = match st.metadata.iter().find(|(k, _)| k == "language") {
+            Some((_, v)) => format!("({})", v),
+            None => String::new(),
+        };
         eprintln!(
-            "  Stream #0:{}: {}: {}",
+            "  Stream #0:{}{}{}: {}: {}",
             i,
+            id_part,
+            lang_part,
             banner_media_name(st.codecpar.codec_type),
             stream_desc(st)
         );

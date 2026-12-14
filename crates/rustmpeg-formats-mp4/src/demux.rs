@@ -50,6 +50,11 @@ struct Track {
     stss: Vec<i32>,
     extradata: Vec<u8>,
     sample_fmt: i32,
+    pix_fmt: i32,
+    profile: i32,
+    level: i32,
+    field_order: i32,
+    language: String,
 }
 
 #[derive(Debug)]
@@ -104,7 +109,7 @@ impl MovDemuxer {
         let count = be32(data, start + 4);
         if count >= 1 && start + 16 <= end {
             let fmt = [data[start + 12], data[start + 13], data[start + 14], data[start + 15]];
-            track.codec_tag = u32::from_be_bytes(fmt);
+            track.codec_tag = u32::from_le_bytes(fmt); // MKTAG packing, as upstream
             track.codec_id = codec_id_for_tag(&fmt);
             let e = start + 8;
             if &fmt == b"mp4a" {
@@ -124,10 +129,41 @@ impl MovDemuxer {
                         child += csz;
                     }
                 }
-            } else if is_video_tag(&fmt) {
+            } else if track.codec_id != AV_CODEC_ID_NONE && track.codec_id != 0 {
+                // video sample entry (VisualSampleEntry): width/height at +32/+34
                 if e + 36 <= end {
                     track.width = be16(data, e + 32) as i32;
                     track.height = be16(data, e + 34) as i32;
+                }
+                // child boxes after the 78-byte fixed part (avcC/hvcC/...)
+                let entry_end = (e + be32(data, e) as usize).min(end);
+                let mut child = e + 86; // VisualSampleEntry fixed part
+                while child + 8 <= entry_end {
+                    let csz = be32(data, child) as usize;
+                    let ctyp = &data[child + 4..child + 8];
+                    let body_end = (child + csz).min(entry_end);
+                    if body_end < child + 8 {
+                        break;
+                    }
+                    let body = &data[child + 8..body_end];
+                    if ctyp == b"avcC" {
+                        track.extradata = body.to_vec();
+                        if body.len() >= 4 {
+                            track.profile = body[1] as i32;
+                            track.level = body[3] as i32;
+                        }
+                        if let Some((fmt, fo)) = parse_avcc_sps_format(body) {
+                            track.pix_fmt = fmt;
+                            track.field_order = fo;
+                        }
+                    } else if ctyp == b"hvcC" {
+                        track.extradata = body.to_vec();
+                        if body.len() >= 2 {
+                            track.profile = (body[1] & 0x1F) as i32;
+                        }
+                    }
+                    if csz < 8 { break; }
+                    child += csz;
                 }
             }
             if track.sample_rate == 0 { track.sample_rate = 44100; }
@@ -160,6 +196,17 @@ impl MovDemuxer {
                                 if base + 8 <= mend {
                                     track.timescale = be32(data, base) as i64;
                                     track.duration = be32(data, base + 4) as i64;
+                                }
+                                // language: ISO-639-2 packed (3 x 5 bits + 0x60), 0 -> "und"
+                                let lang_off = base + if ver == 1 { 8 } else { 4 } + 4;
+                                if lang_off + 2 <= mend {
+                                    let lc = be16(data, lang_off);
+                                    track.language = if lc == 0 {
+                                        "und".to_string()
+                                    } else {
+                                        let c = |b: u16| (b + 0x60) as u8 as char;
+                                        format!("{}{}{}", c((lc >> 10) & 0x1F), c((lc >> 5) & 0x1F), c(lc & 0x1F))
+                                    };
                                 }
                             }
                             b"hdlr" => {
@@ -392,6 +439,112 @@ fn ctts_offset_for(track: &Track, idx: usize) -> i32 {
     0
 }
 
+/// Parse the first SPS in an avcC record -> (pix_fmt, field_order).
+/// Enough of the SPS syntax to reach chroma_format_idc and
+/// frame_mbs_only_flag (mirrors ff_h264_decode_seq_parameter_set subset).
+fn parse_avcc_sps_format(avcc: &[u8]) -> Option<(i32, i32)> {
+    if avcc.len() < 7 {
+        return None;
+    }
+    let num_sps = avcc[5] & 0x1F;
+    if num_sps == 0 || avcc.len() < 8 {
+        return None;
+    }
+    let sps_len = be16(avcc, 6) as usize;
+    let sps = avcc.get(8..8 + sps_len)?;
+    // strip emulation-prevention bytes (00 00 03 -> 00 00)
+    let mut rbsp: Vec<u8> = Vec::with_capacity(sps.len());
+    let mut zeros = 0;
+    for &b in sps.iter().skip(1) {
+        if zeros >= 2 && b == 3 {
+            zeros = 0;
+            continue;
+        }
+        rbsp.push(b);
+        zeros = if b == 0 { zeros + 1 } else { 0 };
+    }
+    use rustmpeg_bitstream::reader::GetBitContext;
+    let mut gb = GetBitContext::init_get_bits(&rbsp);
+    let profile_idc = gb.get_bits(8) as i32;
+    let _constraint = gb.get_bits(8);
+    let _level = gb.get_bits(8);
+    let _sps_id = read_ue(&mut gb)?;
+    let mut chroma = 1i32;
+    let mut bit_depth = 8i32;
+    if matches!(profile_idc, 100 | 110 | 122 | 244 | 44 | 83 | 86 | 118 | 128 | 138 | 139 | 134 | 135) {
+        chroma = read_ue(&mut gb)?;
+        if chroma == 3 {
+            let _ = gb.get_bits1();
+        }
+        bit_depth = read_ue(&mut gb)? + 8;
+        let _bd_chroma = read_ue(&mut gb)?;
+        let _qpprime = gb.get_bits1();
+        let scaling = gb.get_bits1();
+        if scaling != 0 {
+            return None; // scaling lists: bail to defaults
+        }
+    }
+    let _log2_max_frame_num = read_ue(&mut gb)?;
+    let poc_type = read_ue(&mut gb)?;
+    match poc_type {
+        0 => { read_ue(&mut gb)?; }
+        1 => {
+            let _dc = gb.get_bits1();
+            let _dx = gb.get_sbits(1);
+            let _dy = gb.get_sbits(1);
+            let cyc = read_ue(&mut gb)?;
+            for _ in 0..cyc { read_se(&mut gb)?; }
+        }
+        _ => {}
+    }
+    read_ue(&mut gb)?; // max_num_ref_frames
+    let _gaps = gb.get_bits1();
+    read_ue(&mut gb)?; // pic_width_in_mbs_minus1
+    read_ue(&mut gb)?; // pic_height_in_map_units_minus1
+    let frame_mbs_only = gb.get_bits1();
+    let pix_fmt = match (chroma, bit_depth) {
+        (1, 8) => rustmpeg_util::AV_PIX_FMT_YUV420P,
+        (1, 10) => rustmpeg_util::AV_PIX_FMT_YUV420P10LE,
+        (2, 8) => rustmpeg_util::AV_PIX_FMT_YUV422P,
+        (2, 10) => rustmpeg_util::pixfmt::AV_PIX_FMT_YUV422P10LE,
+        (3, 8) => rustmpeg_util::AV_PIX_FMT_YUV444P,
+        (3, 10) => rustmpeg_util::pixfmt::AV_PIX_FMT_YUV444P10LE,
+        _ => rustmpeg_util::AV_PIX_FMT_YUV420P,
+    };
+    let field_order = if frame_mbs_only != 0 {
+        rustmpeg_codec_core::codec_par::field_order::PROGRESSIVE
+    } else {
+        0
+    };
+    Some((pix_fmt, field_order))
+}
+
+fn read_ue(gb: &mut rustmpeg_bitstream::reader::GetBitContext) -> Option<i32> {
+    let mut zeros = 0;
+    loop {
+        if gb.bits_left() <= 0 {
+            return None;
+        }
+        if gb.get_bits1() != 0 {
+            break;
+        }
+        zeros += 1;
+        if zeros > 31 {
+            return None;
+        }
+    }
+    let mut v = (1i64 << zeros) - 1;
+    if zeros > 0 {
+        v += gb.get_bits(zeros) as i64;
+    }
+    Some(v as i32)
+}
+
+fn read_se(gb: &mut rustmpeg_bitstream::reader::GetBitContext) -> Option<i32> {
+    let u = read_ue(gb)?;
+    Some(if u % 2 == 0 { u / 2 } else { -(u / 2) - 1 })
+}
+
 fn codec_id_for_tag(tag: &[u8; 4]) -> i32 {
     match tag {
         b"mp4a" => AV_CODEC_ID_AAC,
@@ -506,6 +659,50 @@ impl InputFormat for MovDemuxer {
             }
             q = bend;
         }
+        ctx.format_name = "mov,mp4,m4a,3gp,3g2,mj2".to_string();
+        ctx.format_long_name = "QuickTime / MOV".to_string();
+        for tr in &self.tracks {
+            let st = ctx.new_stream();
+            st.codecpar.codec_type = if tr.handler == *b"vide" || is_video_tag(&tr.codec_tag.to_be_bytes()) {
+                AVMEDIA_TYPE_VIDEO
+            } else if tr.handler == *b"soun" || matches!(tr.codec_id, AV_CODEC_ID_AAC | AV_CODEC_ID_PCM_S16LE) {
+                AVMEDIA_TYPE_AUDIO
+            } else {
+                AVMEDIA_TYPE_DATA
+            };
+            st.codecpar.codec_id = tr.codec_id;
+            st.codecpar.codec_tag = tr.codec_tag;
+            st.codecpar.width = tr.width;
+            st.codecpar.height = tr.height;
+            st.codecpar.sample_rate = tr.sample_rate;
+            st.codecpar.ch_layout = ChannelLayout { mask: if tr.channels == 1 { 0x4 } else if tr.channels == 2 { 0x3 } else { 0 }, nb_channels: tr.channels };
+            st.codecpar.format = tr.sample_fmt;
+            st.codecpar.extradata = tr.extradata.clone();
+            if st.codecpar.codec_type == AVMEDIA_TYPE_VIDEO {
+                // mov defaults compressed video to YUV420P (avcC SPS may refine)
+                st.codecpar.format = if tr.pix_fmt > 0 {
+                    tr.pix_fmt
+                } else {
+                    rustmpeg_util::AV_PIX_FMT_YUV420P
+                };
+                if tr.profile != 0 {
+                    st.codecpar.profile = tr.profile;
+                }
+                if tr.level != 0 {
+                    st.codecpar.level = tr.level;
+                }
+                if tr.field_order != 0 {
+                    st.codecpar.field_order = tr.field_order;
+                }
+            }
+            if !tr.language.is_empty() {
+                st.metadata.push(("language".to_string(), tr.language.clone()));
+            }
+            st.id = tr.track_id as i32;
+            st.time_base = stream_tb(tr);
+            st.duration = tr.duration;
+            let _ = timescale;
+        }
         // mov.c: square-pixel SAR when display aspect == coded aspect is
         // left as 1:1 for the common fixtures; first video/audio streams
         // carry AV_DISPOSITION_DEFAULT.
@@ -526,29 +723,6 @@ impl InputFormat for MovDemuxer {
                     seen_audio = true;
                 }
             }
-        }
-        ctx.format_name = "mov,mp4,m4a,3gp,3g2,mj2".to_string();
-        ctx.format_long_name = "QuickTime / MOV".to_string();
-        for tr in &self.tracks {
-            let st = ctx.new_stream();
-            st.codecpar.codec_type = if tr.handler == *b"vide" || is_video_tag(&tr.codec_tag.to_be_bytes()) {
-                AVMEDIA_TYPE_VIDEO
-            } else if tr.handler == *b"soun" || matches!(tr.codec_id, AV_CODEC_ID_AAC | AV_CODEC_ID_PCM_S16LE) {
-                AVMEDIA_TYPE_AUDIO
-            } else {
-                AVMEDIA_TYPE_DATA
-            };
-            st.codecpar.codec_id = tr.codec_id;
-            st.codecpar.codec_tag = tr.codec_tag;
-            st.codecpar.width = tr.width;
-            st.codecpar.height = tr.height;
-            st.codecpar.sample_rate = tr.sample_rate;
-            st.codecpar.ch_layout = ChannelLayout { mask: if tr.channels == 1 { 0x4 } else if tr.channels == 2 { 0x3 } else { 0 }, nb_channels: tr.channels };
-            st.codecpar.format = tr.sample_fmt;
-            st.codecpar.extradata = tr.extradata.clone();
-            st.time_base = stream_tb(tr);
-            st.duration = tr.duration;
-            let _ = timescale;
         }
         self.cursors = vec![Cursor::default(); self.tracks.len()];
         io.avio_seek(0, 0)?;

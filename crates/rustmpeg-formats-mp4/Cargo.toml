@@ -11,6 +11,7 @@ description = "ISOBMFF (MP4/MOV/M4A) demuxer: ftyp/moov/mvhd/trak/mdia/minf/stbl
 rustmpeg-util = { path = "../rustmpeg-util" }
 rustmpeg-codec-core = { path = "../rustmpeg-codec-core" }
 rustmpeg-format-core = { path = "../rustmpeg-format-core" }
+rustmpeg-bitstream = { path = "../rustmpeg-bitstream" }
 
 [lints]
 workspace = true

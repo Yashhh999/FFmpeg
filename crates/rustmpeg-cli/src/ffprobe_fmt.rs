@@ -739,9 +739,7 @@ fn build_stream(
         _ => None,
     };
 
-    // MOV stores codec_tag big-endian in our demuxer; upstream stores the
-    // MKTAG value (LSB first), so swap for display.
-    let tag_disp = if is_mov { par.codec_tag.swap_bytes() } else { par.codec_tag };
+    let tag_disp = par.codec_tag;
 
     let mut f: Vec<Field> = Vec::new();
     f.push(Field::i("index", i64::from(st.index)));
