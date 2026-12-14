@@ -1985,3 +1985,6 @@
 
 ## wave-35 - Targa + XPM
 - Targa decoder (raw/RLE/palette/flips) oracle-verified; XPM decoder with generated color table.
+
+## wave-36 - VMNC + TDSC
+- VMNC (RFB chunks raw/hextile/cursor) and TDSC (zlib TDSF raw/JPEG tiles, DTSM cursor) decoders. Synthetic verified.

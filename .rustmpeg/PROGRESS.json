@@ -12623,10 +12623,10 @@
    "c_file": "libavcodec/tdsc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-36: tdsc synthetic raw-tile verified (JPEG tiles via MJPEG decoder)"
   },
   {
    "c_file": "libavcodec/tests/aarch64/dct.c",
@@ -13811,10 +13811,10 @@
    "c_file": "libavcodec/vmnc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-36: vmnc synthetic raw-chunk verified"
   },
   {
    "c_file": "libavcodec/vorbis.c",
