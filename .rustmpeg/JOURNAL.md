@@ -2030,3 +2030,6 @@
 
 ## wave-46 cont - Nellymoser (partial)
 - Nellymoser decoder implemented (bands/dequant/bit-alloc/window overlap); IMDCT kernel differs from av_tx rotations - RMS-verified only, marked BLOCKED for exactness.
+
+## wave-47 - G728
+- G.728 LD-CELP decoder (hybrid windows, Levinson-Durbin LPC, codebook excitation). Synthetic verified.

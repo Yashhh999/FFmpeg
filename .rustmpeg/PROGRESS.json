@@ -5567,10 +5567,10 @@
    "c_file": "libavcodec/g728dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio::g728",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-47: g728 synthetic verified (no oracle encoder)"
   },
   {
    "c_file": "libavcodec/g729_parser.c",
