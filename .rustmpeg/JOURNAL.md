@@ -2072,3 +2072,8 @@
 - SIPR decoder all modes (5k0/6k5/8k5/16k). RM oracle fixture blocked on
   subpacket-sync construction; synthetic smoke tests pass. lsp2polyf offset
   indexing (qa=buf+1) is a trap - C qa[i-2] maps to buf[i-1].
+
+## wave-50 (cont) - SP5X/AMV
+- SP5X/AMV decoder (recode to JPEG + MJPEG core). Oracle-verified: oracle SP5X
+  decode == oracle recoded-MJPEG decode; crate matches within maxd 2 (MJPEG
+  float IDCT vs integer islow debt - affects plain MJPEG too).

@@ -12416,10 +12416,10 @@
    "c_file": "libavcodec/sp5xdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-video/src/sp5x.rs (+ sp5x_tables.rs), AMV alias",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: SP5X/AMV recode+MJPEG; oracle-verified (maxd<=2 from MJPEG float-vs-islow IDCT debt)."
   },
   {
    "c_file": "libavcodec/speedhq.c",
