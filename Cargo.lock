@@ -22,6 +22,7 @@ dependencies = [
  "rustmpeg-formats-ac3",
  "rustmpeg-formats-flac",
  "rustmpeg-formats-matroska",
+ "rustmpeg-formats-mp3",
  "rustmpeg-formats-mp4",
  "rustmpeg-formats-raw",
  "rustmpeg-formats-wav",
@@ -117,6 +118,15 @@ dependencies = [
 
 [[package]]
 name = "rustmpeg-formats-matroska"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-mp3"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",

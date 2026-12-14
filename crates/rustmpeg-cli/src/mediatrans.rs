@@ -27,6 +27,7 @@ pub enum Container {
     Mp4,
     Flac,
     Ac3,
+    Mp3,
     Unknown,
 }
 
@@ -41,6 +42,8 @@ pub fn probe_container(data: &[u8]) -> Container {
         Container::Flac
     } else if rustmpeg_formats_ac3::Ac3Demuxer::probe_bytes(data) > 0 {
         Container::Ac3
+    } else if rustmpeg_formats_mp3::probe_bytes(data) > 0 {
+        Container::Mp3
     } else {
         Container::Unknown
     }
@@ -58,6 +61,7 @@ fn demux_all(
         Container::Mp4 => Box::new(rustmpeg_formats_mp4::MovDemuxer::new()),
         Container::Flac => Box::new(rustmpeg_formats_flac::FlacDemuxer::new()),
         Container::Ac3 => Box::new(rustmpeg_formats_ac3::Ac3Demuxer::new()),
+        Container::Mp3 => Box::new(rustmpeg_formats_mp3::Mp3Demuxer::new()),
         Container::Unknown => return Err(AVERROR_INVALIDDATA),
     };
     demux.read_header(ctx, &mut io)?;
@@ -70,6 +74,50 @@ fn demux_all(
         }
     }
     Ok((demux, pkts))
+}
+
+/// Drop `lead` samples from the front and `trail` from the back of the
+/// decoded frame sequence (sample-accurate, across frame boundaries).
+/// Planes keep their buffers; only offsets/counts change.
+fn trim_frame_padding(frames: &mut Vec<AVFrame>, lead: i32, trail: i32) {
+    if lead <= 0 && trail <= 0 {
+        return;
+    }
+    let total: i64 = frames.iter().map(|f| i64::from(f.nb_samples)).sum();
+    let keep_from = i64::from(lead.max(0));
+    let keep_to = total - i64::from(trail.max(0));
+    if keep_to <= keep_from {
+        frames.clear();
+        return;
+    }
+    let mut pos: i64 = 0;
+    let mut out: Vec<AVFrame> = Vec::with_capacity(frames.len());
+    for mut f in frames.drain(..) {
+        let n = i64::from(f.nb_samples);
+        let seg_lo = pos;
+        let seg_hi = pos + n;
+        pos = seg_hi;
+        let c_lo = keep_from.max(seg_lo);
+        let c_hi = keep_to.min(seg_hi);
+        if c_hi <= c_lo {
+            continue;
+        }
+        let skip = (c_lo - seg_lo) as usize;
+        let keep = (c_hi - c_lo) as i32;
+        if skip > 0 {
+            let bps = av_get_bytes_per_sample(f.format).max(1) as usize;
+            let planar = av_sample_fmt_is_planar(f.format);
+            let nch = f.channels.max(1) as usize;
+            for p in 0..8 {
+                if f.buf[p].is_some() {
+                    f.data_offset[p] += skip * bps * if planar { 1 } else { nch };
+                }
+            }
+        }
+        f.nb_samples = keep;
+        out.push(f);
+    }
+    *frames = out;
 }
 
 pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
@@ -86,6 +134,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_PCM_ALAW | AV_CODEC_ID_PCM_MULAW => Some(Box::new(G711Decoder::new(codec_id))),
         AV_CODEC_ID_FLAC => Some(Box::new(FlacDecoder::new())),
         AV_CODEC_ID_AC3 => Some(Box::new(rustmpeg_codecs_audio::ac3::Ac3Decoder::new())),
+        AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => Some(Box::new(rustmpeg_codecs_audio::mp3::Mp3Decoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -264,6 +313,7 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             "mp4" | "mov" | "m4a" => Container::Mp4,
             "flac" => Container::Flac,
             "ac3" | "eac3" => Container::Ac3,
+            "mp3" | "mp2" | "mpa" | "m2a" => Container::Mp3,
             _ => Container::Unknown,
         }
     } else if out_url_l.ends_with(".wav") {
@@ -276,6 +326,8 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         Container::Flac
     } else if out_url_l.ends_with(".ac3") || out_url_l.ends_with(".eac3") {
         Container::Ac3
+    } else if out_url_l.ends_with(".mp3") || out_url_l.ends_with(".mp2") || out_url_l.ends_with(".mpa") || out_url_l.ends_with(".m2a") {
+        Container::Mp3
     } else {
         Container::Wav
     };
@@ -317,6 +369,9 @@ pub fn run_media_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             Err(_) => break,
         }
     }
+    // Trim priming/trailing padding declared by the demuxer (e.g. MP3
+    // LAME gapless info: initial_padding includes decoder delay).
+    trim_frame_padding(&mut frames, in_par.initial_padding, in_par.trailing_padding);
 
     // FLAC encode: lossless re-encode of decoded frames (16-bit encoder;
     // frames converted to s16p planes via swresample when needed, then
@@ -518,6 +573,7 @@ fn probe_output_container(cmd: &ParsedCommand) -> Container {
         "mp4" | "mov" | "m4a" => Container::Mp4,
         "flac" => Container::Flac,
         "ac3" | "eac3" => Container::Ac3,
+        "mp3" | "mp2" | "mpa" | "m2a" => Container::Mp3,
         _ => {
             if url.ends_with(".mkv") || url.ends_with(".webm") {
                 Container::Matroska
@@ -527,6 +583,8 @@ fn probe_output_container(cmd: &ParsedCommand) -> Container {
                 Container::Flac
             } else if url.ends_with(".ac3") || url.ends_with(".eac3") {
                 Container::Ac3
+            } else if url.ends_with(".mp3") || url.ends_with(".mp2") || url.ends_with(".mpa") || url.ends_with(".m2a") {
+                Container::Mp3
             } else {
                 Container::Wav
             }
@@ -652,6 +710,15 @@ fn mux_packets(
         }
         Container::Ac3 => {
             let mut mux = rustmpeg_formats_ac3::Ac3Muxer::new();
+            mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            for p in pkts {
+                mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;
+            }
+            mux.write_trailer(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
+            bytes = oio.into_bytes();
+        }
+        Container::Mp3 => {
+            let mut mux = rustmpeg_formats_mp3::Mp3Muxer::new();
             mux.write_header(&mut out_ctx, &mut oio).map_err(|c| av_err2str(c))?;
             for p in pkts {
                 mux.write_packet(&mut out_ctx, &mut oio, p).map_err(|c| av_err2str(c))?;

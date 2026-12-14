@@ -168,7 +168,8 @@ pub fn run(args: &[String]) -> i32 {
     let is_mp4 = mp4_score > 0;
     let is_flac = flac_hdr.is_some();
     let is_ac3 = rustmpeg_formats_ac3::Ac3Demuxer::probe_bytes(&data) > 0;
-    if !is_wav && !is_mkv && !is_mp4 && !is_flac && !is_ac3 {
+    let is_mp3 = rustmpeg_formats_mp3::probe_bytes(&data) > 0;
+    if !is_wav && !is_mkv && !is_mp4 && !is_flac && !is_ac3 && !is_mp3 {
         eprintln!("{}: Invalid data found when processing input", opts.url);
         return 1;
     }
@@ -180,6 +181,8 @@ pub fn run(args: &[String]) -> i32 {
         wav_score
     } else if is_ac3 {
         rustmpeg_formats_ac3::Ac3Demuxer::probe_bytes(&data)
+    } else if is_mp3 {
+        rustmpeg_formats_mp3::probe_bytes(&data)
     } else {
         100
     };
@@ -199,6 +202,8 @@ pub fn run(args: &[String]) -> i32 {
         ffprobe_fmt::mp4_format_tags(&data)
     } else if is_flac {
         ffprobe_fmt::flac_format_tags(&data)
+    } else if is_mp3 {
+        ffprobe_fmt::mp3_format_tags(&data)
     } else if is_mkv {
         mkv_info.format_tags.clone()
     } else {
@@ -396,6 +401,40 @@ pub fn run(args: &[String]) -> i32 {
                 Err(_) => break,
             }
         }
+    } else if is_mp3 {
+        let mut demux = rustmpeg_formats_mp3::Mp3Demuxer::new();
+        let mut io = MemoryIo::from_slice(&data);
+        if let Err(c) = demux.read_header(&mut ctx, &mut io) {
+            eprintln!("{}: {}", opts.url, av_err2str(c));
+            return 1;
+        }
+        loop {
+            match demux.read_packet(&mut ctx, &mut io) {
+                Ok(p) => packets.push(PacketInfo::from_packet(&p)),
+                Err(c) if c == AVERROR_EOF => break,
+                Err(_) => break,
+            }
+        }
+        // LAME gapless padding -> Skip Samples side data (upstream parser).
+        let (lead, trail) = ctx
+            .streams
+            .first()
+            .map(|st| (st.codecpar.initial_padding, st.codecpar.trailing_padding))
+            .unwrap_or((0, 0));
+        if lead > 0 || trail > 0 {
+            if let Some(first) = packets.first_mut() {
+                first.side_data.push((i64::from(lead), 0));
+            }
+            if trail > 0 {
+                if let Some(last) = packets.last_mut() {
+                    if let Some(existing) = last.side_data.first_mut() {
+                        existing.1 = i64::from(trail);
+                    } else {
+                        last.side_data.push((0, i64::from(trail)));
+                    }
+                }
+            }
+        }
     } else {
         let mut demux = WavDemuxer::new();
         let mut io = MemoryIo::from_slice(&data);
@@ -450,14 +489,9 @@ pub fn run(args: &[String]) -> i32 {
         }
         v
     } else {
-        // Legacy no-show behaviour (pre-dating -show_* support): the old
-        // binary printed stream info, and streams+format for json. That
-        // fallback is kept (with upstream field sets) instead of upstream
-        // ffprobe's empty-object output when no sections are requested.
-        match out_format {
-            OutFormat::Json | OutFormat::Xml => vec![Section::Streams, Section::Format],
-            _ => vec![Section::Streams],
-        }
+        // No -show_* requested: upstream prints no sections (empty json
+        // object, bare banner only for default/csv writers).
+        Vec::new()
     };
 
     let mut stream_tags: Vec<Vec<(String, String)>> = vec![Vec::new(); ctx.streams.len()];
@@ -480,7 +514,7 @@ pub fn run(args: &[String]) -> i32 {
     let want_frames = opts.frames
         || entries.as_ref().is_some_and(|e| e.has_section("frame") || e.has_section("frames"));
     let frame_records: Vec<ffprobe_fmt::FrameRecord> = if want_frames || opts.count_frames {
-        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac, is_ac3)
+        collect_frames(&data, &ctx, is_mp4, is_mkv, is_wav, is_flac, is_ac3, is_mp3)
     } else {
         Vec::new()
     };
@@ -1284,6 +1318,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         }
         AV_CODEC_ID_FLAC => Some(Box::new(rustmpeg_codecs_audio::flac::FlacDecoder::new())),
         AV_CODEC_ID_AC3 => Some(Box::new(rustmpeg_codecs_audio::ac3::Ac3Decoder::new())),
+        AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => Some(Box::new(rustmpeg_codecs_audio::mp3::Mp3Decoder::new())),
         AV_CODEC_ID_MJPEG => Some(Box::new(rustmpeg_codecs_video::MjpegDecoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
         _ => None,
@@ -1329,6 +1364,7 @@ fn collect_frames(
     is_wav: bool,
     _is_flac: bool,
     is_ac3: bool,
+    is_mp3: bool,
 ) -> Vec<ffprobe_fmt::FrameRecord> {
     use rustmpeg_codec_core::traits::{Decoder as _, AVERROR_EAGAIN};
     use rustmpeg_format_core::context::InputFormat as _;
@@ -1383,6 +1419,18 @@ fn collect_frames(
             Err(_) => {}
         }
         true
+    } else if is_mp3 {
+        let mut d = rustmpeg_formats_mp3::Mp3Demuxer::new();
+        match d.read_header(&mut sctx, &mut io) {
+            Ok(()) => loop {
+                match d.read_packet(&mut sctx, &mut io) {
+                    Ok(p) => raw.push(p),
+                    Err(_) => break,
+                }
+            },
+            Err(_) => {}
+        }
+        true
     } else {
         let mut d = rustmpeg_formats_flac::FlacDemuxer::new();
         match d.read_header(&mut sctx, &mut io) {
@@ -1418,7 +1466,70 @@ fn collect_frames(
         let _ = dec.send_packet(None);
         drain_frames(&mut dec, &mut records, st.index, last);
     }
+    // Priming/trailing trim (e.g. MP3 LAME gapless): upstream decoders
+    // apply skip_samples, so first/last frames shrink and timestamps
+    // shift by the skipped amount.
+    for st in &ctx.streams {
+        let lead = st.codecpar.initial_padding;
+        let trail = st.codecpar.trailing_padding;
+        if lead <= 0 && trail <= 0 {
+            continue;
+        }
+        let sr = st.codecpar.sample_rate.max(1) as i128;
+        let to_tb = |samples: i64| -> i64 {
+            // ticks = samples * tb.den / (sr * tb.num)
+            let den = i128::from(st.time_base.den.max(1));
+            let num = i128::from(st.time_base.num.max(1));
+            (samples as i128 * den / (sr * num)) as i64
+        };
+        let mut idxs: Vec<usize> = records
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.stream_index == st.index)
+            .map(|(i, _)| i)
+            .collect();
+        if idxs.is_empty() {
+            continue;
+        }
+        let first = idxs[0];
+        let last = *idxs.last().unwrap();
+        if lead > 0 {
+            let r = &mut records[first];
+            trim_frame_front(&mut r.frame, lead);
+            if r.pkt_pts != AV_NOPTS_VALUE {
+                r.pkt_pts += to_tb(i64::from(lead));
+            }
+            if r.pkt_dts != AV_NOPTS_VALUE {
+                r.pkt_dts += to_tb(i64::from(lead));
+            }
+            r.pkt_duration = to_tb(i64::from(r.frame.nb_samples));
+        }
+        if trail > 0 {
+            let r = &mut records[last];
+            let n = trail.min(r.frame.nb_samples);
+            r.frame.nb_samples -= n;
+            r.pkt_duration = to_tb(i64::from(r.frame.nb_samples));
+        }
+        idxs.clear();
+    }
     records
+}
+
+/// Drop `n` samples from the front of an audio frame (offset bump).
+fn trim_frame_front(f: &mut rustmpeg_util::AVFrame, n: i32) {
+    let n = n.min(f.nb_samples);
+    if n <= 0 {
+        return;
+    }
+    let bps = rustmpeg_util::av_get_bytes_per_sample(f.format).max(1) as usize;
+    let planar = rustmpeg_util::av_sample_fmt_is_planar(f.format);
+    let nch = f.channels.max(1) as usize;
+    for p in 0..8 {
+        if f.buf[p].is_some() {
+            f.data_offset[p] += n as usize * bps * if planar { 1 } else { nch };
+        }
+    }
+    f.nb_samples -= n;
 }
 
 /// Fill avg/r_frame_rate and bit_rate from drained packet statistics
@@ -1457,7 +1568,8 @@ fn estimate_stream_fields(ctx: &mut AVFormatContext, packets: &[PacketInfo]) {
                 st.r_frame_rate = st.avg_frame_rate;
             }
         }
-        if st.codecpar.bit_rate == 0 && dur_sec > 0.0 {
+        // Upstream leaves FLAC bit_rate unset (stream line shows none).
+        if st.codecpar.bit_rate == 0 && dur_sec > 0.0 && st.codecpar.codec_id != AV_CODEC_ID_FLAC {
             let total_bytes: i64 = mine.iter().map(|p| p.size as i64).sum();
             st.codecpar.bit_rate = (total_bytes as f64 * 8.0 / dur_sec) as i64;
         }
@@ -1506,6 +1618,19 @@ fn print_banner(url: &str, ctx: &AVFormatContext, file_size: u64, format_tags: &
             banner_media_name(st.codecpar.codec_type),
             stream_desc(st)
         );
+        // Per-stream metadata block (upstream dump_metadata, indent 4,
+        // language key excluded from the block listing).
+        let visible: Vec<&(String, String)> = st
+            .metadata
+            .iter()
+            .filter(|(k, _)| k != "language")
+            .collect();
+        if !visible.is_empty() {
+            eprintln!("    Metadata:");
+            for (k2, v) in visible {
+                eprintln!("      {:<16}: {}", k2, v);
+            }
+        }
     }
 }
 
@@ -1544,15 +1669,30 @@ fn stream_desc(st: &rustmpeg_format_core::context::AVStream) -> String {
                 String::new()
             }
         };
+        // avcodec_string: decoder name in parens when it differs from the
+        // codec descriptor name (e.g. mp3 -> mp3float on float builds).
+        let dec_part = match p.codec_id {
+            AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => " (mp3float)",
+            _ => "",
+        };
+        // dump_stream_format: ", start %.6f" when start_time set and nonzero.
+        let start_part = if st.start_time != AV_NOPTS_VALUE && st.start_time != 0 && st.time_base.den != 0 && st.time_base.num != 0 {
+            let secs = f64::from(st.time_base.num) / f64::from(st.time_base.den) * st.start_time as f64;
+            format!(", start {secs:.6}")
+        } else {
+            String::new()
+        };
         format!(
-            "{}{}, {} Hz, {}, {}{}{}",
+            "{}{}{}, {} Hz, {}, {}{}{}{}",
             name,
+            dec_part,
             tag_part,
             p.sample_rate,
             ch_desc,
             sample_fmt_name(p.format),
             bps_part,
-            br_part
+            br_part,
+            start_part
         )
     } else if p.codec_type == AVMEDIA_TYPE_VIDEO {
         // avcodec_string video branch + dump_stream_format fps/tbr/tbn

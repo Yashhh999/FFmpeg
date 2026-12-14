@@ -377,6 +377,8 @@ pub fn codec_name(id: i32) -> &'static str {
         AV_CODEC_ID_PCM_ALAW => "pcm_alaw",
         AV_CODEC_ID_RAWVIDEO => "rawvideo",
         AV_CODEC_ID_MP3 => "mp3",
+        AV_CODEC_ID_MP2 => "mp2",
+        AV_CODEC_ID_MP1 => "mp1",
         AV_CODEC_ID_AAC => "aac",
         AV_CODEC_ID_H264 => "h264",
         AV_CODEC_ID_HEVC => "hevc",
@@ -413,6 +415,8 @@ pub fn codec_long_name(id: i32) -> &'static str {
         AV_CODEC_ID_PCM_ALAW => "PCM A-law 8-bit",
         AV_CODEC_ID_RAWVIDEO => "raw video",
         AV_CODEC_ID_MP3 => "MP3 (MPEG audio layer 3)",
+        AV_CODEC_ID_MP2 => "MP2 (MPEG audio layer 2)",
+        AV_CODEC_ID_MP1 => "MP1 (MPEG audio layer 1)",
         AV_CODEC_ID_AAC => "AAC (Advanced Audio Coding)",
         AV_CODEC_ID_H264 => "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
         AV_CODEC_ID_HEVC => "H.265 / HEVC (High Efficiency Video Coding)",
@@ -765,6 +769,9 @@ fn build_stream(
         ("unknown".to_string(), -99)
     };
     let mime: Option<String> = match par.codec_id {
+        AV_CODEC_ID_MP3 => Some("mp4a.40.34".to_string()),
+        AV_CODEC_ID_MP2 => Some("mp4a.40.33".to_string()),
+        AV_CODEC_ID_MP1 => Some("mp4a.40.32".to_string()),
         AV_CODEC_ID_FLAC => Some("flac".to_string()),
         AV_CODEC_ID_AC3 => Some("ac-3".to_string()),
         AV_CODEC_ID_EAC3 => Some("ec-3".to_string()),
@@ -891,7 +898,7 @@ fn build_stream(
         } else {
             match par.codec_id {
                 AV_CODEC_ID_AAC => "fltp".to_string(),
-                AV_CODEC_ID_MP3 => "s16p".to_string(),
+                AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => "fltp".to_string(),
                 _ if is_pcm(par.codec_id) => {
                     pcm_bits(par.codec_id).map_or("unknown".into(), |b| match b {
                         8 => "u8".into(),
@@ -930,6 +937,9 @@ fn build_stream(
         // AAC priming: ffmpeg's native AAC encoder delays by one 1024 frame.
         let (init_pad, seek_pre) = if par.codec_id == AV_CODEC_ID_AAC && (is_mov || is_mkv) {
             (1024, 1024)
+        } else if matches!(par.codec_id, AV_CODEC_ID_MP1 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP3) {
+            // upstream reports 0 here; the priming lives in packet side data
+            (0, i64::from(par.seek_preroll))
         } else {
             (i64::from(par.initial_padding), i64::from(par.seek_preroll))
         };
@@ -1186,6 +1196,8 @@ fn negotiated_sample_fmt(codec_id: i32, fmt: i32) -> i32 {
             _ => fmt,
         },
         AV_CODEC_ID_AAC => rustmpeg_util::AV_SAMPLE_FMT_FLTP,
+        // mp1/mp2 float decoders negotiate planar s16 in ffprobe
+        AV_CODEC_ID_MP1 | AV_CODEC_ID_MP2 => rustmpeg_util::AV_SAMPLE_FMT_S16P,
         _ => fmt,
     }
 }
@@ -1281,6 +1293,8 @@ fn build_model(ctx: &AVFormatContext, packets: &[PacketInfo], extras: &ProbeExtr
             .stream_tags
             .get(i)
             .map_or(&[], |v| v.as_slice());
+        // Fall back to demuxer-supplied stream metadata (e.g. Xing encoder).
+        let tags: &[(String, String)] = if tags.is_empty() { &st.metadata } else { tags };
         streams.push(build_stream(ctx, st, packets, tags, extras));
     }
     let packet_fields: Vec<PacketModel> = packets
@@ -1995,6 +2009,207 @@ pub fn wav_format_tags(data: &[u8]) -> Vec<(String, String)> {
         p = body + size + (size & 1);
     }
     tags
+}
+
+/// ID3v2 text-frame tags (format level), mirroring upstream
+/// `ff_id3v2_parse` key mapping. Handles v2.3/v2.4 frame sizes and the
+/// four text encodings; TXXX custom frames become their description key.
+#[must_use]
+pub fn mp3_format_tags(data: &[u8]) -> Vec<(String, String)> {
+    fn syncsafe(b: &[u8]) -> usize {
+        ((b[0] as usize & 0x7F) << 21) | ((b[1] as usize & 0x7F) << 14) | ((b[2] as usize & 0x7F) << 7) | (b[3] as usize & 0x7F)
+    }
+    fn decode_text(enc: u8, raw: &[u8]) -> String {
+        match enc {
+            1 | 2 => {
+                // UTF-16; enc 1 honors BOM (default BE)
+                let (be, slice) = if enc == 1 && raw.len() >= 2 && raw[0] == 0xFF && raw[1] == 0xFE {
+                    (false, &raw[2..])
+                } else if enc == 1 && raw.len() >= 2 && raw[0] == 0xFE && raw[1] == 0xFF {
+                    (true, &raw[2..])
+                } else {
+                    (enc == 2, raw)
+                };
+                let units: Vec<u16> = slice
+                    .chunks_exact(2)
+                    .map(|c| if be { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) })
+                    .collect();
+                String::from_utf16_lossy(&units)
+            }
+            _ => raw.iter().map(|&b| b as char).collect(),
+        }
+    }
+    let mut tags = Vec::new();
+    if data.len() < 10 || &data[0..3] != b"ID3" {
+        return tags;
+    }
+    let version = data[3];
+    let flags = data[5];
+    let tag_end = (10 + syncsafe(&data[6..10])).min(data.len());
+    let mut p = 10usize;
+    if flags & 0x40 != 0 && p + 4 <= tag_end {
+        // extended header: v2.3 size is plain u32 excl. itself; v2.4 syncsafe incl. itself
+        let ext = if version >= 4 {
+            syncsafe(&data[p..p + 4])
+        } else {
+            u32::from_be_bytes([data[p], data[p + 1], data[p + 2], data[p + 3]]) as usize + 4
+        };
+        p += ext;
+    }
+    while p + 10 <= tag_end {
+        let id = &data[p..p + 4];
+        if id.iter().all(|&b| b == 0) {
+            break;
+        }
+        let fsize = if version >= 4 {
+            syncsafe(&data[p + 4..p + 8])
+        } else {
+            u32::from_be_bytes([data[p + 4], data[p + 5], data[p + 6], data[p + 7]]) as usize
+        };
+        let fflags = u16::from_be_bytes([data[p + 8], data[p + 9]]);
+        let body = p + 10;
+        let fend = (body + fsize).min(tag_end);
+        let id_str = String::from_utf8_lossy(id).into_owned();
+        // skip compressed/encrypted/grouping frames (rare paths)
+        let comp_bit = if version >= 4 { 0x0001 } else { 0x0080 };
+        let crypt_bit = if version >= 4 { 0x0004 } else { 0x0080 };
+        if fflags & comp_bit == 0 && fflags & crypt_bit == 0 && fsize > 0 && body < fend {
+            let enc = data[body];
+            let text = decode_text(enc, &data[body + 1..fend]);
+            let text = text.trim_end_matches('\0');
+            let key = match id_str.as_str() {
+                "TIT2" => Some("title"),
+                "TPE1" => Some("artist"),
+                "TALB" => Some("album"),
+                "TPE2" => Some("album_artist"),
+                "TCOM" => Some("composer"),
+                "TYER" | "TDRC" => Some("date"),
+                "TCON" => Some("genre"),
+                "TRCK" => Some("track"),
+                "TPOS" => Some("disc"),
+                "TBPM" => Some("bpm"),
+                "TCOP" => Some("copyright"),
+                "TENC" => Some("encoded_by"),
+                "TSSE" => Some("encoder"),
+                "TPUB" => Some("publisher"),
+                "TEXT" => Some("lyricist"),
+                "TIT1" => Some("grouping"),
+                "TIT3" => Some("subtitle"),
+                "TPE3" => Some("conductor"),
+                "TPE4" => Some("interpreted_by"),
+                "TOPE" => Some("original_artist"),
+                "TOAL" => Some("original_album"),
+                "TMED" => Some("media_type"),
+                "TLEN" => Some("length"),
+                "TSRC" => Some("isrc"),
+                _ => None,
+            };
+            if let Some(k) = key {
+                let v = if k == "genre" { genre_expand(text) } else { text.to_string() };
+                if !v.is_empty() {
+                    tags.push((k.to_string(), v));
+                }
+            } else if id_str == "TXXX" {
+                // description\0value (encoding-dependent separator)
+                let (desc, val) = split_txxx(enc, &data[body + 1..fend]);
+                if !desc.is_empty() {
+                    tags.push((desc.to_string(), val));
+                }
+            }
+        }
+        if fsize == 0 {
+            break;
+        }
+        p = body + fsize;
+    }
+    tags
+}
+
+fn split_txxx(enc: u8, raw: &[u8]) -> (String, String) {
+    // find separator: NUL byte for 8-bit encodings, aligned NUL u16 for UTF-16
+    let decode = |e: u8, b: &[u8]| -> String {
+        if e == 1 || e == 2 {
+            let (be, slice) = if e == 1 && b.len() >= 2 && b[0] == 0xFF && b[1] == 0xFE {
+                (false, &b[2..])
+            } else if e == 1 && b.len() >= 2 && b[0] == 0xFE && b[1] == 0xFF {
+                (true, &b[2..])
+            } else {
+                (e == 2, b)
+            };
+            let units: Vec<u16> = slice
+                .chunks_exact(2)
+                .map(|c| if be { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) })
+                .collect();
+            String::from_utf16_lossy(&units)
+        } else {
+            b.iter().map(|&c| c as char).collect()
+        }
+    };
+    if enc == 1 || enc == 2 {
+        let mut i = 0;
+        let start = if enc == 1 && raw.len() >= 2 && (raw[0] == 0xFF || raw[0] == 0xFE) { 2 } else { 0 };
+        while i + 1 < raw.len() {
+            if raw[i] == 0 && raw[i + 1] == 0 && (i - start) % 2 == 0 {
+                return (
+                    decode(enc, &raw[..i]).trim_end_matches('\0').to_string(),
+                    decode(enc, &raw[i + 2..]).trim_end_matches('\0').to_string(),
+                );
+            }
+            i += 2;
+        }
+        (decode(enc, raw).trim_end_matches('\0').to_string(), String::new())
+    } else {
+        match raw.iter().position(|&b| b == 0) {
+            Some(z) => (
+                String::from_utf8_lossy(&raw[..z]).into_owned(),
+                String::from_utf8_lossy(&raw[z + 1..]).trim_end_matches('\0').to_string(),
+            ),
+            None => (String::from_utf8_lossy(raw).into_owned(), String::new()),
+        }
+    }
+}
+
+/// ID3v1 genre "(n)" / "(n)rest" expansion (upstream ff_id3v2_genre_str subset).
+fn genre_expand(text: &str) -> String {
+    const GENRES: &[&str] = &[
+        "Blues", "Classic Rock", "Country", "Dance", "Disco", "Funk", "Grunge", "Hip-Hop", "Jazz",
+        "Metal", "New Age", "Oldies", "Other", "Pop", "R&B", "Rap", "Reggae", "Rock", "Techno",
+        "Industrial", "Alternative", "Ska", "Death Metal", "Pranks", "Soundtrack", "Euro-Techno",
+        "Ambient", "Trip-Hop", "Vocal", "Jazz+Funk", "Fusion", "Trance", "Classical", "Instrumental",
+        "Acid", "House", "Game", "Sound Clip", "Gospel", "Noise", "AlternRock", "Bass", "Soul",
+        "Punk", "Space", "Meditative", "Instrumental Pop", "Instrumental Rock", "Ethnic", "Gothic",
+        "Darkwave", "Techno-Industrial", "Electronic", "Pop-folk", "Eurodance", "Dream", "Southern Rock",
+        "Comedy", "Cult", "Gangsta", "Top 40", "Christian Rap", "Pop/Funk", "Jungle", "Native American",
+        "Cabaret", "New Wave", "Psychadelic", "Rave", "Showtunes", "Trailer", "Lo-fi", "Tribal",
+        "Acid Punk", "Acid Jazz", "Polka", "Retro", "Musical", "Rock & Roll", "Hard Rock", "Folk",
+        "Folk-Rock", "National Folk", "Swing", "Fast Fusion", "Bebob", "Latin", "Revival", "Celtic",
+        "Bluegrass", "Avantgarde", "Gothic Rock", "Progressive Rock", "Psychedelic Rock", "Symphonic Rock",
+        "Slow Rock", "Big Band", "Chorus", "Easy Listening", "Acoustic", "Humour", "Speech", "Chanson",
+        "Opera", "Chamber Music", "Sonata", "Symphony", "Booty Bass", "Primus", "Porn Groove",
+        "Satire", "Slow Jam", "Club", "Tango", "Samba", "Folklore", "Ballad", "Power Ballad", "Rhythmic Soul",
+        "Freestyle", "Duet", "Punk Rock", "Drum Solo", "A capella", "Euro-House", "Dance Hall",
+        "Goa", "Drum & Bass", "Club-House", "Hardcore", "Terror", "Indie", "BritPop", "Negerpunk", "Polsk Punk",
+        "Beat", "Christian Gangsta Rap", "Heavy Metal", "Black Metal", "Crossover", "Contemporary Christian",
+        "Christian Rock", "Merengue", "Salsa", "Thrash Metal", "Anime", "JPop", "Synthpop",
+    ];
+    let t = text.trim();
+    if let Some(rest) = t.strip_prefix('(') {
+        if let Some(close) = rest.find(')') {
+            if let Ok(n) = rest[..close].parse::<usize>() {
+                if n < GENRES.len() {
+                    let tail = &rest[close + 1..];
+                    return if tail.is_empty() { GENRES[n].to_string() } else { format!("{}{}", GENRES[n], tail) };
+                }
+            }
+        }
+    }
+    if t == "(RX" || t == "(RX)" {
+        return "Remix".to_string();
+    }
+    if t == "(CR" || t == "(CR)" {
+        return "Cover".to_string();
+    }
+    t.to_string()
 }
 
 /// FLAC Vorbis-comment tags.
