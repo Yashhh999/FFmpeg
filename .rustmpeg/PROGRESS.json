@@ -2678,10 +2678,10 @@
    "c_file": "libavcodec/bintext.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-34: bintext/xbin/idf synthetic verified"
   },
   {
    "c_file": "libavcodec/bit_depth_template.c",
@@ -6206,10 +6206,10 @@
    "c_file": "libavcodec/hdrdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-34: hdr synthetic verified"
   },
   {
    "c_file": "libavcodec/hdrenc.c",
@@ -9671,19 +9671,19 @@
    "c_file": "libavcodec/mss1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-34: mss1 init/header verified (no oracle encoder; rect decode ported)"
   },
   {
    "c_file": "libavcodec/mss12.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-34: mss12 shared models ported"
   },
   {
    "c_file": "libavcodec/mss2.c",
@@ -10337,10 +10337,10 @@
    "c_file": "libavcodec/pgxdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-34: pgx synthetic verified"
   },
   {
    "c_file": "libavcodec/photocd.c",
@@ -12191,10 +12191,10 @@
    "c_file": "libavcodec/screenpresso.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-34: screenpresso synthetic verified"
   },
   {
    "c_file": "libavcodec/sga.c",

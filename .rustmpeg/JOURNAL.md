@@ -1979,3 +1979,6 @@
 
 ## wave-33 - Text subtitle decoders
 - Added ASS/SubRip/MicroDVD/MPL2/JacoSub/SubViewer/RealText/WebVTT/SAMI decoders (ASS text output in AVFrame plane 0) + htmlmarkup helper port.
+
+## wave-34 - batch34 decoders
+- Added bintext/xbin/idf, screenpresso, pgx, hdr, mss1 (+mss12 models). Synthetic verified; pgx/hdr flat paths.
