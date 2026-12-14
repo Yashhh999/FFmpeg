@@ -130,3 +130,9 @@
 ## 2026-12-14 — Wave-12c: JPEG encoder
 - rustmpeg-codecs-video/mjpeg_enc.rs: baseline JPEG (4:2:0, IJG quant scaling), ffmpeg 9.1 decodes output (per-plane MAD << 8 at q90; q1/q100 + odd sizes accepted). Bug caught by oracle: jpeg_tables BITS indexed length+1 (Annex K), not length.
 
+
+## 2026-12-14 — Wave-12d/e: BMP+GIF decoders, VLC builder
+- BMP (BI_RGB subset; upstream outputs BGR24/BGRA/pal8 — followed upstream, not task text) and GIF first-frame (LZW port, interlace) oracle-exact vs ffmpeg 9.1, tolerance 0.
+- rustmpeg-bitstream/vlc.rs: ff_init_vlc family + get_vlc2, JPEG/Exp-Golomb cross-checked; documented caps (BE-only readers, 16-bit level caps).
+- Fixed clippy::never_loop error in hashes av_base64_decode (allow attr, C goto shape preserved).
+

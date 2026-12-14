@@ -23,3 +23,10 @@ pub use reader::{sign_extend32, GetBitContext};
 pub use writer::{PutBitContext, BUF_BITS};
 
 pub use inflate::{deflate_zlib_fixed, deflate_zlib_stored, inflate_raw, inflate_zlib};
+
+pub mod vlc;
+pub use vlc::{
+    ff_init_vlc, ff_init_vlc_from_codes, ff_mjpeg_build_vlc, ff_vlc_init_from_lengths,
+    ff_vlc_init_sparse, get_vlc2, get_vlc2_e, vlc_max_depth, VlcCode, VlcElem, VlcTable,
+    VLC_DEFAULT_BITS, VLC_INVALID_ELEM, VLC_MAX_CODEBITS,
+};

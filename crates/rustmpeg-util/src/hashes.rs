@@ -686,6 +686,7 @@ fn base64_dec_step(
 /// decoding — note bytes up to the stop point are still written, as
 /// in C. An empty `out` reproduces C's `NULL`-out validity check.
 #[allow(unused_assignments)] // loop only exits via `break 'decode` after assigning `stop`
+#[allow(clippy::never_loop)] // mirrors C goto state machine: single pass with labeled breaks
 pub fn av_base64_decode(out: &mut [u8], input: &[u8]) -> i32 {
     let mut dst = 0usize;
     let mut inp = 0usize;

@@ -2750,10 +2750,10 @@
    "c_file": "libavcodec/bmp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/bmp.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12d BMP BI_RGB subset (24/32/8/4/1-bit; no BITFIELDS/RLE), oracle-exact"
   },
   {
    "c_file": "libavcodec/bmp_parser.c",
@@ -5657,10 +5657,10 @@
    "c_file": "libavcodec/gifdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/gif.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12d GIF first-frame LZW, oracle-exact incl interlace"
   },
   {
    "c_file": "libavcodec/golomb.c",
@@ -7988,10 +7988,10 @@
    "c_file": "libavcodec/lzw.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/gif.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12d GIF-mode LZW only (TIFF mode pending)"
   },
   {
    "c_file": "libavcodec/lzwenc.c",
@@ -13775,10 +13775,10 @@
    "c_file": "libavcodec/vlc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bitstream/src/vlc.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12e VLC init/get_vlc2 port (BE only, documented caps)"
   },
   {
    "c_file": "libavcodec/vmdaudio.c",
