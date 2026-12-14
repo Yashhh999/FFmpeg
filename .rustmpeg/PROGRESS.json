@@ -9635,10 +9635,10 @@
    "c_file": "libavcodec/msp2dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-45: msp2 synthetic verified"
   },
   {
    "c_file": "libavcodec/msrle.c",
@@ -13802,10 +13802,10 @@
    "c_file": "libavcodec/vmixdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-45: vmix synthetic DC-only verified"
   },
   {
    "c_file": "libavcodec/vmnc.c",

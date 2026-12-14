@@ -2021,3 +2021,6 @@
 
 ## wave-44 - DVBSUB
 - DVB subtitle decoder (page/region/CLUT/object/display segments, 2/4/8-bit RLE). Synthetic verified.
+
+## wave-45 - MSP2 + VMix
+- MSP2 mono RLE and vMix (Golomb DC/AC + IDCT, YUV422P) decoders. Synthetic verified.
