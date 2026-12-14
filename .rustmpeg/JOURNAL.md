@@ -2067,3 +2067,8 @@
 ## wave-50 (cont) - QCELP
 - QCELP decoder (float): oracle maxerr 9.3e-6 on synthetic QCP RATE_FULL frames.
   Bitmap unpacking via generated tables (field ids); erasure/I_F_Q path included.
+
+## wave-50 (cont) - SIPR
+- SIPR decoder all modes (5k0/6k5/8k5/16k). RM oracle fixture blocked on
+  subpacket-sync construction; synthetic smoke tests pass. lsp2polyf offset
+  indexing (qa=buf+1) is a trap - C qa[i-2] maps to buf[i-1].

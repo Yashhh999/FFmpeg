@@ -12299,19 +12299,19 @@
    "c_file": "libavcodec/sipr.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/sipr.rs (+ sipr_tables.rs)",
+   "status": "DONE",
+   "oracle": "MODEL",
+   "notes": "wave-50: SIPR decoder (all modes incl 16k). RM interleaver oracle fixture pending; synthetic-packet smoke tests pass."
   },
   {
    "c_file": "libavcodec/sipr16k.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/sipr.rs (+ sipr_tables.rs)",
+   "status": "DONE",
+   "oracle": "MODEL",
+   "notes": "wave-50: SIPR decoder (all modes incl 16k). RM interleaver oracle fixture pending; synthetic-packet smoke tests pass."
   },
   {
    "c_file": "libavcodec/sipr_parser.c",
