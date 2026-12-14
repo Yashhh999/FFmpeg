@@ -182,6 +182,17 @@ impl<'a> Inflater<'a> {
 
 /// Inflate a raw DEFLATE stream (no zlib wrapper).
 pub fn inflate_raw(data: &[u8]) -> Result<Vec<u8>, i32> {
+    inflate_raw_mode(data, false)
+}
+
+/// Tolerant raw inflate for Z_SYNC_FLUSH streams (ZMBV): decodes blocks
+/// until the input is exhausted, returning output produced so far
+/// (truncated to the last complete block boundary).
+pub fn inflate_raw_partial(data: &[u8]) -> Vec<u8> {
+    inflate_raw_mode(data, true).unwrap_or_default()
+}
+
+fn inflate_raw_mode(data: &[u8], partial: bool) -> Result<Vec<u8>, i32> {
     let mut inf = Inflater {
         gb: GetBitContext::init_get_bits(data),
         window: vec![0u8; WINDOW],
@@ -190,92 +201,108 @@ pub fn inflate_raw(data: &[u8]) -> Result<Vec<u8>, i32> {
     };
     let mut out = Vec::new();
     loop {
-        let bfinal = inf.gb.get_bits_le(1);
-        let btype = inf.gb.get_bits_le(2);
-        match btype {
-            0 => inf.stored_block(&mut out)?,
-            1 => {
-                let mut lit_len = [8u8; 288];
-                for i in 144..256 {
-                    lit_len[i] = 9;
+        let mark = out.len();
+        let step = inflate_one_block(&mut inf, &mut out);
+        match step {
+            Ok(true) => break,
+            Ok(false) => continue,
+            Err(e) => {
+                if partial && mark > 0 {
+                    out.truncate(mark);
+                    // Window state may include partial-block bytes beyond
+                    // mark; output buffer is authoritative here.
+                    return Ok(out);
                 }
-                for i in 256..280 {
-                    lit_len[i] = 7;
-                }
-                let lit = Huffman::new(&lit_len)?;
-                let dist_len = [5u8; 30];
-                let dist = Huffman::new(&dist_len)?;
-                inf.compressed_block(&mut out, &lit, &dist)?;
+                return Err(e);
             }
-            2 => {
-                let hlit = inf.gb.get_bits_le(5) as usize + 257;
-                let hdist = inf.gb.get_bits_le(5) as usize + 1;
-                let hclen = inf.gb.get_bits_le(4) as usize + 4;
-                if hlit > 288 || hdist > 30 {
-                    return Err(INFLATE_ERROR);
-                }
-                let mut cl_len = [0u8; 19];
-                for i in 0..hclen {
-                    cl_len[CLCL_ORDER[i]] = inf.gb.get_bits_le(3) as u8;
-                }
-                let cl_huff = Huffman::new(&cl_len)?;
-                let mut lengths = vec![0u8; hlit + hdist];
-                let mut idx = 0usize;
-                while idx < hlit + hdist {
-                    let sym = cl_huff.decode(&mut inf.gb)? as usize;
-                    match sym {
-                        0..=15 => {
-                            lengths[idx] = sym as u8;
-                            idx += 1;
-                        }
-                        16 => {
-                            if idx == 0 {
-                                return Err(INFLATE_ERROR);
-                            }
-                            let prev = lengths[idx - 1];
-                            let rep = 3 + inf.gb.get_bits_le(2) as usize;
-                            for _ in 0..rep {
-                                if idx >= lengths.len() {
-                                    return Err(INFLATE_ERROR);
-                                }
-                                lengths[idx] = prev;
-                                idx += 1;
-                            }
-                        }
-                        17 => {
-                            let rep = 3 + inf.gb.get_bits_le(3) as usize;
-                            for _ in 0..rep {
-                                if idx >= lengths.len() {
-                                    return Err(INFLATE_ERROR);
-                                }
-                                lengths[idx] = 0;
-                                idx += 1;
-                            }
-                        }
-                        18 => {
-                            let rep = 11 + inf.gb.get_bits_le(7) as usize;
-                            for _ in 0..rep {
-                                if idx >= lengths.len() {
-                                    return Err(INFLATE_ERROR);
-                                }
-                                lengths[idx] = 0;
-                                idx += 1;
-                            }
-                        }
-                        _ => return Err(INFLATE_ERROR),
-                    }
-                }
-                let lit = Huffman::new(&lengths[..hlit])?;
-                let dist = Huffman::new(&lengths[hlit..])?;
-                inf.compressed_block(&mut out, &lit, &dist)?;
-            }
-            _ => return Err(INFLATE_ERROR),
-        }
-        if bfinal != 0 {
-            break;
         }
     }
     Ok(out)
+}
+
+fn inflate_one_block(inf: &mut Inflater, out: &mut Vec<u8>) -> Result<bool, i32> {
+    let bfinal = inf.gb.get_bits_le(1);
+    let btype = inf.gb.get_bits_le(2);
+    match btype {
+        0 => inf.stored_block(out)?,
+        1 => {
+            let mut lit_len = [8u8; 288];
+            for i in 144..256 {
+                lit_len[i] = 9;
+            }
+            for i in 256..280 {
+                lit_len[i] = 7;
+            }
+            let lit = Huffman::new(&lit_len)?;
+            let dist_len = [5u8; 30];
+            let dist = Huffman::new(&dist_len)?;
+            inf.compressed_block(out, &lit, &dist)?;
+        }
+        2 => {
+            let hlit = inf.gb.get_bits_le(5) as usize + 257;
+            let hdist = inf.gb.get_bits_le(5) as usize + 1;
+            let hclen = inf.gb.get_bits_le(4) as usize + 4;
+            if hlit > 288 || hdist > 30 {
+                return Err(INFLATE_ERROR);
+            }
+            let mut cl_len = [0u8; 19];
+            for i in 0..hclen {
+                cl_len[CLCL_ORDER[i]] = inf.gb.get_bits_le(3) as u8;
+            }
+            let cl_huff = Huffman::new(&cl_len)?;
+            let mut lengths = vec![0u8; hlit + hdist];
+            let mut idx = 0usize;
+            while idx < hlit + hdist {
+                let sym = cl_huff.decode(&mut inf.gb)? as usize;
+                match sym {
+                    0..=15 => {
+                        lengths[idx] = sym as u8;
+                        idx += 1;
+                    }
+                    16 => {
+                        if idx == 0 {
+                            return Err(INFLATE_ERROR);
+                        }
+                        let prev = lengths[idx - 1];
+                        let rep = 3 + inf.gb.get_bits_le(2) as usize;
+                        for _ in 0..rep {
+                            if idx >= lengths.len() {
+                                return Err(INFLATE_ERROR);
+                            }
+                            lengths[idx] = prev;
+                            idx += 1;
+                        }
+                    }
+                    17 => {
+                        let rep = 3 + inf.gb.get_bits_le(3) as usize;
+                        for _ in 0..rep {
+                            if idx >= lengths.len() {
+                                return Err(INFLATE_ERROR);
+                            }
+                            lengths[idx] = 0;
+                            idx += 1;
+                        }
+                    }
+                    18 => {
+                        let rep = 11 + inf.gb.get_bits_le(7) as usize;
+                        for _ in 0..rep {
+                            if idx >= lengths.len() {
+                                return Err(INFLATE_ERROR);
+                            }
+                            lengths[idx] = 0;
+                            idx += 1;
+                        }
+                    }
+                    _ => return Err(INFLATE_ERROR),
+                }
+            }
+            let lit = Huffman::new(&lengths[..hlit])?;
+            let dist = Huffman::new(&lengths[hlit..])?;
+            inf.compressed_block(out, &lit, &dist)?;
+        }
+        _ => return Err(INFLATE_ERROR),
+    }
+    Ok(bfinal != 0)
 }
 
 /// Inflate zlib-wrapped stream (2-byte header + adler32 trailer ignored

@@ -2,12 +2,20 @@
 
 #![forbid(unsafe_code)]
 
+pub mod dpx;
+pub mod pcx;
 pub mod png;
+pub mod pnm;
+pub mod vbn;
+pub mod xface;
+pub mod xface_tables;
+pub mod xwd;
 
 pub use png::{decode_png, encode_png, PngDecoder, PngEncoder};
 
 pub mod bmp;
 pub mod gif;
+pub mod wbmp;
 pub mod sgi;
 pub mod sunrast;
 pub mod xbm;
@@ -15,5 +23,12 @@ pub mod xbm;
 pub use bmp::{decode_bmp, BmpDecoder};
 pub use gif::{decode_gif, GifDecoder};
 pub use sgi::SgiDecoder;
+pub use dpx::DpxDecoder;
+pub use pcx::PcxDecoder;
+pub use pnm::PnmDecoder;
+pub use vbn::VbnDecoder;
+pub use wbmp::WbmpDecoder;
+pub use xface::XfaceDecoder;
+pub use xwd::XwdDecoder;
 pub use sunrast::SunrastDecoder;
 pub use xbm::XbmDecoder;

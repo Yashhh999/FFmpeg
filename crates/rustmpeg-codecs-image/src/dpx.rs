@@ -1,0 +1,465 @@
+//! DPX decoder — port of `libavcodec/dpx.c` (header parse, stride
+//! alignment detection, 8/10/12/16/32-bit unpack paths).
+
+use rustmpeg_codec_core::codec_id::AV_CODEC_ID_DPX;
+use rustmpeg_codec_core::codec_par::AVCodecParameters;
+use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_util::pixfmt::*;
+use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
+use std::collections::VecDeque;
+
+struct Ctx {
+    endian: i32, // 1 = BE (SDPX big-endian file), 0 = LE
+    packing: i32,
+    need_align: usize,
+    stride: usize,
+    components: usize,
+    yuv: bool,
+    unpadded_10bit: bool,
+}
+
+/// DPX decoder.
+#[derive(Debug)]
+pub struct DpxDecoder {
+    queue: VecDeque<AVFrame>,
+    flushed: bool,
+    opened: bool,
+}
+
+impl Default for DpxDecoder {
+    fn default() -> Self {
+        Self {
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+        }
+    }
+}
+
+fn read32(d: &[u8], o: usize, be: bool) -> u32 {
+    if be {
+        u32::from_be_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]])
+    } else {
+        u32::from_le_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]])
+    }
+}
+fn read16(d: &[u8], o: usize, be: bool) -> u16 {
+    if be {
+        u16::from_be_bytes([d[o], d[o + 1]])
+    } else {
+        u16::from_le_bytes([d[o], d[o + 1]])
+    }
+}
+
+impl DpxDecoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn read10in32(&self, buf: &mut usize, lbuf: &mut u32, n_datum: &mut i32, data: &[u8], be: bool, shift: i32, gray: bool) -> u16 {
+        if *n_datum > 0 {
+            *n_datum -= 1;
+        } else {
+            *lbuf = read32(data, *buf, be);
+            *buf += 4;
+            *n_datum = 2;
+        }
+        if gray {
+            let temp = (*lbuf >> shift) & 0x3FF;
+            *lbuf >>= 10;
+            temp as u16
+        } else {
+            *lbuf = (*lbuf << 10) | ((*lbuf >> shift) & 0x3FFFFF);
+            (*lbuf & 0x3FF) as u16
+        }
+    }
+
+    fn read12in32(&self, buf: &mut usize, lbuf: &mut u32, n_datum: &mut i32, data: &[u8], be: bool) -> u16 {
+        if *n_datum > 0 {
+            *n_datum -= 1;
+        } else {
+            *lbuf = read32(data, *buf, be);
+            *buf += 4;
+            *n_datum = 7;
+        }
+        match *n_datum {
+            7 => (*lbuf & 0xFFF) as u16,
+            6 => ((*lbuf >> 12) & 0xFFF) as u16,
+            5 => {
+                let mut c = *lbuf >> 24;
+                *lbuf = read32(data, *buf, be);
+                *buf += 4;
+                c |= *lbuf << 8;
+                (c & 0xFFF) as u16
+            }
+            4 => ((*lbuf >> 4) & 0xFFF) as u16,
+            3 => ((*lbuf >> 16) & 0xFFF) as u16,
+            2 => {
+                let mut c = *lbuf >> 28;
+                *lbuf = read32(data, *buf, be);
+                *buf += 4;
+                c |= *lbuf << 4;
+                (c & 0xFFF) as u16
+            }
+            1 => ((*lbuf >> 8) & 0xFFF) as u16,
+            _ => (*lbuf >> 20) as u16,
+        }
+    }
+
+    fn decode_frame_inner(&mut self, data: &[u8]) -> Result<AVFrame, i32> {
+        if data.len() <= 1634 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let be_magic = u32::from_be_bytes(data[0..4].try_into().unwrap());
+        // upstream: magic_num==AV_RL32("SDPX") -> LE file (XPDS);
+        // magic_num==AV_RB32("SDPX") -> BE file (SDPX)
+        let endian = if be_magic == 0x5850_4453 {
+            0
+        } else if be_magic == 0x5344_5058 {
+            1
+        } else {
+            return Err(AVERROR_INVALIDDATA);
+        };
+        let be = endian == 1;
+        let offset = read32(data, 4, be) as usize;
+        if data.len() <= offset {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let w = read32(data, 0x304, be) as usize;
+        let h = read32(data, 0x308, be) as usize;
+        let descriptor = data[0x320] as i32;
+        let bits = data[0x323] as i32;
+        let packing = read16(data, 0x324, be) as i32;
+        let encoding = read16(data, 0x326, be) as i32;
+        if encoding != 0 {
+            return Err(rustmpeg_util::AVERROR_PATCHWELCOME);
+        }
+        if bits > 31 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let (components, yuv) = match descriptor {
+            1 | 2 | 3 | 4 | 6 => (1usize, true),
+            50 => (3, false),
+            51 | 52 => (4, false),
+            100 => (2, true),
+            102 => (3, true),
+            103 => (4, true),
+            _ => return Err(rustmpeg_util::AVERROR_PATCHWELCOME),
+        };
+        let mut stride = match bits {
+            8 => w * components,
+            10 => {
+                ((w * components + 2) / 3) * 4
+            }
+            12 => {
+                let mut s = w * components;
+                if packing != 0 {
+                    s *= 2;
+                } else {
+                    s *= 3;
+                    if s % 8 != 0 {
+                        s = (s / 8 + 1) * 8;
+                    }
+                    s /= 2;
+                }
+                s
+            }
+            16 => 2 * w * components,
+            32 => 4 * w * components,
+            _ => return Err(AVERROR_INVALIDDATA),
+        };
+        let creator = &data[160..160 + 100.min(data.len() - 160)];
+        let input_dev = &data[1556..1556 + 32.min(data.len().saturating_sub(1556))];
+        let starts = |b: &[u8], p: &[u8]| b.len() >= p.len() && &b[..p.len()] == p;
+        let unpadded_10bit = (starts(input_dev, b"Scanity") || starts(creator, b"Lasergraphics Inc.")) && bits == 10;
+        let mut need_align;
+        let align4 = (stride + 3) / 4 * 4;
+        if align4 * h + offset > data.len()
+            && (!unpadded_10bit
+                || (w * h * components + 2) / 3 * 4 + offset > data.len())
+        {
+            if stride * h + offset > data.len() || unpadded_10bit {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            need_align = 0;
+        } else {
+            need_align = align4 - stride;
+            stride = align4;
+        }
+        let key = 1000 * descriptor + 10 * bits + endian;
+        let pix_fmt: i32 = match key {
+            1080 | 1081 | 2080 | 2081 | 3080 | 3081 | 4080 | 4081 | 6080 | 6081 => AV_PIX_FMT_GRAY8,
+            6120 | 6121 => 61, // GRAY12LE
+            1320 | 2320 | 3320 | 4320 | 6320 => 174,
+            1321 | 2321 | 3321 | 4321 | 6321 => 175,
+            50080 | 50081 => AV_PIX_FMT_RGB24,
+            52080 | 52081 => AV_PIX_FMT_ABGR,
+            51080 | 51081 => AV_PIX_FMT_RGBA,
+            50100 | 50101 => AV_PIX_FMT_GBRP10,
+            51100 | 51101 => AV_PIX_FMT_GBRAP10LE,
+            50120 | 50121 => 76,
+            51120 | 51121 => 112,
+            6100 | 6101 => 60,
+            6161 => 29, // GRAY16BE
+            6160 => AV_PIX_FMT_GRAY16LE,
+            50161 => 35, // RGB48BE
+            50160 => AV_PIX_FMT_RGB48LE,
+            51161 => 106,
+            51160 => 107,
+            50320 => 174,
+            50321 => 175,
+            51320 => 176,
+            51321 => 177,
+            100081 => AV_PIX_FMT_UYVY422,
+            102081 => AV_PIX_FMT_YUV444P,
+            103081 => AV_PIX_FMT_YUVA444P,
+            _ => return Err(rustmpeg_util::AVERROR_PATCHWELCOME),
+        };
+        let _ = &mut need_align;
+        if w == 0 || h == 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let mut buf = offset;
+        let mut frame = AVFrame::new();
+        frame.format = pix_fmt;
+        frame.width = w as i32;
+        frame.height = h as i32;
+        frame.flags |= 1;
+
+        let setup_planes = |frame: &mut AVFrame, planes: &mut Vec<Vec<u8>>| {
+            for p in 0..planes.len() {
+                let pw = planes[p].len() / h.max(1);
+                frame.linesize[p] = pw as i32;
+            }
+        };
+        let _ = setup_planes;
+
+        match bits {
+            10 => {
+                let nplanes = if components == 1 { 1 } else { components };
+                let mut planes: Vec<Vec<u8>> = vec![vec![0u8; w * h * 2]; components.max(1)];
+                let shift = if components > 1 {
+                    if packing == 1 { 22 } else { 20 }
+                } else if packing == 1 {
+                    2
+                } else {
+                    0
+                };
+                let mut lbuf: u32 = 0;
+                let mut n_datum: i32 = 0;
+                for row in 0..h {
+                    for col in 0..w {
+                        if components >= 3 {
+                            let v = self.read10in32(&mut buf, &mut lbuf, &mut n_datum, data, be, shift, false);
+                            let o = (row * w + col) * 2;
+                            planes[2][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                        }
+                        if components == 1 {
+                            let v = self.read10in32(&mut buf, &mut lbuf, &mut n_datum, data, be, shift, true);
+                            let o = (row * w + col) * 2;
+                            planes[0][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                        } else {
+                            let v = self.read10in32(&mut buf, &mut lbuf, &mut n_datum, data, be, shift, false);
+                            let o = (row * w + col) * 2;
+                            planes[0][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                        }
+                        if components >= 2 {
+                            let v = self.read10in32(&mut buf, &mut lbuf, &mut n_datum, data, be, shift, false);
+                            let o = (row * w + col) * 2;
+                            planes[1][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                        }
+                        if components == 4 {
+                            let v = self.read10in32(&mut buf, &mut lbuf, &mut n_datum, data, be, shift, false);
+                            let o = (row * w + col) * 2;
+                            planes[3][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                        }
+                    }
+                    if !unpadded_10bit {
+                        n_datum = 0;
+                    }
+                }
+                for p in 0..components {
+                    frame.linesize[p] = (w * 2) as i32;
+                    frame.buf[p] = Some(AVBuffer::from_bytes(&planes[p]));
+                }
+            }
+            12 => {
+                let mut planes: Vec<Vec<u8>> = vec![vec![0u8; w * h * 2]; components.max(1)];
+                let shift = if packing == 1 { 4 } else { 0 };
+                let mut lbuf: u32 = 0;
+                let mut n_datum: i32 = 0;
+                for row in 0..h {
+                    for col in 0..w {
+                        let mut next = |sel: &mut Self, buf: &mut usize, lbuf: &mut u32, nd: &mut i32| -> u16 {
+                            if packing != 0 {
+                                let v = read16(data, *buf, be);
+                                *buf += 2;
+                                (v >> shift) & 0xFFF
+                            } else {
+                                sel.read12in32(buf, lbuf, nd, data, be)
+                            }
+                        };
+                        if components >= 3 {
+                            let v = next(self, &mut buf, &mut lbuf, &mut n_datum);
+                            let o = (row * w + col) * 2;
+                            planes[2][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                        }
+                        {
+                            let v = next(self, &mut buf, &mut lbuf, &mut n_datum);
+                            let o = (row * w + col) * 2;
+                            planes[0][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                        }
+                        if components >= 2 {
+                            let v = next(self, &mut buf, &mut lbuf, &mut n_datum);
+                            let o = (row * w + col) * 2;
+                            planes[1][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                        }
+                        if components == 4 {
+                            let v = next(self, &mut buf, &mut lbuf, &mut n_datum);
+                            let o = (row * w + col) * 2;
+                            planes[3][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                        }
+                    }
+                    n_datum = 0;
+                    buf += need_align;
+                }
+                for p in 0..components {
+                    frame.linesize[p] = (w * 2) as i32;
+                    frame.buf[p] = Some(AVBuffer::from_bytes(&planes[p]));
+                }
+            }
+            32 => {
+                if components == 1 {
+                    let mut plane = vec![0u8; w * h * 4];
+                    for row in 0..h {
+                        plane[row * w * 4..row * w * 4 + w * 4]
+                            .copy_from_slice(&data[buf + row * stride..buf + row * stride + w * 4]);
+                    }
+                    frame.linesize[0] = (w * 4) as i32;
+                    frame.buf[0] = Some(AVBuffer::from_bytes(&plane));
+                } else {
+                    let mut planes: Vec<Vec<u8>> = vec![vec![0u8; w * h * 4]; 4];
+                    for row in 0..h {
+                        for col in 0..w {
+                            let s = buf + (row * w + col) * 4 * components;
+                            planes[2][(row * w + col) * 4..(row * w + col) * 4 + 4]
+                                .copy_from_slice(&data[s..s + 4]);
+                            planes[0][(row * w + col) * 4..(row * w + col) * 4 + 4]
+                                .copy_from_slice(&data[s + 4..s + 8]);
+                            planes[1][(row * w + col) * 4..(row * w + col) * 4 + 4]
+                                .copy_from_slice(&data[s + 8..s + 12]);
+                            if components == 4 {
+                                planes[3][(row * w + col) * 4..(row * w + col) * 4 + 4]
+                                    .copy_from_slice(&data[s + 12..s + 16]);
+                            }
+                        }
+                    }
+                    for p in 0..components {
+                        frame.linesize[p] = (w * 4) as i32;
+                        frame.buf[p] = Some(AVBuffer::from_bytes(&planes[p]));
+                    }
+                }
+            }
+            16 | 8 => {
+                let elem_bytes = if bits == 16 { 2 } else { 1 };
+                if pix_fmt == AV_PIX_FMT_YUV444P || pix_fmt == AV_PIX_FMT_YUVA444P {
+                    let mut planes: Vec<Vec<u8>> = vec![vec![0u8; w * h * elem_bytes]; 4];
+                    let mut p = buf;
+                    for row in 0..h {
+                        for col in 0..w {
+                            // UYV(A)444 stream order U,Y,V[,A] per element
+                            for (plane_idx, _) in [(1usize, ()), (0, ()), (2, ()), (3, ())].iter().take(components) {
+                                let _ = plane_idx;
+                            }
+                            planes[1][row * w * elem_bytes + col * elem_bytes] = data[p];
+                            p += elem_bytes;
+                            planes[0][row * w * elem_bytes + col * elem_bytes] = data[p];
+                            p += elem_bytes;
+                            planes[2][row * w * elem_bytes + col * elem_bytes] = data[p];
+                            p += elem_bytes;
+                            if pix_fmt == AV_PIX_FMT_YUVA444P {
+                                planes[3][row * w * elem_bytes + col * elem_bytes] = data[p];
+                                p += elem_bytes;
+                            }
+                        }
+                    }
+                    for pl in 0..components {
+                        frame.linesize[pl] = (w * elem_bytes) as i32;
+                        frame.buf[pl] = Some(AVBuffer::from_bytes(&planes[pl]));
+                    }
+                } else if components == 1 {
+                    let mut plane = vec![0u8; w * h * elem_bytes];
+                    for row in 0..h {
+                        plane[row * w * elem_bytes..row * w * elem_bytes + w * elem_bytes]
+                            .copy_from_slice(&data[buf + row * stride..buf + row * stride + w * elem_bytes]);
+                    }
+                    frame.linesize[0] = (w * elem_bytes) as i32;
+                    frame.buf[0] = Some(AVBuffer::from_bytes(&plane));
+                } else {
+                    // packed copy (RGB24/RGBA64 etc. byte-identical rows)
+                    let rowlen = w * components * elem_bytes;
+                    let mut plane = vec![0u8; rowlen * h];
+                    for row in 0..h {
+                        plane[row * rowlen..row * rowlen + rowlen]
+                            .copy_from_slice(&data[buf + row * stride..buf + row * stride + rowlen]);
+                    }
+                    frame.linesize[0] = rowlen as i32;
+                    frame.buf[0] = Some(AVBuffer::from_bytes(&plane));
+                }
+            }
+            _ => return Err(AVERROR_INVALIDDATA),
+        }
+        Ok(frame)
+    }
+}
+
+impl Decoder for DpxDecoder {
+    fn open(&mut self, _par: &AVCodecParameters) -> Result<(), i32> {
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_packet(&mut self, packet: Option<&AVPacket>) -> Result<(), i32> {
+        match packet {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(pkt) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let frame = self.decode_frame_inner(pkt.data())?;
+                self.queue.push_back(frame);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_frame(&mut self) -> Result<AVFrame, i32> {
+        match self.queue.pop_front() {
+            Some(f) => Ok(f),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn flush(&mut self) {
+        self.queue.clear();
+        self.flushed = false;
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_DPX
+    }
+
+    fn name(&self) -> &'static str {
+        "dpx"
+    }
+}
