@@ -5324,10 +5324,10 @@
    "c_file": "libavcodec/flacenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/flac_enc.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12h FLAC encoder 16-bit (fixed predictors+Rice; valid-stream contract, ffmpeg-decodes-exact)"
   },
   {
    "c_file": "libavcodec/flacencdsp.c",
@@ -17096,10 +17096,10 @@
    "c_file": "libavfilter/af_volume.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters2.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12g filters2.rs (fixed/float/dbl paths)"
   },
   {
    "c_file": "libavfilter/af_volumedetect.c",
@@ -18770,10 +18770,10 @@
    "c_file": "libavfilter/vf_crop.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters2.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12g filters2.rs (oracle byte-exact)"
   },
   {
    "c_file": "libavfilter/vf_cropdetect.c",
@@ -19382,10 +19382,10 @@
    "c_file": "libavfilter/vf_hflip.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters2.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12g filters2.rs (oracle byte-exact)"
   },
   {
    "c_file": "libavfilter/vf_histeq.c",
@@ -20030,10 +20030,10 @@
    "c_file": "libavfilter/vf_pad.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters2.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12g filters2.rs (oracle byte-exact)"
   },
   {
    "c_file": "libavfilter/vf_pad_cuda.c",
@@ -20732,10 +20732,10 @@
    "c_file": "libavfilter/vf_transpose.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters2.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12g filters2.rs (oracle byte-exact)"
   },
   {
    "c_file": "libavfilter/vf_transpose_cuda.c",
@@ -20867,10 +20867,10 @@
    "c_file": "libavfilter/vf_vflip.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters2.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "wave-12g filters2.rs (oracle byte-exact)"
   },
   {
    "c_file": "libavfilter/vf_vfrdet.c",

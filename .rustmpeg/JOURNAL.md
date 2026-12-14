@@ -140,3 +140,8 @@
 ## 2026-12-14 — Wave-12f: swresample sinc
 - Kaiser sinc polyphase resampler (build_filter port: filter_size 32, phase_shift 10, cutoff 0.97, beta 9 via av_bessel_i0); exact-rational phase stepping; SwrContext rate-change wired + flush_convert(). Oracle interior RMS 1.5e-7 rel vs ffmpeg 9.1 (its CLI default IS swr sinc, not soxr). Deviations: f32 only, no compensation. Callers must flush_convert at EOF or lose ~17-sample tail.
 
+
+## 2026-12-14 — Wave-12g/h: filters2 + FLAC encoder
+- crop/pad/hflip/vflip/transpose/volume in filters2.rs: oracle byte-exact (tolerance 0) vs ffmpeg testsrc chains; volume fixed-point integer path literal.
+- FLAC encoder 16-bit (flac_enc.rs): ffmpeg + own decoder both sample-exact (mono/stereo/silence/noise/tiny). Decoder hardened with upstream STREAMINFO validations (max_blocksize>=16, bps>=4, mid-stream bps switch rejected).
+

@@ -6,9 +6,14 @@
 #![forbid(unsafe_code)]
 
 pub mod filters;
+pub mod filters2;
 pub mod graph;
 
 pub use filters::{create_filter, AresampleFilter, FormatFilter, NullFilter, ScaleFilter};
+pub use filters2::{
+    parse_color, parse_volume_factor, CropFilter, HFlipFilter, PadFilter, TransposeFilter,
+    VFlipFilter, VolumeFilter,
+};
 pub use graph::{best_audio_format, best_video_format, FilterGraph, FilterInstance, FilterPad, Link};
 
 /// Parse a linear filter chain string (`a=...,b=...` with `[label]` prefixes

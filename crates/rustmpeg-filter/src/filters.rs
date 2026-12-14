@@ -466,6 +466,14 @@ pub fn create_filter(spec: &str) -> Result<Box<dyn FilterInstance>, i32> {
         "aformat" => Ok(FormatFilter::parse(args, true)? as Box<dyn FilterInstance>),
         "scale" => Ok(ScaleFilter::parse(args)? as Box<dyn FilterInstance>),
         "aresample" => Ok(AresampleFilter::parse(args)? as Box<dyn FilterInstance>),
+        "crop" => Ok(crate::filters2::CropFilter::parse(args)? as Box<dyn FilterInstance>),
+        "pad" => Ok(crate::filters2::PadFilter::parse(args)? as Box<dyn FilterInstance>),
+        "hflip" => Ok(crate::filters2::HFlipFilter::parse(args)? as Box<dyn FilterInstance>),
+        "vflip" => Ok(crate::filters2::VFlipFilter::parse(args)? as Box<dyn FilterInstance>),
+        "transpose" => {
+            Ok(crate::filters2::TransposeFilter::parse(args)? as Box<dyn FilterInstance>)
+        }
+        "volume" => Ok(crate::filters2::VolumeFilter::parse(args)? as Box<dyn FilterInstance>),
         "fps" | "setsar" | "settb" | "trim" | "atrim" => Err(-22),
         _ => Err(-22),
     }
