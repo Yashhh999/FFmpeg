@@ -2057,3 +2057,9 @@
 - EVRC SO3 decoder (CELP, postfilter on): oracle maxerr 1.6e-6 on synthetic QCP
   RATE_FULL frames. acb_excitation writes into pitch buffer in-place (incl. the
   length+10 tail samples) - decoupling it into a scratch vec breaks history reads.
+
+## wave-50 (cont) - G.729
+- G.729/G.729D fixed-point decoder incl. postfilter+AGC: sample-exact vs oracle
+  (480/480 samples) via raw-g729 synthetic packets. Key traps: FRAC_BITS=14 in
+  lsp.c lsp2poly; ff_acelp_interpolate is IN-PLACE (reads see earlier writes);
+  postfilter is passed pitch_delay_int[0] for both subframes.

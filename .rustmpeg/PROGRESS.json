@@ -5585,19 +5585,19 @@
    "c_file": "libavcodec/g729dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/g729.rs (+ g729_tables.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: G.729/G.729D fixed-point decoder; sample-exact vs oracle (raw g729 demuxer fixture). In-place pitch interpolation aliasing replicated."
   },
   {
    "c_file": "libavcodec/g729postfilter.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/g729.rs (+ g729_tables.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: included in g729.rs (postfilter + AGC)."
   },
   {
    "c_file": "libavcodec/gain_map.c",
