@@ -17,6 +17,7 @@ pub mod flac;
 pub mod flac_enc;
 pub mod g711;
 pub mod g722;
+pub mod shorten;
 pub mod g726;
 pub mod pcm;
 
@@ -25,6 +26,7 @@ pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 pub use adpcm::{AdpcmDecoder, AdpcmEncoder};
 pub use g711::{G711Decoder, G711Encoder};
 pub use g722::G722Decoder;
+pub use shorten::ShortenDecoder;
 pub use g726::G726Decoder;
 
 pub use aac::AacDecoder;

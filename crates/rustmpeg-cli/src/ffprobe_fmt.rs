@@ -384,6 +384,7 @@ pub fn codec_name(id: i32) -> &'static str {
         AV_CODEC_ID_ADPCM_G726LE => "adpcm_g726le",
         AV_CODEC_ID_WAVPACK => "wavpack",
         AV_CODEC_ID_ADPCM_G722 => "adpcm_g722",
+        AV_CODEC_ID_SHORTEN => "shorten",
         AV_CODEC_ID_AAC => "aac",
         AV_CODEC_ID_H264 => "h264",
         AV_CODEC_ID_HEVC => "hevc",
@@ -427,6 +428,7 @@ pub fn codec_long_name(id: i32) -> &'static str {
         AV_CODEC_ID_ADPCM_G726LE => "G.726 ADPCM little-endian",
         AV_CODEC_ID_WAVPACK => "WavPack",
         AV_CODEC_ID_ADPCM_G722 => "G.722 ADPCM",
+        AV_CODEC_ID_SHORTEN => "Shorten",
         AV_CODEC_ID_AAC => "AAC (Advanced Audio Coding)",
         AV_CODEC_ID_H264 => "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
         AV_CODEC_ID_HEVC => "H.265 / HEVC (High Efficiency Video Coding)",
@@ -1180,8 +1182,13 @@ fn packet_fields(ctx: &AVFormatContext, p: &PacketInfo) -> Vec<Field> {
         f.push(Field::i("dts", p.dts));
         f.push(Field::s("dts_time", sec6(p.dts, tb)));
     }
-    f.push(Field::i("duration", p.duration));
-    f.push(Field::s("duration_time", sec6(p.duration, tb)));
+    if p.duration == AV_NOPTS_VALUE {
+        f.push(Field::s("duration", "N/A"));
+        f.push(Field::s("duration_time", "N/A"));
+    } else {
+        f.push(Field::i("duration", p.duration));
+        f.push(Field::s("duration_time", sec6(p.duration, tb)));
+    }
     f.push(Field::sn("size", p.size.to_string()));
     if p.pos >= 0 {
         f.push(Field::sn("pos", p.pos.to_string()));
@@ -1267,6 +1274,9 @@ fn build_frame_fields(ctx: &AVFormatContext, r: &FrameRecord, is_wav: bool) -> V
     if dur != AV_NOPTS_VALUE && dur > 0 {
         out.push(Field::i("duration", dur));
         out.push(Field::s("duration_time", ts_str(dur)));
+    } else {
+        out.push(Field::s("duration", "N/A"));
+        out.push(Field::s("duration_time", "N/A"));
     }
     out.push(Field::sn("pkt_pos", r.pkt_pos.to_string()));
     out.push(Field::sn("pkt_size", r.pkt_size.to_string()));

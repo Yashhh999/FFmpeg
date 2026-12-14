@@ -12245,10 +12245,10 @@
    "c_file": "libavcodec/shorten.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/shorten.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-22: Shorten decoder literal port (FN commands, LPC residuals, nmean offsets, WAVE/AIFF verbatim headers). Bit-exact vs oracle on mono/stereo/U8 fixtures."
   },
   {
    "c_file": "libavcodec/simple_idct.c",
@@ -26096,10 +26096,10 @@
    "c_file": "libavformat/shortendec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-raw/src/shorten.rs",
+   "status": "DONE",
+   "oracle": "KAT_PASS",
+   "notes": "Wave-22: raw demuxer (shn_probe port, 1024B packets, NOPTS timestamps) + passthrough muxer."
   },
   {
    "c_file": "libavformat/sierravmd.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 139
+ "done_count": 141
 }

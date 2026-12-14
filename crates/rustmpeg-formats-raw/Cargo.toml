@@ -9,6 +9,7 @@ description = "Raw containers: rawvideo demux/mux + image2/PPM pipe (libavformat
 
 [dependencies]
 rustmpeg-util = { path = "../rustmpeg-util" }
+rustmpeg-bitstream = { path = "../rustmpeg-bitstream" }
 rustmpeg-codec-core = { path = "../rustmpeg-codec-core" }
 rustmpeg-format-core = { path = "../rustmpeg-format-core" }
 rustmpeg-codecs-video = { path = "../rustmpeg-codecs-video" }

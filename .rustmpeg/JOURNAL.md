@@ -224,3 +224,11 @@
 - CLI: -f g722 forced-format routing (ffmpeg + ffprobe), decoder factories, names adpcm_g722/(g722). ffprobe: av_get_bits_per_sample(G722)=4, stream bit_rate from demuxer estimate constant.
 - Oracle: samples bit-exact; ffprobe banner/packets/frames/streams/format byte-identical (all writers).
 - Workspace: 68 test binaries green.
+
+## 2026-12-14 — Wave-22: Shorten decoder + raw demuxer (bit-exact)
+- rustmpeg-codecs-audio shorten.rs: literal port of shorten.c (ajkg header, get_uint versioning, WAVE/AIFF verbatim headers, FN command dispatch, LPC subframe decode with coffset/nmean semantics, bitshift, CRC-free). Internal buffering mirrors upstream 8192-byte cadence (frame pkt_pos pattern matches oracle).
+- rustmpeg-formats-raw shorten.rs: shn_probe port (score 51), raw demuxer (1024B packets, NOPTS pts/dts/duration, tb 1/90000) + passthrough muxer. formats-raw gains rustmpeg-bitstream dep for probe.
+- Fixtures: minimal Python/Rust Shorten encoders written for oracle tests (no encoder in ffmpeg); oracle decode of generated files verified against source samples first.
+- ffprobe: first-frame decoder params fill stream fields (find_stream_info emulation for shn); packet/frame NOPTS duration printed as N/A (omitted json/xml); banner bitrate N/A when unknown.
+- Oracle: samples bit-exact (mono/stereo S16HL, U8); ffprobe byte-identical (all writers, banner/packets/frames/streams/format).
+- Workspace: 69 test binaries green.
