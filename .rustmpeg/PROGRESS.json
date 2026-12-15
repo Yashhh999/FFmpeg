@@ -4622,10 +4622,10 @@
    "c_file": "libavcodec/dvaudiodec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/dvaudio.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "Oracle-exact (NTSC 16-bit, PAL 16-bit, NTSC 12-bit via crafted AVI)."
   },
   {
    "c_file": "libavcodec/dvbsub_parser.c",
@@ -11102,10 +11102,10 @@
    "c_file": "libavcodec/qoadec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/qoa.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "Oracle-exact (hand-crafted mono/stereo/extreme packets via qoaf container)."
   },
   {
    "c_file": "libavcodec/qoi_parser.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 292
+ "done_count": 294
 }

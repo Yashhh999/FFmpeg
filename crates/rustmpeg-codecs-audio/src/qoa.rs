@@ -1,14 +1,15 @@
-//! QOA decoder — port of `libavcodec/qoidec.c`, S16 packed output.
+//! QOA (Quite OK Audio) decoder — port of libavcodec/qoadec.c.
 
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_QOA;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
 use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
-use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVRational, AVERROR_EOF, AVERROR_INVALIDDATA};
+use rustmpeg_util::{AVBuffer, AVERROR_EOF, AVERROR_INVALIDDATA, AVFrame, AVPacket};
+use std::collections::VecDeque;
 
 const QOA_SLICE_LEN: usize = 20;
 const QOA_LMS_LEN: usize = 4;
 
-const DEQUANT: [[i32; 8]; 16] = [
+const DEQUANT_TAB: [[i32; 8]; 16] = [
     [1, -1, 3, -3, 5, -5, 7, -7],
     [5, -5, 18, -18, 32, -32, 49, -49],
     [16, -16, 53, -53, 95, -95, 147, -147],
@@ -27,27 +28,24 @@ const DEQUANT: [[i32; 8]; 16] = [
     [1536, -1536, 5120, -5120, 9216, -9216, 14336, -14336],
 ];
 
-#[derive(Debug, Clone, Copy)]
-struct Channel {
+#[derive(Clone, Copy)]
+struct LmsState {
     history: [i32; QOA_LMS_LEN],
     weights: [i32; QOA_LMS_LEN],
 }
 
-impl Channel {
+impl LmsState {
     fn predict(&self) -> i32 {
-        let mut prediction: u32 = 0;
+        let mut p: i32 = 0;
         for i in 0..QOA_LMS_LEN {
-            prediction = prediction.wrapping_add(
-                (self.weights[i] as u32).wrapping_mul(self.history[i] as u32),
-            );
+            p = p.wrapping_add((self.weights[i] as u32).wrapping_mul(self.history[i] as u32) as i32);
         }
-        (prediction as i32) >> 13
+        p >> 13
     }
-
     fn update(&mut self, sample: i32, residual: i32) {
         let delta = residual >> 4;
         for i in 0..QOA_LMS_LEN {
-            self.weights[i] = self.weights[i].wrapping_add(if self.history[i] < 0 { -delta } else { delta });
+            self.weights[i] += if self.history[i] < 0 { -delta } else { delta };
         }
         for i in 0..QOA_LMS_LEN - 1 {
             self.history[i] = self.history[i + 1];
@@ -56,127 +54,124 @@ impl Channel {
     }
 }
 
-/// QOA decoder.
-#[derive(Debug)]
 pub struct QoaDecoder {
-    queue: std::collections::VecDeque<AVFrame>,
+    channels: usize,
+    ch: Vec<LmsState>,
+    queue: VecDeque<AVFrame>,
     flushed: bool,
     opened: bool,
-    ch: Vec<Channel>,
-    sample_rate: i32,
-    channels: i32,
-}
-
-impl Default for QoaDecoder {
-    fn default() -> Self {
-        Self {
-            queue: std::collections::VecDeque::new(),
-            flushed: false,
-            opened: false,
-            ch: Vec::new(),
-            sample_rate: 0,
-            channels: 0,
-        }
-    }
 }
 
 impl QoaDecoder {
-    #[must_use]
     pub fn new() -> Self {
-        Self::default()
+        QoaDecoder {
+            channels: 0,
+            ch: Vec::new(),
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+        }
     }
 
     fn decode_packet(&mut self, data: &[u8]) -> Result<(), i32> {
-        if data.len() < 8 {
-            return Err(AVERROR_INVALIDDATA);
-        }
-        let nb_channels = data[0] as usize;
-        let sample_rate = ((data[1] as i32) << 16) | ((data[2] as i32) << 8) | data[3] as i32;
+        // bytestream2 reads (BE), zero-padded past end (FFmpeg semantics for
+        // the checked paths below; bounds are validated explicitly).
+        let get_byte = |pos: &mut usize| -> u8 {
+            let v = if *pos < data.len() { data[*pos] } else { 0 };
+            *pos += 1;
+            v
+        };
+        let get_be16 = |pos: &mut usize| -> u16 {
+            ((get_byte(pos) as u16) << 8) | get_byte(pos) as u16
+        };
+        let get_be24 = |pos: &mut usize| -> u32 {
+            ((get_byte(pos) as u32) << 16) | ((get_byte(pos) as u32) << 8) | get_byte(pos) as u32
+        };
+        let get_be64 = |pos: &mut usize| -> u64 {
+            let mut v: u64 = 0;
+            for _ in 0..8 {
+                v = (v << 8) | get_byte(pos) as u64;
+            }
+            v
+        };
+
+        let mut pos = 0usize;
+        let nb_channels = get_byte(&mut pos) as usize;
+        let sample_rate = get_be24(&mut pos);
         if sample_rate == 0 || nb_channels == 0 {
             return Err(AVERROR_INVALIDDATA);
         }
-        self.sample_rate = sample_rate;
-        self.channels = nb_channels as i32;
         if self.ch.len() < nb_channels {
             self.ch.resize(
                 nb_channels,
-                Channel { history: [0; QOA_LMS_LEN], weights: [0; QOA_LMS_LEN] },
+                LmsState { history: [0; QOA_LMS_LEN], weights: [0; QOA_LMS_LEN] },
             );
         }
-        let nb_samples = i16::from_be_bytes([data[4], data[5]]) as usize;
-        let frame_size = i16::from_be_bytes([data[6], data[7]]) as usize;
+        self.channels = nb_channels;
+        let nb_samples = get_be16(&mut pos) as usize;
+        let frame_size = get_be16(&mut pos) as usize;
         if frame_size > data.len() {
-            return Err(AVERROR_INVALIDDATA);
+            return Err(-1094995529);
         }
-        let need = 8 + QOA_LMS_LEN * 4 * nb_channels
+        let needed = 8 + QOA_LMS_LEN * 4 * nb_channels
             + 8 * ((nb_samples + QOA_SLICE_LEN - 1) / QOA_SLICE_LEN) * nb_channels;
-        if data.len() < need {
-            return Err(AVERROR_INVALIDDATA);
+        if data.len() < needed {
+            return Err(-1094995529);
         }
+
+        for ch in 0..nb_channels {
+            for n in 0..QOA_LMS_LEN {
+                self.ch[ch].history[n] = get_be16(&mut pos) as i16 as i32;
+            }
+            for n in 0..QOA_LMS_LEN {
+                self.ch[ch].weights[n] = get_be16(&mut pos) as i16 as i32;
+            }
+        }
+
         let mut samples = vec![0i16; nb_samples * nb_channels];
-        let mut pos = 8usize;
-        for chn in 0..nb_channels {
-            for n in 0..QOA_LMS_LEN {
-                self.ch[chn].history[n] =
-                    i16::from_be_bytes([data[pos], data[pos + 1]]) as i32;
-                pos += 2;
-            }
-            for n in 0..QOA_LMS_LEN {
-                self.ch[chn].weights[n] =
-                    i16::from_be_bytes([data[pos], data[pos + 1]]) as i32;
-                pos += 2;
-            }
-        }
         let mut sample_index = 0usize;
         while sample_index < nb_samples {
-            for chn in 0..nb_channels {
-                let slice = u64::from_be_bytes(data[pos..pos + 8].try_into().unwrap());
-                pos += 8;
-                let scalefactor = ((slice >> 60) & 0xF) as usize;
-                let slice_start = sample_index * nb_channels + chn;
-                let slice_end = (sample_index + QOA_SLICE_LEN).min(nb_samples) * nb_channels + chn;
-                let mut sl = slice;
+            for ch in 0..nb_channels {
+                let mut slice = get_be64(&mut pos);
+                let scalefactor = ((slice >> 60) & 0xf) as usize;
+                let slice_start = sample_index * nb_channels + ch;
+                let slice_end = (sample_index + QOA_SLICE_LEN).min(nb_samples) * nb_channels + ch;
                 let mut si = slice_start;
                 while si < slice_end {
-                    let predicted = self.ch[chn].predict();
-                    let quantized = ((sl >> 57) & 0x7) as usize;
-                    let dequantized = DEQUANT[scalefactor][quantized];
-                    let reconstructed = predicted.wrapping_add(dequantized).clamp(-32768, 32767);
+                    let predicted = self.ch[ch].predict();
+                    let quantized = ((slice >> 57) & 0x7) as usize;
+                    let dequantized = DEQUANT_TAB[scalefactor][quantized];
+                    let reconstructed = (predicted + dequantized).clamp(-32768, 32767);
                     samples[si] = reconstructed as i16;
-                    sl <<= 3;
-                    self.ch[chn].update(reconstructed, dequantized);
+                    slice <<= 3;
+                    self.ch[ch].update(reconstructed, dequantized);
                     si += nb_channels;
                 }
             }
             sample_index += QOA_SLICE_LEN;
         }
-        let mut pcm = Vec::with_capacity(samples.len() * 2);
-        for v in &samples {
-            pcm.extend_from_slice(&v.to_le_bytes());
-        }
+
         let mut frame = AVFrame::new();
-        frame.format = rustmpeg_util::AV_SAMPLE_FMT_S16;
-        frame.channels = nb_channels as i32;
-        frame.sample_rate = sample_rate;
+        frame.format = rustmpeg_util::av_get_sample_fmt("s16");
         frame.nb_samples = nb_samples as i32;
-        frame.width = nb_samples as i32;
-        frame.time_base = AVRational::new(1, sample_rate.max(1));
-        frame.channel_layout = match nb_channels {
-            1 => 0x4,
-            2 => 0x3,
-            _ => 0,
-        };
-        frame.linesize[0] = pcm.len() as i32;
-        frame.buf[0] = Some(AVBuffer::from_bytes(&pcm));
+        frame.channels = nb_channels as i32;
+        frame.sample_rate = sample_rate as i32;
+        let bytes: Vec<u8> = samples.iter().flat_map(|v| v.to_le_bytes()).collect();
+        frame.buf[0] = Some(AVBuffer::from_bytes(&bytes));
+        frame.linesize[0] = bytes.len() as i32;
         self.queue.push_back(frame);
         Ok(())
     }
 }
 
+impl Default for QoaDecoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Decoder for QoaDecoder {
-    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
-        self.sample_rate = par.sample_rate;
-        self.channels = par.ch_layout.nb_channels;
+    fn open(&mut self, _par: &AVCodecParameters) -> Result<(), i32> {
         self.opened = true;
         Ok(())
     }
@@ -212,7 +207,6 @@ impl Decoder for QoaDecoder {
     fn flush(&mut self) {
         self.queue.clear();
         self.flushed = false;
-        self.ch.clear();
     }
 
     fn codec_id(&self) -> i32 {
@@ -223,3 +217,4 @@ impl Decoder for QoaDecoder {
         "qoa"
     }
 }
+

@@ -1568,6 +1568,7 @@ fn make_frame_decoder(codec_id: i32) -> Option<Box<dyn rustmpeg_codec_core::trai
         AV_CODEC_ID_BITPACKED => Some(Box::new(rustmpeg_codecs_video::bitpacked::BitpackedDecoder::new())),
         AV_CODEC_ID_FITS => Some(Box::new(rustmpeg_codecs_video::fits::FitsDecoder::new())),
         AV_CODEC_ID_QOA => Some(Box::new(rustmpeg_codecs_audio::qoa::QoaDecoder::new())),
+        AV_CODEC_ID_DVAUDIO => Some(Box::new(rustmpeg_codecs_audio::dvaudio::DvAudioDecoder::new())),
         AV_CODEC_ID_KGV1 => Some(Box::new(rustmpeg_codecs_video::kgv1::Kgv1Decoder::new())),
         AV_CODEC_ID_LSCR => Some(Box::new(rustmpeg_codecs_video::lscr::LscrDecoder::new())),
         AV_CODEC_ID_ASV1 | AV_CODEC_ID_ASV2 => Some(Box::new(rustmpeg_codecs_video::asv::AsvDecoder::new(codec_id))),

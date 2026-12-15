@@ -2118,3 +2118,10 @@
 - comp_interp_index was initially defined but never called (ppf autocorr read
   stale audio) — wired in before ppf loop.
 - libavformat/g723_1.c demuxer still PENDING.
+
+## wave-51 - QOA + DV Audio
+- QOA decoder (qoadec.c): LMS predictor, BE slices. Oracle-exact vs
+  hand-crafted packets (qoaf container: 'qoaf'+BE32 duration header).
+- DV Audio (dvaudiodec.c + dvaudio.h): shuffle table, 12->16 expansion.
+  Oracle-exact NTSC16/PAL16/NTSC12 via hand-crafted AVI (tag 0x0215/0x0216,
+  chunk id must be 00wb for stream 0).
