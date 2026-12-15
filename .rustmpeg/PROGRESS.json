@@ -1607,37 +1607,37 @@
    "c_file": "libavcodec/alac.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/alac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: ALAC decoder: magic cookie (36-byte atom + bare 24-byte config), SCE/CPE/LFE/END elements, adaptive-rice residual with zero-block runs, adaptive FIR synthesis with in-place coefficient adaptation (incl. prediction type 15 double pass), stereo interlacing, extra bits, 16/20/24/32-bit, 1-8 channels, s16p/s32p. Oracle: 5 fixtures sample-exact (stereo 16 full+short, mono 16, stereo 24, verbatim, 5.1). Limits: extra_bits_bug option not exposed; 32-bit stereo rejected as upstream."
   },
   {
    "c_file": "libavcodec/alac_data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/alac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: ALAC channel layouts and small tables folded into alac.rs; exercised by the ALAC oracle."
   },
   {
    "c_file": "libavcodec/alacdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/alac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: ALAC DSP helpers (decorrelate/interlace/append extra bits) folded into alac.rs; exercised by the ALAC oracle."
   },
   {
    "c_file": "libavcodec/alacenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/alac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: ALAC encoder: verbatim/fixed/LPC modes (levels 0-2), Welch window + autocorrelation + Levinson-Durbin + order estimate + coefficient quantization, stereo mode estimation, adaptive predictor matching the decoder, rice coder, magic-cookie generation. Verified: roundtrips exactly through the oracle-validated decoder (16/24-bit mono/stereo levels 0-2) and output is byte-identical to FFmpeg 9.1's alac encoder for 16-bit stereo (all levels), 24-bit stereo and mono."
   },
   {
    "c_file": "libavcodec/aliaspixdec.c",

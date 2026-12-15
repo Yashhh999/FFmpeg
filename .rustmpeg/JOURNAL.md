@@ -2249,3 +2249,8 @@
 - [DONE] libavcodec/speedhqdec.c + speedhq.c -> speedhq.rs. SHQ0/2/4 byte-exact at 64x48 for 420/422/444; alpha/border/interlaced paths implemented but untested (encoder limits). 7 tests (3 oracle + 4 error-path).
 - Fixes vs parked state: escape index desync (no extra i+=1; RL run includes +1), FFALIGN(width,16) plane stride, exact slice validation, real fixtures (old shq_ref.hex was 1024 zero bytes and the test was ignored). LE VLC conventions: DC = OUTPUT_LE only; RL/alpha = VLC_INIT_LE.
 
+
+## wave-55b - ALAC (2026-12-16)
+- [DONE] libavcodec/alac.c + alacenc.c + alac_data.c + alacdsp.c -> alac.rs. Decoder: elements SCE/CPE/LFE/END, adaptive rice with zero runs, adaptive FIR (type-15 double pass), interlace, extra bits, 16/20/24/32-bit, 1-8ch, s16p/s32p. Encoder: verbatim/fixed/LPC (levels 0-2) with ported Levinson-Durbin, cookie generation.
+- Oracle: 8 tests - 5 decoder fixtures sample-exact; encoder roundtrips exactly and is byte-identical to ffmpeg 9.1 alac encoder for 16-bit stereo (all levels), 24-bit stereo/mono.
+
