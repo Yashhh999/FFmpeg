@@ -64,10 +64,6 @@ impl<'a> Gd<'a> {
         self.size_in_bits - self.index
     }
 
-    #[inline]
-    fn get_bits_bytesize(&self) -> i64 {
-        (self.size_in_bits + 7) >> 3
-    }
 
     #[inline]
     fn byte(&self, i: i64) -> u8 {
@@ -100,17 +96,6 @@ impl<'a> Gd<'a> {
         self.cache() >> (32 - n as u32)
     }
 
-    #[inline]
-    fn show_bits_long(&self, n: i32) -> u32 {
-        if n <= 25 {
-            return self.show_bits(n);
-        }
-        if n >= 32 {
-            self.cache()
-        } else {
-            self.cache() >> (32 - n as u32)
-        }
-    }
 
     #[inline]
     fn get_bits(&mut self, n: i32) -> u32 {
@@ -150,14 +135,6 @@ impl<'a> Gd<'a> {
         }
     }
 
-    /// `get_sbits(s, n)`.
-    #[inline]
-    fn get_sbits(&mut self, n: i32) -> i32 {
-        let v = self.show_bits(n) as i32;
-        self.index += n as i64;
-        let shift = 32 - n as u32;
-        (v << shift) >> shift
-    }
 
     /// `SHOW_SBITS(name, gb, n)`.
     #[inline]
@@ -626,7 +603,6 @@ struct State {
     custom_pcf: i32,
     gob_index: i32,
     picture_number: i32,
-    ehc_mode: i32,
     time: i32,
     pp_time: i32,
     pb_time: i32,
@@ -720,7 +696,6 @@ impl State {
             custom_pcf: 0,
             gob_index: 0,
             picture_number: 0,
-            ehc_mode: 0,
             time: 0,
             pp_time: 0,
             pb_time: 0,
@@ -2557,12 +2532,6 @@ impl State {
 // Loop filter (ff_h263_loop_filter + h263dsp kernels)
 // ============================================================================
 
-enum PlaneRef {
-    Cur0,
-    Cur1,
-    Cur2,
-}
-
 impl State {
     fn h_loop_filter(&mut self, plane: usize, off: i64, qscale: i32) {
         let strength = H263_LOOP_FILTER_STRENGTH[qscale as usize] as i32;
@@ -2778,15 +2747,6 @@ impl State {
         }
     }
 
-    /// Edge replication of the current picture's borders (as done by
-    /// `ff_mpv_frame_end` → `ff_thread_progress_report` → nothing; in
-    /// FFmpeg the edge pixels are replicated by `ff_mpv_frame_start`'s
-    /// `ff_mpv_alloc`? Actually by `ff_mpeg_frame_start` via
-    /// `ff_mpv_frame_start` → `ff_mpv_alloc_dummy_frames` only for dummy
-    /// frames.  The real edge replication happens in `ff_mpv_frame_end`)
-    fn replicate_edges(pic: &mut Pic, width: i32, height: i32) {
-        let _ = (pic, width, height);
-    }
 
     /// `h263_decode_block`-level slice decode (`decode_slice` in
     /// h263dec.c) for the non-partitioned, non-MSWMV4 case.

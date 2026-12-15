@@ -471,7 +471,7 @@ pub const AV_PICTURE_TYPE_I: i32 = 1;
 pub const AV_PICTURE_TYPE_P: i32 = 2;
 pub const AV_PICTURE_TYPE_B: i32 = 3;
 
-pub const _: () = {
+const _: () = {
     assert!(MB_TYPE_CBP != 0 && MB_TYPE_QUANT != 0);
 };
 
