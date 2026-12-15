@@ -14594,37 +14594,37 @@
    "c_file": "libavcodec/wma.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wma.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-1? no: wave-54: WMA common helpers (window, IMDCT, exponent helpers) ported into wma.rs and exercised by the WMA1/WMA2 oracle."
   },
   {
    "c_file": "libavcodec/wma_common.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wma.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: wma_common helpers (extradata parsing / version detection) folded into wma.rs; exercised by WMA1+WMA2 oracle."
   },
   {
    "c_file": "libavcodec/wma_freqs.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wma.rs + wma_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: critical-frequency band tables ported into wma_tables.rs (exponent band fallback path)."
   },
   {
    "c_file": "libavcodec/wmadec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wma.rs + wma_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: WmaDecoder (FLTP). Extradata flags2 parsing (use_exp_vlc, bit reservoir, variable block length), frame/block sizing, exponent bands (hardcoded + critical-frequency fallback), noise generator, coefficient run/level VLC, exponent VLC (AAC SF codebook), LSP->curve, full IMDCT (exact naive_inv + inv_full math), window/overlap-add, bit reservoir, EOF flush frame. Oracle: wmav2 44.1k mono maxerr 3.7e-8, wmav2 16k stereo distinct L/R 3.0e-7, wmav1 44.1k mono 3.7e-8 (rel RMS ~1.1e-7; priming 2*frame_len dropped, sample counts exact). WMA Pro/Lossless/Voice are separate decoders."
   },
   {
    "c_file": "libavcodec/wmaenc.c",

@@ -2223,3 +2223,8 @@
 - [DONE] libavcodec/h261dec.c + h261data.c -> h261.rs (self-contained: headers, GOB structure, MBA/MTYPE/MV/CBP/TCOEFF, intra DC + RL, MC+IDCT, skipped-MB fill). Oracle: QCIF gradient pixel-exact (maxdiff 0).
 - Fixes: RL run must be table_run+1 (rl.c); the old per-coefficient i+=1 masked it except for the first coefficient (which overwrote DC). Row-wise IDCT gather for last MB row. Test un-ignored.
 
+
+## wave-54h - WMA1/WMA2 (2026-12-15)
+- [DONE] libavcodec/wmadec.c + wma.c + wma_common.c + wma_freqs.c -> wma.rs + wma_tables.rs. Extradata flags2, exponent bands (hardcoded + critical-freq fallback), noise coding, coef/exp VLC, LSP->curve, full IMDCT, window/overlap-add, bit reservoir, EOF flush.
+- Oracle: wmav2 44.1k mono 3.7e-8; wmav2 16k stereo distinct L/R 3.0e-7; wmav1 44.1k mono 3.7e-8 (rel RMS ~1.1e-7, priming 2*frame_len dropped). Traps: exponent fill for non-multiple-of-4 bands; VLC codes must be sorted before prefix grouping; full IMDCT layout; frame_out carries half a frame of overlap.
+
