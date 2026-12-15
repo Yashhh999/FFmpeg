@@ -12983,19 +12983,19 @@
    "c_file": "libavcodec/tiff.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/tiff.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: TiffDecoder (Decoder trait) + decode_tiff helper. Classic TIFF (II/MM + 42; BigTIFF 43 rejected like upstream), strictly-increasing IFD walk with SubIFD thumbnail retry, all decode-relevant tags. Pixfmt mapping identical to init_image. Raw/PackBits/LZW(TIFF early-change)/Deflate strips, multi-strip, planar, YCbCr, predictors 2 (8/16 LE+BE) and 3 (float), WhiteIsZero inversion, CMYK->RGB0/RGBA, RGBA64BE, Bayer white-level scaling. Rejected (PATCHWELCOME, documented): DNG/CinemaDNG, CCITT fax, JPEG strips, LZMA, tiled non-DNG, EXIF/ICC/GeoTIFF metadata. Oracle: 9 tests, 45 fixtures byte-exact vs native decoder (all encoder pix_fmts x packbits/raw/lzw/deflate, odd dims, 1x1, handcrafted predictors LE/BE, planar GBRP, fill order 2, 2/4-bit palette, multi-strip, white-is-zero, gray12, bayer10, cmyk, float predictor 3). Traps: LZW goto the_end must NOT clear end_code; TIFF LZW grows width at slot >= top_slot-1; palette is 0xFFRRGGBB words; rawvideo pal8 = indices then palette; encoder RowsPerStrip can exceed height (FFMIN). Safety deviations: clipped row expansion, bounds-checked LZW stack."
   },
   {
    "c_file": "libavcodec/tiff_common.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/tiff.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: ff_tdecode_header, ff_tread_tag (inline-vs-offset rule incl. STRING/IFD tags, wrapping type_sizes*count), ff_tget/ff_tget_short/ff_tget_long with bytestream2 checked-read semantics, ff_tis_ifd. ff_tadd_*_metadata not ported (AVFrame has no metadata dictionary). Oracle-covered via TIFF tests."
   },
   {
    "c_file": "libavcodec/tiffenc.c",

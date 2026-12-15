@@ -17,6 +17,7 @@ pub mod bmp;
 pub mod gif;
 pub mod wbmp;
 pub mod jpeg2000;
+pub mod tiff;
 pub mod sgi;
 pub mod sunrast;
 pub mod xbm;

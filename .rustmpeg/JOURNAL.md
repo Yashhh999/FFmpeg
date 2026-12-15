@@ -2264,3 +2264,8 @@
 - [DONE] libavformat/ogg/demuxer.c + demuxer/{vorbis,opus,flac,theora}.c, libavcodec/vorbis_parser.c + xiph.c, vorbis comment reader -> new crate rustmpeg-formats-ogg (demux.rs, codecs.rs, vorbis.rs, vorbiscomment.rs, opus.rs, flac.rs, theora.rs). Page/CRC parser, packet assembly across pages, chained streams, granule->PTS, duration probe; Vorbis/Opus/FLAC/Theora mapping + extradata.
 - Oracle: 11 fixtures vs embedded ffprobe 9.1 records (streams + extradata bytes + every packet) - 11 tests. Not ported: seek/timestamp, skeleton, speex/ogm/dirac/vp8, Ogg muxer.
 
+
+## wave-55e - TIFF (2026-12-16)
+- [DONE] libavcodec/tiff.c + tiff_common.c -> tiff.rs. Classic TIFF IFD walk (SubIFD retry), raw/PackBits/LZW/Deflate, multi-strip, planar, YCbCr, predictors 2/3, palette, WhiteIsZero, CMYK, Bayer, gray12, YA, RGB48/RGBA64, float RGB. Rejected (documented): DNG, CCITT fax, JPEG strips, LZMA, tiled non-DNG, metadata.
+- Oracle: 9 tests, 45 fixtures byte-exact vs the native decoder. Traps: LZW end_code must not be cleared on the_end; width grows at slot >= top_slot-1; palette words are 0xFFRRGGBB; pal8 rawvideo = indices then palette.
+
