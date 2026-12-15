@@ -10,7 +10,6 @@ fn hex_bytes(s: &str) -> Vec<u8> {
 }
 
 #[test]
-#[ignore = "H261 desyncs in escape-heavy block at GOB3 MB33 (1-bit drift in RL escape consumption); under investigation"]
 fn h261_oracle_qcif() {
     let want = hex_bytes(include_str!("h261_ref.hex").trim());
     assert_eq!(want.len(), 176 * 144 * 3 / 2);

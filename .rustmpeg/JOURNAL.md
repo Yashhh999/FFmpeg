@@ -2218,3 +2218,8 @@
 - [DONE] libavcodec/vorbisdec.c + vorbis.c + vorbis_data.c -> vorbis.rs + vorbis_tables.rs. Full decode: headers, codebooks, floors 0/1, residues 0/1/2, coupling, IMDCT overlap-add, block switching, FLTP. Local LSB-first multi-level VLC.
 - Oracle: mono/stereo 44.1k maxerr 4.5e-8, 22.05k block-switch maxerr 2.4e-7 (f32 rounding vs av_tx FFT). Traps: vector_fmul_window descending factor uses win[2*len-1-k]; floor_ptr is the max-blocksize plane; maximum_class==-1 means no class data; ff_inverse[d]=ceil(2^32/d).
 
+
+## wave-54g - H.261 (2026-12-15)
+- [DONE] libavcodec/h261dec.c + h261data.c -> h261.rs (self-contained: headers, GOB structure, MBA/MTYPE/MV/CBP/TCOEFF, intra DC + RL, MC+IDCT, skipped-MB fill). Oracle: QCIF gradient pixel-exact (maxdiff 0).
+- Fixes: RL run must be table_run+1 (rl.c); the old per-coefficient i+=1 masked it except for the first coefficient (which overwrote DC). Row-wise IDCT gather for last MB row. Test un-ignored.
+

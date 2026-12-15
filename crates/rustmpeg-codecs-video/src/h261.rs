@@ -1,8 +1,8 @@
 //! H.261 decoder — port of libavcodec/h261dec.c (+ h261data.c tables).
 //! Self-contained reconstruction (intra IDCT put, inter MC + IDCT add,
 //! skipped-MB copy); the H.261 loop filter (FIL macroblocks) is not
-//! applied. Simple-IDCT rounding matches the crate's other codecs
-//! (oracle uses islow; expect +-1..2 differences).
+//! applied. Oracle-verified pixel-exact against ffmpeg 9.1 on a QCIF
+//! gradient stream (the fixture has no FIL macroblocks).
 
 use crate::idct::idct_put;
 use crate::jpeg_tables::ZIGZAG;
@@ -193,7 +193,7 @@ impl H261Decoder {
                 }
                 block[ZIGZAG[i as usize]] = level as i16;
             } else {
-                run = TCOEFF_RUN[sym as usize];
+                run = TCOEFF_RUN[sym as usize] + 1;
                 level = TCOEFF_LEVEL[sym as usize];
                 if level == 0 {
                     break; // EOB
@@ -208,7 +208,6 @@ impl H261Decoder {
                 }
                 block[ZIGZAG[i as usize]] = level as i16;
             }
-            i += 1;
         }
         Ok(())
     }
@@ -255,9 +254,17 @@ impl H261Decoder {
                 self.mc_copy(sp, sw, sh, plane_dst, dw, dx, dy, mvx, mvy);
             }
         } else {
-            let mut rows: Vec<u8> = plane_dst[dy * dw + dx..(dy + 8) * dw + dx].to_vec();
+            // Row-wise gather so the last MB row doesn't overrun the plane.
+            let mut rows = vec![0u8; 8 * dw];
+            for r in 0..8 {
+                let o = (dy + r) * dw + dx;
+                rows[r * dw..r * dw + 8].copy_from_slice(&plane_dst[o..o + 8]);
+            }
             idct_put(&mut rows, dw, block);
-            plane_dst[dy * dw + dx..(dy + 8) * dw + dx].copy_from_slice(&rows);
+            for r in 0..8 {
+                let o = (dy + r) * dw + dx;
+                plane_dst[o..o + 8].copy_from_slice(&rows[r * dw..r * dw + 8]);
+            }
         }
     }
 }

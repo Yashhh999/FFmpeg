@@ -5729,19 +5729,19 @@
    "c_file": "libavcodec/h261data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h261.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: MBA/MTYPE/MV/CBP/TCOEFF tables ported verbatim from release/9.1 h261data.c and verified entry-by-entry."
   },
   {
    "c_file": "libavcodec/h261dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "crates/rustmpeg-codecs-video/src/h261.rs (parked)",
-   "status": "IN_PROGRESS",
-   "oracle": "PARTIAL",
-   "notes": "Ported (GOB/MB, DC/RL VLC, MC+IDCT reconstruct). GOB1-2 + most of GOB3 decode pixel-correct vs oracle QCIF; desyncs by 1 bit in escape-heavy block at GOB3 MB33 (escape run/level consumption). Test ignored pending root cause."
+   "rust_module": "rustmpeg-codecs-video/src/h261.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: H.261 picture/GOB headers (GN/GQUANT/GEI, QCIF/CIF, GOB odd numbering), MBA/MTYPE/MV/CBP/TCOEFF VLC parsing, intra DC + RL block decode (run+1 from rl.c, escape), MC half-pel copy + IDCT add, skipped-MB fill. Oracle: QCIF gradient one frame pixel-exact (maxdiff 0) vs ffmpeg 9.1. Traps: RL run needs the rl.c +1 (an extra per-coefficient i+=1 masked it for all but the first coefficient); row-wise IDCT gather for the last MB row. FIL loop filter not applied (fixture has none)."
   },
   {
    "c_file": "libavcodec/h261enc.c",
