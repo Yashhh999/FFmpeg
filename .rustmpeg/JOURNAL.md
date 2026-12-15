@@ -2088,3 +2088,8 @@
 
 ## wave-50 (cont) - XXAN
 - Xxan/WC4 decoder: oracle-exact type0 frame (AVI 'XXAN' fixture).
+
+## wave-50 (cont) - ATRAC1
+- ATRAC1 decoder (BFU unpack/dequant, band IMDCT + QMF synthesis): oracle
+  maxerr 5.8e-11. Bands use one flat buffer (C struct spill semantics);
+  fmul_window wj index is win[len+j] (win pre-advanced by len).

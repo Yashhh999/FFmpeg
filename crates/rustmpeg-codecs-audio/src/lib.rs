@@ -41,6 +41,7 @@ pub mod qcelp;
 pub mod qcelp_tables;
 pub mod sipr;
 pub mod sipr_tables;
+pub mod atrac1;
 pub mod twinvq_tables;
 pub mod g728_tables;
 pub mod gsm;

@@ -2399,10 +2399,10 @@
    "c_file": "libavcodec/atrac1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/atrac1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: ATRAC1 decoder; oracle maxerr 5.8e-11 (forced decode WAV fixture)."
   },
   {
    "c_file": "libavcodec/atrac3.c",
