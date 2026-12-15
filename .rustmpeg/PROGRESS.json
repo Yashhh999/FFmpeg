@@ -4568,10 +4568,10 @@
    "c_file": "libavcodec/dstdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/dst.rs",
+   "status": "DONE",
+   "oracle": "MODEL",
+   "notes": "Arithmetic-coded DST decoder. Verified vs independent Python encoder (mirrors ac_get) round-trip: mono/stereo arithmetic, raw path, Golomb-coded tables + predictor. No oracle container/encoder available for DST."
   },
   {
    "c_file": "libavcodec/dts_gen.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 295
+ "done_count": 296
 }

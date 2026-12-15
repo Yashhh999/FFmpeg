@@ -2132,3 +2132,9 @@
   machine. Oracle (libvo_amrwbenc 23.85k tone via raw .awb): maxerr 5.8e-6.
 - Traps: pitch interpolation in-place; ff_amrwb_lsp2lpc qa[-1] buf trick;
   3GP reference has priming trimmed (use raw .awb for alignment).
+
+## wave-51 (cont) - DST
+- dstdec.c ported (dst.rs): arithmetic decoder (ac_get), Golomb-coded
+  filter/prob tables, predictor + status shift. MODEL-verified vs Python
+  encoder implementing the identical ac state machine (convention: e=1 is
+  the LOWER subinterval). No DST encoder/container in oracle to cross-check.
