@@ -1733,10 +1733,10 @@
    "c_file": "libavcodec/amrnbdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/amrnb.rs (+ amrnb_tables.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: AMR-NB decoder (all modes + DTX/CN); oracle RMS match 5 digits, maxerr 4.6e-3 (float assoc.)."
   },
   {
    "c_file": "libavcodec/amrwbdec.c",

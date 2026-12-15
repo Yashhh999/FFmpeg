@@ -2093,3 +2093,9 @@
 - ATRAC1 decoder (BFU unpack/dequant, band IMDCT + QMF synthesis): oracle
   maxerr 5.8e-11. Bands use one flat buffer (C struct spill semantics);
   fmul_window wj index is win[len+j] (win pre-advanced by len).
+
+## wave-50 (cont) - AMR-NB
+- AMR-NB decoder incl DTX/CN state machine: RMS matches oracle to 5 digits
+  (libopencore 12.2k tone fixture), maxerr 4.6e-3 (float reassociation).
+  Traps: ff_amr_bit_reorder bit numbering (data[pos>>3]>>(pos&7), LSB-first
+  per byte); pitch interpolation is in-place; ff_exp10 is 10^x not e^x.
