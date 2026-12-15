@@ -176,6 +176,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_SIPR => Some(Box::new(rustmpeg_codecs_audio::sipr::SiprDecoder::new())),
         AV_CODEC_ID_ATRAC1 => Some(Box::new(rustmpeg_codecs_audio::atrac1::Atrac1Decoder::new())),
         AV_CODEC_ID_AMR_NB => Some(Box::new(rustmpeg_codecs_audio::amrnb::AmrNbDecoder::new())),
+        AV_CODEC_ID_G723_1 => Some(Box::new(rustmpeg_codecs_audio::g723_1::G723Decoder::new())),
         AV_CODEC_ID_APTX => Some(Box::new(rustmpeg_codecs_audio::aptx::AptxDecoder::new())),
         AV_CODEC_ID_APTX_HD => Some(Box::new(rustmpeg_codecs_audio::aptx::AptxDecoder::new())),
         AV_CODEC_ID_COMFORT_NOISE => Some(Box::new(rustmpeg_codecs_audio::cng::CngDecoder::new())),

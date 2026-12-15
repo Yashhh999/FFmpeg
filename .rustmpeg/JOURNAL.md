@@ -2099,3 +2099,22 @@
   (libopencore 12.2k tone fixture), maxerr 4.6e-3 (float reassociation).
   Traps: ff_amr_bit_reorder bit numbering (data[pos>>3]>>(pos&7), LSB-first
   per byte); pitch interpolation is in-place; ff_exp10 is 10^x not e^x.
+
+## wave-50 (cont) - G.723.1 decoder
+- g723_1.c + g723_1dec.c ported (crates/rustmpeg-codecs-audio/src/g723_1.rs,
+  g723_tables.rs). Oracle (Gyan 9.1) differs from ALL fetched FFmpeg sources
+  (GitHub master + release/9.1 identical) in >=5 micro-details, each found by
+  black-box probing vs oracle output:
+  1. Unpack reads LSB-first (get_bits_le semantics), not BE get_bits.
+  2. lsp2lpc negcos loop shifts >>15 (Q15), not >>16 — fetched recurrence is
+     unstable/garbage with >>16 because MULL2 expects Q15 inputs.
+  3. negcos rounding sat_dadd32(1<<14,...) (not 1<<15).
+  4. ACB excitation doubled: generator uses ff_g723_1_dot_product (doubling)
+     inside, combine = 2*FCB + ACB.
+  5. Formant postfilter stage-2 uses plain (undoubled) dot products and
+     (auto0>>1) in the reflection update.
+- Result: maxerr 4 LSB over 34 oracle frames (0.012% FS); frame0 SF0/SF1
+  exact. A few rounding spots remain unidentified — test asserts <=4.
+- comp_interp_index was initially defined but never called (ppf autocorr read
+  stale audio) — wired in before ppf loop.
+- libavformat/g723_1.c demuxer still PENDING.

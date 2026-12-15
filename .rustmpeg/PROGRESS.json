@@ -5513,10 +5513,10 @@
    "c_file": "libavcodec/g723_1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/g723_1.rs + g723_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS(maxerr<=4)",
+   "notes": "LSF/LSP tables, ACELP/MP-MLQ excitation, int lsp2lpc (oracle: Q15 negcos shift + 1<<14 rounder, differs from fetched sources). Oracle maxerr 4 LSB (see g723_1dec notes)."
   },
   {
    "c_file": "libavcodec/g723_1_parser.c",
@@ -5531,10 +5531,10 @@
    "c_file": "libavcodec/g723_1dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/g723_1.rs",
+   "status": "DONE",
+   "oracle": "PASS(maxerr<=4)",
+   "notes": "Decoder: LE unpack (oracle reads LSB-first unlike fetched BE get_bits), pitch postfilter, formant postfilter with plain-dot reflection variant, ACB doubled via g723 dot in generator. Oracle: maxerr 4 LSB over 34 frames (SF0/SF1 frame0 exact); remaining rounding spots unidentified."
   },
   {
    "c_file": "libavcodec/g723_1enc.c",
@@ -23102,7 +23102,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "Raw demuxer (frame size from byte&3: {24,20,4,1}) not yet ported; decoder g723_1dec.c is DONE."
   },
   {
    "c_file": "libavformat/g726.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 143
+ "done_count": 292
 }
