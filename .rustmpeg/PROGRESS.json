@@ -21920,10 +21920,10 @@
    "c_file": "libavformat/ape.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ape/src/demux.rs + ape_tag.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: APE demuxer: modern v3.98-3.99 + legacy v3.80-3.97 headers, seektable/frame table, skip-byte alignment, final-frame size, wav-header/descriptor skipping, 8/16/24-bit + multichannel metadata, packets [nblocks LE][skip LE][data], APE tag text fields at EOF, leading junk/ID3v2 via junklength, seektable read_seek, duration. Oracle-verified against ffprobe 9.1 on 34 fixtures (stream fields, extradata, every packet pts/dts/size/duration/key, tags) - 20 tests. Divergences: binary tag fields skipped (no attachment streams), tag text kept on the demuxer (format context has no metadata dict), no APE muxer."
   },
   {
    "c_file": "libavformat/apetag.c",

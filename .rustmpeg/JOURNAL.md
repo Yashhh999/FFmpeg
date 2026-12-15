@@ -2239,3 +2239,8 @@
 - [DONE] libavformat/mpeg.c -> rustmpeg-formats-mpegps (demux.rs, elementary.rs, parsers.rs). MPEG-1/2 PS + VOB: pack/system headers, PSM, PES (MPEG-1/2, unbounded video, 33-bit PTS/DTS), DVD private streams (NAV, AC-3, LPCM, MLP, DTS), Sofdec/IMKH, 2048 padding, stream discovery + codecpar probing, AVSTREAM_PARSE_FULL packetization.
 - Oracle: 10 tests vs ffprobe 9.1 - raw packets exact, parsed per-stream match, payloads byte-equal to -c copy and decode cleanly. Remaining: seek/index, VobSub demuxer, H264/HEVC PS parsers (documented).
 - Traps: ff_combine_frame must not truncate and must reset pc->index; AC-3 sync uses u8[1..8] of the 8-byte window; MPEG-1 repeat_pict/has_b_frames.
+
+## wave-54k - APE demuxer (2026-12-15)
+- [DONE] libavformat/ape.c -> new crate rustmpeg-formats-ape (demux.rs, ape_tag.rs, bytes.rs). Modern v3.98-3.99 + legacy v3.80-3.97 headers, seektable frame table with skip alignment, packets [nblocks][skip][data] (matches the APE decoder's contract byte-for-byte), APE tag read path, leading junk/ID3v2 via junklength, seektable seek, duration.
+- Oracle: 20 tests - 34 fixtures (21 real files from .tools/probe/w52 + 13 hand-built) match embedded ffprobe 9.1 output exactly (stream params, extradata, all packets, tags). Binary tag fields skipped; no APE muxer.
+
