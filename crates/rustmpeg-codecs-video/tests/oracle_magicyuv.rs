@@ -30,7 +30,15 @@ fn run_ok(cmd: &mut Command, what: &str) {
 }
 
 fn check(pix_fmt: &str) {
-    let dir = std::env::temp_dir().join(format!("rustmpeg_magy_{}_{}", pix_fmt, std::process::id()));
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static SEQ: AtomicUsize = AtomicUsize::new(0);
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let dir = std::env::temp_dir().join(format!(
+        "rustmpeg_magy_{}_{}_{}",
+        pix_fmt,
+        std::process::id(),
+        seq
+    ));
     std::fs::create_dir_all(&dir).unwrap();
     let avi_path = dir.join("in.avi");
     let raw_path = dir.join("ref.raw");
