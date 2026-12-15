@@ -315,6 +315,17 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_INDEO4 => Some(Box::new(rustmpeg_codecs_video::indeo4::Indeo4Decoder::new())),
         AV_CODEC_ID_INDEO5 => Some(Box::new(rustmpeg_codecs_video::indeo5::Indeo5Decoder::new())),
         AV_CODEC_ID_RAWVIDEO => Some(Box::new(rustmpeg_codecs_video::RawvideoDecoder::new())),
+        AV_CODEC_ID_APE => Some(Box::new(rustmpeg_codecs_audio::ApeDecoder::new())),
+        AV_CODEC_ID_VORBIS => Some(Box::new(rustmpeg_codecs_audio::vorbis::VorbisDecoder::new())),
+        AV_CODEC_ID_WMAV1 | AV_CODEC_ID_WMAV2 => {
+            Some(Box::new(rustmpeg_codecs_audio::wma::WmaDecoder::new()))
+        }
+        AV_CODEC_ID_DTS => Some(Box::new(rustmpeg_codecs_audio::dca::DcaDecoder::new())),
+        AV_CODEC_ID_H263 | AV_CODEC_ID_H263P => {
+            Some(Box::new(rustmpeg_codecs_video::h263::H263Decoder::new()))
+        }
+        AV_CODEC_ID_H261 => Some(Box::new(rustmpeg_codecs_video::h261::H261Decoder::new())),
+        AV_CODEC_ID_JPEG2000 => Some(Box::new(rustmpeg_codecs_image::jpeg2000::Jpeg2000Decoder::new())),
         _ => None,
     }
 }
