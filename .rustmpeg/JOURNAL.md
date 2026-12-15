@@ -2259,3 +2259,8 @@
 - [DONE] vf_eq.c, vf_hue.c, vf_hqdn3d.c, af_atempo.c -> filters4.rs (+ filters.rs dispatch). 17 oracle tests.
 - eq/hue/hqdn3d byte-exact (incl. 10-bit + temporal history); atempo WSOLA f32 max abs err 0, s16 exact. Trap: yae_clear must run after fragment realloc in atempo.
 
+
+## wave-55d - Ogg demuxer (2026-12-16)
+- [DONE] libavformat/ogg/demuxer.c + demuxer/{vorbis,opus,flac,theora}.c, libavcodec/vorbis_parser.c + xiph.c, vorbis comment reader -> new crate rustmpeg-formats-ogg (demux.rs, codecs.rs, vorbis.rs, vorbiscomment.rs, opus.rs, flac.rs, theora.rs). Page/CRC parser, packet assembly across pages, chained streams, granule->PTS, duration probe; Vorbis/Opus/FLAC/Theora mapping + extradata.
+- Oracle: 11 fixtures vs embedded ffprobe 9.1 records (streams + extradata bytes + every packet) - 11 tests. Not ported: seek/timestamp, skeleton, speex/ogm/dirac/vp8, Ogg muxer.
+

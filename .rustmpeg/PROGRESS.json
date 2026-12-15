@@ -13838,10 +13838,10 @@
    "c_file": "libavcodec/vorbis_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/vorbis.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: Vorbis parser pieces (mode/block size setup, packet duration) used by the Ogg demuxer; Oracle-covered through the Ogg fixtures."
   },
   {
    "c_file": "libavcodec/vorbisdec.c",
@@ -15530,10 +15530,10 @@
    "c_file": "libavcodec/xiph.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/vorbis.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: Xiph lacing split (avpriv_split_xiph_headers) used for Vorbis/FLAC-in-Ogg extradata; Oracle-covered through the Ogg fixtures."
   },
   {
    "c_file": "libavcodec/xl.c",
@@ -24728,10 +24728,10 @@
    "c_file": "libavformat/ogg/demuxer.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/demux.rs + codecs.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: Ogg demuxer core: probe (OggS+version+flags), page parser (capture resync, version, header type, granule, serial, seq, CRC-32 poly 0x04C11DB7 over the page with CRC field zeroed), segment-table packet assembly across pages, per-serial stream discovery, chained-stream replacement, granule->PTS (ogg_calc_pts/ogg_gptopts), duration probe via save/restore. Not ported: ogg_read_seek/ogg_read_timestamp (trait default), skeleton. Oracle: 11 fixtures (vorbis/opus/flac mono+stereo multi-page, theora, theora+vorbis, chained vorbis) vs embedded ffprobe 9.1 records (streams+extradata hex, all packets pts/dts/size/duration/key) - 11 tests pass."
   },
   {
    "c_file": "libavformat/ogg/demuxer/dirac.c",
@@ -24746,10 +24746,10 @@
    "c_file": "libavformat/ogg/demuxer/flac.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/flac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: FLAC-in-Ogg (\\177FLAC mapping): STREAMINFO extradata, Vorbis-comment blocks, plus FLAC frame-header block-size scan for packet durations (folds the reference AVSTREAM_PARSE_HEADERS parser). Oracle-covered."
   },
   {
    "c_file": "libavformat/ogg/demuxer/ogm.c",
@@ -24764,10 +24764,10 @@
    "c_file": "libavformat/ogg/demuxer/opus.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/opus.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: Opus-in-Ogg: OpusHead/OpusTags, pre-skip, seek preroll, packet durations, EOS trimming. Oracle-covered."
   },
   {
    "c_file": "libavformat/ogg/demuxer/skeleton.c",
@@ -24791,19 +24791,19 @@
    "c_file": "libavformat/ogg/demuxer/theora.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/theora.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: Theora-in-Ogg: 3 headers, length-prefixed chained extradata, granule->PTS, keyframe fixup, packet durations. Oracle-covered (32x32 theora and theora+vorbis)."
   },
   {
    "c_file": "libavformat/ogg/demuxer/vorbis.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/vorbis.rs + vorbiscomment.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: Vorbis-in-Ogg: 3-header state machine, comment trim, Xiph-laced extradata, mode/blocksize parser, per-packet duration, ts_offset and EOS end trimming; vorbiscomment read path (vendor/comments, key conversion, dup-key ';' append). Oracle-covered."
   },
   {
    "c_file": "libavformat/ogg/demuxer/vp8.c",
@@ -26978,10 +26978,10 @@
    "c_file": "libavformat/vorbis/comment/reader.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/vorbiscomment.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: Vorbis comment reader (vendor, key=value fields, dup-key ';' append) used by the Ogg demuxer. Writer path not ported (no Ogg muxer)."
   },
   {
    "c_file": "libavformat/vorbis/comment/writer.c",
