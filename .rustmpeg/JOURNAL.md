@@ -2181,3 +2181,8 @@
 - Key traps found by probing: ilbc_gain[] = {gain5,gain4,gain3} (stage order reversed vs intuition); filter_arfq12 reads separate in/out buffers and C computes coef0*in - (unsigned)sum so wrapping matters for saturated values; get_lsp_poly truncates high/low to int16_t; codebook MA reads mem[memIndTest+4-j] so headroom history isn't zero.
 - Registered AV_CODEC_ID_ILBC in ffprobe_main.rs + mediatrans.rs.
 - Fixture note: oracle has NO ape/atrac3plus encoders; libilbc works (mode from block_align or packet size).
+
+## wave-53 — MPEG-TS (2026-12-15)
+- [DONE] libavformat/mpegts.c + mpegtsenc.c -> new crate rustmpeg-formats-mpegts (demux 75KB, mux 52KB, audio_frames ADTS/AC-3, crc32). Qoder's in-flight work; verified on resume: 14 unit + 7 oracle tests pass (ffprobe packet match for h264/aac, h264/ac3, mpeg2/mp2; ffmpeg remux of our TS).
+- Registering: workspace member added; lock released.
+

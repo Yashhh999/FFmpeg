@@ -23,6 +23,7 @@ members = [
     "crates/rustmpeg-codecs-audio",
     "crates/rustmpeg-swscale",
     "crates/rustmpeg-codec-core",
+    "crates/rustmpeg-formats-mpegts",
 ]
 
 [workspace.package]
