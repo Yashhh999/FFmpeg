@@ -2085,3 +2085,6 @@
 - MotionPixels decoder: oracle-exact RGB555. Trap: helper's YuvPixel p is
   carried across rows in C (uninitialized local semantics); vpt[y] only
   written in the gradient branch.
+
+## wave-50 (cont) - XXAN
+- Xxan/WC4 decoder: oracle-exact type0 frame (AVI 'XXAN' fixture).

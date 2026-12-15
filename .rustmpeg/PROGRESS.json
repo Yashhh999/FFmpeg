@@ -15620,10 +15620,10 @@
    "c_file": "libavcodec/xxan.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-video/src/xxan.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-50: Xxan (WC4) decoder; oracle-exact type0 frame via AVI XXAN synthetic packet."
   },
   {
    "c_file": "libavcodec/y41pdec.c",
