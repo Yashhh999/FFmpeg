@@ -1796,10 +1796,10 @@
    "c_file": "libavcodec/apedec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/apedec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: APE decoder port (range coder, 3990 entropy, 3950 mono/stereo predictor, adaptive 3990 filters). Oracle-exact: 720/720 samples 0 mismatches on 4-frame 3990 mono 16-bit fset=1 16-tap fixture. Traps: scalarproduct_and_madd_int16 multiplies coefficient BEFORE madd update; mono_3950 buf[YDELAYA] keeps previous currentA for adaptcoeffs."
   },
   {
    "c_file": "libavcodec/aptx.c",
