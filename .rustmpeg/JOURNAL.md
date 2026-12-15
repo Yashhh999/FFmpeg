@@ -2168,3 +2168,9 @@
 - Oracle is Gyan FFmpeg 9.1; fetched GitHub release/9.1 sources differ
   from the binary in several codecs (proven: G.723.1 LE unpack etc.).
   Trust oracle probes over fetched source when they conflict.
+
+## wave-51b — E-AC-3 (2026-12-15)
+- [DONE] libavcodec/eac3dec.c → ac3.rs: ff_eac3_parse_header syntax flags (exp LUT via EAC3_FRM_EXPSTR, AHT determination, SNR strategy, transient skip, SPX atten codes, block-start skip), SPX strategy/coords/apply (copy sections, RMS, notch, noise blend via seeded LFG), AHT coefficient decode (VQ/GAQ remaps, idct6 COEFF_0/1/2), hebap tab, dependent-frame + substreamid rejection, reduced-rate path.
+- Tables: ac3_tables.rs EAC3_* blocks (from release/9.1 eac3_data.c; hebap4 upstream lists 31/32 rows — last row zero-filled per C semantics, padded in generator).
+- Oracle: crates/rustmpeg-codecs-audio/tests/oracle_eac3.rs — 16x768B frames from tone.eac3.mp4 vs oracle f32 decode; maxerr 1.2e-7 after 256-sample priming offset (block 0 zero-delay). AC-3 regression tests still pass.
+- Registered AV_CODEC_ID_EAC3 in ffprobe_main.rs + mediatrans.rs; Ac3Decoder::new_eac3().

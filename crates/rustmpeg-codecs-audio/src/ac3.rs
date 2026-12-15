@@ -33,6 +33,13 @@ const CHMODE_3F1R: i32 = 5;
 const CHMODE_2F2R: i32 = 6;
 const CHMODE_3F2R: i32 = 7;
 
+// E-AC-3 frame types
+const EAC3_FRAME_TYPE_INDEPENDENT: i32 = 0;
+const _EAC3_FRAME_TYPE_DEPENDENT: i32 = 1;
+const EAC3_FRAME_TYPE_AC3_CONVERT: i32 = 2;
+const _EAC3_FRAME_TYPE_RESERVED: i32 = 3;
+const EAC3_BLOCKS: [i32; 4] = [1, 2, 3, 6];
+
 const EXP_REUSE: i32 = 0;
 const EXP_D15: i32 = 1;
 const EXP_D25: i32 = 2;
@@ -182,6 +189,32 @@ struct Ac3State {
     dba_values: [[u8; 8]; AC3_MAX_CHANNELS],
     // dynamic range (float gains applied in decode_audio_block)
     dynamic_range: [f32; 2],
+    // E-AC-3 state (syntax flags from ff_eac3_parse_header)
+    eac3: bool,
+    frame_type: i32,
+    substreamid: i32,
+    snr_offset_strategy: i32,
+    block_switch_syntax: bool,
+    dither_flag_syntax: bool,
+    bit_allocation_syntax: bool,
+    fast_gain_syntax: bool,
+    dba_syntax: bool,
+    skip_syntax: bool,
+    cpl_strategy_exists: [bool; AC3_MAX_BLOCKS],
+    channel_uses_aht: [bool; AC3_MAX_CHANNELS],
+    pre_mantissa: [[[i32; 6]; AC3_MAX_COEFS]; AC3_MAX_CHANNELS],
+    spx_in_use: bool,
+    channel_uses_spx: [bool; AC3_MAX_CHANNELS],
+    first_spx_coords: [i32; AC3_MAX_CHANNELS],
+    spx_atten_code: [i32; AC3_MAX_CHANNELS],
+    spx_dst_start_freq: i32,
+    spx_src_start_freq: i32,
+    spx_dst_end_freq: i32,
+    num_spx_bands: i32,
+    spx_band_sizes: [u8; 17],
+    spx_band_struct: [u8; 17],
+    spx_noise_blend: [[f32; 17]; AC3_MAX_CHANNELS],
+    spx_signal_blend: [[f32; 17]; AC3_MAX_CHANNELS],
     // work arrays
     coeffs: [[f32; AC3_MAX_COEFS]; AC3_MAX_CHANNELS],
     delay: [[f32; 256]; AC3_MAX_CHANNELS],
@@ -237,6 +270,31 @@ impl Ac3State {
             dba_lengths: [[0; 8]; AC3_MAX_CHANNELS],
             dba_values: [[0; 8]; AC3_MAX_CHANNELS],
             dynamic_range: [1.0, 1.0],
+            eac3: false,
+            frame_type: 0,
+            substreamid: 0,
+            snr_offset_strategy: 2,
+            block_switch_syntax: true,
+            dither_flag_syntax: true,
+            bit_allocation_syntax: true,
+            fast_gain_syntax: false,
+            dba_syntax: true,
+            skip_syntax: true,
+            cpl_strategy_exists: [false; AC3_MAX_BLOCKS],
+            channel_uses_aht: [false; AC3_MAX_CHANNELS],
+            pre_mantissa: [[[0; 6]; AC3_MAX_COEFS]; AC3_MAX_CHANNELS],
+            spx_in_use: false,
+            channel_uses_spx: [false; AC3_MAX_CHANNELS],
+            first_spx_coords: [1; AC3_MAX_CHANNELS],
+            spx_atten_code: [-1; AC3_MAX_CHANNELS],
+            spx_dst_start_freq: 0,
+            spx_src_start_freq: 0,
+            spx_dst_end_freq: 0,
+            num_spx_bands: 0,
+            spx_band_sizes: [0; 17],
+            spx_band_struct: [0; 17],
+            spx_noise_blend: [[0.0; 17]; AC3_MAX_CHANNELS],
+            spx_signal_blend: [[0.0; 17]; AC3_MAX_CHANNELS],
             coeffs: [[0.0; AC3_MAX_COEFS]; AC3_MAX_CHANNELS],
             delay: [[0.0; 256]; AC3_MAX_CHANNELS],
             lfg: Lfg::new(0),
@@ -259,6 +317,10 @@ struct Hdr {
     center_mix_level: i32,
     surround_mix_level: i32,
     crc1: u32,
+    is_eac3: bool,
+    frame_type: i32,
+    substreamid: i32,
+    num_blocks: i32,
 }
 
 fn parse_frame_header(gb: &mut GetBitContext) -> Result<Hdr, i32> {
@@ -271,8 +333,7 @@ fn parse_frame_header(gb: &mut GetBitContext) -> Result<Hdr, i32> {
         return Err(AVERROR_INVALIDDATA);
     }
     if bsid_peek > 10 {
-        // E-AC-3 not yet supported (wave-16 = plain AC-3)
-        return Err(-38); // ENOSYS
+        return parse_eac3_frame_header(gb, bsid_peek as i32, sync);
     }
     let crc1 = gb.get_bits(16);
     let sr_code = gb.get_bits(2) as i32;
@@ -361,6 +422,175 @@ fn parse_frame_header(gb: &mut GetBitContext) -> Result<Hdr, i32> {
         center_mix_level,
         surround_mix_level,
         crc1,
+        is_eac3: false,
+        frame_type: EAC3_FRAME_TYPE_AC3_CONVERT,
+        substreamid: 0,
+        num_blocks: 6,
+    })
+}
+
+/// E-AC-3 syncframe header + eac3_parse_header bitstream-info syntax
+/// (ac3_parser.c ff_ac3_parse_header E-AC-3 branch + eac3_parse_header).
+/// The frame header is consumed from the current bit position (sync word
+/// was already read); returns Hdr with is_eac3 set.
+fn parse_eac3_frame_header(gb: &mut GetBitContext, bsid: i32, _sync: u32) -> Result<Hdr, i32> {
+    let frame_type = gb.get_bits(2) as i32;
+    if frame_type == _EAC3_FRAME_TYPE_RESERVED {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let substreamid = gb.get_bits(3) as i32;
+    if substreamid != 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let frame_size = ((gb.get_bits(11) as i32) + 1) << 1;
+    if frame_size < 7 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let sr_code = gb.get_bits(2) as i32;
+    let mut num_blocks = 6i32;
+    let (sample_rate, sr_shift) = if sr_code == 3 {
+        // reduced sample rate: fscod2 follows
+        let sr_code2 = gb.get_bits(2) as i32;
+        if sr_code2 == 3 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        (SAMPLE_RATE_TAB[sr_code2 as usize] / 2, 1i32)
+    } else {
+        num_blocks = EAC3_BLOCKS[gb.get_bits(2) as usize];
+        (SAMPLE_RATE_TAB[sr_code as usize], 0i32)
+    };
+    let channel_mode = gb.get_bits(3) as i32;
+    let lfe_on = gb.get_bits1() != 0;
+    let channels = CHANNELS_TAB[channel_mode as usize] as i32 + lfe_on as i32;
+    let bit_rate = (8i64 * frame_size as i64 * sample_rate as i64
+        / (num_blocks as i64 * 256)) as i32;
+
+    // eac3_parse_header: skip bitstream id (5)
+    gb.skip_bits(5);
+    // volume control params
+    let nserv = if channel_mode != 0 { 1 } else { 2 };
+    for _ in 0..nserv {
+        gb.skip_bits(5); // dialog normalization
+        if gb.get_bits1() != 0 {
+            gb.skip_bits(8); // heavy compression
+        }
+    }
+    // dependent stream channel map
+    if frame_type == _EAC3_FRAME_TYPE_DEPENDENT && gb.get_bits1() != 0 {
+        gb.skip_bits(16);
+    }
+    // mixing metadata
+    if gb.get_bits1() != 0 {
+        if channel_mode > CHMODE_STEREO {
+            gb.skip_bits(2); // preferred downmix
+            if channel_mode & 1 != 0 {
+                gb.skip_bits(6); // center mix levels
+            }
+            if channel_mode & 4 != 0 {
+                gb.skip_bits(6); // surround mix levels
+            }
+        }
+        if lfe_on && gb.get_bits1() != 0 {
+            gb.skip_bits(5); // lfe mix level
+        }
+        if frame_type == EAC3_FRAME_TYPE_INDEPENDENT {
+            for _ in 0..nserv {
+                if gb.get_bits1() != 0 {
+                    gb.skip_bits(6); // program scale factor
+                }
+            }
+            if gb.get_bits1() != 0 {
+                gb.skip_bits(6); // external program scale factor
+            }
+            match gb.get_bits(2) {
+                1 => gb.skip_bits(5),
+                2 => gb.skip_bits(12),
+                3 => {
+                    let mix_data_size = ((gb.get_bits(5) as i32) + 2) << 3;
+                    gb.skip_bits_long(mix_data_size);
+                }
+                _ => {}
+            }
+            if channel_mode < CHMODE_STEREO {
+                for _ in 0..nserv {
+                    if gb.get_bits1() != 0 {
+                        gb.skip_bits(8 + 6); // pan info
+                    }
+                }
+            }
+            if gb.get_bits1() != 0 {
+                for blk in 0..num_blocks {
+                    if num_blocks == 1 || gb.get_bits1() != 0 {
+                        gb.skip_bits(5);
+                    }
+                }
+            }
+        }
+    }
+    // informational metadata
+    if gb.get_bits1() != 0 {
+        gb.skip_bits(3); // bitstream mode
+        gb.skip_bits(2); // copyright + original
+        if channel_mode == CHMODE_STEREO {
+            gb.skip_bits(4); // dolby surround + headphone modes
+        }
+        if channel_mode >= CHMODE_2F2R {
+            gb.skip_bits(2); // dolby surround ex mode
+        }
+        for _ in 0..nserv {
+            if gb.get_bits1() != 0 {
+                gb.skip_bits(8);
+            }
+        }
+        if sr_code != 3 {
+            gb.skip_bits1();
+        }
+    }
+    // converter synchronization flag
+    if frame_type == EAC3_FRAME_TYPE_INDEPENDENT && num_blocks != 6 {
+        gb.skip_bits1();
+    }
+    // original frame size code if converted from AC-3
+    if frame_type == EAC3_FRAME_TYPE_AC3_CONVERT
+        && (num_blocks == 6 || gb.get_bits1() != 0) {
+        gb.skip_bits(6);
+    }
+    // additional bitstream info
+    if gb.get_bits1() != 0 {
+        let addbsil = gb.get_bits(6) as i32;
+        let mut i = 0i32;
+        while i <= addbsil {
+            if i == 0 {
+                gb.skip_bits(7);
+                if gb.get_bits1() != 0 {
+                    gb.skip_bits(8); // complexity index type a
+                    i += 1;
+                }
+            } else {
+                gb.skip_bits(8);
+            }
+            i += 1;
+        }
+    }
+
+    Ok(Hdr {
+        sr_code,
+        bitstream_id: bsid,
+        bitstream_mode: 0,
+        channel_mode,
+        lfe_on,
+        sr_shift,
+        sample_rate,
+        bit_rate,
+        channels,
+        frame_size,
+        center_mix_level: 5,
+        surround_mix_level: 6,
+        crc1: 0,
+        is_eac3: true,
+        frame_type,
+        substreamid,
+        num_blocks,
     })
 }
 
@@ -612,15 +842,16 @@ fn bit_alloc_calc_bap(
 }
 
 /// decode_band_structure (plain AC-3: eac3=false, ecpl=false path).
-fn decode_band_structure(
+fn decode_band_structure_eac3(
     gb: &mut GetBitContext,
     blk: i32,
     start_subband: i32,
     end_subband: i32,
     default_band_struct: &[u8],
     num_bands: &mut i32,
-    band_sizes: &mut [u8; AC3_MAX_CPL_BANDS],
-    band_struct: &mut [u8; AC3_MAX_CPL_BANDS],
+    band_sizes: &mut [u8],
+    band_struct: &mut [u8],
+    eac3: bool,
 ) {
     let n_subbands = end_subband - start_subband;
     if blk == 0 {
@@ -629,8 +860,7 @@ fn decode_band_structure(
     // band_struct offset by start_subband+1 in upstream pointer terms:
     // effective index for subband s (relative) is struct[start_subband+1+s]
     let base = (start_subband + 1) as usize;
-    if true {
-        // !eac3: always read from bitstream
+    if !eac3 || gb.get_bits1() != 0 {
         for subbnd in 0..n_subbands - 1 {
             band_struct[base + subbnd as usize] = gb.get_bits1() as u8;
         }
@@ -657,19 +887,33 @@ impl Ac3State {
         for v in bit_alloc_stages.iter_mut() {
             *v = 3;
         }
-        self.cpl_in_use[blk as usize] = gb.get_bits1() as i32;
+        if !self.eac3 {
+            self.cpl_in_use[blk as usize] = gb.get_bits1() as i32;
+        }
         if self.cpl_in_use[blk as usize] != 0 {
             if self.channel_mode < CHMODE_STEREO {
                 return Err(AVERROR_INVALIDDATA);
             }
-            for ch in 1..=self.fbw_channels as usize {
-                self.channel_in_cpl[ch] = gb.get_bits1() as i32;
+            if self.eac3 && gb.get_bits1() != 0 {
+                return Err(AVERROR_INVALIDDATA); // enhanced coupling unsupported
+            }
+            if self.eac3 && self.channel_mode == CHMODE_STEREO {
+                self.channel_in_cpl[1] = 1;
+                self.channel_in_cpl[2] = 1;
+            } else {
+                for ch in 1..=self.fbw_channels as usize {
+                    self.channel_in_cpl[ch] = gb.get_bits1() as i32;
+                }
             }
             if self.channel_mode == CHMODE_STEREO {
                 self.phase_flags_in_use = gb.get_bits1() != 0;
             }
             let cpl_start_subband = gb.get_bits(4) as i32;
-            let cpl_end_subband = gb.get_bits(4) as i32 + 3;
+            let cpl_end_subband = if self.spx_in_use {
+                (self.spx_src_start_freq - 37) / 12
+            } else {
+                gb.get_bits(4) as i32 + 3
+            };
             if cpl_start_subband >= cpl_end_subband {
                 return Err(AVERROR_INVALIDDATA);
             }
@@ -678,9 +922,9 @@ impl Ac3State {
             let mut nb = 0;
             let mut sizes = [0u8; AC3_MAX_CPL_BANDS];
             let mut bstruct = self.cpl_band_struct;
-            decode_band_structure(
+            decode_band_structure_eac3(
                 gb, blk, cpl_start_subband, cpl_end_subband,
-                &DEFAULT_CPL_BAND_STRUCT, &mut nb, &mut sizes, &mut bstruct,
+                &DEFAULT_CPL_BAND_STRUCT, &mut nb, &mut sizes, &mut bstruct, self.eac3,
             );
             self.cpl_band_struct = bstruct;
             self.num_cpl_bands = nb;
@@ -690,7 +934,7 @@ impl Ac3State {
                 self.channel_in_cpl[ch] = 0;
                 self.first_cpl_coords[ch] = 1;
             }
-            self.first_cpl_leak = false;
+            self.first_cpl_leak = self.eac3;
             self.phase_flags_in_use = false;
         }
         Ok(())
@@ -700,7 +944,7 @@ impl Ac3State {
         let mut cpl_coords_exist = false;
         for ch in 1..=self.fbw_channels as usize {
             if self.channel_in_cpl[ch] != 0 {
-                if gb.get_bits1() != 0 {
+                if (self.eac3 && self.first_cpl_coords[ch] != 0) || gb.get_bits1() != 0 {
                     self.first_cpl_coords[ch] = 0;
                     cpl_coords_exist = true;
                     let master_cpl_coord = 3 * gb.get_bits(2) as i32;
@@ -834,14 +1078,30 @@ impl Ac3State {
         }
     }
 
-    fn decode_transform_coeffs(&mut self, gb: &mut GetBitContext) {
+    fn decode_transform_coeffs_ch_blk(&mut self, gb: &mut GetBitContext, blk: i32, ch_index: usize, m: &mut MantGroups) {
+        if !self.channel_uses_aht[ch_index] {
+            self.decode_transform_coeffs_ch(gb, ch_index, m);
+        } else {
+            if blk == 0 {
+                self.decode_transform_coeffs_aht_ch(gb, ch_index);
+            }
+            for bin in self.start_freq[ch_index]..self.end_freq[ch_index] {
+                let bu = bin as usize;
+                let exp = self.dexps[ch_index][bu].clamp(0, 24) as usize;
+                self.coeffs[ch_index][bu] =
+                    self.pre_mantissa[ch_index][bu][blk as usize] as f32 * SCALE_FACTORS[exp];
+            }
+        }
+    }
+
+    fn decode_transform_coeffs(&mut self, gb: &mut GetBitContext, blk: i32) {
         let mut m = MantGroups::default();
         let mut got_cplchan = false;
         for ch in 1..=self.channels as usize {
-            self.decode_transform_coeffs_ch(gb, ch, &mut m);
+            self.decode_transform_coeffs_ch_blk(gb, blk, ch, &mut m);
             let end = if self.channel_in_cpl[ch] != 0 {
                 if !got_cplchan {
-                    self.decode_transform_coeffs_ch(gb, CPL_CH, &mut m);
+                    self.decode_transform_coeffs_ch_blk(gb, blk, CPL_CH, &mut m);
                     self.calc_transform_coeffs_cpl();
                     got_cplchan = true;
                 }
@@ -853,6 +1113,266 @@ impl Ac3State {
             while e < AC3_MAX_COEFS as i32 {
                 self.coeffs[ch][e as usize] = 0.0;
                 e += 1;
+            }
+        }
+        // remove_dithering
+        for ch in 1..=self.fbw_channels as usize {
+            if self.dither_flag[ch] == 0 && self.channel_in_cpl[ch] != 0 {
+                for i in self.start_freq[CPL_CH]..self.end_freq[CPL_CH] {
+                    if self.bap[CPL_CH][i as usize] == 0 {
+                        self.coeffs[ch][i as usize] = 0.0;
+                    }
+                }
+            }
+        }
+    }
+
+    /// ff_eac3_decode_transform_coeffs_aht_ch: GAQ/VQ mantissas for all 6
+    /// blocks of a channel, decoded in block 0 into pre_mantissa.
+    fn decode_transform_coeffs_aht_ch(&mut self, gb: &mut GetBitContext, ch: usize) {
+        let gaq_mode = gb.get_bits(2) as i32;
+        let end_bap = if gaq_mode < 2 { 12 } else { 17 };
+        let mut gaq_gain = [0i32; AC3_MAX_COEFS];
+        let mut gs = 0usize;
+        if gaq_mode == 1 || gaq_mode == 2 {
+            for bin in self.start_freq[ch]..self.end_freq[ch] {
+                let hebap = self.bap[ch][bin as usize] as i32;
+                if hebap > 7 && hebap < end_bap {
+                    gaq_gain[gs] = gb.get_bits1() as i32 * (1 << (gaq_mode - 1));
+                    gs += 1;
+                }
+            }
+        } else if gaq_mode == 3 {
+            let mut gc = 2i32;
+            for bin in self.start_freq[ch]..self.end_freq[ch] {
+                let hebap = self.bap[ch][bin as usize] as i32;
+                if hebap > 7 && hebap < 17 {
+                    if gc == 2 {
+                        let mut group_code = gb.get_bits(5) as usize;
+                        if group_code > 26 {
+                            group_code = 26;
+                        }
+                        for k in 0..3 {
+                            gaq_gain[gs] = UNGROUP_3_IN_5_TAB[group_code][k] as i32;
+                            gs += 1;
+                        }
+                        gc = 0;
+                    }
+                    gc += 1;
+                }
+            }
+        }
+        gs = 0;
+        for bin in self.start_freq[ch]..self.end_freq[ch] {
+            let bu = bin as usize;
+            let hebap = self.bap[ch][bu] as i32;
+            let bits = EAC3_BITS_VS_HEBAP[hebap as usize] as i32;
+            if hebap == 0 {
+                for blk in 0..6 {
+                    self.pre_mantissa[ch][bu][blk] =
+                        (self.lfg.get() & 0x7FFFFF) as i32 - 0x400000;
+                }
+            } else if hebap < 8 {
+                let v = gb.get_bits(bits as i32) as usize;
+                let row = &EAC3_MANTISSA_VQ[EAC3_VQ_OFFSETS[hebap as usize] + v];
+                for blk in 0..6 {
+                    self.pre_mantissa[ch][bu][blk] = row[blk] as i32 * 256;
+                }
+            } else {
+                let log_gain = if gaq_mode != 0 && hebap < end_bap {
+                    let g = gaq_gain[gs];
+                    gs += 1;
+                    g
+                } else {
+                    0
+                };
+                let gbits = bits - log_gain;
+                for blk in 0..6 {
+                    let mut mant = gb.get_sbits(gbits) as i32;
+                    if log_gain != 0 && mant == -(1 << (gbits - 1)) {
+                        let mbits = bits - (2 - log_gain);
+                        mant = gb.get_sbits(mbits) as i32;
+                        mant = ((mant as u32) << (23 - (mbits - 1))) as i32;
+                        let b = if mant >= 0 {
+                            1 << (23 - log_gain)
+                        } else {
+                            EAC3_GAQ_REMAP_2_4_B[(hebap - 8) as usize][(log_gain - 1) as usize] as i32 * 256
+                        };
+                        let a = EAC3_GAQ_REMAP_2_4_A[(hebap - 8) as usize][(log_gain - 1) as usize] as i64;
+                        mant += ((a * mant as i64) >> 15) as i32 + b;
+                    } else {
+                        mant *= 1 << (24 - bits);
+                        if log_gain == 0 {
+                            let r = EAC3_GAQ_REMAP_1[(hebap - 8) as usize] as i64;
+                            mant += ((r * mant as i64) >> 15) as i32;
+                        }
+                    }
+                    self.pre_mantissa[ch][bu][blk] = mant;
+                }
+            }
+            idct6(&mut self.pre_mantissa[ch][bu]);
+        }
+    }
+
+    fn spx_strategy(&mut self, gb: &mut GetBitContext, blk: i32) -> Result<(), i32> {
+        if self.channel_mode == CHMODE_MONO {
+            self.channel_uses_spx[1] = true;
+        } else {
+            let mut uses = gb.get_bits(self.fbw_channels) as u32;
+            for ch in (1..=self.fbw_channels as usize).rev() {
+                self.channel_uses_spx[ch] = uses & 1 != 0;
+                uses >>= 1;
+            }
+        }
+        let dst_start_raw = gb.get_bits(2) as i32;
+        let mut start_subband = gb.get_bits(3) as i32 + 2;
+        if start_subband > 7 {
+            start_subband += start_subband - 7;
+        }
+        let mut end_subband = gb.get_bits(3) as i32 + 5;
+        if end_subband > 7 {
+            end_subband += end_subband - 7;
+        }
+        let dst_start_freq = dst_start_raw * 12 + 25;
+        let src_start_freq = start_subband * 12 + 25;
+        let dst_end_freq = end_subband * 12 + 25;
+        if start_subband >= end_subband || dst_start_freq >= src_start_freq {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        self.spx_dst_start_freq = dst_start_freq;
+        self.spx_src_start_freq = src_start_freq;
+        self.spx_dst_end_freq = dst_end_freq;
+        let mut nb = 0;
+        let mut sizes = [0u8; 17];
+        let mut bstruct = self.spx_band_struct;
+        decode_band_structure_eac3(
+            gb, blk, start_subband, end_subband,
+            &EAC3_DEFAULT_SPX_BAND_STRUCT, &mut nb, &mut sizes, &mut bstruct, true,
+        );
+        self.spx_band_struct = bstruct;
+        self.num_spx_bands = nb;
+        self.spx_band_sizes = sizes;
+        Ok(())
+    }
+
+    fn spx_coordinates(&mut self, gb: &mut GetBitContext) {
+        for ch in 1..=self.fbw_channels as usize {
+            if self.channel_uses_spx[ch] {
+                if self.first_spx_coords[ch] != 0 || gb.get_bits1() != 0 {
+                    self.first_spx_coords[ch] = 0;
+                    let spx_blend = gb.get_bits(5) as f32 * (1.0f32 / 32.0f32);
+                    let master_spx_coord = gb.get_bits(2) as i32 * 3;
+                    let mut bin = self.spx_src_start_freq;
+                    for bnd in 0..self.num_spx_bands as usize {
+                        let bandsize = self.spx_band_sizes[bnd] as i32;
+                        let mut nratio = ((bin + (bandsize >> 1)) as f32
+                            / self.spx_dst_end_freq.max(1) as f32)
+                            - spx_blend;
+                        nratio = nratio.clamp(0.0f32, 1.0f32);
+                        let nblend = (3.0f32 * nratio).sqrt();
+                        let sblend = (1.0f32 - nratio).sqrt();
+                        bin += bandsize;
+                        let spx_coord_exp = gb.get_bits(4) as i32;
+                        let mut spx_coord_mant = gb.get_bits(2) as i32;
+                        if spx_coord_exp == 15 {
+                            spx_coord_mant <<= 1;
+                        } else {
+                            spx_coord_mant += 4;
+                        }
+                        spx_coord_mant <<= 25 - spx_coord_exp - master_spx_coord;
+                        let spx_coord =
+                            spx_coord_mant as f32 * (1.0f32 / (1 << 23) as f32);
+                        self.spx_noise_blend[ch][bnd] = nblend * spx_coord;
+                        self.spx_signal_blend[ch][bnd] = sblend * spx_coord;
+                    }
+                }
+            } else {
+                self.first_spx_coords[ch] = 1;
+            }
+        }
+    }
+
+    /// ff_eac3_apply_spectral_extension on self.coeffs.
+    fn eac3_apply_spectral_extension(&mut self) {
+        const SPX_MAX_BANDS: usize = 17;
+        let mut copy_sizes = [0u8; SPX_MAX_BANDS + 1];
+        let mut num_copy_sections = 0usize;
+        let mut bin = self.spx_dst_start_freq;
+        let mut wrap = [false; SPX_MAX_BANDS];
+        wrap[0] = true;
+        for bnd in 0..self.num_spx_bands as usize {
+            let bandsize = self.spx_band_sizes[bnd] as i32;
+            if bin + bandsize > self.spx_src_start_freq {
+                copy_sizes[num_copy_sections] = (bin - self.spx_dst_start_freq) as u8;
+                num_copy_sections += 1;
+                bin = self.spx_dst_start_freq;
+                wrap[bnd] = true;
+            }
+            let mut i = 0i32;
+            while i < bandsize {
+                if bin == self.spx_src_start_freq {
+                    copy_sizes[num_copy_sections] = (bin - self.spx_dst_start_freq) as u8;
+                    num_copy_sections += 1;
+                    bin = self.spx_dst_start_freq;
+                }
+                let copysize = (bandsize - i).min(self.spx_src_start_freq - bin);
+                bin += copysize;
+                i += copysize;
+                if copysize <= 0 { break; }
+            }
+        }
+        copy_sizes[num_copy_sections] = (bin - self.spx_dst_start_freq) as u8;
+        num_copy_sections += 1;
+
+        for ch in 1..=self.fbw_channels as usize {
+            if !self.channel_uses_spx[ch] {
+                continue;
+            }
+            let mut bin = self.spx_src_start_freq;
+            for i in 0..num_copy_sections {
+                let n = copy_sizes[i] as usize;
+                let src_start = self.spx_dst_start_freq as usize;
+                self.coeffs[ch].copy_within(src_start..src_start + n, bin as usize);
+                bin += n as i32;
+            }
+            let mut rms_energy = [0f32; SPX_MAX_BANDS];
+            let mut bin = self.spx_src_start_freq;
+            for bnd in 0..self.num_spx_bands as usize {
+                let bandsize = self.spx_band_sizes[bnd] as i32;
+                let mut accum = 0f32;
+                for _ in 0..bandsize {
+                    let c = self.coeffs[ch][bin as usize];
+                    accum += c * c;
+                    bin += 1;
+                }
+                rms_energy[bnd] = (accum / bandsize.max(1) as f32).sqrt();
+            }
+            if self.spx_atten_code[ch] >= 0 {
+                let atten = EAC3_SPX_ATTEN_TAB[self.spx_atten_code[ch] as usize];
+                let mut bin = self.spx_src_start_freq - 2;
+                for bnd in 0..self.num_spx_bands as usize {
+                    if wrap[bnd] {
+                        let b = bin as usize;
+                        self.coeffs[ch][b] *= atten[0];
+                        self.coeffs[ch][b + 1] *= atten[1];
+                        self.coeffs[ch][b + 2] *= atten[2];
+                        self.coeffs[ch][b + 3] *= atten[1];
+                        self.coeffs[ch][b + 4] *= atten[0];
+                    }
+                    bin += self.spx_band_sizes[bnd] as i32;
+                }
+            }
+            let mut bin = self.spx_src_start_freq;
+            for bnd in 0..self.num_spx_bands as usize {
+                let nscale =
+                    self.spx_noise_blend[ch][bnd] * rms_energy[bnd] * (1.0f32 / i32::MIN as f32);
+                let sscale = self.spx_signal_blend[ch][bnd];
+                for _ in 0..self.spx_band_sizes[bnd] {
+                    let noise = nscale * self.lfg.get() as i32 as f32;
+                    self.coeffs[ch][bin as usize] *= sscale;
+                    self.coeffs[ch][bin as usize] += noise;
+                    bin += 1;
+                }
             }
         }
     }
@@ -881,6 +1401,30 @@ struct MantGroups {
     b1: i32,
     b2: i32,
     b4: i32,
+}
+
+fn idct6(p: &mut [i32; 6]) {
+    const COEFF_0: i64 = 10273905;
+    const COEFF_1: i64 = 11863283;
+    const COEFF_2: i64 = 3070444;
+    let odd1 = p[1] - p[3] - p[5];
+    let even2 = ((p[2] as i64 * COEFF_0) >> 23) as i32;
+    let tmp4 = ((p[4] as i64 * COEFF_1) >> 23) as i32;
+    let odd0 = (((p[1] + p[5]) as i64 * COEFF_2) >> 23) as i32;
+    let even0 = p[0] + (tmp4 >> 1);
+    let even1 = p[0] - tmp4;
+    let tmp = even0;
+    let even0 = tmp + even2;
+    let even2 = tmp - even2;
+    let tmp = odd0;
+    let odd0 = tmp + p[1] + p[3];
+    let odd2 = tmp + p[5] - p[3];
+    p[0] = even0 + odd0;
+    p[1] = even1 + odd1;
+    p[2] = even2 + odd2;
+    p[3] = even2 - odd2;
+    p[4] = even1 - odd1;
+    p[5] = even0 - odd0;
 }
 
 pub const SCALE_FACTORS: [f32; 25] = [
@@ -983,14 +1527,18 @@ impl Ac3State {
         let lfe_ch = self.lfe_ch as usize;
         let mut bit_alloc_stages = [0i32; AC3_MAX_CHANNELS];
         let mut different_transforms = false;
-        for ch in 1..=fbw {
-            self.block_switch[ch] = gb.get_bits1() as i32;
-            if ch > 1 && self.block_switch[ch] != self.block_switch[1] {
-                different_transforms = true;
+        if self.block_switch_syntax {
+            for ch in 1..=fbw {
+                self.block_switch[ch] = gb.get_bits1() as i32;
+                if ch > 1 && self.block_switch[ch] != self.block_switch[1] {
+                    different_transforms = true;
+                }
             }
         }
-        for ch in 1..=fbw {
-            self.dither_flag[ch] = gb.get_bits1() as i32;
+        if self.dither_flag_syntax {
+            for ch in 1..=fbw {
+                self.dither_flag[ch] = gb.get_bits1() as i32;
+            }
         }
         // dynamic range
         {
@@ -1013,12 +1561,35 @@ impl Ac3State {
                 i -= 1;
             }
         }
+        // spectral extension strategy
+        if self.eac3 && (blk == 0 || gb.get_bits1() != 0) {
+            self.spx_in_use = gb.get_bits1() != 0;
+            if self.spx_in_use {
+                self.spx_strategy(gb, blk)?;
+            }
+        }
+        if !self.eac3 || !self.spx_in_use {
+            self.spx_in_use = false;
+            for ch in 1..=fbw {
+                self.channel_uses_spx[ch] = false;
+                self.first_spx_coords[ch] = 1;
+            }
+        }
+        if self.spx_in_use {
+            self.spx_coordinates(gb);
+        }
         // coupling strategy
-        if gb.get_bits1() != 0 {
-            self.coupling_strategy(gb, blk, &mut bit_alloc_stages)?;
-        } else if blk == 0 {
-            return Err(AVERROR_INVALIDDATA);
+        let do_coupling = if self.eac3 {
+            self.cpl_strategy_exists[blk as usize]
         } else {
+            gb.get_bits1() != 0
+        };
+        if do_coupling {
+            self.coupling_strategy(gb, blk, &mut bit_alloc_stages)?;
+        } else if !self.eac3 {
+            if blk == 0 {
+                return Err(AVERROR_INVALIDDATA);
+            }
             self.cpl_in_use[blk as usize] = self.cpl_in_use[blk as usize - 1];
         }
         let cpl_in_use = self.cpl_in_use[blk as usize] != 0;
@@ -1027,10 +1598,12 @@ impl Ac3State {
         }
         // stereo rematrixing
         if self.channel_mode == CHMODE_STEREO {
-            if gb.get_bits1() != 0 {
+            if (self.eac3 && blk == 0) || gb.get_bits1() != 0 {
                 self.num_rematrixing_bands = 4;
                 if cpl_in_use && self.start_freq[CPL_CH] <= 61 {
                     self.num_rematrixing_bands -= 1 + (self.start_freq[CPL_CH] == 37) as i32;
+                } else if self.spx_in_use && self.spx_src_start_freq <= 61 {
+                    self.num_rematrixing_bands -= 1;
                 }
                 if self.num_rematrixing_bands < 0 {
                     self.num_rematrixing_bands = 0;
@@ -1045,8 +1618,10 @@ impl Ac3State {
         // exponent strategies
         let ch_start = if cpl_in_use { 0 } else { 1 }; // upstream: !cpl_in_use
         for ch in ch_start..=self.channels as usize {
-            let nbits = if ch == lfe_ch { 1 } else { 2 };
-            self.exp_strategy[blk as usize][ch] = gb.get_bits(nbits) as i32;
+            if !self.eac3 {
+                let nbits = if ch == lfe_ch { 1 } else { 2 };
+                self.exp_strategy[blk as usize][ch] = gb.get_bits(nbits) as i32;
+            }
             if self.exp_strategy[blk as usize][ch] != EXP_REUSE {
                 bit_alloc_stages[ch] = 3;
             }
@@ -1058,6 +1633,8 @@ impl Ac3State {
                 let prev = self.end_freq[ch];
                 if self.channel_in_cpl[ch] != 0 {
                     self.end_freq[ch] = self.start_freq[CPL_CH];
+                } else if self.channel_uses_spx[ch] {
+                    self.end_freq[ch] = self.spx_src_start_freq;
                 } else {
                     let bandwidth_code = gb.get_bits(6) as i32;
                     if bandwidth_code > 60 {
@@ -1092,7 +1669,7 @@ impl Ac3State {
             }
         }
         // bit allocation params
-        if gb.get_bits1() != 0 {
+        if self.bit_allocation_syntax && gb.get_bits1() != 0 {
             self.bit_alloc.slow_decay = (SLOW_DECAY_TAB[gb.get_bits(2) as usize] as i32) >> self.bit_alloc.sr_shift;
             self.bit_alloc.fast_decay = (FAST_DECAY_TAB[gb.get_bits(2) as usize] as i32) >> self.bit_alloc.sr_shift;
             self.bit_alloc.slow_gain = SLOW_GAIN_TAB[gb.get_bits(2) as usize] as i32;
@@ -1101,31 +1678,54 @@ impl Ac3State {
             for ch in ch_start..=self.channels as usize {
                 bit_alloc_stages[ch] = bit_alloc_stages[ch].max(2);
             }
-        } else if blk == 0 {
+        } else if !self.eac3 && blk == 0 {
             return Err(AVERROR_INVALIDDATA);
         }
-        // snr offsets + fast gains
-        if gb.get_bits1() != 0 {
-            let mut snr = 0i32;
-            let csnr = ((gb.get_bits(6) as i32) - 15) << 4;
-            let first = ch_start;
+        // snr offsets (+ fast gains for plain AC-3)
+        if !self.eac3 || blk == 0 {
+            let mut snr_present = false;
+            if self.snr_offset_strategy != 0 && gb.get_bits1() != 0 {
+                snr_present = true;
+                let mut snr = 0i32;
+                let csnr = ((gb.get_bits(6) as i32) - 15) << 4;
+                for ch in ch_start..=self.channels as usize {
+                    if ch == ch_start || self.snr_offset_strategy == 2 {
+                        snr = (csnr + gb.get_bits(4) as i32) << 2;
+                    }
+                    if blk > 0 && self.snr_offset[ch] != snr {
+                        bit_alloc_stages[ch] = bit_alloc_stages[ch].max(1);
+                    }
+                    self.snr_offset[ch] = snr;
+                    if !self.eac3 {
+                        let prev = self.fast_gain[ch];
+                        self.fast_gain[ch] = FAST_GAIN_TAB[gb.get_bits(3) as usize] as i32;
+                        if blk > 0 && prev != self.fast_gain[ch] {
+                            bit_alloc_stages[ch] = bit_alloc_stages[ch].max(2);
+                        }
+                    }
+                }
+            } else if !self.eac3 && blk == 0 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let _ = snr_present;
+        }
+        // fast gain (E-AC-3 only)
+        if self.fast_gain_syntax && gb.get_bits1() != 0 {
             for ch in ch_start..=self.channels as usize {
-                if ch == first || true {
-                    // snr_offset_strategy == 2 for plain AC-3: always new
-                    snr = (csnr + gb.get_bits(4) as i32) << 2;
-                }
-                if blk > 0 && self.snr_offset[ch] != snr {
-                    bit_alloc_stages[ch] = bit_alloc_stages[ch].max(1);
-                }
-                self.snr_offset[ch] = snr;
                 let prev = self.fast_gain[ch];
                 self.fast_gain[ch] = FAST_GAIN_TAB[gb.get_bits(3) as usize] as i32;
                 if blk > 0 && prev != self.fast_gain[ch] {
                     bit_alloc_stages[ch] = bit_alloc_stages[ch].max(2);
                 }
             }
-        } else if blk == 0 {
-            return Err(AVERROR_INVALIDDATA);
+        } else if self.eac3 && blk == 0 {
+            for ch in ch_start..=self.channels as usize {
+                self.fast_gain[ch] = FAST_GAIN_TAB[4] as i32;
+            }
+        }
+        // E-AC-3 to AC-3 converter SNR offset
+        if self.frame_type == EAC3_FRAME_TYPE_INDEPENDENT && gb.get_bits1() != 0 {
+            gb.skip_bits(10);
         }
         // coupling leak
         if cpl_in_use {
@@ -1137,13 +1737,13 @@ impl Ac3State {
                 }
                 self.bit_alloc.cpl_fast_leak = fl;
                 self.bit_alloc.cpl_slow_leak = sl;
-            } else if blk == 0 {
+            } else if !self.eac3 && blk == 0 {
                 return Err(AVERROR_INVALIDDATA);
             }
             self.first_cpl_leak = false;
         }
         // delta bit allocation
-        if gb.get_bits1() != 0 {
+        if self.dba_syntax && gb.get_bits1() != 0 {
             for ch in ch_start..=fbw {
                 self.dba_mode[ch] = gb.get_bits(2) as i32;
                 if self.dba_mode[ch] == DBA_RESERVED {
@@ -1188,21 +1788,29 @@ impl Ac3State {
             }
             if bit_alloc_stages[ch] > 0 {
                 let mut bap = self.bap[ch];
+                let bap_tab: &[u8; 64] = if self.channel_uses_aht[ch] {
+                    &EAC3_HEBAP_TAB
+                } else {
+                    &BAP_TAB
+                };
                 bit_alloc_calc_bap(
                     &self.mask[ch], &self.psd[ch], self.start_freq[ch], self.end_freq[ch],
-                    self.snr_offset[ch], self.bit_alloc.floor, &BAP_TAB, &mut bap,
+                    self.snr_offset[ch], self.bit_alloc.floor, bap_tab, &mut bap,
                 );
                 self.bap[ch] = bap;
             }
         }
         // skip dummy data
-        if gb.get_bits1() != 0 {
+        if self.skip_syntax && gb.get_bits1() != 0 {
             let skipl = gb.get_bits(9) as i32;
             gb.skip_bits_long(8 * skipl);
         }
-        self.decode_transform_coeffs(gb);
+        self.decode_transform_coeffs(gb, blk);
         if self.channel_mode == CHMODE_STEREO {
             self.do_rematrixing();
+        }
+        if self.spx_in_use {
+            self.eac3_apply_spectral_extension();
         }
         // dynamic-range scaling (gain applied into coeffs in place of transform_coeffs copy)
         for ch in 1..=self.channels as usize {
@@ -1217,7 +1825,149 @@ impl Ac3State {
         Ok(())
     }
 
-    fn apply_header(&mut self, h: &Hdr) {
+    /// ff_eac3_parse_header (eac3dec.c): syntax flags, strategy data and
+    /// per-frame data read after the syncframe header (dependent frames
+    /// with substreamid!=0 were already rejected in
+    /// parse_eac3_frame_header, matching s->substreamid check).
+    fn eac3_parse_frame_syntax(&mut self, gb: &mut GetBitContext) -> Result<(), i32> {
+        let fbw = self.fbw_channels as usize;
+        let (ac3_exponent_strategy, parse_aht_info) = if self.num_blocks == 6 {
+            (gb.get_bits1() != 0, gb.get_bits1() != 0)
+        } else {
+            (true, false)
+        };
+        self.snr_offset_strategy = gb.get_bits(2) as i32;
+        let parse_transient_proc_info = gb.get_bits1() != 0;
+        self.block_switch_syntax = gb.get_bits1() != 0;
+        if !self.block_switch_syntax {
+            self.block_switch = [0; AC3_MAX_CHANNELS];
+        }
+        self.dither_flag_syntax = gb.get_bits1() != 0;
+        if !self.dither_flag_syntax {
+            for ch in 1..=fbw {
+                self.dither_flag[ch] = 1;
+            }
+        }
+        self.dither_flag[CPL_CH] = 0;
+        self.dither_flag[self.lfe_ch as usize] = 0;
+        self.bit_allocation_syntax = gb.get_bits1() != 0;
+        if !self.bit_allocation_syntax {
+            self.bit_alloc.slow_decay = SLOW_DECAY_TAB[2] as i32;
+            self.bit_alloc.fast_decay = FAST_DECAY_TAB[1] as i32;
+            self.bit_alloc.slow_gain = SLOW_GAIN_TAB[1] as i32;
+            self.bit_alloc.db_per_bit = DB_PER_BIT_TAB[2] as i32;
+            self.bit_alloc.floor = FLOOR_TAB[7] as i32;
+        }
+        self.fast_gain_syntax = gb.get_bits1() != 0;
+        self.dba_syntax = gb.get_bits1() != 0;
+        self.skip_syntax = gb.get_bits1() != 0;
+        let parse_spx_atten_data = gb.get_bits1() != 0;
+
+        // coupling strategy occurrence and use per block
+        let mut num_cpl_blocks = 0i32;
+        if self.channel_mode > 1 {
+            for blk in 0..self.num_blocks as usize {
+                self.cpl_strategy_exists[blk] = blk == 0 || gb.get_bits1() != 0;
+                if self.cpl_strategy_exists[blk] {
+                    self.cpl_in_use[blk] = gb.get_bits1() as i32;
+                } else {
+                    self.cpl_in_use[blk] = self.cpl_in_use[blk - 1];
+                }
+                num_cpl_blocks += self.cpl_in_use[blk];
+            }
+        } else {
+            self.cpl_in_use = [0; AC3_MAX_BLOCKS];
+        }
+
+        // exponent strategy data
+        if ac3_exponent_strategy {
+            for blk in 0..self.num_blocks as usize {
+                let ch_start = if self.cpl_in_use[blk] != 0 { 0 } else { 1 };
+                for ch in ch_start..=fbw {
+                    self.exp_strategy[blk][ch] = gb.get_bits(2) as i32;
+                }
+            }
+        } else {
+            let ch_start = if self.channel_mode > 1 && num_cpl_blocks > 0 { 0 } else { 1 };
+            for ch in ch_start..=fbw {
+                let frmchexpstr = gb.get_bits(5) as usize;
+                for blk in 0..6usize {
+                    self.exp_strategy[blk][ch] = EAC3_FRM_EXPSTR[frmchexpstr][blk] as i32;
+                }
+            }
+        }
+        if self.lfe_on {
+            for blk in 0..self.num_blocks as usize {
+                self.exp_strategy[blk][self.lfe_ch as usize] = gb.get_bits1() as i32;
+            }
+        }
+        if self.frame_type == EAC3_FRAME_TYPE_INDEPENDENT
+            && (self.num_blocks == 6 || gb.get_bits1() != 0) {
+            gb.skip_bits(5 * self.fbw_channels); // converter channel exp strategy
+        }
+
+        // which channels use AHT
+        if parse_aht_info {
+            self.channel_uses_aht[CPL_CH] = false;
+            let ch_start = if num_cpl_blocks != 6 { 0 } else { 1 };
+            for ch in ch_start..=self.channels as usize {
+                let mut use_aht = true;
+                for blk in 1..6usize {
+                    if self.exp_strategy[blk][ch] != EXP_REUSE
+                        || (ch == CPL_CH && self.cpl_strategy_exists[blk]) {
+                        use_aht = false;
+                        break;
+                    }
+                }
+                self.channel_uses_aht[ch] = use_aht && gb.get_bits1() != 0;
+            }
+        } else {
+            self.channel_uses_aht = [false; AC3_MAX_CHANNELS];
+        }
+
+        // per-frame SNR offset
+        if self.snr_offset_strategy == 0 {
+            let csnr = ((gb.get_bits(6) as i32) - 15) << 4;
+            let snr = (csnr + gb.get_bits(4) as i32) << 2;
+            for ch in 0..=self.channels as usize {
+                self.snr_offset[ch] = snr;
+            }
+        }
+
+        // transient pre-noise processing data (ignored, skipped)
+        if parse_transient_proc_info {
+            for _ch in 1..=fbw {
+                if gb.get_bits1() != 0 {
+                    gb.skip_bits(10 + 8);
+                }
+            }
+        }
+
+        // spectral extension attenuation data
+        for ch in 1..=fbw {
+            if parse_spx_atten_data && gb.get_bits1() != 0 {
+                self.spx_atten_code[ch] = gb.get_bits(5) as i32;
+            } else {
+                self.spx_atten_code[ch] = -1;
+            }
+        }
+
+        // block start information (skipped)
+        if self.num_blocks > 1 && gb.get_bits1() != 0 {
+            let block_start_bits = (self.num_blocks - 1)
+                * (4 + av_log2((self.frame_size - 2).max(0) as u32));
+            gb.skip_bits_long(block_start_bits);
+        }
+
+        for ch in 1..=fbw {
+            self.first_spx_coords[ch] = 1;
+            self.first_cpl_coords[ch] = 1;
+        }
+        self.first_cpl_leak = true;
+        Ok(())
+    }
+
+    fn apply_header(&mut self, h: &Hdr, gb: &mut GetBitContext) -> Result<(), i32> {
         self.bit_alloc.sr_code = h.sr_code;
         self.bit_alloc.sr_shift = h.sr_shift;
         self.bitstream_id = h.bitstream_id;
@@ -1230,7 +1980,22 @@ impl Ac3State {
         self.fbw_channels = h.channels - h.lfe_on as i32;
         self.lfe_ch = self.fbw_channels + 1;
         self.frame_size = h.frame_size;
-        self.num_blocks = 6;
+        self.num_blocks = if h.is_eac3 { h.num_blocks } else { 6 };
+        self.eac3 = h.is_eac3;
+        self.frame_type = if h.is_eac3 { h.frame_type } else { EAC3_FRAME_TYPE_AC3_CONVERT };
+        self.substreamid = h.substreamid;
+        if h.is_eac3 {
+            // parse_frame_header leaves strategy fields to ff_eac3_parse_header
+        } else {
+            self.snr_offset_strategy = 2;
+            self.block_switch_syntax = true;
+            self.dither_flag_syntax = true;
+            self.bit_allocation_syntax = true;
+            self.fast_gain_syntax = false;
+            self.dba_syntax = true;
+            self.skip_syntax = true;
+            self.channel_uses_aht = [false; AC3_MAX_CHANNELS];
+        }
         self.center_mix_level = h.center_mix_level;
         self.surround_mix_level = h.surround_mix_level;
         if self.lfe_on {
@@ -1241,6 +2006,10 @@ impl Ac3State {
             self.channel_in_cpl[lc] = 0;
         }
         self.first_cpl_leak = false;
+        if h.is_eac3 {
+            self.eac3_parse_frame_syntax(gb)?;
+        }
+        Ok(())
     }
 }
 
@@ -1250,6 +2019,7 @@ pub struct Ac3Decoder {
     state: Ac3State,
     window: [f32; 256],
     leftover: Vec<u8>,
+    is_eac3: bool,
 }
 
 impl Default for Ac3Decoder {
@@ -1260,6 +2030,13 @@ impl Default for Ac3Decoder {
 
 impl Ac3Decoder {
     #[must_use]
+    pub fn new_eac3() -> Self {
+        let mut d = Self::new();
+        d.is_eac3 = true;
+        d
+    }
+
+    #[must_use]
     pub fn new() -> Self {
         Self {
             queue: VecDeque::new(),
@@ -1267,6 +2044,7 @@ impl Ac3Decoder {
             state: Ac3State::new(),
             window: kbd_window(),
             leftover: Vec::new(),
+            is_eac3: false,
         }
     }
 
@@ -1302,10 +2080,11 @@ impl Ac3Decoder {
                 self.leftover = buf;
                 return Ok(frames);
             }
-            self.state.apply_header(&hdr);
+            self.state.apply_header(&hdr, &mut gb)?;
             let s = &mut self.state;
             let channels = s.channels as usize;
-            let mut out_all: Vec<Vec<f32>> = vec![vec![0f32; 1536]; channels];
+            let nsamples = (s.num_blocks * 256) as usize;
+            let mut out_all: Vec<Vec<f32>> = vec![vec![0f32; nsamples]; channels];
             for blk in 0..s.num_blocks {
                 let mut block_out = [[0f32; 256]; AC3_MAX_CHANNELS];
                 s.decode_audio_block(&mut gb, blk, &mut block_out, &self.window)?;
@@ -1319,9 +2098,9 @@ impl Ac3Decoder {
             frame.format = AV_SAMPLE_FMT_FLTP;
             frame.channels = s.channels;
             frame.sample_rate = s.sample_rate;
-            frame.nb_samples = 1536;
-            frame.width = 1536;
-            frame.height = 1536;
+            frame.nb_samples = nsamples as i32;
+            frame.width = nsamples as i32;
+            frame.height = nsamples as i32;
             frame.time_base = AVRational::new(1, s.sample_rate.max(1));
             let mut mask = CHANNEL_LAYOUT_TAB[s.channel_mode as usize];
             if s.lfe_on {
@@ -1404,11 +2183,15 @@ impl Decoder for Ac3Decoder {
     }
 
     fn codec_id(&self) -> i32 {
-        AV_CODEC_ID_AC3
+        if self.is_eac3 {
+            AV_CODEC_ID_EAC3
+        } else {
+            AV_CODEC_ID_AC3
+        }
     }
 
     fn name(&self) -> &'static str {
-        "ac3"
+        if self.is_eac3 { "eac3" } else { "ac3" }
     }
 }
 
