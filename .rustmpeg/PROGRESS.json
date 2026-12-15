@@ -16394,10 +16394,10 @@
    "c_file": "libavfilter/af_afade.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters3.rs (AFadeFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: AFadeFilter (filters3.rs). type in/out, start_sample/nb_samples/start_time/duration (AV_OPT duration parsing), all 23 curves + nofade (lin alias for tri), silence/unity; s16/s32/f32/f64 packed+planar with av_rescale time->sample. Oracle: s16 byte-exact all curves, f32 max abs err 0 (esin tail is libm-ulp sensitive; oracle framing matters)."
   },
   {
    "c_file": "libavfilter/af_afftdn.c",
@@ -16727,10 +16727,10 @@
    "c_file": "libavfilter/af_biquads.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters3.rs (BiquadFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: BiquadFilter highpass/lowpass (filters3.rs). Options freq/width_type(h,q,o,s,k)/width/poles/mix/channels/normalize; direct form I, per-channel state; float path for s16+f32, double for s32+f64, packed+planar, s16/s32 clipping, bypass for invalid freq/width. Oracle: f32 bit-exact (max abs err 0), s16 byte-exact."
   },
   {
    "c_file": "libavfilter/af_bs2b.c",
@@ -18662,10 +18662,10 @@
    "c_file": "libavfilter/vf_colorlevels.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters3.rs (ColorLevelsFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: ColorLevelsFilter (filters3.rs). All 16 options with upstream defaults/ranges, preserve none/lum/max/avg/sum/nrm/pwr; 8-bit packed RGBA + planar gbrp/gbrap; coeff = float(lrint(range*255)), per-pixel float expr truncated to int then clipped; upstream -1 scan quirk ported. Oracle: byte-exact rgb24/gbrp/preserve."
   },
   {
    "c_file": "libavfilter/vf_colormap.c",
@@ -19859,10 +19859,10 @@
    "c_file": "libavfilter/vf_negate.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters3.rs (NegateFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: NegateFilter (filters3.rs). components mask (default 0x77) + negate_alpha; planar yuv/gray/nv12/nv21 8-16bit LE, packed rgb(a) via rgba_map byte mask (negate_alpha does not affect packed); mask/availability validation mirrors config_input. Oracle: byte-exact yuv420p/rgb24/rgba/gray/components=y vs ffmpeg 9.1."
   },
   {
    "c_file": "libavfilter/vf_neighbor.c",

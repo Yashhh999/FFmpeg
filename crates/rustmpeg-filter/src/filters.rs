@@ -474,6 +474,17 @@ pub fn create_filter(spec: &str) -> Result<Box<dyn FilterInstance>, i32> {
             Ok(crate::filters2::TransposeFilter::parse(args)? as Box<dyn FilterInstance>)
         }
         "volume" => Ok(crate::filters2::VolumeFilter::parse(args)? as Box<dyn FilterInstance>),
+        "negate" => Ok(crate::filters3::NegateFilter::parse(args)? as Box<dyn FilterInstance>),
+        "colorlevels" => {
+            Ok(crate::filters3::ColorLevelsFilter::parse(args)? as Box<dyn FilterInstance>)
+        }
+        "highpass" => {
+            Ok(crate::filters3::BiquadFilter::parse_highpass(args)? as Box<dyn FilterInstance>)
+        }
+        "lowpass" => {
+            Ok(crate::filters3::BiquadFilter::parse_lowpass(args)? as Box<dyn FilterInstance>)
+        }
+        "afade" => Ok(crate::filters3::AFadeFilter::parse(args)? as Box<dyn FilterInstance>),
         "fps" | "setsar" | "settb" | "trim" | "atrim" => Err(-22),
         _ => Err(-22),
     }
