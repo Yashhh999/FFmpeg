@@ -298,8 +298,6 @@ impl H261Decoder {
         if !skip_1stop_8data(&mut gb) {
             return Err(AVERROR_INVALIDDATA);
         }
-        if std::env::var("H261_DEBUG").is_ok() {
-        }
         self.width = width;
         self.height = height;
         let w = width as usize;
@@ -379,8 +377,6 @@ impl H261Decoder {
                 let mb_x = (((gob_number - 1) % 2) * 11 + ((current_mba - 1) % 11)) as usize;
                 let mb_y = (((gob_number - 1) / 2) * 3 + ((current_mba - 1) / 11)) as usize;
                 let mtype = tables().mtype.get_vlc2(&mut gb, 2);
-                if std::env::var("H261_DEBUG").is_ok() {
-                }
                 if mtype < 0 {
                     return Err(AVERROR_INVALIDDATA);
                 }
