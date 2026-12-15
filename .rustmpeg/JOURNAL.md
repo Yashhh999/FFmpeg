@@ -2147,3 +2147,24 @@
   subframe with zero predictors.
 - C bug noted: residues memcpy in synthesis loop over-reads past the
   544-entry array (values overwritten before use) — clamped in Rust.
+
+## waves 49-51 summary (session checkpoint)
+- wave-49: TwinVQ (commit e93b56f, earlier session segment)
+- wave-50: 8SVX, InterplayACM, EVRC, G.729/D, QCELP, SIPR, SP5X/AMV,
+  Escape130, MotionPixels, XXAN, ATRAC1, AMR-NB, G.723.1 (maxerr 4 LSB;
+  oracle differs from fetched sources in 5 micro-details, all derived)
+- wave-51: QOA, DV Audio, AMR-WB (maxerr 5.8e-6), DST (model-verified)
+- Parked (code in tree, unregistered, tests ignored, IN_PROGRESS):
+  * JPEG-LS (jpegls.rs): rows 0-1 exact; run-mode bit consumption
+    (ff_log2_run) unresolved offline.
+  * SpeedHQ (speedhq.rs): macroblock row 0 exact; ~2-bit desync at
+    macroblock row 1 (DC/RL consumption).
+  * H.261 (h261.rs): GOB1-2 + most of GOB3 exact; 1-bit drift in
+    escape-heavy block at GOB3 MB33.
+  * Nellymoser (earlier): RMS-ok, IMDCT layout mismatch (BLOCKED).
+- Next up when resuming: E-AC-3 (extend ac3.rs; fixture ready at
+  .tools/probe/tone.eac3.mp4, 192k mono tone, frames 768B), then
+  ATRAC3+, APE, iLBC, Vorbis, WMA2, DTS, JPEG2000, H.263/MPEG4.
+- Oracle is Gyan FFmpeg 9.1; fetched GitHub release/9.1 sources differ
+  from the binary in several codecs (proven: G.723.1 LE unpack etc.).
+  Trust oracle probes over fetched source when they conflict.
