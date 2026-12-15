@@ -1409,19 +1409,19 @@
    "c_file": "libavcodec/ac3dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ac3enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: encoder-side AC-3 DSP helpers (windowing/MDCT glue, exponent helpers) ported in ac3enc.rs; decoder-side functions were already exercised by the AC-3/E-AC-3 oracles in ac3.rs."
   },
   {
    "c_file": "libavcodec/ac3enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ac3enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: Ac3Encoder (Encoder trait): BSI header (dialnorm/mix levels/dsurmod/lfeon/copyright/original/timecode), coupling strategy + ac3_coupling_start_tab, stereo rematrixing, exponent extraction/strategy/reuse/grouping, masking + CBR SNR-offset search, bit allocation (ff_ac3_bit_alloc_calc_bap), mantissa quantization (bap 0-15 incl. grouped packing), audio blocks, CRC1/CRC2 (0x0B77 collision flip), 44.1k frame-size adjustment, delay-flush frames. 48/44.1/32k; mono..5.1; FLTP/FLT/S16P/S16 input; 32-640 kbps. Oracle: 7 tests - roundtrip through our AC-3 decoder gain 1.0, rel RMS 4e-5..2e-3, frame CRC property, golden hash; system ffmpeg 9.1 decodes all fixtures at unity gain. Traps: av_clip_uintp2 saturates negatives to 0 in 9.1; 44.1k frames alternate 834/836 (crc_inv[1]); must emit ceil((n+256)/1536) frames. Limits: AC-3 only (no E-AC-3), no dynrange/delta bit alloc/extended BSI, always long blocks."
   },
   {
    "c_file": "libavcodec/ac3enc_fixed.c",
@@ -1436,19 +1436,19 @@
    "c_file": "libavcodec/ac3enc_float.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ac3enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: float encoder init/encode entry (FLTP input). Oracle-covered."
   },
   {
    "c_file": "libavcodec/ac3enc_template.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ac3enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: float-path template instantiation: windowing + MDCT (ff_tx_mdct_naive_fwd, scale -2/512), KBD window, 256-sample per-channel delay state, per-block encode. Oracle-covered by oracle_ac3enc."
   },
   {
    "c_file": "libavcodec/ac3tab.c",

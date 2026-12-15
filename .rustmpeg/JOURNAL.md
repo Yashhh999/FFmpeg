@@ -2275,3 +2275,9 @@
 - Oracle: 23 embedded cases + never-panic test, exact vs ffmpeg 9.1 (plus a 150-case randomized stress batch during development).
 - Root causes of the parked drift: wrong ff_log2_run table; LSE marker parsed as 0xCC instead of 0xF8 with shifted fields; FF 00 unescaped as 8-bit instead of the JPEG-LS 15-bit stuffed code; 32-bit cache window too narrow for the Golomb fast path; only the first SOS decoded; ad-hoc restart arithmetic.
 
+
+## wave-55g - AC-3 encoder (2026-12-16)
+- [DONE] libavcodec/ac3enc.c + ac3enc_template.c (float) + ac3enc_float.c + ac3dsp.c encoder helpers -> ac3enc.rs (Ac3Encoder, Encoder trait): KBD MDCT, coupling strategy/phase/coordinates, rematrixing, exponent strategy/encoding, masking + CBR SNR search, mantissa quant, BSI/audio blocks/CRC1+CRC2, 44.1k frame adjustment.
+- Oracle: 7 tests - roundtrip via our AC-3 decoder gain 1.0 rel RMS 4e-5..2e-3, CRC property, golden hash; system ffmpeg 9.1 decodes all fixtures at unity gain. 48/44.1/32k, mono..5.1, 32-640kbps. Limits: AC-3 only, no dynrange/delta bit alloc, long blocks only.
+- Traps: 9.1 av_clip_uintp2 saturates negatives; 44.1k 834/836 frame alternation; ceil((n+256)/1536) delay frames.
+
