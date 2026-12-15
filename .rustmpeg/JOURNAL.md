@@ -2202,3 +2202,7 @@
 - Bugs found and fixed while integrating: (1) VLC fill was LSB-aligned; FFmpeg big-endian reader needs MSB-aligned build_table; (2) RL last-marker run must keep the +192 until the (run-1)&63 redo, not be masked; (3) INTER_LEVEL entries 59..63 were rotated; (4) next_pic must become the decoded picture (reference was cloned before decode); (5) pix_op8 used the edge-buffer stride for the destination plane; (6) ff_update_block_index missing (block_index never advanced); (7) mid_pred returned A instead of the median.
 - Deliberate limits documented in h263.rs: no error concealment (partial frame output on slice error), OBMC flag parsed but not applied, only AV_CODEC_ID_H263/H263P.
 
+
+## wave-54d - FLV (2026-12-15)
+- [DONE] libavformat/flvdec.c + flvenc.c + flv.h -> new crate rustmpeg-formats-flv (tags.rs, amf.rs, demux.rs, mux.rs). Demux covers FLV1/VP6/H264/HEVC/VVC/AV1/VP9, AAC/MP3/ADPCM/PCM/Nelly/Speex/mu-law/A-law, AMF0 onMetaData, prev-tag resync, extradata/cts/keyframes. Mux covers single-track legacy FLV with post-patched metadata. Oracle: 2 fixtures vs ffprobe packets/streams; mux output roundtrips and decodes with ffmpeg 9.1 (23 tests).
+

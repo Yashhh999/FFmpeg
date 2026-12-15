@@ -23009,19 +23009,19 @@
    "c_file": "libavformat/flvdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-flv/src/demux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: FLV demuxer: probe/header/data offset/PreviousTagSize0, tag stream with 32-bit extended timestamps, prev-tag-size validation + two-tag resync, concatenated-FLV offset, duration from last tag, AMF0 onMetaData (duration/width/height/framerate/videocodecid/audiocodecid/audiosamplerate/audiosamplesize/stereo/datarates), onTextData/onCaption, stream discovery (tb 1/1000), FLV1, VP6F/A, H.264/HEVC/VVC/AV1/VP9 (sequence header/NALU/end + signed composition time), AAC seq header+raw (ASC extradata), MP3, ADPCM, PCM/Nellymoser/Speex/mu-law/A-law, keyframe flags, new-extradata side data, basic enhanced-FLV. Omits keyframe-index metadata, PARAM_CHANGE, AVDISCARD, color-info application, live_flv/kux. Oracle: 2 fixtures vs ffprobe (packet pts/dts/size/pos/flags per stream, codec ids, timebase, extradata size)."
   },
   {
    "c_file": "libavformat/flvenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-flv/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: FLV muxer: header + PreviousTagSize0, optional onMetaData (duration/width/height/datarates/framerate/codec ids/audio params/filesize post-patched), H.264 sequence header + NALU with composition time (Annex-B->AVCC), FLV1/VP6/VP6F/A/MPEG4 tags, AAC sequence header+raw, MP3, PCM/ADPCM/Nelly/mu-law/A-law, ms timestamps with extended byte, prev tag sizes, EOS tag, flvflags (no_metadata, no_duration_filesize, no_sequence_end). Omits keyframe index, multitrack/enhanced FLV, HDR metadata tags, HEVC/VVC muxing. Oracle: demux->our mux->self-demux roundtrip + ffprobe stream/packet match + ffmpeg decode with empty stderr."
   },
   {
    "c_file": "libavformat/format.c",

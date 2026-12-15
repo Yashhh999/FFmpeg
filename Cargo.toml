@@ -24,6 +24,8 @@ members = [
     "crates/rustmpeg-swscale",
     "crates/rustmpeg-codec-core",
     "crates/rustmpeg-formats-mpegts",
+    "crates/rustmpeg-formats-flv",
+    "crates/rustmpeg-formats-mpegps",
 ]
 
 [workspace.package]
