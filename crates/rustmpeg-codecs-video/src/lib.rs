@@ -112,6 +112,8 @@ pub mod mjpeg;
 pub mod jpegls;
 pub mod speedhq;
 pub mod h261;
+pub mod h263;
+pub mod h263_tables;
 pub mod sp5x;
 pub mod sp5x_tables;
 pub mod escape130;

@@ -5756,10 +5756,10 @@
    "c_file": "libavcodec/h263.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h263_impl.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: ff_h263_pred_motion, ff_h263_update_motion_val, ff_h263_loop_filter + h263dsp kernels, ff_h263_clean_intra_table_entries. Trap: ff_update_block_index advances block_index by 2 per MB (motion_val addressing)."
   },
   {
    "c_file": "libavcodec/h263_parser.c",
@@ -5774,28 +5774,28 @@
    "c_file": "libavcodec/h263data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h263_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: intra/inter MCBPC, CBPY, MV table, ff_h263_rl_inter + ff_rl_intra_aic (vlc/run/level), ff_h263_format, pixel aspect, dc scale tables. INTER_LEVEL was transcribed rotated at 59..63 in-flight; regenerated from release/9.1 h263data.c."
   },
   {
    "c_file": "libavcodec/h263dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h263.rs + h263_impl.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: H.263/H.263+ decoder: ff_h263_decode_frame (picture header, GOB/slice resync, PB-frame handling, reference frame management), decode_slice MB loop, ff_mpv_reconstruct_mb integration. Oracle: 3-frame QCIF stream (I+2P, MC) pixel-exact (maxdiff 0) vs ffmpeg 9.1."
   },
   {
    "c_file": "libavcodec/h263dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h263_impl.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: h263_h_loop_filter/h263_v_loop_filter kernels and pix_op half-pel MC helpers (hpeldsp put/avg/no_rnd 8/16 wide) used by the H.263 decoder. Oracle-verified through the pixel-exact H.263 frame test."
   },
   {
    "c_file": "libavcodec/h2645_parse.c",
@@ -6701,10 +6701,10 @@
    "c_file": "libavcodec/ituh263dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h263_impl.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: ff_h263_decode_picture_header (H.263v1/v2 PLUSPTYPE, PTYPE flags), ff_h263_decode_mb (I/P/B MBs, 16x16 + 8x8 MV, PB-frames, dquant incl. modified quant), h263_decode_block (intra DC, RL-VLC incl. escape and last-marker semantics), ff_h263_decode_motion/ff_h263_pred_motion. Traps fixed: VLC tables are MSB-aligned (build_table), last-marker run keeps +192 until the (run-1)&63 redo, mid_pred must return the median."
   },
   {
    "c_file": "libavcodec/ituh263enc.c",

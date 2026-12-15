@@ -2195,3 +2195,10 @@
 ## wave-54b - libavfilter batch (2026-12-15)
 - [DONE] libavfilter/vf_negate.c, vf_colorlevels.c, af_biquads.c (highpass/lowpass), af_afade.c -> filters3.rs (+ filters.rs dispatch). 17 new oracle tests; byte-exact video and s16 audio, f32 biquad/afade max abs err 0 vs ffmpeg 9.1.
 
+
+## wave-54c - H.263 (2026-12-15)
+- [DONE] libavcodec/h263dec.c, ituh263dec.c, h263.c, h263data.c, h263dsp.c -> h263.rs/h263_impl.rs/h263_tables.rs. Full H.263/H.263+ decoder (I/P/B, PB-frames, 16x16+8x8 MV, AIC-capable headers, GOB resync, loop filter, half-pel MC with edge emulation, reference picture management).
+- Oracle: tests/oracle_h263.rs - 3-frame QCIF (I+2P with MC) vs ffmpeg 9.1: all frames pixel-exact (maxdiff 0).
+- Bugs found and fixed while integrating: (1) VLC fill was LSB-aligned; FFmpeg big-endian reader needs MSB-aligned build_table; (2) RL last-marker run must keep the +192 until the (run-1)&63 redo, not be masked; (3) INTER_LEVEL entries 59..63 were rotated; (4) next_pic must become the decoded picture (reference was cloned before decode); (5) pix_op8 used the edge-buffer stride for the destination plane; (6) ff_update_block_index missing (block_index never advanced); (7) mid_pred returned A instead of the median.
+- Deliberate limits documented in h263.rs: no error concealment (partial frame output on slice error), OBMC flag parsed but not applied, only AV_CODEC_ID_H263/H263P.
+
