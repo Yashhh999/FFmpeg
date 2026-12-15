@@ -16,7 +16,7 @@ multi-wave effort and most registry entries are still `PENDING`.
 
 ## Status
 
-Workspace: **163 tests passing** (oracle differential verification against
+Workspace: **315 tests passing** (oracle differential verification against
 system FFmpeg 9.1 Gyan build where noted; see
 [`.rustmpeg/ORACLE_MATRIX.md`](.rustmpeg/ORACLE_MATRIX.md)).
 
