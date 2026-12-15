@@ -2125,3 +2125,10 @@
 - DV Audio (dvaudiodec.c + dvaudio.h): shuffle table, 12->16 expansion.
   Oracle-exact NTSC16/PAL16/NTSC12 via hand-crafted AVI (tag 0x0215/0x0216,
   chunk id must be 00wb for stream 0).
+
+## wave-51 (cont) - AMR-WB
+- amrwbdec.c ported (amrwb.rs + amrwb_tables.rs): ISF voicing, algebraic
+  tracks, pitch sharpening/enhancer, HB noise via AVLFG, DTX/CN state
+  machine. Oracle (libvo_amrwbenc 23.85k tone via raw .awb): maxerr 5.8e-6.
+- Traps: pitch interpolation in-place; ff_amrwb_lsp2lpc qa[-1] buf trick;
+  3GP reference has priming trimmed (use raw .awb for alignment).

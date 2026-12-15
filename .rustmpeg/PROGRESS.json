@@ -1742,10 +1742,10 @@
    "c_file": "libavcodec/amrwbdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/amrwb.rs + amrwb_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "Float ACELP 16kHz, HB noise synthesis. Oracle (libvo 23.85k tone, raw .awb): RMS match to 0.3%, maxerr 5.8e-6 (1 ULP). Trap: pitch interpolation is in-place (aliasing)."
   },
   {
    "c_file": "libavcodec/anm.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 294
+ "done_count": 295
 }
