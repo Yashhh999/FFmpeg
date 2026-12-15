@@ -160,6 +160,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_FLAC => Some(Box::new(FlacDecoder::new())),
         AV_CODEC_ID_AC3 => Some(Box::new(rustmpeg_codecs_audio::ac3::Ac3Decoder::new())),
         AV_CODEC_ID_EAC3 => Some(Box::new(rustmpeg_codecs_audio::ac3::Ac3Decoder::new_eac3())),
+        AV_CODEC_ID_ILBC => Some(Box::new(rustmpeg_codecs_audio::ilbcdec::IlbcDecoder::new())),
         AV_CODEC_ID_MP3 | AV_CODEC_ID_MP2 | AV_CODEC_ID_MP1 => Some(Box::new(rustmpeg_codecs_audio::mp3::Mp3Decoder::new())),
         AV_CODEC_ID_TTA => Some(Box::new(rustmpeg_codecs_audio::tta::TtaDecoder::new())),
         AV_CODEC_ID_ADPCM_G726 | AV_CODEC_ID_ADPCM_G726LE => Some(Box::new(rustmpeg_codecs_audio::g726::G726Decoder::new(codec_id))),

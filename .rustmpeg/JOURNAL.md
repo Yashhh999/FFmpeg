@@ -2174,3 +2174,10 @@
 - Tables: ac3_tables.rs EAC3_* blocks (from release/9.1 eac3_data.c; hebap4 upstream lists 31/32 rows — last row zero-filled per C semantics, padded in generator).
 - Oracle: crates/rustmpeg-codecs-audio/tests/oracle_eac3.rs — 16x768B frames from tone.eac3.mp4 vs oracle f32 decode; maxerr 1.2e-7 after 256-sample priming offset (block 0 zero-delay). AC-3 regression tests still pass.
 - Registered AV_CODEC_ID_EAC3 in ffprobe_main.rs + mediatrans.rs; Ac3Decoder::new_eac3().
+
+## wave-52 — iLBC (2026-12-15)
+- [DONE] libavcodec/ilbcdec.c → ilbcdec.rs (+ ilbc_tables.rs from release/9.1 ilbcdata.h): unpack_frame (20/30ms), LSF dequant/stability, lsf2poly chain, state_construct (MA+AR circular conv), codebook (plain/interpolated/filtered branches), PLC loss path, xcorr lag, HP output filter. Enhancer unused upstream (s->enhancer==0).
+- Oracle: 50x38B libilbc frames vs native decode — sample-exact (maxerr 0).
+- Key traps found by probing: ilbc_gain[] = {gain5,gain4,gain3} (stage order reversed vs intuition); filter_arfq12 reads separate in/out buffers and C computes coef0*in - (unsigned)sum so wrapping matters for saturated values; get_lsp_poly truncates high/low to int16_t; codebook MA reads mem[memIndTest+4-j] so headroom history isn't zero.
+- Registered AV_CODEC_ID_ILBC in ffprobe_main.rs + mediatrans.rs.
+- Fixture note: oracle has NO ape/atrac3plus encoders; libilbc works (mode from block_align or packet size).

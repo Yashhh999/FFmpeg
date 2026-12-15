@@ -6548,10 +6548,10 @@
       "c_file": "libavcodec/ilbcdec.c",
       "library": "libavcodec",
       "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-      "rust_module": null,
-      "status": "PENDING",
-      "oracle": "PENDING",
-      "notes": ""
+      "rust_module": "rustmpeg-codecs-audio/src/ilbcdec.rs",
+      "status": "DONE",
+      "oracle": "oracle_ilbc (50x38B 20ms frames, sample-exact)",
+      "notes": " wave-52: sample-exact vs oracle (maxerr 0). Traps: ilbc_gain[] order {gain5,gain4,gain3}; filter_arfq12 separate in/out buffers with unsigned wrap; get_lsp_poly int16 truncation of high/low."
     },
     {
       "c_file": "libavcodec/imc.c",
@@ -36128,5 +36128,5 @@
       "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
     }
   ],
-  "done_count": 299
+  "done_count": 300
 }
