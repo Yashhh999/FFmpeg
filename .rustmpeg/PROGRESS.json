@@ -4091,19 +4091,19 @@
    "c_file": "libavcodec/dca.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: DTS core frame header parser (sync, frame type, sample rate, bit rate, npcmblocks, channel arrangement, LFE, header CRC skip) mirroring DCA_PARSE_ERROR_* mapping. Oracle PASS via DTS core decode."
   },
   {
    "c_file": "libavcodec/dca_core.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
+   "status": "IN_PROGRESS",
+   "oracle": "PASS",
+   "notes": "wave-54: core substream decode (coding header, subframe header/audio, ADPCM, joint subband, HF VQ, float QMF, LFE FIR, channel remap) ORACLE PASS; not yet ported: XCH/XXCH/X96, EXSS, XBR, downmix-to-requested-layout."
   },
   {
    "c_file": "libavcodec/dca_exss.c",
@@ -4136,10 +4136,10 @@
    "c_file": "libavcodec/dca_sample_rate_tab.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: core sample-rate table (SAMPLE_RATES)."
   },
   {
    "c_file": "libavcodec/dca_xll.c",
@@ -4154,46 +4154,46 @@
    "c_file": "libavcodec/dcaadpcm.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: ADPCM prediction for core subframes."
   },
   {
    "c_file": "libavcodec/dcadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: core tables from release/9.1 dcadata.c (bit-rate/channel/HF VQ/ADPCM/joint tables); XLL/LBR-only tables omitted."
   },
   {
    "c_file": "libavcodec/dcadct.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: imdct_half_32/64 equivalent for core subframes."
   },
   {
    "c_file": "libavcodec/dcadec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
+   "status": "IN_PROGRESS",
+   "oracle": "PASS",
+   "notes": "wave-54: core decode entry + channel layout paths ORACLE PASS (float FLTP, WAV order, nb_samples=npcmblocks*32); EXSS/XLL/LBR dispatch paths pending (see dca_exss.c/dca_xll.c)."
   },
   {
    "c_file": "libavcodec/dcadsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: core DSP functions decode_hf/decode_joint/lfe_fir_float/sub_qmf32_float (float path)."
   },
   {
    "c_file": "libavcodec/dcaenc.c",
@@ -4208,10 +4208,10 @@
    "c_file": "libavcodec/dcahuff.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: core VLC source tables via rustmpeg_bitstream::vlc."
   },
   {
    "c_file": "libavcodec/dct32_fixed.c",
@@ -12551,10 +12551,10 @@
    "c_file": "libavcodec/synth_filter.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: float synth filter used by QMF synthesis."
   },
   {
    "c_file": "libavcodec/tak.c",

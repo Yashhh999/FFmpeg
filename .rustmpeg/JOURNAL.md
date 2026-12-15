@@ -2206,3 +2206,10 @@
 ## wave-54d - FLV (2026-12-15)
 - [DONE] libavformat/flvdec.c + flvenc.c + flv.h -> new crate rustmpeg-formats-flv (tags.rs, amf.rs, demux.rs, mux.rs). Demux covers FLV1/VP6/H264/HEVC/VVC/AV1/VP9, AAC/MP3/ADPCM/PCM/Nelly/Speex/mu-law/A-law, AMF0 onMetaData, prev-tag resync, extradata/cts/keyframes. Mux covers single-track legacy FLV with post-patched metadata. Oracle: 2 fixtures vs ffprobe packets/streams; mux output roundtrips and decodes with ffmpeg 9.1 (23 tests).
 
+
+## wave-54e - DTS core (2026-12-15)
+- [DONE] libavcodec/dca.c, dcadata.c, dca_sample_rate_tab.c, dcahuff.c, dcadct.c, dcaadpcm.c, dcadsp.c, synth_filter.c -> dca.rs + dca_tables.rs (369KB core tables).
+- [IN_PROGRESS] dca_core.c + dcadec.c: core substream decode fully working (oracle PASS); XCH/XXCH/X96, EXSS, XLL, LBR, fixed-point output path not ported.
+- Oracle: tests/oracle_dca.rs - stereo 48k 10 frames maxerr 4.47e-8 (rel RMS 1.25e-7); 5.1(side) 48k 2 frames maxerr 2.98e-8 (rel RMS 9.94e-8). FLTP float output matching upstream default (WAV channel order).
+- Notes: upstream 9.1 names dca_data.c as dcadata.c and dca_sample_rate_tab.h; native dca encoder (experimental) used for fixtures.
+
