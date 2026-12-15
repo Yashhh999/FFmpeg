@@ -2234,3 +2234,8 @@
 - Oracle: 17 tests - lossless byte-exact; lossy 9/7 float/int maxdiff 0; RLCP/RPCL/PCRL/CPRL byte-exact; negative tests (HTJ2K/16-bit rejected; truncated/garbage never panic).
 - Traps: tag-tree first call for layno>0 still consumes bits; bandno parity offset; upstream length is uint16_t; DWT line-buffer base offset; 9/7 float uses f32 constants on decode but double on encode.
 
+
+## wave-54j - MPEG-PS (2026-12-15)
+- [DONE] libavformat/mpeg.c -> rustmpeg-formats-mpegps (demux.rs, elementary.rs, parsers.rs). MPEG-1/2 PS + VOB: pack/system headers, PSM, PES (MPEG-1/2, unbounded video, 33-bit PTS/DTS), DVD private streams (NAV, AC-3, LPCM, MLP, DTS), Sofdec/IMKH, 2048 padding, stream discovery + codecpar probing, AVSTREAM_PARSE_FULL packetization.
+- Oracle: 10 tests vs ffprobe 9.1 - raw packets exact, parsed per-stream match, payloads byte-equal to -c copy and decode cleanly. Remaining: seek/index, VobSub demuxer, H264/HEVC PS parsers (documented).
+- Traps: ff_combine_frame must not truncate and must reset pc->index; AC-3 sync uses u8[1..8] of the 8-byte window; MPEG-1 repeat_pict/has_b_frames.
