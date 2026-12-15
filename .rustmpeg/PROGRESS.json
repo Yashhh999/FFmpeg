@@ -6800,10 +6800,10 @@
    "c_file": "libavcodec/jpeg2000.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpeg2000.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: tag-tree build/decode, tier-1 context LUTs (sig/sgn/xorbit), band stepsize incl. QSTY_SI falling through to QSTY_SE, precinct/band/code-block geometry, per-component init. Exercised by the JPEG2000 oracle."
   },
   {
    "c_file": "libavcodec/jpeg2000_parser.c",
@@ -6818,28 +6818,28 @@
    "c_file": "libavcodec/jpeg2000dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpeg2000.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: Jpeg2000Decoder (Decoder trait) + decode_jpeg2000 helper. JP2 boxes (jp2c/colr/cdef/pclr detect) and raw codestreams; SOC/SIZ/CAP/COD/COC/QCD/QCC/RGN/POC/SOT/SOD/EOC; multi-tile/tile-part; packet headers, tag trees, MQ; EBCOT with VSC/RESET/TERMALL/BYPASS/SEGSYM; 5/3 + 9/7 float/int DWT; RCT/ICT; DC shift; subsampling; output GRAY8/RGB24/YUV420P/422P/440P/444P. Rejected (PATCHWELCOME, documented): HTJ2K, >8-bit, PAL8, PPM/PPT, >4 comps, lowres, YA8. Oracle: 17 tests - lossless byte-exact (gray/RGB/odd/raw j2k/4-tile/SOP-EPH/yuv420/RCT), lossy 9/7 float+int maxdiff 0, all progression orders byte-exact, negative tests (16-bit rejected, truncated/garbage no panic). Traps: discarded first tag-tree call for layno>0 still consumes bits; bandno parity offset; length is uint16_t upstream."
   },
   {
    "c_file": "libavcodec/jpeg2000dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpeg2000.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: RCT (wrapping u32 >>2), ICT int (u32 multiplies), ICT float inverse MCT. Oracle byte-exact."
   },
   {
    "c_file": "libavcodec/jpeg2000dwt.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpeg2000.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: 5/3 inverse, 9/7 float and 9/7 int inverse with exact line-buffer padding. Traps: sr_1d53(line, mh, mh+lh) uses the base pointer (offset 3) while interleaved samples live at line+mh; degenerate p[1]>>1 is arithmetic; 9/7 float decode uses f32 lifting constants (encoder side uses double - do not unify)."
   },
   {
    "c_file": "libavcodec/jpeg2000htdec.c",
@@ -9554,10 +9554,10 @@
    "c_file": "libavcodec/mqcdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpeg2000.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: MQ decoder with QE/NMPS/NLPS tables, bytein 0xFF/>0x8F rule, bypass/raw mode, termination re-init. Validated bit-exactly via EBCOT on all fixtures."
   },
   {
    "c_file": "libavcodec/mqcenc.c",

@@ -16,6 +16,7 @@ pub use png::{decode_png, encode_png, PngDecoder, PngEncoder};
 pub mod bmp;
 pub mod gif;
 pub mod wbmp;
+pub mod jpeg2000;
 pub mod sgi;
 pub mod sunrast;
 pub mod xbm;

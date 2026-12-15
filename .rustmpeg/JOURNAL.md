@@ -2228,3 +2228,9 @@
 - [DONE] libavcodec/wmadec.c + wma.c + wma_common.c + wma_freqs.c -> wma.rs + wma_tables.rs. Extradata flags2, exponent bands (hardcoded + critical-freq fallback), noise coding, coef/exp VLC, LSP->curve, full IMDCT, window/overlap-add, bit reservoir, EOF flush.
 - Oracle: wmav2 44.1k mono 3.7e-8; wmav2 16k stereo distinct L/R 3.0e-7; wmav1 44.1k mono 3.7e-8 (rel RMS ~1.1e-7, priming 2*frame_len dropped). Traps: exponent fill for non-multiple-of-4 bands; VLC codes must be sorted before prefix grouping; full IMDCT layout; frame_out carries half a frame of overlap.
 
+
+## wave-54i - JPEG 2000 (2026-12-15)
+- [DONE] libavcodec/jpeg2000dec.c, jpeg2000.c, jpeg2000dwt.c, jpeg2000dsp.c, mqcdec.c -> jpeg2000.rs (+ 35 fixtures). Full Part 1 decoder: JP2 boxes + raw codestream, all main markers, multi-tile, packet headers/tag trees/MQ, EBCOT (VSC/RESET/TERMALL/BYPASS/SEGSYM), 5/3 + 9/7 float/int DWT, RCT/ICT, DC shift, subsampling; GRAY8/RGB24/YUV420P/422P/440P/444P.
+- Oracle: 17 tests - lossless byte-exact; lossy 9/7 float/int maxdiff 0; RLCP/RPCL/PCRL/CPRL byte-exact; negative tests (HTJ2K/16-bit rejected; truncated/garbage never panic).
+- Traps: tag-tree first call for layno>0 still consumes bits; bandno parity offset; upstream length is uint16_t; DWT line-buffer base offset; 9/7 float uses f32 constants on decode but double on encode.
+
