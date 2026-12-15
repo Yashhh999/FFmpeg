@@ -2138,3 +2138,12 @@
   filter/prob tables, predictor + status shift. MODEL-verified vs Python
   encoder implementing the identical ac state machine (convention: e=1 is
   the LOWER subinterval). No DST encoder/container in oracle to cross-check.
+
+## wave-51 (cont) - TAK
+- takdec.c + tak.c + takdsp.c ported (tak.rs): LE bitreader, xcode
+  segments, Levinson LPC synthesis loop, decorrelation modes 0-7.
+- Oracle-exact on hand-crafted .tak files (tBaK + STREAMINFO metadata,
+  CRC24 BE): mono silence, last-frame raw path, stereo dmode0, LPC
+  subframe with zero predictors.
+- C bug noted: residues memcpy in synthesis loop over-reads past the
+  544-entry array (values overwritten before use) — clamped in Rust.

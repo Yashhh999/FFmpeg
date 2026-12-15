@@ -208,6 +208,7 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_DVAUDIO => Some(Box::new(rustmpeg_codecs_audio::dvaudio::DvAudioDecoder::new())),
         AV_CODEC_ID_AMR_WB => Some(Box::new(rustmpeg_codecs_audio::amrwb::AmrWbDecoder::new())),
         AV_CODEC_ID_DST => Some(Box::new(rustmpeg_codecs_audio::dst::DstDecoder::new())),
+        AV_CODEC_ID_TAK => Some(Box::new(rustmpeg_codecs_audio::tak::TakDecoder::new())),
         AV_CODEC_ID_KGV1 => Some(Box::new(rustmpeg_codecs_video::kgv1::Kgv1Decoder::new())),
         AV_CODEC_ID_LSCR => Some(Box::new(rustmpeg_codecs_video::lscr::LscrDecoder::new())),
         AV_CODEC_ID_ASV1 | AV_CODEC_ID_ASV2 => Some(Box::new(rustmpeg_codecs_video::asv::AsvDecoder::new(codec_id))),

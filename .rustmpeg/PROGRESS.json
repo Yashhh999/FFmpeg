@@ -12578,10 +12578,10 @@
    "c_file": "libavcodec/takdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-audio/src/tak.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "LE bitstream. Oracle-exact on hand-crafted frames (silence mono/stereo, last-frame raw, LPC subframe with zero predictors). CRC24 via util tables. Note C residues memcpy over-reads past 544 (harmless, overwritten before use) \u2014 clamped."
   },
   {
    "c_file": "libavcodec/takdsp.c",
@@ -36128,5 +36128,5 @@
    "notes": "wave-13: field order/omission rules; banner byte-identical WAV/FLAC/MKV/MP4"
   }
  ],
- "done_count": 296
+ "done_count": 297
 }
