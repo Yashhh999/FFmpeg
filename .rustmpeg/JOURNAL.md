@@ -2213,3 +2213,8 @@
 - Oracle: tests/oracle_dca.rs - stereo 48k 10 frames maxerr 4.47e-8 (rel RMS 1.25e-7); 5.1(side) 48k 2 frames maxerr 2.98e-8 (rel RMS 9.94e-8). FLTP float output matching upstream default (WAV channel order).
 - Notes: upstream 9.1 names dca_data.c as dcadata.c and dca_sample_rate_tab.h; native dca encoder (experimental) used for fixtures.
 
+
+## wave-54f - Vorbis (2026-12-15)
+- [DONE] libavcodec/vorbisdec.c + vorbis.c + vorbis_data.c -> vorbis.rs + vorbis_tables.rs. Full decode: headers, codebooks, floors 0/1, residues 0/1/2, coupling, IMDCT overlap-add, block switching, FLTP. Local LSB-first multi-level VLC.
+- Oracle: mono/stereo 44.1k maxerr 4.5e-8, 22.05k block-switch maxerr 2.4e-7 (f32 rounding vs av_tx FFT). Traps: vector_fmul_window descending factor uses win[2*len-1-k]; floor_ptr is the max-blocksize plane; maximum_class==-1 means no class data; ff_inverse[d]=ceil(2^32/d).
+

@@ -13820,19 +13820,19 @@
    "c_file": "libavcodec/vorbis.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/vorbis.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: len2vlc, nth_root, floor1 list setup and render_line/render_list ported; exercised through the Vorbis oracle."
   },
   {
    "c_file": "libavcodec/vorbis_data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/vorbis_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: decoder subset - floor1 inverse dB table + channel layout offsets verbatim; window slopes generated from the Vorbis window formula (f32-exact vs ff_vorbis_vwin). Encoder tables not needed."
   },
   {
    "c_file": "libavcodec/vorbis_parser.c",
@@ -13847,10 +13847,10 @@
    "c_file": "libavcodec/vorbisdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/vorbis.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-54: VorbisDecoder (Decoder trait, FLTP). Full Xiph extradata/header parse, codebooks (lookup 0/1), floors 0/1, residues 0/1/2, multi-submap mapping, square-polar coupling, IMDCT + overlap-add, channel reorder, long/short block switching both directions. Local LSB-first multi-level VlcLe (shared VLC crate lacks VLC_INIT_LE multi-level). >8ch rejected (AVFrame 8 planes; upstream uses extended_data). Oracle: tests/oracle_vorbis.rs mono/stereo 44.1k maxerr 4.5e-8, 22.05k block-switching maxerr 2.4e-7 (rel RMS ~1e-7); malformed-input robustness test. Priming/discard padding left to caller."
   },
   {
    "c_file": "libavcodec/vorbisdsp.c",
