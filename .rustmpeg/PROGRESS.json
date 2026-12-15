@@ -5738,10 +5738,10 @@
    "c_file": "libavcodec/h261dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-codecs-video/src/h261.rs (parked)",
+   "status": "IN_PROGRESS",
+   "oracle": "PARTIAL",
+   "notes": "Ported (GOB/MB, DC/RL VLC, MC+IDCT reconstruct). GOB1-2 + most of GOB3 decode pixel-correct vs oracle QCIF; desyncs by 1 bit in escape-heavy block at GOB3 MB33 (escape run/level consumption). Test ignored pending root cause."
   },
   {
    "c_file": "libavcodec/h261enc.c",
