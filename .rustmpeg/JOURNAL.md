@@ -2269,3 +2269,9 @@
 - [DONE] libavcodec/tiff.c + tiff_common.c -> tiff.rs. Classic TIFF IFD walk (SubIFD retry), raw/PackBits/LZW/Deflate, multi-strip, planar, YCbCr, predictors 2/3, palette, WhiteIsZero, CMYK, Bayer, gray12, YA, RGB48/RGBA64, float RGB. Rejected (documented): DNG, CCITT fax, JPEG strips, LZMA, tiled non-DNG, metadata.
 - Oracle: 9 tests, 45 fixtures byte-exact vs the native decoder. Traps: LZW end_code must not be cleared on the_end; width grows at slot >= top_slot-1; palette words are 0xFFRRGGBB; pal8 rawvideo = indices then palette.
 
+
+## wave-55f - JPEG-LS (2026-12-16)
+- [DONE] libavcodec/jpegls.c + jpeglsdec.c -> jpegls.rs. Full 8-bit gray/RGB JPEG-LS: run + regular mode, ILV=0 multi-SOS and ILV=1, LSE type 1, near-lossless, point transform, restart intervals.
+- Oracle: 23 embedded cases + never-panic test, exact vs ffmpeg 9.1 (plus a 150-case randomized stress batch during development).
+- Root causes of the parked drift: wrong ff_log2_run table; LSE marker parsed as 0xCC instead of 0xF8 with shifted fields; FF 00 unescaped as 8-bit instead of the JPEG-LS 15-bit stuffed code; 32-bit cache window too narrow for the Golomb fast path; only the first SOS decoded; ad-hoc restart arithmetic.
+

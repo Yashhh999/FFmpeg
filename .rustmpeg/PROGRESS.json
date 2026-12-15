@@ -6854,19 +6854,19 @@
    "c_file": "libavcodec/jpegls.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "crates/rustmpeg-codecs-video/src/jpegls.rs (parked)",
-   "status": "IN_PROGRESS",
-   "oracle": "PARTIAL",
-   "notes": "Ported (jpegls.rs, unregistered): SOS unescape, Golomb contexts, ILV0/ILV1. Rows 0-1 decode pixel-exact vs oracle; row>=2 desyncs due to run-mode bit consumption (ff_log2_run table exact values unavailable offline; empirical variants [0,0,1,2..] and [0,0,0,0,0,0,1,2,2..] both fail at row>=2). Test ignored pending table. Revisit with authoritative mathops.c."
+   "rust_module": "rustmpeg-codecs-video/src/jpegls.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: full jpegls.c state machine: ff_jpegls_init_state (twonear/range/qbpp/bpp/limit/A=N=1), ff_jpegls_reset_coding_parameters (iso_clip T1/T2/T3, reset=64), ff_jpegls_quantize, ff_jpegls_downscale_state, ff_jpegls_update_state_regular. Trap: ff_log2_run must be the mathtables.c J table (0,0,0,0,1,1,1,1,...24) - a wrong table only shows after ~2 rows. Oracle-verified."
   },
   {
    "c_file": "libavcodec/jpeglsdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "crates/rustmpeg-codecs-video/src/jpegls.rs (parked)",
-   "status": "IN_PROGRESS",
-   "oracle": "PARTIAL",
-   "notes": "Ported (jpegls.rs, unregistered): SOS unescape, Golomb contexts, ILV0/ILV1. Rows 0-1 decode pixel-exact vs oracle; row>=2 desyncs due to run-mode bit consumption (ff_log2_run table exact values unavailable offline; empirical variants [0,0,1,2..] and [0,0,0,0,0,0,1,2,2..] both fail at row>=2). Test ignored pending table. Revisit with authoritative mathops.c."
+   "rust_module": "rustmpeg-codecs-video/src/jpegls.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: ls_decode_line (run + regular mode, 8-bit), ls_get_code_regular/runterm, ff_jpegls_decode_picture for ILV=0 (multi-SOS) and ILV=1, LSE type 1 (params may precede SOF), restart via ff_mjpeg_should_restart/handle_restart, SOS unescape per ff_mjpeg_unescape_sos (FF00 = 15-bit stuffed code). Traps: cache must expose 32 valid bits for the Golomb fast path; shift loop uses last scan's off/stride; t = last[off] in ILV=0. Oracle: 23 embedded cases + never-panic test, exact vs ffmpeg 9.1 (also a 150-case randomized stress batch during development). Unsupported (documented): ILV=2, >8-bit, 2/4 components, LSE palette/type 4, Adobe XFORM."
   },
   {
    "c_file": "libavcodec/jpeglsenc.c",
