@@ -16700,10 +16700,10 @@
    "c_file": "libavfilter/af_atempo.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters4.rs (ATempoFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: atempo WSOLA: ring buffer, fragment load/align via rDFT correlation (local radix-2 f32 FFT), Hann overlap-add, position adjust/reload, EOF flush. Trap: yae_clear must run after reallocating fragments or the -window/2 seed positions are lost. Oracle: f32 max abs err 0 at tempo 0.8/1.5 (packed+planar), s16 byte-exact."
   },
   {
    "c_file": "libavfilter/af_atilt.c",
@@ -19058,10 +19058,10 @@
    "c_file": "libavfilter/vf_eq.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters4.rs (EqFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: eq: contrast/brightness/saturation/gamma/gamma_r/g/b/gamma_weight/eval, f32-rounded av_clipf semantics, integer process_c path vs 256-entry f64 LUT path, per-plane params, alpha copied. Oracle byte-exact yuv420p/gray/yuva420p incl. negative contrast."
   },
   {
    "c_file": "libavfilter/vf_estdif.c",
@@ -19409,10 +19409,10 @@
    "c_file": "libavfilter/vf_hqdn3d.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters4.rs (Hqdn3dFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: hqdn3d: exact precalc_coefs (LUT_BITS 4, 8 at depth 16), 16-bit fixed-point spatial/temporal lowpass, per-plane frame_prev persistence, depth 8-16 planar yuv. Oracle byte-exact incl. 2-frame temporal history and 10-bit."
   },
   {
    "c_file": "libavfilter/vf_hqx.c",
@@ -19436,10 +19436,10 @@
    "c_file": "libavfilter/vf_hue.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters4.rs (HueFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: hue: h/H/s/b expressions (n/pts/r/t/tb), hue_sin/cos via lrint, 8/10-bit chroma + luma LUTs, alpha copy. Oracle byte-exact yuv420p/yuv444p/yuv420p10le."
   },
   {
    "c_file": "libavfilter/vf_huesaturation.c",

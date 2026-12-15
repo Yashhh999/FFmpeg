@@ -2254,3 +2254,8 @@
 - [DONE] libavcodec/alac.c + alacenc.c + alac_data.c + alacdsp.c -> alac.rs. Decoder: elements SCE/CPE/LFE/END, adaptive rice with zero runs, adaptive FIR (type-15 double pass), interlace, extra bits, 16/20/24/32-bit, 1-8ch, s16p/s32p. Encoder: verbatim/fixed/LPC (levels 0-2) with ported Levinson-Durbin, cookie generation.
 - Oracle: 8 tests - 5 decoder fixtures sample-exact; encoder roundtrips exactly and is byte-identical to ffmpeg 9.1 alac encoder for 16-bit stereo (all levels), 24-bit stereo/mono.
 
+
+## wave-55c - libavfilter batch 2 (2026-12-16)
+- [DONE] vf_eq.c, vf_hue.c, vf_hqdn3d.c, af_atempo.c -> filters4.rs (+ filters.rs dispatch). 17 oracle tests.
+- eq/hue/hqdn3d byte-exact (incl. 10-bit + temporal history); atempo WSOLA f32 max abs err 0, s16 exact. Trap: yae_clear must run after fragment realloc in atempo.
+

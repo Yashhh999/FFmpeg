@@ -485,6 +485,10 @@ pub fn create_filter(spec: &str) -> Result<Box<dyn FilterInstance>, i32> {
             Ok(crate::filters3::BiquadFilter::parse_lowpass(args)? as Box<dyn FilterInstance>)
         }
         "afade" => Ok(crate::filters3::AFadeFilter::parse(args)? as Box<dyn FilterInstance>),
+        "eq" => Ok(crate::filters4::EqFilter::parse(args)? as Box<dyn FilterInstance>),
+        "hue" => Ok(crate::filters4::HueFilter::parse(args)? as Box<dyn FilterInstance>),
+        "hqdn3d" => Ok(crate::filters4::Hqdn3dFilter::parse(args)? as Box<dyn FilterInstance>),
+        "atempo" => Ok(crate::filters4::ATempoFilter::parse(args)? as Box<dyn FilterInstance>),
         "fps" | "setsar" | "settb" | "trim" | "atrim" => Err(-22),
         _ => Err(-22),
     }
