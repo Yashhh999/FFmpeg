@@ -12425,19 +12425,19 @@
    "c_file": "libavcodec/speedhq.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/speedhq.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: ff_speedhq_vlc_table (121 + escape + EOB), ff_speedhq_level/run (121) and ff_init_2d_vlc_rl semantics (run = table_run + 1, escape -> level 0/run 65, EOB -> level 127) implemented inline as a single-level 16-bit LE VLC."
   },
   {
    "c_file": "libavcodec/speedhqdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "crates/rustmpeg-codecs-video/src/speedhq.rs (parked)",
-   "status": "IN_PROGRESS",
-   "oracle": "PARTIAL",
-   "notes": "Ported (LE VLCs, slices, alpha). Rows 0-1 decode pixel-exact vs oracle (DC via reversed MPEG2 tables + get_xbits_le); desyncs at macroblock row 2 (bit consumption off by ~2 bits in RL/DC of MB1 TR block). Zero-length trailing slice validation relaxed to match oracle. Test ignored pending root cause."
+   "rust_module": "rustmpeg-codecs-video/src/speedhq.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: full SpeedHQ decoder: SHQ0/2/4 (420/422/444) oracle byte-exact at 64x48; SHQ1/3/5 (RLE alpha) and SHQ7/9 (DCT alpha), right-edge border MB and two-field interlaced paths implemented (untested: 9.1 encoder only emits SHQ0/2/4 and rejects ildct / width%16!=0). Four slices, slice length validation per C source. Traps fixed: escape path must not add an extra index increment (RL run already includes +1; escape run = 6-bit+1); plane stride must be FFALIGN(width,16) for border/interlaced writes; MPEG-2 DC VLCs use OUTPUT_LE (reversed codes) while RL/alpha use VLC_INIT_LE (raw codes). Known oracle quirk: Gyan 9.1 binary emits a blank frame without error when one of the first three slice lengths is 0, while the C source rejects it - we follow the C source. No hwaccel/threading."
   },
   {
    "c_file": "libavcodec/speedhqenc.c",

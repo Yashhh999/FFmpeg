@@ -2244,3 +2244,8 @@
 - [DONE] libavformat/ape.c -> new crate rustmpeg-formats-ape (demux.rs, ape_tag.rs, bytes.rs). Modern v3.98-3.99 + legacy v3.80-3.97 headers, seektable frame table with skip alignment, packets [nblocks][skip][data] (matches the APE decoder's contract byte-for-byte), APE tag read path, leading junk/ID3v2 via junklength, seektable seek, duration.
 - Oracle: 20 tests - 34 fixtures (21 real files from .tools/probe/w52 + 13 hand-built) match embedded ffprobe 9.1 output exactly (stream params, extradata, all packets, tags). Binary tag fields skipped; no APE muxer.
 
+
+## wave-55a - SpeedHQ (2026-12-16)
+- [DONE] libavcodec/speedhqdec.c + speedhq.c -> speedhq.rs. SHQ0/2/4 byte-exact at 64x48 for 420/422/444; alpha/border/interlaced paths implemented but untested (encoder limits). 7 tests (3 oracle + 4 error-path).
+- Fixes vs parked state: escape index desync (no extra i+=1; RL run includes +1), FFALIGN(width,16) plane stride, exact slice validation, real fixtures (old shq_ref.hex was 1024 zero bytes and the test was ignored). LE VLC conventions: DC = OUTPUT_LE only; RL/alpha = VLC_INIT_LE.
+
