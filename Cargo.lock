@@ -70,6 +70,7 @@ version = "0.1.0"
 dependencies = [
  "rustmpeg-bitstream",
  "rustmpeg-codec-core",
+ "rustmpeg-codecs-video",
  "rustmpeg-util",
 ]
 

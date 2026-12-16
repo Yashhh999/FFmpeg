@@ -9,6 +9,7 @@ pub mod ljpeg;
 pub mod pcx;
 pub mod png;
 pub mod pnm;
+pub mod webp;
 pub mod qoi;
 pub mod vbn;
 pub mod xface;
@@ -16,6 +17,9 @@ pub mod xface_tables;
 pub mod xwd;
 
 pub use png::{decode_png, encode_png, PngDecoder, PngEncoder};
+pub use webp::{
+    decode_webp, WebpAnimDecoder, WebpAnimReader, WebpDecoder, WebpImage, WebpParser,
+};
 
 pub mod bmp;
 pub mod gif;

@@ -2622,3 +2622,8 @@
 ## wave-63 - filter batch 14: despill/elbg/entropy/epx/fillborders (2026-12-17)
 - [DONE] 5 filters -> filters14.rs. 25 byte-exact oracle tests with -cpuflags 0 -filter_threads 1.
 - Traps: epx pointer rotation is not a swap; elbg writes the missing 4th byte for 3-component formats; despill has duplicate green/blue option names (CONST vs float); entropy GBRP labels are B,R,G; fillborders reflect needs strictly > 2x border; PAL8 rawvideo frames include the palette.
+
+## wave-63 - WebP decoder + parser (2026-12-17)
+- [DONE] webp.c, webp_parser.c -> codecs-image/src/webp.rs. 26 oracle tests, all stills and animations pixel-exact; truncation/byte-flip fuzz clean.
+- Adds a codecs-image -> codecs-video dependency (the VP8 chunk delegates to the registered VP8 decoder, as C calls ff_vp8_decode_frame).
+- Traps: webp.c defines BITSTREAM_READER_LE (every read LE, including get_bits1); Huffman codes are MSB-first over an LSB-first stream; alpha filter method 0 skips inverse prediction entirely; animation blending uses 32-bit wrapping multiplies; lossless output is ARGB memory order.

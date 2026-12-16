@@ -11,6 +11,10 @@ description = "Image codecs: PNG decode/encode (libavcodec pngdec/pngenc) with i
 rustmpeg-util = { path = "../rustmpeg-util" }
 rustmpeg-codec-core = { path = "../rustmpeg-codec-core" }
 rustmpeg-bitstream = { path = "../rustmpeg-bitstream" }
+# WebP lossy (VP8) chunks are decoded by the registered VP8 decoder in
+# rustmpeg-codecs-video (libavcodec/webp.c delegates to ff_vp8_decode_frame
+# instead of duplicating the lossy path).
+rustmpeg-codecs-video = { path = "../rustmpeg-codecs-video" }
 
 [lints]
 workspace = true

@@ -14558,19 +14558,19 @@
    "c_file": "libavcodec/webp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/webp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: WebP decoder + parser (codecs-image/src/webp.rs): RIFF/WEBP, VP8 chunk delegated to the registered VP8 decoder, VP8L lossless (transforms incl. predictor/color/palette, color cache, Huffman groups, LZ77), ALPH filters 0-3 and VP8L-compressed alpha, ANIM/ANMF animation with canvas/blend/dispose, ICCP/EXIF/XMP skipped. Oracle: 21 stills + animations pixel-exact vs ffmpeg 9.1 (26 tests), truncation/byte-flip never-panic. Traps: BITSTREAM_READER_LE everywhere incl. get_bits1; Huffman is MSB-first over an LSB-first stream (local canonical decoder); alpha filter method 0 skips inverse prediction; animation blends with 32-bit wrapping multiplies; lossless output is ARGB memory order."
   },
   {
    "c_file": "libavcodec/webp_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/webp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: WebP decoder + parser (codecs-image/src/webp.rs): RIFF/WEBP, VP8 chunk delegated to the registered VP8 decoder, VP8L lossless (transforms incl. predictor/color/palette, color cache, Huffman groups, LZ77), ALPH filters 0-3 and VP8L-compressed alpha, ANIM/ANMF animation with canvas/blend/dispose, ICCP/EXIF/XMP skipped. Oracle: 21 stills + animations pixel-exact vs ffmpeg 9.1 (26 tests), truncation/byte-flip never-panic. Traps: BITSTREAM_READER_LE everywhere incl. get_bits1; Huffman is MSB-first over an LSB-first stream (local canonical decoder); alpha filter method 0 skips inverse prediction; animation blends with 32-bit wrapping multiplies; lossless output is ARGB memory order."
   },
   {
    "c_file": "libavcodec/webvttdec.c",
