@@ -2548,3 +2548,7 @@
 ## wave-61 - FLAC picture parser + muxer header (2026-12-16)
 - [DONE] flac_picture.c -> formats-flac/src/picture.rs; flacenc_header.c (+ flacenc.c muxer logic) -> formats-flac/src/mux.rs. 12 oracle tests, 6 whole-file byte-identical remuxes.
 - Traps: vendor is Lavf unless bitexact ("ffmpeg"); block last-flag depends on padding == 0; picture length check relies on unsigned wrap; av_dict_set moves replaced entries to the end.
+
+## wave-61 - MSS2 decoder (2026-12-16)
+- [DONE] mss2.c/mss2dsp.c -> codecs-video/src/mss2.rs. 4 FATE samples pixel-exact; 21 arithmetic-coded frames of msscreencodec exact. WMV9 rectangles rejected (needs the VC-1 I-frame decoder + loop filter).
+- Traps: RGB output bottom-up (negative stride); repeat-- post-decrement; COMPARE macro substitutes field names so the second call mixes left/top; RGB555 writes are native uint16 stores.

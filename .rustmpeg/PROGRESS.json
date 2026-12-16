@@ -9689,19 +9689,19 @@
    "c_file": "libavcodec/mss2.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mss2.rs (Mss2Decoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: MSS2 decoder (mss2.rs): arith2 range coder, adaptive Model/PixContext, decode_rect/pivot, intra/inter regions, palette v2/555, dynamic-VLC RLE, WMV9 rect parsing, draw-region/split logic, mss2dsp blit/masked-blit/gray-fill/upsample. Oracle: 4 FATE samples (rlepal/rlepals/rle555/rle555s) every frame pixel-exact in RGB24/RGB555LE; msscreencodec 21 arithmetic-coded frames pixel-exact (SHA-256 per frame). WMV9-coded rectangles are rejected AVERROR_PATCHWELCOME (the registered vc1 module exposes no bare I-frame entry and its I-frame loop filter is unimplemented). Traps: RGB output is bottom-up with negative stride; repeat-- post-decrements; calc_draw_region COMPARE mixes left/top field names; RGB555 native stores."
   },
   {
    "c_file": "libavcodec/mss2dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mss2.rs (Mss2Decoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: MSS2 decoder (mss2.rs): arith2 range coder, adaptive Model/PixContext, decode_rect/pivot, intra/inter regions, palette v2/555, dynamic-VLC RLE, WMV9 rect parsing, draw-region/split logic, mss2dsp blit/masked-blit/gray-fill/upsample. Oracle: 4 FATE samples (rlepal/rlepals/rle555/rle555s) every frame pixel-exact in RGB24/RGB555LE; msscreencodec 21 arithmetic-coded frames pixel-exact (SHA-256 per frame). WMV9-coded rectangles are rejected AVERROR_PATCHWELCOME (the registered vc1 module exposes no bare I-frame entry and its I-frame loop filter is unimplemented). Traps: RGB output is bottom-up with negative stride; repeat-- post-decrements; calc_draw_region COMPARE mixes left/top field names; RGB555 native stores."
   },
   {
    "c_file": "libavcodec/mss3.c",
