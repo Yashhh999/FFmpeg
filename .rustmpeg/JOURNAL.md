@@ -2308,3 +2308,9 @@
 - [DONE] libavcodec/nellymoserdec.c + nellymoser.c -> nellymoser.rs. Root causes: (1) AVLFG was a single LCG - upstream is an MD5-seeded 24/55 lagged Fibonacci; (2) ff_nelly_get_sample_bits lost C's short/i16 truncation and double exp2/SQRT1_2/sine-window math; (3) the IMDCT was not av_tx. Now the exact av_tx FLOAT MDCT (gen_exp, split-radix revtab, 64-pt SR FFT, pre/post rotation) is ported and bit-exact vs the C path.
 - Oracle: maxerr 2.24e-8, RMS 0.08199853 vs 0.08199852 (residual = oracle AVX2 FMA codelets; -cpuflags 0 agrees bit-exactly).
 
+
+## wave-56e - WMA Pro (2026-12-16)
+- [DONE] libavcodec/wmaprodec.c -> wmapro.rs + wmapro_tables.rs. Full WMA Pro 1-8ch decoder: header/extradata, sfb layout + resample matrix, bit reservoir across packets, tiling, coupling/rotation matrices, scale factors, vec/run-level VLC, IMDCT, overlap-add, trim, FLTP.
+- Oracle: real FATE samples (downloaded from fate-suite.ffmpeg.org; no local sample existed) - 2ch maxerr 9.3e-9, 5.1 3.0e-8; offline full samples 5.96e-8 / 5.22e-8.
+- Traps: decode callback returns consumed bytes (many frames per packet); save_bits advances in both branches; put_bits_count != num_saved_bits; run-level wrap mask; scale-factor pointer before swap; first frame dropped; av_float2int unsigned on vec1 escape.
+

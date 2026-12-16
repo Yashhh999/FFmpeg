@@ -14648,10 +14648,10 @@
    "c_file": "libavcodec/wmaprodec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wmapro.rs + wmapro_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: WMA Pro decoder (1-8 ch, LFE): extradata/header init (channels, rate, bit depth, block sizes, decode flags, channel masks), sfb layout + resample matrix, subwoofer cutoffs, packet bit-reservoir state machine (cross-packet frames), variable subframe tiling (1-32), channel transforms/coupling (fixed sum-diff, default and explicit rotation matrices), scale factors (DPCM/reuse/resampling), vec4/vec2/vec1 + run-level coefficients, inverse quantization, IMDCT, sine windowing/overlap-add, trim start/end, len-prefixed and raw frames, FLTP output. Oracle: 2 fixtures from official FATE samples (Beethovens_9th-1_small.wma 2ch, latin_192_mulitchannel_cut.wma 5.1) vs ffmpeg 9.1 decode - maxerr 9.3e-9 (2ch) and 3.0e-8 (5.1); full-sample offline worst 5.96e-8 / 5.22e-8. Documented limits: XMA1/2 multi-stream paths (separate codecs), WMA Lossless (different decoder), >6ch coupled groups rejected (upstream warns with stale matrix), 14-bit block sizes rejected. Traps: decode callback returns consumed bytes (one packet yields many frames); save_bits advances the reader in both branches and put_bits_count != num_saved_bits; run-level wrap mask is the full subframe buffer; scale-factor pointer captured before the buffer swap; first frame dropped; av_float2int on vec1 escape is unsigned."
   },
   {
    "c_file": "libavcodec/wmavoice.c",
