@@ -18,3 +18,4 @@
 /crates/rustmpeg-codecs-audio/tests/*.aac
 /crates/rustmpeg-codecs-video/tests/*.jpg
 /crates/rustmpeg-codecs-video/tests/*.yuv
+.rustmpeg/locks/

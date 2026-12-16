@@ -2390,3 +2390,9 @@
 - Oracle: 10 tests, six clips PIXEL-EXACT (maxdiff 0): basic 64x48, motion 96x80, crop 100x70, noise 128x96 yuv444, 4:2:2 160x120, 4:4:4 80x64; plus headers path and malformed never-panic.
 - Root causes: MC source base double-added data_offset; keyframe fragment lists were emptied each frame but C caches them (num_kf_coded_fragment + separate kf/non-kf lists); output was vertically mirrored (negative-stride writes are already top-down); golden captured before render instead of after; MV VLC symbols u8-wrapped vs int -31; RSHIFT is rounded; int16 wrapping (not saturation) in IDCT/qmat.
 
+
+## wave-57d - HuffYUV/FFVHuff + Ut Video encoders (2026-12-16)
+- [DONE] libavcodec/huffyuvenc.c + huffyuvencdsp.c + lossless_videoencdsp.c -> huffyuv.rs; libavcodec/utvideoenc.c -> utvideo.rs.
+- Oracle: 13 + 10 fixtures BYTE-IDENTICAL to ffmpeg 9.1 (predictors left/median/plane/none, context mode, interlace, slices, many widths, rgb24/bgra/gray/gbrp/gbrap/yuv 4:2:0/2:2/4:4/10-bit); decode roundtrips exact for 8-bit.
+- Traps: bswap 32-bit word layout after MSB-first write, 31 padding bits after size, ceil(bits/32) truncation; ff_huff_gen_len_table uses strict > tie-break with INT64_MAX+min1v reinsertion; context tables from pre-halving stats; sub_left_prediction switches scalar/diff_int16 at 32 samples; Ut Video pads slices to 32 bits, slices offsets cumulative, luma boundaries even-masked (4:2:0), RGB bottom-up; GBRAP alpha flag must come from av_pix_fmt_flags.
+

@@ -7,7 +7,7 @@ use rustmpeg_bitstream::reader::GetBitContext;
 use rustmpeg_bitstream::vlc::VlcTable;
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
 use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 
@@ -1171,5 +1171,731 @@ fn chroma_shifts(pix_fmt: i32) -> (i32, i32) {
         x if x == AV_PIX_FMT_YUV420P as i32 || x == AV_PIX_FMT_YUV420P10LE as i32 => (1, 1),
         x if x == AV_PIX_FMT_YUV422P as i32 || x == AV_PIX_FMT_YUV422P10LE as i32 => (1, 0),
         _ => (0, 0),
+    }
+}
+
+// ===========================================================================
+// Ut Video encoder — port of libavcodec/utvideoenc.c (+ the C paths of
+// lossless_videoencdsp.c and bswapdsp.c it calls, and libavcodec/huffman.c
+// shared with the Huffyuv encoder).
+// ===========================================================================
+
+/// MSB-first bit writer with libavcodec `put_bits` semantics (byte output
+/// independent of the C buffer width).
+#[derive(Debug, Default)]
+struct UtBitWriter {
+    out: Vec<u8>,
+    acc: u64,
+    nbits: u32,
+}
+
+impl UtBitWriter {
+    fn new() -> Self {
+        Self::default()
+    }
+
+    fn put_bits(&mut self, n: u32, v: u32) {
+        if n == 0 {
+            return;
+        }
+        debug_assert!(n <= 32);
+        let mask = (1u64 << n) - 1;
+        self.acc = (self.acc << n) | (u64::from(v) & mask);
+        self.nbits += n;
+        while self.nbits >= 8 {
+            self.nbits -= 8;
+            self.out.push((self.acc >> self.nbits) as u8);
+        }
+        self.acc &= (1u64 << self.nbits) - 1;
+    }
+
+    fn bit_count(&self) -> u64 {
+        self.out.len() as u64 * 8 + u64::from(self.nbits)
+    }
+
+    fn flush(&mut self) {
+        if self.nbits > 0 {
+            self.out.push((self.acc << (8 - self.nbits)) as u8);
+        }
+        self.acc = 0;
+        self.nbits = 0;
+    }
+}
+
+fn ut_bswap_words(buf: &mut [u8]) {
+    for c in buf.chunks_exact_mut(4) {
+        c.swap(0, 3);
+        c.swap(1, 2);
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct HuffEntry {
+    sym: u16,
+    len: u8,
+    code: u32,
+}
+
+/// `ut_huff_cmp_len` / `huff_cmp_sym` ordering keys.
+fn ut_cmp_len(a: &HuffEntry, b: &HuffEntry) -> std::cmp::Ordering {
+    ((a.len as i32 - b.len as i32) * 256 + a.sym as i32 - b.sym as i32).cmp(&0)
+}
+
+#[derive(Debug, Clone)]
+struct UtEncCtx {
+    planes: usize,
+    slices: usize,
+    frame_pred: i32,
+    slice_stride: usize,
+    width: i32,
+    height: i32,
+    pix_fmt: i32,
+    codec_tag: u32,
+}
+
+/// `mangle_rgb_planes`: G stays, B/R become differences against G + 0x80.
+fn ut_mangle_rgb_planes(
+    dst: &mut [Vec<u8>],
+    dst_stride: usize,
+    frame: &AVFrame,
+    planes: usize,
+    width: usize,
+    height: usize,
+) -> Result<(), i32> {
+    let mut k = 2 * dst_stride;
+    for j in 0..height {
+        let sg = ut_frame_row(frame, 0, j, width)?;
+        let sb = ut_frame_row(frame, 1, j, width)?;
+        let sr = ut_frame_row(frame, 2, j, width)?;
+        let sa = if planes == 4 {
+            Some(ut_frame_row(frame, 3, j, width)?)
+        } else {
+            None
+        };
+        if planes == 3 {
+            for i in 0..width {
+                let g = sg[i];
+                dst[0][k] = g;
+                let g = u32::from(g) + 0x80;
+                dst[1][k] = (u32::from(sb[i])).wrapping_sub(g) as u8;
+                dst[2][k] = (u32::from(sr[i])).wrapping_sub(g) as u8;
+                k += 1;
+            }
+        } else {
+            for i in 0..width {
+                let g = sg[i];
+                dst[0][k] = g;
+                let g = u32::from(g) + 0x80;
+                dst[1][k] = (u32::from(sb[i])).wrapping_sub(g) as u8;
+                dst[2][k] = (u32::from(sr[i])).wrapping_sub(g) as u8;
+                dst[3][k] = sa.unwrap()[i];
+                k += 1;
+            }
+        }
+        k += dst_stride - width;
+    }
+    Ok(())
+}
+
+fn ut_frame_row<'a>(frame: &'a AVFrame, plane: usize, y: usize, need: usize) -> Result<&'a [u8], i32> {
+    let ls = frame.linesize[plane];
+    if ls <= 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let start = y.checked_mul(ls as usize).ok_or(AVERROR_INVALIDDATA)?;
+    let data = frame.plane(plane);
+    if start.checked_add(need).map_or(true, |e| e > data.len()) {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    Ok(&data[start..start + need])
+}
+
+/// `sub_left_predict` (lossless_videoencdsp.c): per slice, prev restarts
+/// at 0x80.
+fn ut_sub_left_predict(dst: &mut [u8], src: &[u8], stride: usize, width: usize, height: usize) {
+    let mut prev: u8 = 0x80;
+    for j in 0..height {
+        for i in 0..width {
+            let s = src[j * stride + i];
+            dst[j * width + i] = s.wrapping_sub(prev);
+            prev = s;
+        }
+    }
+}
+
+/// `median_predict` (utvideoenc.c): first row left, then median with
+/// A = B = 0 seeds.
+fn ut_median_predict(dst: &mut [u8], src: &[u8], stride: usize, width: usize, height: usize) {
+    let mut prev: u8 = 0x80;
+    for i in 0..width {
+        dst[i] = src[i].wrapping_sub(prev);
+        prev = src[i];
+    }
+    if height == 1 {
+        return;
+    }
+    let mut a = 0i32;
+    let mut b = 0i32;
+    for j in 1..height {
+        let srcrow = &src[j * stride..j * stride + width];
+        let prevrow = &src[(j - 1) * stride..(j - 1) * stride + width];
+        let dstrow = &mut dst[j * width..(j + 1) * width];
+        let mut l = a as u8;
+        let mut lt = b as u8;
+        for i in 0..width {
+            let pred = mid_pred(
+                i32::from(l),
+                i32::from(prevrow[i]),
+                (i32::from(l) + i32::from(prevrow[i]) - i32::from(lt)) & 0xFF,
+            );
+            lt = prevrow[i];
+            l = srcrow[i];
+            dstrow[i] = l.wrapping_sub(pred as u8);
+        }
+        a = i32::from(l);
+        b = i32::from(lt);
+    }
+}
+
+/// `count_usage`.
+fn ut_count_usage(src: &[u8], width: usize, height: usize, counts: &mut [u64; 256]) {
+    for j in 0..height {
+        for i in 0..width {
+            counts[src[j * width + i] as usize] += 1;
+        }
+    }
+}
+
+/// `calculate_codes`.
+fn ut_calculate_codes(he: &mut [HuffEntry; 256]) {
+    he.sort_by(ut_cmp_len);
+    let mut last = 255usize;
+    while he[last].len == 255 && last > 0 {
+        last -= 1;
+    }
+    let mut code: u32 = 0;
+    for i in (0..=last).rev() {
+        let len = he[i].len;
+        he[i].code = if len >= 32 { code } else { code >> (32 - len) };
+        if len >= 1 && len < 32 {
+            code = code.wrapping_add(0x8000_0000u32 >> (len - 1));
+        }
+    }
+    he.sort_by(|a, b| a.sym.cmp(&b.sym));
+}
+
+/// `write_huff_codes`: Huffman-code one slice, pad to 32 bits, return bytes.
+fn ut_write_huff_codes(
+    src: &[u8],
+    dst: &mut [u8],
+    width: usize,
+    height: usize,
+    he: &[HuffEntry; 256],
+) -> usize {
+    let mut bw = UtBitWriter::new();
+    for j in 0..height {
+        for i in 0..width {
+            let e = &he[src[j * width + i] as usize];
+            bw.put_bits(u32::from(e.len), e.code);
+        }
+    }
+    let count = (bw.bit_count() & 0x1F) as u32;
+    if count != 0 {
+        bw.put_bits(32 - count, 0);
+    }
+    bw.flush();
+    let n = bw.out.len();
+    dst[..n].copy_from_slice(&bw.out);
+    n
+}
+
+/// `encode_plane`: prediction, Huffman lengths, per-slice coding.
+#[allow(clippy::too_many_arguments)]
+fn ut_encode_plane(
+    ctx: &UtEncCtx,
+    src: &[u8],
+    src_stride: usize,
+    dst: &mut [u8],
+    plane_no: usize,
+    width: usize,
+    height: usize,
+    out: &mut Vec<u8>,
+    slice_bits: &mut [u8],
+) -> Result<(), i32> {
+    let slices = ctx.slices;
+    let cmask: i32 = if plane_no == 0 && ctx.pix_fmt == AV_PIX_FMT_YUV420P {
+        !1
+    } else {
+        !0
+    };
+    let slice_end = |i: usize| -> usize { (((height * (i + 1)) / slices) as i32 & cmask) as usize };
+
+    match ctx.frame_pred {
+        PRED_NONE => {
+            let mut send = 0usize;
+            for i in 0..slices {
+                let sstart = send;
+                send = slice_end(i);
+                for y in sstart..send {
+                    dst[y * width..(y + 1) * width]
+                        .copy_from_slice(&src[y * src_stride..y * src_stride + width]);
+                }
+            }
+        }
+        PRED_LEFT => {
+            let mut send = 0usize;
+            for i in 0..slices {
+                let sstart = send;
+                send = slice_end(i);
+                ut_sub_left_predict(
+                    &mut dst[sstart * width..],
+                    &src[sstart * src_stride..],
+                    src_stride,
+                    width,
+                    send - sstart,
+                );
+            }
+        }
+        PRED_MEDIAN => {
+            let mut send = 0usize;
+            for i in 0..slices {
+                let sstart = send;
+                send = slice_end(i);
+                ut_median_predict(
+                    &mut dst[sstart * width..],
+                    &src[sstart * src_stride..],
+                    src_stride,
+                    width,
+                    send - sstart,
+                );
+            }
+        }
+        _ => return Err(AVERROR_INVALIDDATA),
+    }
+
+    let mut counts = [0u64; 256];
+    ut_count_usage(dst, width, height, &mut counts);
+
+    // Special case: a single symbol fills the plane.
+    for symbol in 0..256usize {
+        if counts[symbol] != 0 {
+            if counts[symbol] == (width as i64 * height as i64) as u64 {
+                for i in 0..256usize {
+                    out.push(if i == symbol { 0 } else { 0xFF });
+                }
+                for _ in 0..slices {
+                    out.extend_from_slice(&0u32.to_le_bytes());
+                }
+                return Ok(());
+            }
+            break;
+        }
+    }
+
+    let mut lengths = [0u8; 256];
+    crate::huffyuv::huff_gen_len_table(&mut lengths, &counts, true);
+
+    let mut he = [HuffEntry {
+        sym: 0,
+        len: 0,
+        code: 0,
+    }; 256];
+    for i in 0..256 {
+        out.push(lengths[i]);
+        he[i].len = lengths[i];
+        he[i].sym = i as u16;
+    }
+    ut_calculate_codes(&mut he);
+
+    let off_pos = out.len();
+    out.extend_from_slice(&vec![0u8; 4 * slices]);
+    let mut offset = 0usize;
+    let mut send = 0usize;
+    for i in 0..slices {
+        let sstart = send;
+        send = slice_end(i);
+        let n = ut_write_huff_codes(
+            &dst[sstart * width..],
+            slice_bits,
+            width,
+            send - sstart,
+            &he,
+        );
+        offset += n;
+        ut_bswap_words(&mut slice_bits[..n]);
+        out[off_pos + 4 * i..off_pos + 4 * i + 4].copy_from_slice(&(offset as u32).to_le_bytes());
+        out.extend_from_slice(&slice_bits[..n]);
+    }
+    Ok(())
+}
+
+/// `utvideo_encode_frame`.
+fn ut_encode_frame(ctx: &UtEncCtx, frame: &AVFrame) -> Result<Vec<u8>, i32> {
+    let width = ctx.width as usize;
+    let height = ctx.height as usize;
+    let mut out: Vec<u8> = Vec::new();
+    let mut slice_bits = vec![0u8; width * height + 4];
+
+    match ctx.pix_fmt {
+        x if x == AV_PIX_FMT_GBRP || x == AV_PIX_FMT_GBRAP => {
+            let mut bufs: Vec<Vec<u8>> = (0..ctx.planes)
+                .map(|_| vec![0u8; ctx.slice_stride * (height + 2)])
+                .collect();
+            ut_mangle_rgb_planes(&mut bufs, ctx.slice_stride, frame, ctx.planes, width, height)?;
+            for i in 0..ctx.planes {
+                let src_copy = bufs[i][2 * ctx.slice_stride..].to_vec();
+                ut_encode_plane(
+                    ctx,
+                    &src_copy,
+                    ctx.slice_stride,
+                    &mut bufs[i],
+                    i,
+                    width,
+                    height,
+                    &mut out,
+                    &mut slice_bits,
+                )?;
+            }
+        }
+        x if x == AV_PIX_FMT_YUV444P => {
+            let mut temp = vec![0u8; width * height];
+            for i in 0..3 {
+                let ls = frame.linesize[i];
+                if ls <= 0 {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                ut_encode_plane(
+                    ctx,
+                    frame.plane(i),
+                    ls as usize,
+                    &mut temp,
+                    i,
+                    width,
+                    height,
+                    &mut out,
+                    &mut slice_bits,
+                )?;
+            }
+        }
+        x if x == AV_PIX_FMT_YUV422P => {
+            let mut temp = vec![0u8; width * height];
+            for i in 0..3 {
+                let ls = frame.linesize[i];
+                if ls <= 0 {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let w = width >> usize::from(i != 0);
+                ut_encode_plane(
+                    ctx,
+                    frame.plane(i),
+                    ls as usize,
+                    &mut temp,
+                    i,
+                    w,
+                    height,
+                    &mut out,
+                    &mut slice_bits,
+                )?;
+            }
+        }
+        x if x == AV_PIX_FMT_YUV420P => {
+            let mut temp = vec![0u8; width * height];
+            for i in 0..3 {
+                let ls = frame.linesize[i];
+                if ls <= 0 {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let w = width >> usize::from(i != 0);
+                let h = height >> usize::from(i != 0);
+                ut_encode_plane(
+                    ctx,
+                    frame.plane(i),
+                    ls as usize,
+                    &mut temp,
+                    i,
+                    w,
+                    h,
+                    &mut out,
+                    &mut slice_bits,
+                )?;
+            }
+        }
+        _ => return Err(AVERROR_INVALIDDATA),
+    }
+
+    out.extend_from_slice(&((ctx.frame_pred as u32) << 8).to_le_bytes());
+    Ok(out)
+}
+
+/// Ut Video encoder (`libavcodec/utvideoenc.c`).
+pub struct UtVideoEncoder {
+    /// Prediction: 0 none, 1 left, 3 median (`pred` option).
+    pub pred: i32,
+    /// Slice count (0 = upstream default `subsampled_height / 120`).
+    pub slices: usize,
+    queue: std::collections::VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    ctx: Option<UtEncCtx>,
+    extradata: Vec<u8>,
+}
+
+impl UtVideoEncoder {
+    /// Encoder with upstream defaults (left prediction, automatic slices).
+    #[must_use]
+    pub fn new() -> Self {
+        Self::with_options(1, 0)
+    }
+
+    /// Encoder with explicit `pred` and slice count.
+    #[must_use]
+    pub fn with_options(pred: i32, slices: usize) -> Self {
+        Self {
+            pred,
+            slices,
+            queue: std::collections::VecDeque::new(),
+            flushed: false,
+            opened: false,
+            ctx: None,
+            extradata: Vec::new(),
+        }
+    }
+
+    /// Extradata generated by `open` (upstream `avctx->extradata`).
+    #[must_use]
+    pub fn extradata(&self) -> &[u8] {
+        &self.extradata
+    }
+
+    /// Codec tag the encoder would publish (`avctx->codec_tag`).
+    #[must_use]
+    pub fn codec_tag(&self) -> u32 {
+        self.ctx.as_ref().map(|c| c.codec_tag).unwrap_or(0)
+    }
+
+    /// `utvideo_encode_init`.
+    fn init(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        let width = par.width;
+        let height = par.height;
+        if width <= 0 || height <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let pix_fmt = par.format;
+        let (planes, codec_tag, original_format) = if pix_fmt == AV_PIX_FMT_GBRP {
+            (3usize, mktag(b'U', b'L', b'R', b'G'), mktag(0x00, 0x00, 0x01, 0x18))
+        } else if pix_fmt == AV_PIX_FMT_GBRAP {
+            (4, mktag(b'U', b'L', b'R', b'A'), mktag(0x00, 0x00, 0x02, 0x18))
+        } else if pix_fmt == AV_PIX_FMT_YUV420P {
+            if width & 1 != 0 || height & 1 != 0 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let tag = if par.color_space == rustmpeg_codec_core::codec_par::color::SPC_BT709 {
+                mktag(b'U', b'L', b'H', b'0')
+            } else {
+                mktag(b'U', b'L', b'Y', b'0')
+            };
+            (3, tag, mktag(b'Y', b'V', b'1', b'2'))
+        } else if pix_fmt == AV_PIX_FMT_YUV422P {
+            if width & 1 != 0 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let tag = if par.color_space == rustmpeg_codec_core::codec_par::color::SPC_BT709 {
+                mktag(b'U', b'L', b'H', b'2')
+            } else {
+                mktag(b'U', b'L', b'Y', b'2')
+            };
+            (3, tag, mktag(b'Y', b'U', b'Y', b'2'))
+        } else if pix_fmt == AV_PIX_FMT_YUV444P {
+            let tag = if par.color_space == rustmpeg_codec_core::codec_par::color::SPC_BT709 {
+                mktag(b'U', b'L', b'H', b'4')
+            } else {
+                mktag(b'U', b'L', b'Y', b'4')
+            };
+            (3, tag, mktag(b'Y', b'V', b'2', b'4'))
+        } else {
+            return Err(AVERROR_INVALIDDATA);
+        };
+
+        let frame_pred = self.pred;
+        if frame_pred == PRED_GRADIENT {
+            return Err(rustmpeg_util::AVERROR_PATCHWELCOME);
+        }
+        if !(0..=3).contains(&frame_pred) {
+            return Err(-22);
+        }
+
+        let slices_opt = self.slices;
+        if slices_opt > 256 {
+            return Err(-22);
+        }
+        let (_, vshift) = chroma_shifts(pix_fmt);
+        let subsampled_height = (height >> vshift) as usize;
+        if slices_opt > subsampled_height {
+            return Err(-22);
+        }
+        let slices = if slices_opt == 0 {
+            let mut s = subsampled_height / 120;
+            if s == 0 {
+                s = 1;
+            } else if s > 256 {
+                s = 256;
+            }
+            s
+        } else {
+            slices_opt
+        };
+
+        let compression: i32 = 1; // COMP_HUFF
+        let flags: u32 = (((slices - 1) as u32) << 24) | compression as u32;
+
+        let mut ed = vec![0u8; 16];
+        ed[0..4].copy_from_slice(&0xF000_0001u32.to_be_bytes());
+        ed[4..8].copy_from_slice(&original_format.to_le_bytes());
+        ed[8..12].copy_from_slice(&4u32.to_le_bytes());
+        ed[12..16].copy_from_slice(&flags.to_le_bytes());
+
+        self.extradata = ed;
+        self.ctx = Some(UtEncCtx {
+            planes,
+            slices,
+            frame_pred,
+            slice_stride: (width as usize + 31) & !31,
+            width,
+            height,
+            pix_fmt,
+            codec_tag,
+        });
+        Ok(())
+    }
+}
+
+impl Encoder for UtVideoEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        self.init(par)?;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let ctx = self.ctx.as_ref().ok_or(AVERROR_INVALIDDATA)?;
+                let data = ut_encode_frame(ctx, f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_UTVIDEO
+    }
+
+    fn name(&self) -> &'static str {
+        "utvideo"
+    }
+}
+
+#[cfg(test)]
+mod enc_tests {
+    use super::*;
+
+    fn par(pix: i32, w: i32, h: i32) -> AVCodecParameters {
+        let mut p = AVCodecParameters::new(0, AV_CODEC_ID_UTVIDEO);
+        p.format = pix;
+        p.width = w;
+        p.height = h;
+        p
+    }
+
+    #[test]
+    fn rejects_gradient_prediction() {
+        let mut e = UtVideoEncoder::with_options(PRED_GRADIENT, 0);
+        assert_eq!(e.open(&par(AV_PIX_FMT_YUV420P, 64, 48)).unwrap_err(), rustmpeg_util::AVERROR_PATCHWELCOME);
+    }
+
+    #[test]
+    fn rejects_too_many_slices() {
+        let mut e = UtVideoEncoder::with_options(PRED_LEFT, 25);
+        assert_eq!(e.open(&par(AV_PIX_FMT_YUV420P, 64, 48)).unwrap_err(), -22);
+        let mut e = UtVideoEncoder::with_options(PRED_LEFT, 257);
+        assert_eq!(e.open(&par(AV_PIX_FMT_YUV444P, 64, 48)).unwrap_err(), -22);
+    }
+
+    #[test]
+    fn rejects_odd_420_and_unknown_formats() {
+        let mut e = UtVideoEncoder::new();
+        assert_eq!(e.open(&par(AV_PIX_FMT_YUV420P, 63, 48)).unwrap_err(), AVERROR_INVALIDDATA);
+        let mut e = UtVideoEncoder::new();
+        assert_eq!(e.open(&par(AV_PIX_FMT_YUV420P, 64, 47)).unwrap_err(), AVERROR_INVALIDDATA);
+        let mut e = UtVideoEncoder::new();
+        assert_eq!(e.open(&par(AV_PIX_FMT_YUV422P10LE, 64, 48)).unwrap_err(), AVERROR_INVALIDDATA);
+    }
+
+    #[test]
+    fn extradata_and_tags() {
+        let mut e = UtVideoEncoder::new();
+        e.open(&par(AV_PIX_FMT_YUV420P, 64, 48)).unwrap();
+        // version word big-endian F0 00 00 01, YV12, frame_info 4, 1 slice huff
+        assert_eq!(
+            e.extradata(),
+            &[0xF0, 0x00, 0x00, 0x01, b'Y', b'V', b'1', b'2', 4, 0, 0, 0, 1, 0, 0, 0]
+        );
+        assert_eq!(e.codec_tag(), mktag(b'U', b'L', b'Y', b'0'));
+
+        // gbrp uses the RGB original-format marker and ULRG tag
+        let mut e = UtVideoEncoder::new();
+        e.open(&par(AV_PIX_FMT_GBRP, 70, 48)).unwrap();
+        assert_eq!(e.extradata()[4..8], [0x00, 0x00, 0x01, 0x18]);
+        assert_eq!(e.codec_tag(), mktag(b'U', b'L', b'R', b'G'));
+
+        // BT.709 colorspace selects the ULH* tag family
+        let mut p = par(AV_PIX_FMT_YUV422P, 64, 48);
+        p.color_space = rustmpeg_codec_core::codec_par::color::SPC_BT709;
+        let mut e = UtVideoEncoder::new();
+        e.open(&p).unwrap();
+        assert_eq!(e.codec_tag(), mktag(b'U', b'L', b'H', b'2'));
+    }
+
+    #[test]
+    fn default_slices_from_height() {
+        // yuv420p: subsampled height 120 -> 1 slice, 240 -> 2, 360 -> 3
+        let mut e = UtVideoEncoder::new();
+        e.open(&par(AV_PIX_FMT_YUV420P, 64, 240)).unwrap();
+        assert_eq!(e.extradata()[12..16], [1, 0, 0, 0]);
+        let mut e = UtVideoEncoder::new();
+        e.open(&par(AV_PIX_FMT_YUV420P, 64, 480)).unwrap();
+        assert_eq!(e.extradata()[12..16], [1, 0, 0, 1]);
+        let mut e = UtVideoEncoder::new();
+        e.open(&par(AV_PIX_FMT_YUV420P, 64, 720)).unwrap();
+        assert_eq!(e.extradata()[12..16], [1, 0, 0, 2]);
     }
 }

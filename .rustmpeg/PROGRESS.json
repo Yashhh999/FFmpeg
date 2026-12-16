@@ -6476,19 +6476,19 @@
    "c_file": "libavcodec/huffyuvenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/huffyuv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: HuffYUV + FFVHuff encoder: left/median/plane predictors (incl. interlaced median), context-mode adaptive Huffman with stats halving, bswap 32-bit word layout, 31 padding bits after size, ceil(bits/32) truncation, sub_left_prediction scalar-then-diff_int16 split, yuv420p/yuv422p/yuv444p/gbrp/gbrap/gray/rgb24/bgra + yuv444p10le, extradata generation. Oracle: 13 oracle tests (51 dev configs: predictors, context, interlace, widths 1/5/34/65/66/70, 8/10/16-bit) - ALL packets and extradata BYTE-IDENTICAL to ffmpeg 9.1 (-cpuflags 0 identical to default); 8-bit decode roundtrip exact. Limits: no PASS1/PASS2/stats_out, single-threaded, formats limited to constants present in rustmpeg-util, >8-bit no roundtrip (decoder rejects bps>8). Traps: strict > heap tie-break in ff_huff_gen_len_table with INT64_MAX+min1v reinsertion, codes assigned bottom-up, context tables stored from pre-halving stats, bswap applies to tables and payload."
   },
   {
    "c_file": "libavcodec/huffyuvencdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/huffyuv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: huffyuvencdsp prediction paths ported (add_left_pred, add_left_pred_int16, add_median_pred, sub_left_prediction, diff_int16) and validated byte-exactly through the Huffyuv/FFVHuff oracle (13 fixtures)."
   },
   {
    "c_file": "libavcodec/hw_base_encode.c",
@@ -7943,10 +7943,10 @@
    "c_file": "libavcodec/lossless_videoencdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/huffyuv.rs + utvideo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: shared lossless encoder DSP helpers used by HuffYUV/FFVHuff and Ut Video ported and byte-verified through their oracles (left/median/gradient predictors, byte diff/add paths)."
   },
   {
    "c_file": "libavcodec/lpc.c",
@@ -13217,10 +13217,10 @@
    "c_file": "libavcodec/utvideoenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/utvideo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: Ut Video encoder: mangle/median/left predictors (gradient rejected as upstream AVERROR_PATCHWELCOME), per-slice Huffman bitstreams padded to 32 bits and word-swapped, cumulative slice offsets with even-masked luma boundaries for 4:2:0, bottom-up RGB, prev=0x80 per slice / median seeds A=B=0, extradata with alpha flag sourced from av_pix_fmt_flags (pixdesc_data lacks GBRAP alpha). Oracle: 10 fixtures (yuv420p left/median/none, yuv422p left, yuv444p median, gbrp left + width70, gbrap median, 420 slices=2, 422 slices=3) - ALL BYTE-IDENTICAL; decode roundtrip exact. Limits: five upstream formats only (8-bit), gradient unsupported upstream, default slices subsampled_height/120."
   },
   {
    "c_file": "libavcodec/v210_template.c",

@@ -8,7 +8,7 @@ use rustmpeg_bitstream::reader::GetBitContext;
 use rustmpeg_bitstream::vlc::VlcTable;
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
 use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 
@@ -1178,5 +1178,1377 @@ impl Decoder for HuffyuvDecoder {
             AV_CODEC_ID_HYMT => "hymt",
             _ => "huffyuv",
         }
+    }
+}
+
+// ===========================================================================
+// Huffyuv / FFVHuff encoder — port of libavcodec/huffyuvenc.c together with
+// the C reference paths of huffyuvencdsp.c, lossless_videoencdsp.c and
+// bswapdsp.c. Two-pass (AV_CODEC_FLAG_PASS1/PASS2) rate control is not
+// implemented; everything else follows the C code operation by operation.
+// ===========================================================================
+
+const ENC_MAX_VLC_N: usize = 16384;
+/// `AVERROR(EINVAL)`.
+const AVERROR_EINVAL: i32 = -22;
+
+/// MSB-first bit writer with `put_bits` semantics. The emitted byte stream
+/// is identical to libavcodec's `PutBitContext` for every BUF_BITS width:
+/// values are concatenated MSB-first and the tail is zero-padded on flush.
+#[derive(Debug, Default)]
+struct BitWriter {
+    out: Vec<u8>,
+    acc: u64,
+    nbits: u32,
+}
+
+impl BitWriter {
+    fn new() -> Self {
+        Self::default()
+    }
+
+    fn put_bits(&mut self, n: u32, v: u32) {
+        if n == 0 {
+            return;
+        }
+        debug_assert!(n <= 32);
+        let mask = (1u64 << n) - 1;
+        self.acc = (self.acc << n) | (u64::from(v) & mask);
+        self.nbits += n;
+        while self.nbits >= 8 {
+            self.nbits -= 8;
+            self.out.push((self.acc >> self.nbits) as u8);
+        }
+        self.acc &= (1u64 << self.nbits) - 1;
+    }
+
+    fn bit_count(&self) -> u64 {
+        self.out.len() as u64 * 8 + u64::from(self.nbits)
+    }
+
+    fn flush(&mut self) {
+        if self.nbits > 0 {
+            self.out.push((self.acc << (8 - self.nbits)) as u8);
+        }
+        self.acc = 0;
+        self.nbits = 0;
+    }
+}
+
+/// `bswap_buf` (bswapdsp.c): byte-swap each 32-bit word in place.
+fn bswap_words(buf: &mut [u8]) {
+    for c in buf.chunks_exact_mut(4) {
+        c.swap(0, 3);
+        c.swap(1, 2);
+    }
+}
+
+/// `heap_sift` from libavcodec/huffman.c (min-heap on `.val` only).
+fn heap_sift(h: &mut [(u64, i32)], root: usize, size: usize) {
+    let mut root = root;
+    while root * 2 + 1 < size {
+        let mut child = root * 2 + 1;
+        if child < size - 1 && h[child].0 > h[child + 1].0 {
+            child += 1;
+        }
+        if h[root].0 > h[child].0 {
+            h.swap(root, child);
+            root = child;
+        } else {
+            break;
+        }
+    }
+}
+
+/// `ff_huff_gen_len_table` (libavcodec/huffman.c) — heap Huffman with the
+/// exact upstream tie-breaking (strict `>` comparisons, merged node reinserted
+/// at the root with `val = INT64_MAX + min1v` wrapping).
+pub(crate) fn huff_gen_len_table(dst: &mut [u8], stats: &[u64], skip0: bool) {
+    let stats_size = stats.len();
+    let mut map: Vec<usize> = Vec::with_capacity(stats_size);
+    for i in 0..stats_size {
+        dst[i] = 255;
+        if stats[i] != 0 || !skip0 {
+            map.push(i);
+        }
+    }
+    let size = map.len();
+    if size == 0 {
+        return;
+    }
+    // Upstream leaves `up[]` uninitialised for a single symbol; resolve that
+    // undefined behaviour deterministically (one-bit code).
+    if size == 1 {
+        dst[map[0]] = 1;
+        return;
+    }
+    let mut h: Vec<(u64, i32)> = vec![(0, 0); size];
+    let mut up: Vec<i32> = vec![0; 2 * size];
+    let mut len: Vec<u8> = vec![0; 2 * size];
+    let mut offset: u64 = 1;
+    loop {
+        for i in 0..size {
+            h[i] = ((stats[map[i]] << 14) + offset, i as i32);
+        }
+        for i in (0..size / 2).rev() {
+            heap_sift(&mut h, i, size);
+        }
+        for next in size..size * 2 - 1 {
+            let min1v = h[0].0;
+            up[h[0].1 as usize] = next as i32;
+            h[0].0 = i64::MAX as u64;
+            heap_sift(&mut h, 0, size);
+            up[h[0].1 as usize] = next as i32;
+            h[0].1 = next as i32;
+            h[0].0 = h[0].0.wrapping_add(min1v);
+            heap_sift(&mut h, 0, size);
+        }
+        len[2 * size - 2] = 0;
+        for i in (size..2 * size - 2).rev() {
+            len[i] = len[up[i] as usize].wrapping_add(1);
+        }
+        let mut i = 0;
+        while i < size {
+            dst[map[i]] = len[up[i] as usize].wrapping_add(1);
+            if dst[map[i]] >= 32 {
+                break;
+            }
+            i += 1;
+        }
+        if i == size {
+            break;
+        }
+        offset <<= 1;
+    }
+}
+
+/// `store_table` (huffyuvenc.c): run-length packed code lengths.
+fn store_table(len: &[u8], n: usize, buf: &mut Vec<u8>) -> Result<(), i32> {
+    let mut i = 0usize;
+    while i < n {
+        let val = len[i];
+        let mut repeat = 0usize;
+        while i < n && len[i] == val && repeat < 255 {
+            repeat += 1;
+            i += 1;
+        }
+        if val == 0 || val >= 32 || repeat == 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        if repeat > 7 {
+            buf.push(val);
+            buf.push(repeat as u8);
+        } else {
+            buf.push(val | ((repeat as u8) << 5));
+        }
+    }
+    Ok(())
+}
+
+#[inline]
+fn rd16(buf: &[u8], i: usize) -> u16 {
+    u16::from_ne_bytes([buf[2 * i], buf[2 * i + 1]])
+}
+
+#[inline]
+fn wr16(buf: &mut [u8], i: usize, v: u16) {
+    let b = v.to_ne_bytes();
+    buf[2 * i] = b[0];
+    buf[2 * i + 1] = b[1];
+}
+
+/// `diff_bytes` (lossless_videoencdsp.c / huffyuvencdsp.c `diff_int16`):
+/// byte-wise (masked sample-wise) subtraction; a negative length is a no-op
+/// exactly like the C loops.
+fn enc_diff_bytes(dst: &mut [u8], src1: &[u8], src2: &[u8], w: i32) {
+    let mut i = 0i32;
+    while i < w {
+        let k = i as usize;
+        dst[k] = src1[k].wrapping_sub(src2[k]);
+        i += 1;
+    }
+}
+
+fn enc_diff_int16(dst: &mut [u8], src1: &[u8], src2: &[u8], mask: u32, w: i32) {
+    let mut i = 0i32;
+    while i < w {
+        let k = i as usize;
+        let v = (u32::from(rd16(src1, k)).wrapping_sub(u32::from(rd16(src2, k)))) & mask;
+        wr16(dst, k, v as u16);
+        i += 1;
+    }
+}
+
+/// `sub_left_prediction` 8-bit path: first `min(w,32)` samples scalar, the
+/// remainder via `diff_bytes` (byte-identical to a full left-difference).
+fn enc_sub_left(dst: &mut [u8], src: &[u8], w: usize, mut left: i32) -> i32 {
+    let min_width = w.min(32);
+    for i in 0..min_width {
+        let t = i32::from(src[i]);
+        dst[i] = (t - left) as u8;
+        left = t;
+    }
+    if w < 32 {
+        return left;
+    }
+    for i in 32..w {
+        dst[i] = src[i].wrapping_sub(src[i - 1]);
+    }
+    i32::from(src[w - 1])
+}
+
+/// `sub_left_prediction` >8 bps path (`diff_int16` with mask).
+fn enc_sub_left16(dst: &mut [u8], src: &[u8], w: usize, mut left: i32, mask: u32) -> i32 {
+    let min_width = w.min(32);
+    for i in 0..min_width {
+        let t = i32::from(rd16(src, i));
+        wr16(dst, i, (t - left) as u16);
+        left = t;
+    }
+    if w < 32 {
+        return left;
+    }
+    for i in 32..w {
+        let v = (u32::from(rd16(src, i)).wrapping_sub(u32::from(rd16(src, i - 1)))) & mask;
+        wr16(dst, i, v as u16);
+    }
+    i32::from(rd16(src, w - 1))
+}
+
+/// `sub_median_pred_c`.
+fn enc_sub_median(dst: &mut [u8], src1: &[u8], src2: &[u8], w: usize, left: &mut i32, left_top: &mut i32) {
+    let mut l = *left as u8;
+    let mut lt = *left_top as u8;
+    for i in 0..w {
+        let pred = mid_pred(
+            i32::from(l),
+            i32::from(src1[i]),
+            (i32::from(l) + i32::from(src1[i]) - i32::from(lt)) & 0xFF,
+        );
+        lt = src1[i];
+        l = src2[i];
+        dst[i] = l.wrapping_sub(pred as u8);
+    }
+    *left = i32::from(l);
+    *left_top = i32::from(lt);
+}
+
+/// `sub_hfyu_median_pred_int16_c`.
+fn enc_sub_median16(
+    dst: &mut [u8],
+    src1: &[u8],
+    src2: &[u8],
+    mask: u32,
+    w: usize,
+    left: &mut i32,
+    left_top: &mut i32,
+) {
+    let mut l = *left as u16;
+    let mut lt = *left_top as u16;
+    for i in 0..w {
+        let s1 = rd16(src1, i);
+        let pred = mid_pred(
+            i32::from(l),
+            i32::from(s1),
+            (i32::from(l) + i32::from(s1) - i32::from(lt)) & mask as i32,
+        );
+        lt = s1;
+        l = rd16(src2, i);
+        let v = ((i32::from(l) - pred) as u32) & mask;
+        wr16(dst, i, v as u16);
+    }
+    *left = i32::from(l);
+    *left_top = i32::from(lt);
+}
+
+#[derive(Debug, Clone)]
+struct EncCtx {
+    predictor: i32,
+    context: bool,
+    interlaced: bool,
+    version: i32,
+    bps: i32,
+    mask: u32,
+    vlc_n: usize,
+    alpha: bool,
+    chroma: bool,
+    chroma_h_shift: i32,
+    chroma_v_shift: i32,
+    bitstream_bpp: i32,
+    width: i32,
+    height: i32,
+    pix_fmt: i32,
+    stats: Vec<Vec<u64>>,
+    len: Vec<Vec<u8>>,
+    bits: Vec<Vec<u32>>,
+    temp: [Vec<u8>; 3],
+}
+
+impl EncCtx {
+    /// `encode_422_bitstream`.
+    fn write_422(&mut self, bw: &mut BitWriter, temp: &[Vec<u8>; 3], offset: usize, count: usize) {
+        let count = count / 2;
+        for i in 0..count {
+            let y0 = temp[0][offset + 2 * i] as usize;
+            let y1 = temp[0][offset + 2 * i + 1] as usize;
+            let u0 = temp[1][offset / 2 + i] as usize;
+            let v0 = temp[2][offset / 2 + i] as usize;
+            if self.context {
+                self.stats[0][y0] += 1;
+            }
+            bw.put_bits(u32::from(self.len[0][y0]), self.bits[0][y0]);
+            if self.context {
+                self.stats[1][u0] += 1;
+            }
+            bw.put_bits(u32::from(self.len[1][u0]), self.bits[1][u0]);
+            if self.context {
+                self.stats[0][y1] += 1;
+            }
+            bw.put_bits(u32::from(self.len[0][y1]), self.bits[0][y1]);
+            if self.context {
+                self.stats[2][v0] += 1;
+            }
+            bw.put_bits(u32::from(self.len[2][v0]), self.bits[2][v0]);
+        }
+    }
+
+    /// `encode_gray_bitstream`.
+    fn write_gray(&mut self, bw: &mut BitWriter, temp0: &[u8], count: usize) {
+        let count = count / 2;
+        for i in 0..count {
+            let y0 = temp0[2 * i] as usize;
+            let y1 = temp0[2 * i + 1] as usize;
+            if self.context {
+                self.stats[0][y0] += 1;
+                self.stats[0][y1] += 1;
+            }
+            bw.put_bits(u32::from(self.len[0][y0]), self.bits[0][y0]);
+            bw.put_bits(u32::from(self.len[0][y1]), self.bits[0][y1]);
+        }
+    }
+
+    /// `encode_bgra_bitstream` (planes = 3 for RGB24, 4 for RGB32).
+    fn write_bgra(&mut self, bw: &mut BitWriter, temp0: &[u8], count: usize, planes: usize) {
+        for i in 0..count {
+            let g = temp0[if planes == 3 { 3 * i + 1 } else { 4 * i + 1 }] as usize;
+            let b = temp0[if planes == 3 { 3 * i + 2 } else { 4 * i }].wrapping_sub(g as u8)
+                as usize;
+            let r = temp0[if planes == 3 { 3 * i } else { 4 * i + 2 }].wrapping_sub(g as u8)
+                as usize;
+            if self.context {
+                self.stats[0][b] += 1;
+                self.stats[1][g] += 1;
+                self.stats[2][r] += 1;
+                if planes == 4 {
+                    let a = temp0[4 * i + 3] as usize;
+                    self.stats[2][a] += 1;
+                }
+            }
+            bw.put_bits(u32::from(self.len[1][g]), self.bits[1][g]);
+            bw.put_bits(u32::from(self.len[0][b]), self.bits[0][b]);
+            bw.put_bits(u32::from(self.len[2][r]), self.bits[2][r]);
+            if planes == 4 {
+                let a = temp0[4 * i + 3] as usize;
+                bw.put_bits(u32::from(self.len[2][a]), self.bits[2][a]);
+            }
+        }
+    }
+
+    /// `encode_plane_bitstream` for the v3 per-plane modes.
+    fn write_plane(&mut self, bw: &mut BitWriter, temp0: &[u8], width: usize, plane: usize) {
+        let count = width / 2;
+        if self.bps <= 8 {
+            for i in 0..count {
+                let y0 = temp0[2 * i] as usize;
+                let y1 = temp0[2 * i + 1] as usize;
+                if self.context {
+                    self.stats[plane][y0] += 1;
+                    self.stats[plane][y1] += 1;
+                }
+                bw.put_bits(u32::from(self.len[plane][y0]), self.bits[plane][y0]);
+                bw.put_bits(u32::from(self.len[plane][y1]), self.bits[plane][y1]);
+            }
+            if width & 1 != 0 {
+                let y0 = temp0[width - 1] as usize;
+                if self.context {
+                    self.stats[plane][y0] += 1;
+                }
+                bw.put_bits(u32::from(self.len[plane][y0]), self.bits[plane][y0]);
+            }
+        } else if self.bps <= 14 {
+            let mask = self.mask;
+            for i in 0..count {
+                let y0 = (u32::from(rd16(temp0, 2 * i)) & mask) as usize;
+                let y1 = (u32::from(rd16(temp0, 2 * i + 1)) & mask) as usize;
+                if self.context {
+                    self.stats[plane][y0] += 1;
+                    self.stats[plane][y1] += 1;
+                }
+                bw.put_bits(u32::from(self.len[plane][y0]), self.bits[plane][y0]);
+                bw.put_bits(u32::from(self.len[plane][y1]), self.bits[plane][y1]);
+            }
+            if width & 1 != 0 {
+                let y0 = (u32::from(rd16(temp0, width - 1)) & mask) as usize;
+                if self.context {
+                    self.stats[plane][y0] += 1;
+                }
+                bw.put_bits(u32::from(self.len[plane][y0]), self.bits[plane][y0]);
+            }
+        } else {
+            for i in 0..count {
+                let y0 = rd16(temp0, 2 * i) as usize;
+                let y1 = rd16(temp0, 2 * i + 1) as usize;
+                if self.context {
+                    self.stats[plane][y0 >> 2] += 1;
+                    self.stats[plane][y1 >> 2] += 1;
+                }
+                bw.put_bits(u32::from(self.len[plane][y0 >> 2]), self.bits[plane][y0 >> 2]);
+                bw.put_bits(2, (y0 & 3) as u32);
+                bw.put_bits(u32::from(self.len[plane][y1 >> 2]), self.bits[plane][y1 >> 2]);
+                bw.put_bits(2, (y1 & 3) as u32);
+            }
+            if width & 1 != 0 {
+                let y0 = rd16(temp0, width - 1) as usize;
+                if self.context {
+                    self.stats[plane][y0 >> 2] += 1;
+                }
+                bw.put_bits(u32::from(self.len[plane][y0 >> 2]), self.bits[plane][y0 >> 2]);
+                bw.put_bits(2, (y0 & 3) as u32);
+            }
+        }
+    }
+}
+
+/// `store_huffman_tables`: (re)build the code length/code tables from the
+/// running statistics and append their packed form to `buf`.
+fn enc_store_huffman_tables(
+    version: i32,
+    alpha: bool,
+    chroma: bool,
+    vlc_n: usize,
+    stats: &[Vec<u64>],
+    len: &mut [Vec<u8>],
+    bits: &mut [Vec<u32>],
+    buf: &mut Vec<u8>,
+) -> Result<usize, i32> {
+    let count = if version > 2 {
+        1 + alpha as usize + 2 * chroma as usize
+    } else {
+        3
+    };
+    for i in 0..count {
+        huff_gen_len_table(&mut len[i], &stats[i], false);
+        generate_bits_table(&len[i], &mut bits[i], vlc_n)?;
+        store_table(&len[i], vlc_n, buf)?;
+    }
+    Ok(buf.len())
+}
+
+fn enc_is_v3_pix_fmt(fmt: i32) -> bool {
+    fmt == AV_PIX_FMT_YUV444P
+        || fmt == AV_PIX_FMT_YUV410P
+        || fmt == AV_PIX_FMT_YUV411P
+        || fmt == AV_PIX_FMT_YUV440P
+        || fmt == AV_PIX_FMT_GBRP
+        || fmt == AV_PIX_FMT_GRAY8
+        || fmt == AV_PIX_FMT_YUVA420P
+        || fmt == AV_PIX_FMT_YUVA422P
+        || fmt == AV_PIX_FMT_YUVA444P
+        || fmt == AV_PIX_FMT_GBRAP
+        || fmt == AV_PIX_FMT_YUV420P10LE
+        || fmt == AV_PIX_FMT_YUV422P10LE
+        || fmt == AV_PIX_FMT_YUV444P10LE
+        || fmt == AV_PIX_FMT_GBRP10LE
+        || fmt == AV_PIX_FMT_GBRP10
+        || fmt == AV_PIX_FMT_GBRP16LE
+        || fmt == AV_PIX_FMT_GRAY16LE
+}
+
+/// Huffyuv / FFVHuff encoder (`libavcodec/huffyuvenc.c`).
+pub struct HuffyuvEncoder {
+    /// Prediction method: 0 = left, 1 = plane, 2 = median (`pred` option).
+    pub predictor: i32,
+    /// Per-frame Huffman tables (`context` option; ffvhuff only upstream).
+    pub context: bool,
+    /// Interlaced row pairing (`AV_CODEC_FLAG_INTERLACED_ME`).
+    pub interlaced: bool,
+    codec_id: i32,
+    queue: std::collections::VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    ctx: Option<EncCtx>,
+    extradata: Vec<u8>,
+}
+
+impl HuffyuvEncoder {
+    /// Encoder for `codec_id` (`AV_CODEC_ID_HUFFYUV` or `AV_CODEC_ID_FFVHUFF`)
+    /// with upstream defaults: left predictor, static tables.
+    #[must_use]
+    pub fn new(codec_id: i32) -> Self {
+        Self::with_options(codec_id, 0, false, false)
+    }
+
+    /// Encoder with explicit options (mirrors the `pred` / `context` /
+    /// interlaced-flag AVOptions).
+    #[must_use]
+    pub fn with_options(codec_id: i32, predictor: i32, context: bool, interlaced: bool) -> Self {
+        Self {
+            predictor,
+            context,
+            interlaced,
+            codec_id,
+            queue: std::collections::VecDeque::new(),
+            flushed: false,
+            opened: false,
+            ctx: None,
+            extradata: Vec::new(),
+        }
+    }
+
+    /// Extradata generated by `open` (upstream `avctx->extradata`).
+    #[must_use]
+    pub fn extradata(&self) -> &[u8] {
+        &self.extradata
+    }
+
+    /// `encode_init`.
+    fn init(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        let pix_fmt = par.format;
+        let desc = rustmpeg_util::av_pix_fmt_desc_get(pix_fmt).ok_or(AVERROR_INVALIDDATA)?;
+        let width = par.width;
+        let height = par.height;
+        if width <= 0 || height <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let predictor = self.predictor;
+        if !(0..=2).contains(&predictor) {
+            return Err(AVERROR_EINVAL);
+        }
+        let context = self.context;
+        let interlaced = self.interlaced;
+        let bps = desc.comp[0].depth;
+        if !(1..=16).contains(&bps) {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let mask = (1u32 << bps) - 1;
+        let vlc_n = (1usize << bps).min(ENC_MAX_VLC_N);
+        // Upstream reads desc->flags; `av_pix_fmt_flags` carries the same
+        // ABI flags (and is authoritative where the descriptor data lags).
+        let fmt_flags = av_pix_fmt_flags(pix_fmt);
+        let yuv = fmt_flags & AV_PIX_FMT_FLAG_RGB == 0 && desc.nb_components >= 2;
+        let chroma = desc.nb_components > 2;
+        let alpha = fmt_flags & AV_PIX_FMT_FLAG_ALPHA != 0;
+        let planar = fmt_flags & AV_PIX_FMT_FLAG_PLANAR != 0;
+        let chroma_h_shift = desc.log2_chroma_w;
+        let chroma_v_shift = desc.log2_chroma_h;
+
+        let mut version = 2i32;
+        let mut bitstream_bpp = 0i32;
+        if pix_fmt == AV_PIX_FMT_YUV420P || pix_fmt == AV_PIX_FMT_YUV422P {
+            if width & 1 != 0 {
+                return Err(AVERROR_EINVAL);
+            }
+            bitstream_bpp = if pix_fmt == AV_PIX_FMT_YUV420P { 12 } else { 16 };
+        } else if enc_is_v3_pix_fmt(pix_fmt) {
+            version = 3;
+        } else if pix_fmt == AV_PIX_FMT_BGRA || pix_fmt == AV_PIX_FMT_0RGB {
+            bitstream_bpp = 32;
+        } else if pix_fmt == AV_PIX_FMT_RGB24 {
+            bitstream_bpp = 24;
+        } else {
+            // Upstream gates this through CODEC_PIXFMTS (av_unreachable).
+            return Err(AVERROR_INVALIDDATA);
+        }
+
+        let decorrelate = bitstream_bpp >= 24 && !yuv && !planar;
+
+        if bitstream_bpp >= 24 && predictor == PRED_MEDIAN && version <= 2 {
+            return Err(AVERROR_EINVAL);
+        }
+        if predictor == PRED_MEDIAN
+            && version <= 2
+            && (width < 4 || height < (2 + i32::from(interlaced)) << chroma_v_shift)
+        {
+            return Err(AVERROR_EINVAL);
+        }
+
+        let mut ed = vec![0u8; 4];
+        ed[0] = (predictor | (i32::from(decorrelate) << 6)) as u8;
+        ed[2] = if interlaced { 0x10 } else { 0x20 };
+        if context {
+            ed[2] |= 0x40;
+        }
+        if version < 3 {
+            ed[1] = bitstream_bpp as u8;
+            ed[3] = 0;
+        } else {
+            ed[1] = (((bps - 1) << 4) | chroma_h_shift | (chroma_v_shift << 2)) as u8;
+            if chroma {
+                ed[2] |= if yuv { 1 } else { 2 };
+            }
+            if alpha {
+                ed[2] |= 4;
+            }
+            ed[3] = 1;
+        }
+
+        let mut stats = vec![vec![0u64; vlc_n]; 4];
+        for i in 0..4 {
+            for j in 0..vlc_n {
+                let d = j.min(vlc_n - j) as i64;
+                stats[i][j] = 100_000_000u64 / ((d * d + 1) as u64);
+            }
+        }
+        let mut len = vec![vec![0u8; vlc_n]; 4];
+        let mut bits = vec![vec![0u32; vlc_n]; 4];
+
+        enc_store_huffman_tables(
+            version, alpha, chroma, vlc_n, &stats, &mut len, &mut bits, &mut ed,
+        )?;
+
+        if context {
+            for i in 0..4 {
+                let pels = (i64::from(width) * i64::from(height)) / if i != 0 { 40 } else { 10 };
+                for j in 0..vlc_n {
+                    let d = j.min(vlc_n - j) as i64;
+                    stats[i][j] = (pels / (d * d + 1)) as u64;
+                }
+            }
+        } else {
+            for s in stats.iter_mut() {
+                s.iter_mut().for_each(|v| *v = 0);
+            }
+        }
+
+        let temp = [
+            vec![0u8; 4 * width as usize + 16],
+            vec![0u8; 4 * width as usize + 16],
+            vec![0u8; 4 * width as usize + 16],
+        ];
+
+        self.ctx = Some(EncCtx {
+            predictor,
+            context,
+            interlaced,
+            version,
+            bps,
+            mask,
+            vlc_n,
+            alpha,
+            chroma,
+            chroma_h_shift,
+            chroma_v_shift,
+            bitstream_bpp,
+            width,
+            height,
+            pix_fmt,
+            stats,
+            len,
+            bits,
+            temp,
+        });
+        self.extradata = ed;
+        Ok(())
+    }
+}
+
+/// Row view of a planar frame (positive linesize required).
+fn enc_row8<'a>(frame: &'a AVFrame, plane: usize, y: usize, need: usize) -> Result<&'a [u8], i32> {
+    let ls = frame.linesize[plane];
+    if ls <= 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let start = y.checked_mul(ls as usize).ok_or(AVERROR_INVALIDDATA)?;
+    let data = frame.plane(plane);
+    if start.checked_add(need).map_or(true, |e| e > data.len()) {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    Ok(&data[start..start + need])
+}
+
+/// `sub_left_prediction_bgr32` (start is in pixels; the C caller passes
+/// `data + 4` for the first row, i.e. start = 1).
+fn enc_sub_left_bgr32(
+    dst: &mut [u8],
+    row: &[u8],
+    start: usize,
+    w: usize,
+    red: &mut i32,
+    green: &mut i32,
+    blue: &mut i32,
+    alpha: &mut i32,
+) {
+    let min_width = w.min(8);
+    let (mut r, mut g, mut b, mut a) = (*red, *green, *blue, *alpha);
+    for i in 0..min_width {
+        let idx = (start + i) * 4;
+        let rt = i32::from(row[idx + 2]);
+        let gt = i32::from(row[idx + 1]);
+        let bt = i32::from(row[idx]);
+        let at = i32::from(row[idx + 3]);
+        dst[i * 4 + 2] = (rt - r) as u8;
+        dst[i * 4 + 1] = (gt - g) as u8;
+        dst[i * 4] = (bt - b) as u8;
+        dst[i * 4 + 3] = (at - a) as u8;
+        r = rt;
+        g = gt;
+        b = bt;
+        a = at;
+    }
+    let src_off = start * 4;
+    let wlen = (w * 4) as i32 - 32;
+    if wlen > 0 {
+        for k in 0..wlen as usize {
+            dst[32 + k] = row[src_off + 32 + k].wrapping_sub(row[src_off + 32 + k - 4]);
+        }
+    }
+    let last = (start + w) as isize - 1;
+    if last >= 0 {
+        let li = last as usize * 4;
+        *red = i32::from(row[li + 2]);
+        *green = i32::from(row[li + 1]);
+        *blue = i32::from(row[li]);
+        *alpha = i32::from(row[li + 3]);
+    }
+}
+
+/// `sub_left_prediction_rgb24` (start in pixels).
+fn enc_sub_left_rgb24(
+    dst: &mut [u8],
+    row: &[u8],
+    start: usize,
+    w: usize,
+    red: &mut i32,
+    green: &mut i32,
+    blue: &mut i32,
+) {
+    let min_width = w.min(16);
+    let (mut r, mut g, mut b) = (*red, *green, *blue);
+    for i in 0..min_width {
+        let idx = (start + i) * 3;
+        let rt = i32::from(row[idx]);
+        let gt = i32::from(row[idx + 1]);
+        let bt = i32::from(row[idx + 2]);
+        dst[i * 3] = (rt - r) as u8;
+        dst[i * 3 + 1] = (gt - g) as u8;
+        dst[i * 3 + 2] = (bt - b) as u8;
+        r = rt;
+        g = gt;
+        b = bt;
+    }
+    let src_off = start * 3;
+    let wlen = (w * 3) as i32 - 48;
+    if wlen > 0 {
+        for k in 0..wlen as usize {
+            dst[48 + k] = row[src_off + 48 + k].wrapping_sub(row[src_off + 48 + k - 3]);
+        }
+    }
+    let last = (start + w) as isize - 1;
+    if last >= 0 {
+        let li = last as usize * 3;
+        *red = i32::from(row[li]);
+        *green = i32::from(row[li + 1]);
+        *blue = i32::from(row[li + 2]);
+    }
+}
+
+/// `encode_frame` for YUV422P / YUV420P (v2 bitstream_bpp 16 / 12).
+fn enc_422(
+    ctx: &mut EncCtx,
+    frame: &AVFrame,
+    bw: &mut BitWriter,
+    temp: &mut [Vec<u8>; 3],
+) -> Result<(), i32> {
+    let width = ctx.width as usize;
+    let width2 = width >> 1;
+    let height = ctx.height as usize;
+    let interlaced = ctx.interlaced;
+    let fake_ys = if interlaced { 2usize } else { 1 };
+
+    let r0 = enc_row8(frame, 0, 0, width)?;
+    let r1 = enc_row8(frame, 1, 0, width2)?;
+    let r2 = enc_row8(frame, 2, 0, width2)?;
+    let mut leftv = i32::from(r2[0]);
+    bw.put_bits(8, leftv as u32);
+    let mut lefty = i32::from(r0[1]);
+    bw.put_bits(8, lefty as u32);
+    let mut leftu = i32::from(r1[0]);
+    bw.put_bits(8, leftu as u32);
+    bw.put_bits(8, u32::from(r0[0]));
+
+    lefty = enc_sub_left(&mut temp[0], r0, width, 0);
+    leftu = enc_sub_left(&mut temp[1], r1, width2, 0);
+    leftv = enc_sub_left(&mut temp[2], r2, width2, 0);
+
+    ctx.write_422(bw, temp, 2, width - 2);
+
+    if ctx.predictor == PRED_MEDIAN {
+        let mut lefttopy;
+        let mut lefttopu;
+        let mut lefttopv;
+        let mut cy = 1usize;
+        let mut y = 1usize;
+        if interlaced {
+            lefty = enc_sub_left(&mut temp[0], enc_row8(frame, 0, 1, width)?, width, lefty);
+            leftu = enc_sub_left(&mut temp[1], enc_row8(frame, 1, 1, width2)?, width2, leftu);
+            leftv = enc_sub_left(&mut temp[2], enc_row8(frame, 2, 1, width2)?, width2, leftv);
+            ctx.write_422(bw, temp, 0, width);
+            y += 1;
+            cy += 1;
+        }
+
+        lefty = enc_sub_left(&mut temp[0], enc_row8(frame, 0, y, 4)?, 4, lefty);
+        leftu = enc_sub_left(&mut temp[1], enc_row8(frame, 1, cy, 2)?, 2, leftu);
+        leftv = enc_sub_left(&mut temp[2], enc_row8(frame, 2, cy, 2)?, 2, leftv);
+
+        ctx.write_422(bw, temp, 0, 4);
+
+        lefttopy = i32::from(enc_row8(frame, 0, 0, width)?[3]);
+        lefttopu = i32::from(enc_row8(frame, 1, 0, width2)?[1]);
+        lefttopv = i32::from(enc_row8(frame, 2, 0, width2)?[1]);
+
+        {
+            let s1 = enc_row8(frame, 0, 0, width)?;
+            let s2 = enc_row8(frame, 0, y, width)?;
+            enc_sub_median(&mut temp[0], &s1[4..], &s2[4..], width - 4, &mut lefty, &mut lefttopy);
+        }
+        {
+            let s1 = enc_row8(frame, 1, 0, width2)?;
+            let s2 = enc_row8(frame, 1, cy, width2)?;
+            enc_sub_median(&mut temp[1], &s1[2..], &s2[2..], width2 - 2, &mut leftu, &mut lefttopu);
+        }
+        {
+            let s1 = enc_row8(frame, 2, 0, width2)?;
+            let s2 = enc_row8(frame, 2, cy, width2)?;
+            enc_sub_median(&mut temp[2], &s1[2..], &s2[2..], width2 - 2, &mut leftv, &mut lefttopv);
+        }
+        ctx.write_422(bw, temp, 0, width - 4);
+        y += 1;
+        cy += 1;
+
+        while y < height {
+            if ctx.bitstream_bpp == 12 {
+                while 2 * cy > y {
+                    let ydst = enc_row8(frame, 0, y, width)?;
+                    if y >= fake_ys {
+                        let prev = enc_row8(frame, 0, y - fake_ys, width)?;
+                        enc_sub_median(&mut temp[0], prev, ydst, width, &mut lefty, &mut lefttopy);
+                    }
+                    ctx.write_gray(bw, &temp[0], width);
+                    y += 1;
+                }
+                if y >= height {
+                    break;
+                }
+            }
+            let ydst = enc_row8(frame, 0, y, width)?;
+            let udst = enc_row8(frame, 1, cy, width2)?;
+            let vdst = enc_row8(frame, 2, cy, width2)?;
+            let yprev = enc_row8(frame, 0, y - fake_ys, width)?;
+            let uprev = enc_row8(frame, 1, cy - fake_ys, width2)?;
+            let vprev = enc_row8(frame, 2, cy - fake_ys, width2)?;
+            enc_sub_median(&mut temp[0], yprev, ydst, width, &mut lefty, &mut lefttopy);
+            enc_sub_median(&mut temp[1], uprev, udst, width2, &mut leftu, &mut lefttopu);
+            enc_sub_median(&mut temp[2], vprev, vdst, width2, &mut leftv, &mut lefttopv);
+            ctx.write_422(bw, temp, 0, width);
+            y += 1;
+            cy += 1;
+        }
+    } else {
+        let mut y = 1usize;
+        let mut cy = 1usize;
+        while y < height {
+            if ctx.bitstream_bpp == 12 {
+                let ydst = enc_row8(frame, 0, y, width)?;
+                if ctx.predictor == PRED_PLANE && (interlaced as usize) < y {
+                    let prev = enc_row8(frame, 0, y - fake_ys, width)?;
+                    enc_diff_bytes(&mut temp[1], ydst, prev, width as i32);
+                    let src = temp[1].clone();
+                    lefty = enc_sub_left(&mut temp[0], &src, width, lefty);
+                } else {
+                    lefty = enc_sub_left(&mut temp[0], ydst, width, lefty);
+                }
+                ctx.write_gray(bw, &temp[0], width);
+                y += 1;
+                if y >= height {
+                    break;
+                }
+            }
+            let ydst = enc_row8(frame, 0, y, width)?;
+            let udst = enc_row8(frame, 1, cy, width2)?;
+            let vdst = enc_row8(frame, 2, cy, width2)?;
+            if ctx.predictor == PRED_PLANE && (interlaced as usize) < cy {
+                let yprev = enc_row8(frame, 0, y - fake_ys, width)?;
+                let uprev = enc_row8(frame, 1, cy - fake_ys, width2)?;
+                let vprev = enc_row8(frame, 2, cy - fake_ys, width2)?;
+                enc_diff_bytes(&mut temp[1], ydst, yprev, width as i32);
+                enc_diff_bytes(&mut temp[2], udst, uprev, width2 as i32);
+                {
+                    let (t2a, t2b) = temp[2].split_at_mut(width2);
+                    enc_diff_bytes(t2b, vdst, vprev, width2 as i32);
+                    let _ = t2a;
+                }
+                {
+                    let [t0, t1, t2] = temp;
+                    lefty = enc_sub_left(t0, t1, width, lefty);
+                    leftu = enc_sub_left(t1, t2, width2, leftu);
+                    let (t2a, t2b) = t2.split_at_mut(width2);
+                    leftv = enc_sub_left(t2a, t2b, width2, leftv);
+                }
+            } else {
+                let [t0, t1, t2] = temp;
+                lefty = enc_sub_left(t0, ydst, width, lefty);
+                leftu = enc_sub_left(t1, udst, width2, leftu);
+                leftv = enc_sub_left(t2, vdst, width2, leftv);
+            }
+            ctx.write_422(bw, temp, 0, width);
+            y += 1;
+            cy += 1;
+        }
+    }
+    Ok(())
+}
+
+/// `encode_frame` for version 3 planar formats (`encode_plane_bitstream`).
+fn enc_planes(
+    ctx: &mut EncCtx,
+    frame: &AVFrame,
+    bw: &mut BitWriter,
+    temp: &mut [Vec<u8>; 3],
+) -> Result<(), i32> {
+    let width = ctx.width as usize;
+    let height = ctx.height as usize;
+    let interlaced = ctx.interlaced;
+    let fake_s = if interlaced { 2usize } else { 1 };
+    let bps = ctx.bps;
+    let mask = ctx.mask;
+    let nplanes = 1 + 2 * usize::from(ctx.chroma) + usize::from(ctx.alpha);
+    for plane in 0..nplanes {
+        let mut w = width;
+        let mut h = height;
+        if ctx.chroma && (plane == 1 || plane == 2) {
+            w >>= ctx.chroma_h_shift;
+            h >>= ctx.chroma_v_shift;
+        }
+        let wb = if bps > 8 { 2 * w } else { w };
+        let mut left = if bps <= 8 {
+            enc_sub_left(&mut temp[0], enc_row8(frame, plane, 0, wb)?, w, 0)
+        } else {
+            enc_sub_left16(&mut temp[0], enc_row8(frame, plane, 0, wb)?, w, 0, mask)
+        };
+        ctx.write_plane(bw, &temp[0], w, plane);
+
+        if ctx.predictor == PRED_MEDIAN {
+            let mut y = 1usize;
+            if interlaced && h > 1 {
+                left = if bps <= 8 {
+                    enc_sub_left(&mut temp[0], enc_row8(frame, plane, 1, wb)?, w, left)
+                } else {
+                    enc_sub_left16(&mut temp[0], enc_row8(frame, plane, 1, wb)?, w, left, mask)
+                };
+                ctx.write_plane(bw, &temp[0], w, plane);
+                y += 1;
+            }
+            let row0 = enc_row8(frame, plane, 0, wb)?;
+            let mut lefttop = if bps <= 8 {
+                i32::from(row0[0])
+            } else {
+                i32::from(rd16(row0, 0)) & 0xFF
+            };
+            while y < h {
+                let dst = enc_row8(frame, plane, y, wb)?;
+                let prev = enc_row8(frame, plane, y - fake_s, wb)?;
+                if bps <= 8 {
+                    enc_sub_median(&mut temp[0], prev, dst, w, &mut left, &mut lefttop);
+                } else {
+                    enc_sub_median16(&mut temp[0], prev, dst, mask, w, &mut left, &mut lefttop);
+                }
+                ctx.write_plane(bw, &temp[0], w, plane);
+                y += 1;
+            }
+        } else {
+            for y in 1..h {
+                let dst = enc_row8(frame, plane, y, wb)?;
+                if ctx.predictor == PRED_PLANE && (interlaced as usize) < y {
+                    let prev = enc_row8(frame, plane, y - fake_s, wb)?;
+                    if bps <= 8 {
+                        enc_diff_bytes(&mut temp[1], dst, prev, w as i32);
+                        let src = temp[1].clone();
+                        left = enc_sub_left(&mut temp[0], &src, w, left);
+                    } else {
+                        enc_diff_int16(&mut temp[1], dst, prev, mask, w as i32);
+                        let src = temp[1].clone();
+                        left = enc_sub_left16(&mut temp[0], &src, w, left, mask);
+                    }
+                } else if bps <= 8 {
+                    left = enc_sub_left(&mut temp[0], dst, w, left);
+                } else {
+                    left = enc_sub_left16(&mut temp[0], dst, w, left, mask);
+                }
+                ctx.write_plane(bw, &temp[0], w, plane);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `encode_frame` for AV_PIX_FMT_RGB32 (BGRA / 0RGB on a little-endian host).
+fn enc_bgr32(
+    ctx: &mut EncCtx,
+    frame: &AVFrame,
+    bw: &mut BitWriter,
+    temp: &mut [Vec<u8>; 3],
+) -> Result<(), i32> {
+    let width = ctx.width as usize;
+    let height = ctx.height as usize;
+    let interlaced = ctx.interlaced as usize;
+    let ls = frame.linesize[0];
+    if ls <= 0 || height == 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let stride = ls as usize;
+    let need = width * 4;
+    let plane = frame.plane(0);
+    if (height - 1)
+        .checked_mul(stride)
+        .and_then(|v| v.checked_add(need))
+        .map_or(true, |end| end > plane.len())
+    {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let row = |yi: usize| -> &[u8] { &plane[yi * stride..yi * stride + need] };
+
+    let base_y = height - 1;
+    let mut leftr;
+    let mut leftg;
+    let mut leftb;
+    let mut lefta;
+    {
+        let r = row(base_y);
+        lefta = i32::from(r[3]);
+        bw.put_bits(8, lefta as u32);
+        leftr = i32::from(r[2]);
+        bw.put_bits(8, leftr as u32);
+        leftg = i32::from(r[1]);
+        bw.put_bits(8, leftg as u32);
+        leftb = i32::from(r[0]);
+        bw.put_bits(8, leftb as u32);
+    }
+    {
+        let r = row(base_y);
+        enc_sub_left_bgr32(
+            &mut temp[0], r, 1, width - 1, &mut leftr, &mut leftg, &mut leftb, &mut lefta,
+        );
+    }
+    ctx.write_bgra(bw, &temp[0], width - 1, 4);
+    for yi in 1..height {
+        let yimg = base_y - yi;
+        let dst = row(yimg);
+        if ctx.predictor == PRED_PLANE && interlaced < yi {
+            let prev = row(yimg + 1 + interlaced);
+            enc_diff_bytes(&mut temp[1], dst, prev, (width * 4) as i32);
+            let src = temp[1].clone();
+            enc_sub_left_bgr32(
+                &mut temp[0], &src, 0, width, &mut leftr, &mut leftg, &mut leftb, &mut lefta,
+            );
+        } else {
+            enc_sub_left_bgr32(
+                &mut temp[0], dst, 0, width, &mut leftr, &mut leftg, &mut leftb, &mut lefta,
+            );
+        }
+        ctx.write_bgra(bw, &temp[0], width, 4);
+    }
+    Ok(())
+}
+
+/// `encode_frame` for AV_PIX_FMT_RGB24.
+fn enc_rgb24(
+    ctx: &mut EncCtx,
+    frame: &AVFrame,
+    bw: &mut BitWriter,
+    temp: &mut [Vec<u8>; 3],
+) -> Result<(), i32> {
+    let width = ctx.width as usize;
+    let height = ctx.height as usize;
+    let interlaced = ctx.interlaced as usize;
+    let ls = frame.linesize[0];
+    if ls <= 0 || height == 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let stride = ls as usize;
+    let need = width * 3;
+    let plane = frame.plane(0);
+    if (height - 1)
+        .checked_mul(stride)
+        .and_then(|v| v.checked_add(need))
+        .map_or(true, |end| end > plane.len())
+    {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let row = |yi: usize| -> &[u8] { &plane[yi * stride..yi * stride + need] };
+
+    let base_y = height - 1;
+    let mut leftr;
+    let mut leftg;
+    let mut leftb;
+    {
+        let r = row(base_y);
+        leftr = i32::from(r[0]);
+        bw.put_bits(8, leftr as u32);
+        leftg = i32::from(r[1]);
+        bw.put_bits(8, leftg as u32);
+        leftb = i32::from(r[2]);
+        bw.put_bits(8, leftb as u32);
+        bw.put_bits(8, 0);
+    }
+    {
+        let r = row(base_y);
+        enc_sub_left_rgb24(&mut temp[0], r, 1, width - 1, &mut leftr, &mut leftg, &mut leftb);
+    }
+    ctx.write_bgra(bw, &temp[0], width - 1, 3);
+    for yi in 1..height {
+        let yimg = base_y - yi;
+        let dst = row(yimg);
+        if ctx.predictor == PRED_PLANE && interlaced < yi {
+            let prev = row(yimg + 1 + interlaced);
+            enc_diff_bytes(&mut temp[1], dst, prev, (width * 3) as i32);
+            let src = temp[1].clone();
+            enc_sub_left_rgb24(&mut temp[0], &src, 0, width, &mut leftr, &mut leftg, &mut leftb);
+        } else {
+            enc_sub_left_rgb24(&mut temp[0], dst, 0, width, &mut leftr, &mut leftg, &mut leftb);
+        }
+        ctx.write_bgra(bw, &temp[0], width, 3);
+    }
+    Ok(())
+}
+
+/// `encode_frame` core: tables (context mode), payload, 31-bit padding,
+/// 32-bit words byte swap.
+fn enc_encode_frame(ctx: &mut EncCtx, frame: &AVFrame) -> Result<Vec<u8>, i32> {
+    let mut tables: Vec<u8> = Vec::new();
+    if ctx.context {
+        {
+            let EncCtx {
+                version,
+                alpha,
+                chroma,
+                vlc_n,
+                stats,
+                len,
+                bits,
+                ..
+            } = ctx;
+            enc_store_huffman_tables(
+                *version, *alpha, *chroma, *vlc_n, stats, len, bits, &mut tables,
+            )?;
+        }
+        for i in 0..4 {
+            for j in 0..ctx.vlc_n {
+                ctx.stats[i][j] >>= 1;
+            }
+        }
+    }
+
+    let mut bw = BitWriter::new();
+    let mut temp = std::mem::take(&mut ctx.temp);
+    let res = if ctx.pix_fmt == AV_PIX_FMT_YUV422P || ctx.pix_fmt == AV_PIX_FMT_YUV420P {
+        enc_422(ctx, frame, &mut bw, &mut temp)
+    } else if ctx.pix_fmt == AV_PIX_FMT_BGRA || ctx.pix_fmt == AV_PIX_FMT_0RGB {
+        enc_bgr32(ctx, frame, &mut bw, &mut temp)
+    } else if ctx.pix_fmt == AV_PIX_FMT_RGB24 {
+        enc_rgb24(ctx, frame, &mut bw, &mut temp)
+    } else if ctx.version > 2 {
+        enc_planes(ctx, frame, &mut bw, &mut temp)
+    } else {
+        Err(AVERROR_INVALIDDATA)
+    };
+    ctx.temp = temp;
+    res?;
+
+    let mut size = tables.len() + ((bw.bit_count() + 31) / 8) as usize;
+    bw.put_bits(16, 0);
+    bw.put_bits(15, 0);
+    size /= 4;
+    bw.flush();
+
+    let mut out = tables;
+    out.extend_from_slice(&bw.out);
+    out.truncate(size * 4);
+    bswap_words(&mut out);
+    Ok(out)
+}
+
+impl Encoder for HuffyuvEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        self.init(par)?;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let ctx = self.ctx.as_mut().ok_or(AVERROR_INVALIDDATA)?;
+                let data = enc_encode_frame(ctx, f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(rustmpeg_util::AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        self.codec_id
+    }
+
+    fn name(&self) -> &'static str {
+        if self.codec_id == AV_CODEC_ID_FFVHUFF {
+            "ffvhuff"
+        } else {
+            "huffyuv"
+        }
+    }
+}
+
+#[cfg(test)]
+mod enc_tests {
+    use super::*;
+
+    fn par(pix: i32, w: i32, h: i32) -> AVCodecParameters {
+        let mut p = AVCodecParameters::new(0, AV_CODEC_ID_FFVHUFF);
+        p.format = pix;
+        p.width = w;
+        p.height = h;
+        p
+    }
+
+    #[test]
+    fn rejects_unsupported_pix_fmt() {
+        let mut e = HuffyuvEncoder::new(AV_CODEC_ID_FFVHUFF);
+        assert_eq!(e.open(&par(AV_PIX_FMT_YUYV422, 64, 48)).unwrap_err(), AVERROR_INVALIDDATA);
+    }
+
+    #[test]
+    fn rejects_median_for_packed_rgb_v2() {
+        let mut e = HuffyuvEncoder::with_options(AV_CODEC_ID_HUFFYUV, PRED_MEDIAN, false, false);
+        assert_eq!(e.open(&par(AV_PIX_FMT_RGB24, 64, 48)).unwrap_err(), AVERROR_EINVAL);
+        let mut e = HuffyuvEncoder::with_options(AV_CODEC_ID_HUFFYUV, PRED_MEDIAN, false, false);
+        assert_eq!(e.open(&par(AV_PIX_FMT_BGRA, 64, 48)).unwrap_err(), AVERROR_EINVAL);
+    }
+
+    #[test]
+    fn rejects_tiny_frame_for_median_v2() {
+        let mut e = HuffyuvEncoder::with_options(AV_CODEC_ID_HUFFYUV, PRED_MEDIAN, false, false);
+        assert_eq!(e.open(&par(AV_PIX_FMT_YUV422P, 2, 2)).unwrap_err(), AVERROR_EINVAL);
+    }
+
+    #[test]
+    fn rejects_odd_width_for_422() {
+        let mut e = HuffyuvEncoder::new(AV_CODEC_ID_HUFFYUV);
+        assert_eq!(e.open(&par(AV_PIX_FMT_YUV422P, 63, 48)).unwrap_err(), AVERROR_EINVAL);
+    }
+
+    #[test]
+    fn extradata_layout() {
+        // yuv444p: version 3, 8 bps, 4:4:4 YUV.
+        let mut e = HuffyuvEncoder::new(AV_CODEC_ID_FFVHUFF);
+        e.open(&par(AV_PIX_FMT_YUV444P, 64, 48)).unwrap();
+        assert_eq!(&e.extradata()[..4], &[0, 0x70, 0x21, 1]);
+
+        // gray: version 3, one plane -> one table.
+        let mut e = HuffyuvEncoder::new(AV_CODEC_ID_FFVHUFF);
+        e.open(&par(AV_PIX_FMT_GRAY8, 64, 48)).unwrap();
+        assert_eq!(&e.extradata()[..4], &[0, 0x70, 0x20, 1]);
+
+        // yuv420p10le: version 3, bps 10, 4:2:0 YUV (h/v chroma shift 1).
+        let mut e = HuffyuvEncoder::new(AV_CODEC_ID_FFVHUFF);
+        e.open(&par(AV_PIX_FMT_YUV420P10LE, 64, 48)).unwrap();
+        assert_eq!(&e.extradata()[..4], &[0, 0x95, 0x21, 1]);
+
+        // yuv422p (v2): bpp 16, progressive marker 0x20.
+        let mut e = HuffyuvEncoder::new(AV_CODEC_ID_HUFFYUV);
+        e.open(&par(AV_PIX_FMT_YUV422P, 64, 48)).unwrap();
+        assert_eq!(&e.extradata()[..4], &[0, 16, 0x20, 0]);
+
+        // interlaced flag flips the marker to 0x10.
+        let mut e = HuffyuvEncoder::with_options(AV_CODEC_ID_HUFFYUV, PRED_LEFT, false, true);
+        e.open(&par(AV_PIX_FMT_YUV422P, 64, 48)).unwrap();
+        assert_eq!(&e.extradata()[..4], &[0, 16, 0x10, 0]);
+    }
+
+    #[test]
+    fn packed_0rgb_roundtrip() {
+        // 0RGB (BGR0 on LE) goes through the 32-bit packed path; all four
+        // bytes including the zero alpha survive a decode roundtrip.
+        let (w, h) = (16usize, 8usize);
+        let mut raw = vec![0u8; w * h * 4];
+        for y in 0..h {
+            for x in 0..w {
+                let i = 4 * (y * w + x);
+                raw[i] = (x * 13 + y * 7) as u8;
+                raw[i + 1] = (x * 5 + y * 11) as u8;
+                raw[i + 2] = (x * 3 + y * 17) as u8;
+                raw[i + 3] = 0;
+            }
+        }
+        let mut f = AVFrame::new();
+        f.format = AV_PIX_FMT_0RGB;
+        f.width = w as i32;
+        f.height = h as i32;
+        f.linesize[0] = (w * 4) as i32;
+        f.buf[0] = Some(AVBuffer::from_bytes(&raw));
+
+        let p = par(AV_PIX_FMT_0RGB, w as i32, h as i32);
+        let mut e = HuffyuvEncoder::new(AV_CODEC_ID_HUFFYUV);
+        e.open(&p).unwrap();
+        e.send_frame(Some(&f)).unwrap();
+        let pkt = e.receive_packet().unwrap();
+
+        let mut dpar = p.clone();
+        dpar.extradata = e.extradata().to_vec();
+        let mut d = HuffyuvDecoder::new(AV_CODEC_ID_HUFFYUV);
+        d.open(&dpar).unwrap();
+        d.send_packet(Some(&pkt)).unwrap();
+        let df = d.receive_frame().unwrap();
+        assert_eq!(df.format, AV_PIX_FMT_BGRA);
+        assert_eq!(&df.plane(0)[..w * h * 4], &raw[..]);
+    }
+
+    #[test]
+    fn huffman_lengths_are_prefix_free() {
+        // default statistics -> a complete Huffman tree for 256 symbols
+        let mut len = vec![0u8; 256];
+        let stats: Vec<u64> = (0..256u64).map(|j| 100_000_000 / (j.min(256 - j) * j.min(256 - j) + 1)).collect();
+        huff_gen_len_table(&mut len, &stats, false);
+        let kraft: u64 = len.iter().map(|&l| 1u64 << (32 - l as u32)).sum();
+        assert_eq!(kraft, 1u64 << 32);
+        assert!(len.iter().all(|&l| l > 0 && l < 32));
     }
 }
