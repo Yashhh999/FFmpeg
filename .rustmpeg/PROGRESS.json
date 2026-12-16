@@ -6962,10 +6962,10 @@
    "c_file": "libavcodec/kmvc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/kmvc.rs (KmvcDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: KMV decoder (kmvc.rs): real FATE sample KMVC/LOGO1.AVI (320x160 pal8) - all 315 frames pixel-exact vs ffmpeg 9.1 (index+palette planes); committed prefix 20 frames. Covers 2x2/4x4/8x8 blocks, copy/fill/luma-delta/motion, palette-change events, method 0/1; hand-crafted tests for branches absent from the sample. Traps: BLK clamps the linear index, block errors ignored (partial frame still emitted), palette-change 127 marker peeked then -511 seek, in-place sequential intra copy."
   },
   {
    "c_file": "libavcodec/lagarith.c",
@@ -23738,19 +23738,19 @@
    "c_file": "libavformat/ivfdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ivf/src/lib.rs (IvfDemuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: IVF demuxer: probe DKIF+version0+headerlen32 (score 98), fourcc exact then case-insensitive, den-before-num time base, nb_frames duration, zero rate INVALIDDATA, 12-byte frame headers (size u32le, raw i64 pts), pos at frame header, negative size -22, zero-size frames skipped, truncated payload CORRUPT partial packet, sticky EOF. KEY flags emulate the parser stage (VP8 tag bit 0, VP9 profile-dependent, AV1 needs sequence-header state). Oracle: VP8/VP9/AV1 IVF fixtures match ffprobe 9.1 and remux is byte-identical."
   },
   {
    "c_file": "libavformat/ivfenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ivf/src/lib.rs (IvfMuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: IVF muxer: 32-byte DKIF header (den then num time base, frame count 0xFFFFFFFF placeholder patched at offset 24 by patch_frame_count), per-packet size+i64 pts, VP8/VP9/AV1 fourccs only. Oracle: remux byte-identical for vp8/vp9/av1 fixtures."
   },
   {
    "c_file": "libavformat/jacosubdec.c",

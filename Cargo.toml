@@ -14,7 +14,11 @@ members = [
     "crates/rustmpeg-formats-w64",
     "crates/rustmpeg-formats-mmf",
     "crates/rustmpeg-formats-gxf",
+    "crates/rustmpeg-bsf",
     "crates/rustmpeg-formats-subs",
+    "crates/rustmpeg-formats-dsf",
+    "crates/rustmpeg-formats-ivf",
+    "crates/rustmpeg-formats-aac",
     "crates/rustmpeg-formats-avi",
     "crates/rustmpeg-formats-flac",
     "crates/rustmpeg-formats-ac3",
@@ -36,9 +40,6 @@ members = [
     "crates/rustmpeg-formats-ogg",
     "crates/rustmpeg-formats-flv",
     "crates/rustmpeg-formats-mpegps",
-    "crates/rustmpeg-bsf",
-    "crates/rustmpeg-formats-dsf",
-    "crates/rustmpeg-formats-aac",
 ]
 
 [workspace.package]

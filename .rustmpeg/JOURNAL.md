@@ -2517,3 +2517,8 @@
 ## wave-60 - BMP encoder (2026-12-16)
 - [DONE] bmpenc.c -> codecs-image/src/bmp.rs BmpEncoder. 27 oracle tests / 24 fixtures byte-identical.
 - Traps: (4 - n_bytes_per_row) & 3 underflows usize in Rust; rgb555 is BI_RGB while rgb565/rgb444 are BI_BITFIELDS; palette alpha dropped (biClrUsed stays 0); monoblack only; lavfi rounds odd sizes to even (use rawvideo for odd fixtures).
+
+## wave-60 - IVF demux/mux + KMV decoder (2026-12-16)
+- [DONE] ivfdec.c/ivfenc.c -> new crate rustmpeg-formats-ivf (4 oracle tests, remux byte-identical for vp8/vp9/av1). [DONE] kmvc.c -> kmvc.rs (FATE LOGO1.AVI, 315/315 frames pixel-exact, 20 committed).
+- IVF traps: time base is den-then-num; frame count placeholder 0xFFFFFFFF patched at offset 24; read_header never validates the magic; KEY flags are parser-derived.
+- KMV traps: BLK clamps the linear index; block errors ignored; palette-change 127 marker peeked then clamped -511 seek.
