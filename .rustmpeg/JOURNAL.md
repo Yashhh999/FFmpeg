@@ -2560,3 +2560,7 @@
 ## wave-61 - Mimic decoder (2026-12-16)
 - [DONE] mimic.c -> codecs-video/src/mimic.rs. FATE mimic2 sample: 76/76 frames MD5-exact; 20-frame byte-exact prefix embedded.
 - Traps: payload 32-bit byte-swapped; chroma vblocks CEIL but hblocks FLOOR; flip_swap only on the emitted frame; luma change bit inverted vs chroma; this ffmpeg build repeats frame 0 for multi-frame rawvideo file output (use framemd5/select).
+
+## wave-62 - H.261 encoder (2026-12-16)
+- [DONE] h261enc.c (+ H.261 half of ituh263enc.c) -> codecs-video/src/h261/enc.rs. 10 elementary streams byte-identical (QCIF/CIF, rc and fixed q, gop 1/12).
+- Traps: the oracle uses SIMD FDCT (ff_fdct_sse2) and quantizer (psubusw with -bias[0]) - scalar emulation required for byte identity; simple_idct expects natural order (un-permute the encoder block); p_mv_table persists across frames while motion_val is zeroed; chroma MC uses truncating motion/4.

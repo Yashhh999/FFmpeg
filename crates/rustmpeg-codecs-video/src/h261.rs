@@ -4,6 +4,10 @@
 //! applied. Oracle-verified pixel-exact against ffmpeg 9.1 on a QCIF
 //! gradient stream (the fixture has no FIL macroblocks).
 
+pub mod enc;
+
+pub use enc::H261Encoder;
+
 use crate::idct::idct_put;
 use crate::jpeg_tables::ZIGZAG;
 use rustmpeg_bitstream::{GetBitContext, VlcTable};

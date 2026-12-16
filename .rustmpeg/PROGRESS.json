@@ -5747,10 +5747,10 @@
    "c_file": "libavcodec/h261enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h261/enc.rs (H261Encoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: H.261 encoder (h261/enc.rs, H261Encoder): yuv420p only, CIF/QCIF validation, picture/GOB headers, MBA/MTYPE/MV/CBP/TCOEFF VLCs + escape/EOB, MBA skip runs, CIF GOB-order MB reordering, EPZS fullpel ME with H.261 limits and left-MV predictor, intra/inter decision, H.263 dequant + simple IDCT reconstruction, integer-pel MC with motion/4 chroma rounding, one-pass rate control (I/P), scene-change, I q>=3 clamp. Oracle: 10 byte-identical elementary streams (QCIF/CIF, 1M/100k bitrate, fixed q2/q5, gop 1/12, 15 frames) vs ffmpeg 9.1. Traps: the x86 oracle FDCT is SSE2 (scalar emulation needed for byte identity), the SIMD quantizer uses psubusw with -bias[0], simple_idct needs natural order (un-permute), p_mv_table persists across frames while motion_val is zeroed."
   },
   {
    "c_file": "libavcodec/h263.c",
@@ -6713,7 +6713,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-62: the H.261 half of ituh263enc.c (ff_h261_encode_* helpers, picture header, MB encode, init) is ported in h261/enc.rs and byte-identical for H.261. The H.263 encoder half remains PENDING."
   },
   {
    "c_file": "libavcodec/itut35.c",
