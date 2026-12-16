@@ -22964,10 +22964,10 @@
    "c_file": "libavformat/flac_picture.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-flac/src/picture.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: FLAC METADATA_BLOCK_PICTURE parser (picture.rs, ff_flac_parse_picture) + ID3v2 mime/picture-type tables + PNGSIG; demuxer exposes attached-pic streams from picture blocks. Duplicate attachment rejection only for types 1/2 (type 1 must be a 32x32 PNG); unsigned-wrap length check and the 2^24 truncation workaround ported. Oracle: picture FLAC fixtures remux byte-identical and every field matches ffprobe."
   },
   {
    "c_file": "libavformat/flacdec.c",
@@ -22991,10 +22991,10 @@
    "c_file": "libavformat/flacenc_header.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-flac/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: FLAC muxer header/trailer (mux.rs): STREAMINFO from extradata, VORBIS_COMMENT (Lavf vendor, ffmpeg when bitexact), PADDING (default -1 -> 8192), last-block flag depends on padding, picture queue, trailer seek-back as write_trailer_seekable/patch_streaminfo (AvioWrite has no seek). Oracle: 6 whole-file byte-identical FLAC remuxes (bitexact, tags, pad 0/1234, 2 picture variants). Trap: av_dict_set moves replaced entries to the end."
   },
   {
    "c_file": "libavformat/flic.c",

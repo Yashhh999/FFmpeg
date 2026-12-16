@@ -40,7 +40,7 @@ pub fn parse_streaminfo_body(d: &[u8]) -> Option<FlacStreamInfo> {
     })
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct FlacDemuxer {
     data: Vec<u8>,
     pos: usize,
@@ -51,6 +51,25 @@ pub struct FlacDemuxer {
     streaminfo_body: Vec<u8>,
     next_pts: i64,
     started: bool,
+    /// `AVFormatContext.error_recognition` (picture block error handling).
+    pub error_recognition: i32,
+    /// `AVFormatContext.strict_std_compliance` (picture truncation workaround).
+    pub strict_std_compliance: i32,
+}
+
+impl Default for FlacDemuxer {
+    fn default() -> Self {
+        Self {
+            data: Vec::new(),
+            pos: 0,
+            info: None,
+            streaminfo_body: Vec::new(),
+            next_pts: 0,
+            started: false,
+            error_recognition: crate::picture::AV_EF_CRCCHECK,
+            strict_std_compliance: crate::picture::FF_COMPLIANCE_NORMAL,
+        }
+    }
 }
 
 impl FlacDemuxer {
@@ -95,12 +114,14 @@ impl FlacDemuxer {
         Ok(())
     }
 
-    /// Skip `fLaC` metadata blocks; capture the first STREAMINFO.
+    /// Skip `fLaC` metadata blocks; capture the first STREAMINFO and the
+    /// offsets of picture blocks (parsed once the audio stream exists).
     /// Returns the offset of the first audio frame.
-    fn skip_metadata(&mut self) -> Result<usize, i32> {
+    fn skip_metadata(&mut self) -> Result<(usize, Vec<(usize, usize)>), i32> {
+        let mut pictures = Vec::new();
         let d = &self.data;
         if d.len() < 4 || &d[0..4] != b"fLaC" {
-            return Ok(0);
+            return Ok((0, pictures));
         }
         let mut pos = 4usize;
         loop {
@@ -110,20 +131,25 @@ impl FlacDemuxer {
             let last = d[pos] & 0x80 != 0;
             let typ = d[pos] & 0x7F;
             let size = ((d[pos + 1] as usize) << 16) | ((d[pos + 2] as usize) << 8) | d[pos + 3] as usize;
-            if typ == 0 && size >= 34 && self.info.is_none() {
-                let body = &d[pos + 4..pos + 4 + 34];
-                self.info = parse_streaminfo_body(body);
-                self.streaminfo_body = body.to_vec();
-            }
-            pos += 4 + size;
-            if pos > d.len() {
+            let body = pos + 4;
+            if body + size > d.len() {
                 return Err(AVERROR_INVALIDDATA);
             }
+            if typ == 0 && size >= 34 && self.info.is_none() {
+                let b = &d[body..body + 34];
+                self.info = parse_streaminfo_body(b);
+                self.streaminfo_body = b.to_vec();
+            } else if typ == 6 {
+                // METADATA_BLOCK_PICTURE, parsed after the audio stream is
+                // created so stream indices match upstream (audio first).
+                pictures.push((body, size));
+            }
+            pos = body + size;
             if last {
                 break;
             }
         }
-        Ok(pos)
+        Ok((pos, pictures))
     }
 }
 
@@ -143,7 +169,7 @@ impl InputFormat for FlacDemuxer {
         if self.data.is_empty() {
             return Err(AVERROR_INVALIDDATA);
         }
-        let first_frame_off = self.skip_metadata()?;
+        let (first_frame_off, pictures) = self.skip_metadata()?;
         self.pos = first_frame_off;
 
         // Stream parameters: STREAMINFO if present, else first frame header.
@@ -182,6 +208,16 @@ impl InputFormat for FlacDemuxer {
                 st.duration = i.total_samples;
                 ctx.duration = i.total_samples * 1_000_000 / sr as i64;
             }
+        }
+        // METADATA_BLOCK_PICTURE blocks become attached-pic streams (audio
+        // stream index 0 first, like upstream's stream creation order).
+        let pic_opts = crate::picture::PictureParseOptions {
+            error_recognition: self.error_recognition,
+            truncate_workaround: true,
+            strict_std_compliance: self.strict_std_compliance,
+        };
+        for (off, size) in pictures {
+            crate::picture::parse_picture_with_options(ctx, &self.data[off..], size, pic_opts)?;
         }
         ctx.format_name = "flac".to_string();
         ctx.start_time = 0;

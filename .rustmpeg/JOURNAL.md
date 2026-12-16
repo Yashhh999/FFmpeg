@@ -2544,3 +2544,7 @@
 ## wave-61 - filter batch 11: convolution/colormatrix/deband/bilateral/chromashift (2026-12-16)
 - [DONE] vf_convolution.c (+ prewitt/sobel/roberts/kirsch/scharr), vf_colormatrix.c, vf_deband.c, vf_bilateral.c, vf_chromashift.c (+ rgbashift) -> filters11.rs. 65 byte-exact oracle tests with -cpuflags 0 -filter_threads 1.
 - Traps: ff_filter_opt_parse shorthand is one-shot and keys may start with digits; UYVY422 row sizes need av_image_fill_linesizes; convolve sscanf failure keeps the previous entry; colormatrix writes one past odd luma planes in C; rgbashift wrap-alpha uses x for the vertical shift; deband indexes the random field with luma width for chroma.
+
+## wave-61 - FLAC picture parser + muxer header (2026-12-16)
+- [DONE] flac_picture.c -> formats-flac/src/picture.rs; flacenc_header.c (+ flacenc.c muxer logic) -> formats-flac/src/mux.rs. 12 oracle tests, 6 whole-file byte-identical remuxes.
+- Traps: vendor is Lavf unless bitexact ("ffmpeg"); block last-flag depends on padding == 0; picture length check relies on unsigned wrap; av_dict_set moves replaced entries to the end.
