@@ -2604,3 +2604,6 @@
 ## wave-63 - SOL + raw GSM demuxers (2026-12-17)
 - [DONE] sol.c, gsmdec.c -> formats-raw. 8 oracle tests vs ffprobe 9.1 (the agent died after finishing; verified independently).
 - Traps: SOL sets no timestamps (demux.c interpolates pts/duration); GSM time base is hard-coded 1/50 regardless of the sample_rate option.
+
+## wave-63 - filter batch 13: colorlevels/deblock/dedot/deflicker/dejudder (2026-12-17)
+- [DONE] 5 filters -> filters13.rs. 28 byte-exact oracle tests (the agent died after finishing; verified independently).

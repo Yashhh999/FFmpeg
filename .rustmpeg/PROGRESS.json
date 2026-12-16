@@ -18662,10 +18662,10 @@
    "c_file": "libavfilter/vf_colorlevels.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": "rustmpeg-filter/src/filters3.rs (ColorLevelsFilter)",
+   "rust_module": "rustmpeg-filter/src/filters13.rs",
    "status": "DONE",
    "oracle": "PASS",
-   "notes": "wave-54: ColorLevelsFilter (filters3.rs). All 16 options with upstream defaults/ranges, preserve none/lum/max/avg/sum/nrm/pwr; 8-bit packed RGBA + planar gbrp/gbrap; coeff = float(lrint(range*255)), per-pixel float expr truncated to int then clipped; upstream -1 scan quirk ported. Oracle: byte-exact rgb24/gbrp/preserve."
+   "notes": "wave-63: filter batch 13 (filters13.rs), 28 byte-exact oracle tests with -cpuflags 0 -filter_threads 1 (the agent died after finishing; verified independently). colorlevels: rgb/blue/green/red min/max/gamma, preserve mode; RGB24, RGBA, RGB0, GBRP, GBRAP fixtures."
   },
   {
    "c_file": "libavfilter/vf_colormap.c",
@@ -18833,10 +18833,10 @@
    "c_file": "libavfilter/vf_deblock.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters13.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: filter batch 13 (filters13.rs), 28 byte-exact oracle tests with -cpuflags 0 -filter_threads 1 (the agent died after finishing; verified independently). deblock: filter weak/strong, block size, alpha/beta/delta thresholds, planes; several formats."
   },
   {
    "c_file": "libavfilter/vf_decimate.c",
@@ -18851,19 +18851,19 @@
    "c_file": "libavfilter/vf_dedot.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters13.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: filter batch 13 (filters13.rs), 28 byte-exact oracle tests with -cpuflags 0 -filter_threads 1 (the agent died after finishing; verified independently). dedot: dotc/ dotl thresholds, m modes, 4:4:4; multi-frame fixtures."
   },
   {
    "c_file": "libavfilter/vf_deflicker.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters13.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: filter batch 13 (filters13.rs), 28 byte-exact oracle tests with -cpuflags 0 -filter_threads 1 (the agent died after finishing; verified independently). deflicker: size, mode am/pm/median, bypass, formats; 3+ frame fixtures."
   },
   {
    "c_file": "libavfilter/vf_deinterlace_d3d12.c",
@@ -18887,10 +18887,10 @@
    "c_file": "libavfilter/vf_dejudder.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters13.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: filter batch 13 (filters13.rs), 28 byte-exact oracle tests with -cpuflags 0 -filter_threads 1 (the agent died after finishing; verified independently). dejudder: cycle option, pts smoothing; pixel pass-through asserted."
   },
   {
    "c_file": "libavfilter/vf_delogo.c",
