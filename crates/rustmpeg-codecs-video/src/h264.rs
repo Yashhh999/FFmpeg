@@ -22,9 +22,6 @@
 //!   reference marking, DPB output reordering.
 //!
 //! Decoded but not yet bit-exact (documented limitations):
-//! - Deblocking of *inter* macroblocks: the bS/filter parameters inferred
-//!   here differ from the C decoder in a handful of pixels, giving
-//!   maxdiff 2 (intra pictures and non-deblocked streams are exact).
 //! - High profile 8x8 transform for inter macroblocks is decoded (CAVLC)
 //!   but not bit-exact; I8x8 intra with 8x8DCT is exact.
 //!

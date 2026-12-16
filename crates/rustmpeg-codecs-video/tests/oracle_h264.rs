@@ -6,9 +6,9 @@
 //! planes are embedded as hex so the test is standalone.
 //!
 //! Covered: baseline I-only with deblocking, baseline I/P without
-//! deblocking (multi reference), sub-8x8 P partitions (4MV), odd 62x46
-//! cropping, AVCC extradata with length-prefixed NAL units, 37-byte
-//! packetized feeding, and truncation robustness.
+//! deblocking (multi reference), baseline I/P with deblocking, sub-8x8 P
+//! partitions (4MV), odd 62x46 cropping, AVCC extradata with length-prefixed
+//! NAL units, 37-byte packetized feeding, and truncation robustness.
 
 use rustmpeg_codec_core::codec_id::{AV_CODEC_ID_H264, AVMEDIA_TYPE_VIDEO};
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
@@ -114,6 +114,10 @@ const AVCC_REF: &str = include_str!("h264_avcc_ref.hex");
 const AVCC_EXTRADATA: &str = include_str!("h264_avcc_extradata.hex");
 const DEBLOCK_IP_PKT: &str = include_str!("h264_deblock_ip_pkt.hex");
 const DEBLOCK_IP_REF: &str = include_str!("h264_deblock_ip_ref.hex");
+const DEBLOCK_PREF_PKT: &str = include_str!("h264_deblock_pref_pkt.hex");
+const DEBLOCK_PREF_REF: &str = include_str!("h264_deblock_pref_ref.hex");
+const DEBLOCK_PODD_PKT: &str = include_str!("h264_deblock_podd_pkt.hex");
+const DEBLOCK_PODD_REF: &str = include_str!("h264_deblock_podd_ref.hex");
 
 /// Baseline profile, I-only slice with the deblocking filter enabled.
 #[test]
@@ -178,11 +182,25 @@ fn truncated_and_garbage_never_panics() {
     let _ = decode(&[], &bad, 11);
 }
 
-/// Deblocking of inter pictures is a known limitation: the C decoder's
-/// per-macroblock filter parameters for inter edges differ from this port in
-/// a handful of pixels, giving maxdiff 2 (documented in h264.rs).
+/// Baseline I/P with deblocking enabled: the inter MVs/references and the
+/// intra/inter bS decisions of the loop filter must match the C decoder.
 #[test]
-fn deblock_inter_pictures_known_limitation() {
-    let (md, _nd) = check("deblock_ip", "", DEBLOCK_IP_PKT, DEBLOCK_IP_REF, 0);
-    assert!(md <= 2, "expected the documented <= 2 deviation, got {md}");
+fn deblock_inter_pictures() {
+    let (md, nd) = check("deblock_ip", "", DEBLOCK_IP_PKT, DEBLOCK_IP_REF, 0);
+    assert_eq!((md, nd), (0, 0), "deblocked I/P stream must be pixel exact");
+}
+
+/// Deblocked I/P with four reference frames: exercises the reference-index
+/// comparison (`check_mv`) between neighbouring macroblocks.
+#[test]
+fn deblock_inter_multi_ref() {
+    let (md, nd) = check("deblock_pref", "", DEBLOCK_PREF_PKT, DEBLOCK_PREF_REF, 0);
+    assert_eq!((md, nd), (0, 0), "multi-reference deblocked stream must be pixel exact");
+}
+
+/// Deblocked I/P at 62x46 (SPS cropping with odd MB edges).
+#[test]
+fn deblock_inter_odd_62x46() {
+    let (md, nd) = check("deblock_podd", "", DEBLOCK_PODD_PKT, DEBLOCK_PODD_REF, 0);
+    assert_eq!((md, nd), (0, 0), "cropped deblocked stream must be pixel exact");
 }
