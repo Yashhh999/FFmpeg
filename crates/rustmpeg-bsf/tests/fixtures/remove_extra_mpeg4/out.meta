@@ -1,0 +1,6 @@
+pkt size=2342 pts=0 dts=0 duration=120000 flags=1 pos=0
+pkt size=1160 pts=120000 dts=120000 duration=120000 flags=0 pos=2389
+pkt size=1343 pts=240000 dts=240000 duration=120000 flags=0 pos=3549
+pkt size=1035 pts=360000 dts=360000 duration=120000 flags=0 pos=4892
+pkt size=1342 pts=480000 dts=480000 duration=120000 flags=0 pos=5927
+pkt size=1210 pts=600000 dts=600000 duration=120000 flags=0 pos=7269

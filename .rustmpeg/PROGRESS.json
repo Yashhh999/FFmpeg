@@ -3047,10 +3047,10 @@
    "c_file": "libavcodec/bsf/imx_dump_header.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: imxdump BSF (bsf/src/imx_dump_header.rs): 16-byte MXF essence key + 0x83 + be24(size) prefix, MPEG-2 only. Fixture imx_dump_header byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/jpegapp.c",
@@ -3110,10 +3110,10 @@
    "c_file": "libavcodec/bsf/movsub.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: text2movsub/mov2textsub BSFs (bsf/src/movsub.rs): mov_text box conversion both ways, INVALIDDATA error paths. Fixtures mov2textsub/text2movsub byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/mpeg2_metadata.c",
@@ -3200,37 +3200,37 @@
    "c_file": "libavcodec/bsf/remove_extradata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: remove_extradata BSF (bsf/src/remove_extradata.rs): freq keyframe/all/nonkeyframe constants, extradata-prefix removal. Fixtures remove_extra_h264/h264_all/mpeg2/mpeg4 byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/setts.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: setts BSF (bsf/src/setts.rs): pts/dts/ts expressions with TB, time_base option, invalid tb/expression errors. Fixtures setts_basic/setts_tb byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/showinfo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: showinfo BSF (bsf/src/showinfo.rs): passthrough payload/props + the C log line (n/size/pts/pt/dts/dt/ds/d/adler32). The C format string ends with a newline; the fixture log lines are stored without it. Fixture showinfo."
   },
   {
    "c_file": "libavcodec/bsf/side_data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: side_data BSF (bsf/src/side_data.rs): delete/remove/select packet side-data types. Fixtures side_data_remove/side_data_select (mpegts_stream_id) byte-identical. Limit: stream-level coded side data (displaymatrix) is not modelable (AVCodecParameters has no coded_side_data)."
   },
   {
    "c_file": "libavcodec/bsf/sink.c",

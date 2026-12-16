@@ -4,7 +4,8 @@
 //! `dump_extradata` (exposed as `dump_extra`), `mjpeg2jpeg`,
 //! `h264_mp4toannexb`, `hevc_mp4toannexb`, `aac_adtstoasc`,
 //! `dca_core`, `prores_metadata`, `vp9_metadata`, `vp9_superframe`,
-//! `vp9_superframe_split` and `vp9_raw_reorder`.
+//! `vp9_superframe_split` and `vp9_raw_reorder`, `setts`, `showinfo`,
+//! `side_data`, `remove_extra`, `text2movsub`/`mov2textsub` and `imxdump`.
 //!
 //! Every filter implements [`rustmpeg_codec_core::traits::BitstreamFilter`]:
 //! `init` receives the input codec parameters (`AVBSFContext.par_in`), and
@@ -29,10 +30,16 @@ pub mod dump_extradata;
 mod expr;
 pub mod h264_mp4toannexb;
 pub mod hevc_mp4toannexb;
+pub mod imx_dump_header;
 pub mod mjpeg2jpeg;
+pub mod movsub;
 pub mod noise;
 pub mod null;
 pub mod prores_metadata;
+pub mod remove_extradata;
+pub mod setts;
+pub mod showinfo;
+pub mod side_data;
 mod vp9;
 pub mod vp9_metadata;
 pub mod vp9_raw_reorder;
@@ -45,10 +52,18 @@ pub use dca_core::DcaCoreBsf;
 pub use dump_extradata::{DumpExtradataBsf, DUMP_FREQ_ALL, DUMP_FREQ_KEYFRAME};
 pub use h264_mp4toannexb::H264Mp4ToAnnexBBsf;
 pub use hevc_mp4toannexb::HevcMp4ToAnnexBBsf;
+pub use imx_dump_header::ImxDumpHeaderBsf;
 pub use mjpeg2jpeg::Mjpeg2JpegBsf;
+pub use movsub::{Mov2TextSubBsf, Text2MovSubBsf};
 pub use noise::NoiseBsf;
 pub use null::NullBsf;
 pub use prores_metadata::ProresMetadataBsf;
+pub use remove_extradata::{
+    REMOVE_FREQ_ALL, REMOVE_FREQ_KEYFRAME, REMOVE_FREQ_NONKEYFRAME, RemoveExtradataBsf,
+};
+pub use setts::SetTsBsf;
+pub use showinfo::ShowInfoBsf;
+pub use side_data::SideDataBsf;
 pub use vp9_metadata::Vp9MetadataBsf;
 pub use vp9_raw_reorder::Vp9RawReorderBsf;
 pub use vp9_superframe::Vp9SuperframeBsf;

@@ -2614,3 +2614,7 @@
 ## wave-62 - ALS + ATRAC9 decoders (2026-12-17)
 - [DONE] alsdec.c -> als.rs (8 FATE samples sample-exact incl. 512 ch, BGMC, float), atrac9dec.c -> atrac9.rs (real .at9 + 58 synthetic cases bit-exact vs the C transform path).
 - Note: the native AAC encoder WIP is parked unregistered (aacenc*.rs kept untracked) until it is resumed; it was blocking these verifications.
+
+## wave-63 - BSF batch 3a: setts/showinfo/side_data/remove_extradata/movsub/imxdump (2026-12-17)
+- [DONE] 6 BSFs -> rustmpeg-bsf. oracle_bsf3: 11 tests, every packet byte-identical. The agent died mid-verification; I fixed two test asserts (showinfo log newline is part of the C format string and is trimmed in the fixture; imx out.meta already records the post-filter size).
+- Traps: showinfo passes the packet through untouched; imx is MPEG-2 only and bytestream_put_be24 truncates the size; stream-level coded side data (displaymatrix) cannot be modeled (no coded_side_data in AVCodecParameters).
