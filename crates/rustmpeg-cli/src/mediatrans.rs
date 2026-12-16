@@ -336,6 +336,12 @@ pub(crate) fn make_decoder(codec_id: i32) -> Option<Box<dyn Decoder>> {
         AV_CODEC_ID_JPEGLS => Some(Box::new(rustmpeg_codecs_video::jpegls::JpegLsDecoder::new())),
         AV_CODEC_ID_EXR => Some(Box::new(rustmpeg_codecs_image::exr::ExrDecoder::new())),
         AV_CODEC_ID_TIFF => Some(Box::new(rustmpeg_codecs_image::tiff::TiffDecoder::new())),
+        AV_CODEC_ID_THEORA | AV_CODEC_ID_VP3 | AV_CODEC_ID_VP4 => {
+            Some(Box::new(rustmpeg_codecs_video::vp3::Vp3Decoder::new()))
+        }
+        AV_CODEC_ID_MLP | AV_CODEC_ID_TRUEHD => {
+            Some(Box::new(rustmpeg_codecs_audio::mlp::MlpDecoder::new()))
+        }
         _ => None,
     }
 }
