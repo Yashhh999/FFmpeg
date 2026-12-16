@@ -23,6 +23,15 @@
 //! - `libavformat/oggparsespeex.c`: the `Speex   ` mapping (identification
 //!   header rate/channels/frame size, Vorbis comment header, packet
 //!   durations and the granule-based first/final packet timestamp fixes).
+//! - `libavformat/oggparseogm.c`: the OGM mappings (`\001video`,
+//!   `\001audio`, `\001text` and the old `DirectShow` Samples codec):
+//!   identification headers, codec tags, timing, audio extradata and the
+//!   duration-byte packet header.
+//! - `libavformat/oggparseskeleton.c`: Skeleton `fishead`/`fisbone`
+//!   metadata, presentation start time and per-stream start granules.
+//! - `libavformat/oggparsedirac.c` + `libavcodec/dirac.c`: the `BBCD` and
+//!   old `KW-DIRAC` mappings, the Dirac sequence-header parser (including
+//!   the interleaved exp-Golomb reader) and the granule→PTS packing.
 //! - `libavformat/oggparsetheora.c`: Theora headers, extradata chain,
 //!   granule→PTS and packet durations.
 //! - `libavformat/oggenc.c`: the Ogg page writer ("OggS" capture pattern,
@@ -32,17 +41,21 @@
 //! - `libavformat/vorbiscomment.c` (write path): vendor string and
 //!   `key=value` comment serialization used by the header builders.
 //!
-//! Unsupported codecs (Skeleton, Dirac, OGM, old FLAC) are not
-//! registered; their streams are skipped exactly like an unknown codec. The
-//! muxer does not implement seeking (Ogg output is sequential).
+//! The old FLAC (`\177FLAC` with the Ogg mapping of the pre-standard
+//! encapsulation) codec is not registered; such streams are skipped exactly
+//! like an unknown codec. The muxer does not implement seeking (Ogg output is
+//! sequential) and writes none of the OGM/Skeleton/Dirac mappings.
 
 #![forbid(unsafe_code)]
 
 pub mod codecs;
 pub mod demux;
+pub mod dirac;
 pub mod flac;
 pub mod mux;
+pub mod ogm;
 pub mod opus;
+pub mod skeleton;
 pub mod speex;
 pub mod theora;
 pub mod vorbis;

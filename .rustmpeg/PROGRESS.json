@@ -4298,10 +4298,10 @@
    "c_file": "libavcodec/dirac.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/dirac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: av_dirac_parse_sequence_header (formats-ogg/src/dirac.rs): source-parameter parser, interleaved exp-Golomb fast/slow path, VLC tables, av_image_check_sar, pixel_range_index 1 bumped to 2. Validated against a real VC-2 sequence header (176x144 yuv420p 25fps)."
   },
   {
    "c_file": "libavcodec/dirac_arith.c",
@@ -24737,10 +24737,10 @@
    "c_file": "libavformat/ogg/demuxer/dirac.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/dirac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: Dirac Ogg mapping (formats-ogg/src/dirac.rs): BBCD\\\\0/KW-DIRAC headers, +13 sequence-header offset, signed granule dts/pts for new Dirac, old Dirac gptopts ignores dts. Oracle: real VC-2 sequence header + 2 picture packets, old-Dirac fixture, ffprobe packet equality."
   },
   {
    "c_file": "libavformat/ogg/demuxer/flac.c",
@@ -24755,10 +24755,10 @@
    "c_file": "libavformat/ogg/demuxer/ogm.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/ogm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: OGM demuxer (formats-ogg/src/ogm.rs): \\\\001video/audio/text + old DirectShow headers, bytestream2 cursor, strtol(acid,16) codec tags, BMP/WAV tag subsets, duration bytes read in reverse and stripped, text goes through the audio branch. Oracle: 3 crafted fixtures match ffprobe 9.1 packet by packet."
   },
   {
    "c_file": "libavformat/ogg/demuxer/opus.c",
@@ -24773,10 +24773,10 @@
    "c_file": "libavformat/ogg/demuxer/skeleton.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/skeleton.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: Skeleton mapping (formats-ogg/src/skeleton.rs): fishead v3/v4 start time (offsets 12/20, av_reduce INT_MAX), fisbone serial->stream mapping and start granule, AVMEDIA_TYPE_DATA, EOS-empty handling, nb_header=0. Oracle: fishead+fisbone+Speex fixture matches ffprobe."
   },
   {
    "c_file": "libavformat/ogg/demuxer/speex.c",

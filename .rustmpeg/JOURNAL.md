@@ -2552,3 +2552,7 @@
 ## wave-61 - MSS2 decoder (2026-12-16)
 - [DONE] mss2.c/mss2dsp.c -> codecs-video/src/mss2.rs. 4 FATE samples pixel-exact; 21 arithmetic-coded frames of msscreencodec exact. WMV9 rectangles rejected (needs the VC-1 I-frame decoder + loop filter).
 - Traps: RGB output bottom-up (negative stride); repeat-- post-decrement; COMPARE macro substitutes field names so the second call mixes left/top; RGB555 writes are native uint16 stores.
+
+## wave-61 - Ogg mappings 2: OGM/Skeleton/Dirac (2026-12-16)
+- [DONE] ogg/demuxer/{ogm,skeleton,dirac}.c + libavcodec/dirac.c -> formats-ogg/{ogm,skeleton,dirac}.rs. 6 oracle tests, ffprobe packet equality for 6 crafted fixtures.
+- Traps: OGM \001text runs the audio branch; old OGM magic compares 36 bytes over magicsize 35; duration bytes read in reverse; Dirac header at +13 and granule signed only for new Dirac; Skeleton fisbone must precede the target data and nb_header=0.

@@ -7,7 +7,7 @@
 
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
-use rustmpeg_format_core::context::{InputFormat, AVFormatContext};
+use rustmpeg_format_core::context::{flags, InputFormat, AVFormatContext};
 use rustmpeg_util::crc::{av_crc_with, AvCrcId};
 use rustmpeg_util::{
     av_add_stable, av_mul_q, pkt_flag, AVPacket, AVRational, AVERROR_BUG, AVERROR_EOF,
@@ -673,12 +673,10 @@ impl OggDemuxer {
         if page_end != 0 && granule != OGG_NOGRANULE_VALUE {
             let kind = self.streams[idx].codec;
             if kind.is_some_and(CodecKind::granule_is_start) {
-                let mut d = AV_NOPTS_VALUE;
-                let p = self.gptopts(ctx, idx, granule, Some(&mut d));
-                pts = p;
-                if let Some(dd) = dts.as_deref_mut() {
-                    *dd = d;
-                }
+                // C passes the caller's dts pointer straight through: a
+                // codec gptopts that does not write it keeps the lastdts
+                // value read above (e.g. the initial 0 of a new stream).
+                pts = self.gptopts(ctx, idx, granule, dts.as_deref_mut());
             } else {
                 let mut ld = AV_NOPTS_VALUE;
                 let p = self.gptopts(ctx, idx, granule, Some(&mut ld));
@@ -914,7 +912,12 @@ impl InputFormat for OggDemuxer {
             self.streams[idx].keyframe_seek = 0;
 
             let pduration = self.streams[idx].pduration;
-            let (pts, dts) = self.fill_timestamp(ctx, idx, pts, dts, pduration);
+            // compute_pkt_fields filling is skipped under AVFMT_FLAG_NOFILLIN.
+            let (pts, dts) = if ctx.flags & flags::NOFILLIN != 0 {
+                (pts, dts)
+            } else {
+                self.fill_timestamp(ctx, idx, pts, dts, pduration)
+            };
 
             let (pflags, pduration, replace, start_trimming, end_trimming) = {
                 let os = &self.streams[idx];
@@ -1053,9 +1056,9 @@ mod tests {
 
     #[test]
     fn unsupported_codec_ends_at_eof() {
-        // A Skeleton stream is not registered: the scan must move on and
-        // terminate at EOF instead of spinning on the unknown stream.
-        let page = build_page(0, OGG_FLAG_BOS, 0, 9, 0, &[8], b"fishead\0");
+        // An unknown stream magic is not registered: the scan must move on
+        // and terminate at EOF instead of spinning on the unknown stream.
+        let page = build_page(0, OGG_FLAG_BOS, 0, 9, 0, &[8], b"UNKNOWN\0");
         let mut io = rustmpeg_format_core::avio::MemoryIo::from_slice(&page);
         let mut ctx = AVFormatContext::new("t.ogg");
         let mut d = OggDemuxer::new();

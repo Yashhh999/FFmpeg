@@ -1,0 +1,70 @@
+# Oracle records for the OGM / Skeleton / Dirac Ogg mappings, captured with
+# FFmpeg 9.1 (Gyan build):
+#
+#   ffprobe -hide_banner -loglevel error -fflags +noparse+nofillin \
+#           -analyzeduration 0 -probesize 32 \
+#           -show_streams -show_packets -of compact <fixture>
+#
+# +noparse+nofillin disables the reference CLI's generic parsers and
+# fill-in timestamp layer, so the packets below are the Ogg demuxer's own
+# output (exactly what our demuxer returns with AVFMT_FLAG_NOFILLIN set).
+#
+# STREAM fields:
+#   index         stream index
+#   codec         ffprobe codec_name ("unknown" = AV_CODEC_ID_NONE)
+#   type          video/audio/subtitle/data
+#   time_base     num/den
+#   sample_rate   "?" = not reported by ffprobe for this stream type
+#   channels      "?" = not reported
+#   width/height  pixels (N/A printed by ffprobe is 0)
+#   extra         extradata_size (omitted by ffprobe means 0)
+#   start         start_pts, N = AV_NOPTS_VALUE
+#   duration      duration_ts, N = AV_NOPTS_VALUE,
+#                 "~" = reference estimate after demuxing, NOT compared
+#   sar           sample_aspect_ratio, N = ffprobe N/A (= 0/1)
+#   profile/level ffprobe profile/level (unknown = -99)
+#   pix           ffprobe pix_fmt as our AVCodecParameters.format
+#                 (unknown = -1, yuv420p = 0)
+#
+# PACKET fields: stream pts dts size duration pos key (N = AV_NOPTS_VALUE,
+# N/A duration prints as N = 0, key from the K flag).
+
+FILE|ogm_text.ogg.hex
+STREAM|index=0|codec=text|type=subtitle|time_base=1/1000|sample_rate=?|channels=?|width=0|height=0|extra=0|start=N|duration=1000|sar=N|profile=?|level=?|pix=?
+PACKET|stream=0|pts=0|dts=0|size=9|duration=N|pos=153|key=0
+PACKET|stream=0|pts=1000|dts=1000|size=11|duration=N|pos=191|key=0
+END
+
+FILE|ogm_av.ogg.hex
+STREAM|index=0|codec=mpeg4|type=video|time_base=1/25|sample_rate=?|channels=?|width=320|height=240|extra=0|start=N|duration=1|sar=N|profile=?|level=?|pix=?
+STREAM|index=1|codec=mp3|type=audio|time_base=1/44100|sample_rate=44100|channels=2|width=0|height=0|extra=0|start=N|duration=~1764|sar=N|profile=?|level=?|pix=?
+PACKET|stream=0|pts=0|dts=0|size=0|duration=857870593|pos=312|key=1
+PACKET|stream=1|pts=0|dts=0|size=2|duration=1024|pos=345|key=0
+PACKET|stream=0|pts=1|dts=1|size=2|duration=N|pos=380|key=0
+PACKET|stream=1|pts=1024|dts=1024|size=1|duration=N|pos=411|key=0
+END
+
+FILE|ogm_old.ogg.hex
+STREAM|index=0|codec=mpeg4|type=video|time_base=1/10000000|sample_rate=?|channels=?|width=352|height=288|extra=0|start=N|duration=1|sar=N|profile=?|level=?|pix=?
+PACKET|stream=0|pts=0|dts=0|size=2|duration=N|pos=212|key=0
+PACKET|stream=0|pts=1|dts=1|size=1|duration=N|pos=243|key=1
+END
+
+FILE|skeleton_speex.ogg.hex
+STREAM|index=0|codec=unknown|type=data|time_base=1/1|sample_rate=?|channels=?|width=0|height=0|extra=0|start=1|duration=N|sar=N|profile=?|level=?|pix=?
+STREAM|index=1|codec=speex|type=audio|time_base=1/16000|sample_rate=16000|channels=1|width=0|height=0|extra=80|start=320|duration=320|sar=N|profile=?|level=?|pix=?
+PACKET|stream=1|pts=320|dts=0|size=40|duration=320|pos=322|key=0
+PACKET|stream=1|pts=N|dts=N|size=42|duration=320|pos=322|key=0
+END
+
+FILE|dirac_vc2.ogg.hex
+STREAM|index=0|codec=dirac|type=video|time_base=1/50|sample_rate=?|channels=?|width=176|height=144|extra=0|start=N|duration=1|sar=1:1|profile=3|level=3|pix=0
+PACKET|stream=0|pts=0|dts=0|size=20|duration=N|pos=52|key=0
+PACKET|stream=0|pts=1|dts=1|size=20|duration=N|pos=100|key=1
+END
+
+FILE|old_dirac.ogg.hex
+STREAM|index=0|codec=dirac|type=video|time_base=1/25|sample_rate=?|channels=?|width=0|height=0|extra=0|start=N|duration=-1|sar=N|profile=?|level=?|pix=?
+PACKET|stream=0|pts=7|dts=0|size=2|duration=N|pos=44|key=0
+PACKET|stream=0|pts=6|dts=N|size=2|duration=N|pos=74|key=1
+END
