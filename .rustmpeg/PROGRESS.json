@@ -21668,10 +21668,10 @@
    "c_file": "libavformat/aacdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-aac/src/lib.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: AAC ADTS demuxer (+ observable parser/adts_header/mpeg4audio logic): sync 0xFFF, ID/layer/protection/profile/rate/channel_config/frame_length/fullness/nb_frames, CRC skip, codecpar, time_base 1/28224000 (LCM of all ADTS rates), packet includes the ADTS header, pos is the parser frame_offset, duration estimated from bit_rate. Oracle: 7 fixtures (44.1k mono, 48k stereo, 8k, 16k, CRC, ID3 start/mid) match ffprobe 9.1 packet by packet; remux byte-identical. Limits: ID3/APE metadata not exposed; probesize bounding not modelled."
   },
   {
    "c_file": "libavformat/aadec.c",
@@ -21776,10 +21776,10 @@
    "c_file": "libavformat/adtsenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-aac/src/lib.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: ADTS muxer: header build from codecpar/extradata (object type, rate index incl. 7350, channel config), 7/9-byte headers, fullness 0x7FF, passthrough when packets are already ADTS, write_mpeg2 option. Oracle: remux byte-identical for all 7 fixtures; header regeneration byte-identical for 6 (CRC fixture cannot be written by adtsenc). Limits: write_id3v2/write_apetag not implemented (no ID3/APE writers); PCE mux path unit-tested only (ffmpeg cannot produce one)."
   },
   {
    "c_file": "libavformat/adxdec.c",

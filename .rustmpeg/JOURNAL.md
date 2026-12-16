@@ -2496,3 +2496,7 @@
 - [DONE] wvenc.c, ttaenc.c, dsfdec.c. WV/TTA remux byte-identical; DSF packets match ffprobe 9.1.
 - Traps: TTA seek-table CRC after the table and header CRC spans trailer nb_samples; WV patch at absolute offset 12 with per-packet first-block sample sum; DSF block_align includes channels and pts is per-channel byte position.
 
+
+## wave-59 - AAC ADTS demuxer + muxer (2026-12-16)
+- [DONE] aacdec.c, adtsenc.c -> new crate rustmpeg-formats-aac. 14 oracle tests; remux byte-identical for 7 fixtures.
+- Traps: packets INCLUDE the ADTS header; time_base is 1/28224000; pos is the parser frame_offset; duration is bitrate-estimated; the parser needs 8 bytes so a trailing 7-byte fragment is dropped and a single-packet stream has N/A timing; frame_length math must be i32.

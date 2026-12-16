@@ -38,6 +38,7 @@ members = [
     "crates/rustmpeg-formats-mpegps",
     "crates/rustmpeg-bsf",
     "crates/rustmpeg-formats-dsf",
+    "crates/rustmpeg-formats-aac",
 ]
 
 [workspace.package]
