@@ -8177,10 +8177,10 @@
    "c_file": "libavcodec/mimic.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mimic.rs (MimicDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: Mimic decoder (9.1 has one syntax, no version branching, ignores extradata): FATE sample mimic2-womanloveffmpeg.cam (320x240, 76 packets) - all 76 frames MD5-exact vs ffmpeg 9.1 and frames 0-19 byte-exact embedded. Traps: payload is 32-bit byte-swapped then MSB-first; dims from the first packet (160x120/320x240 only); chroma vblocks CEIL vs hblocks FLOOR (32-aligned planes); flip_swap only on the emitted frame while the 16-slot ring keeps unflipped; luma change bit inverted vs chroma; backrefs luma-only index (cur+4bit)&15; DC unscaled, pos 1-2 x16, rest *qscale/1001 truncating."
   },
   {
    "c_file": "libavcodec/mips/ac3dsp_mips.c",

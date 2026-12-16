@@ -2556,3 +2556,7 @@
 ## wave-61 - Ogg mappings 2: OGM/Skeleton/Dirac (2026-12-16)
 - [DONE] ogg/demuxer/{ogm,skeleton,dirac}.c + libavcodec/dirac.c -> formats-ogg/{ogm,skeleton,dirac}.rs. 6 oracle tests, ffprobe packet equality for 6 crafted fixtures.
 - Traps: OGM \001text runs the audio branch; old OGM magic compares 36 bytes over magicsize 35; duration bytes read in reverse; Dirac header at +13 and granule signed only for new Dirac; Skeleton fisbone must precede the target data and nb_header=0.
+
+## wave-61 - Mimic decoder (2026-12-16)
+- [DONE] mimic.c -> codecs-video/src/mimic.rs. FATE mimic2 sample: 76/76 frames MD5-exact; 20-frame byte-exact prefix embedded.
+- Traps: payload 32-bit byte-swapped; chroma vblocks CEIL but hblocks FLOOR; flip_swap only on the emitted frame; luma change bit inverted vs chroma; this ffmpeg build repeats frame 0 for multi-frame rawvideo file output (use framemd5/select).
