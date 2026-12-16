@@ -18302,10 +18302,10 @@
    "c_file": "libavfilter/vf_aspect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters10.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: setdar/setsar (filters10.rs): dar/ratio/r and sar/ratio/r string options, max, get_aspect_ratio expression vars (w h a dar sar hsub vsub), av_parse_ratio fallback, av_d2q + av_reduce, positional shorthand skips aliases sharing an offset (setdar=4:3 means dar=4:max=3). AVFrame has no sample_aspect_ratio field in this port, so sar()/dar() are exposed instead of stamping the frame. 40 byte-exact filter tests cover it."
   },
   {
    "c_file": "libavfilter/vf_atadenoise.c",
@@ -18320,10 +18320,10 @@
    "c_file": "libavfilter/vf_avgblur.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters10.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: avgblur (filters10.rs): sizeX 1..1024, planes 0..0xF, sizeY 0 => sizeX, radius clamped by chroma plane dims, IIR sliding window. 8-bit subset only (higher-bit templates documented). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_avgblur_opencl.c",
@@ -18527,10 +18527,10 @@
    "c_file": "libavfilter/vf_chromakey.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters10.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: chromakey/chromahold (filters10.rs): color/similarity/blend/yuv options, 10-bit fixed RGB_TO_U/V with lrint ties-to-even, f32 blend math truncating on store, stale 3x3 neighbour semantics at borders, chromahold floor-shifted chroma dims. 8-bit YUVA420P/422P/444P only. Oracle byte-exact with -filter_threads 1."
   },
   {
    "c_file": "libavfilter/vf_chromakey_cuda.c",
@@ -18644,10 +18644,10 @@
    "c_file": "libavfilter/vf_colorkey.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters10.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: colorkey/colorhold (filters10.rs): color/similarity/blend, iblend=1.f/blend in f32, double->u8 truncation. ARGB/RGBA/ABGR/BGRA 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_colorkey_opencl.c",
@@ -18743,10 +18743,10 @@
    "c_file": "libavfilter/vf_copy.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters10.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: copy filter (filters10.rs): deep plane copy across linesize for all software formats; 4 oracle cases byte-exact."
   },
   {
    "c_file": "libavfilter/vf_corr.c",
