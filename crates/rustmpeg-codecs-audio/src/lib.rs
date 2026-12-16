@@ -7,6 +7,7 @@ pub mod aac_swb;
 pub mod aac_tables;
 pub mod adpcm;
 pub mod adx;
+pub mod apac;
 pub mod dfpwm;
 pub mod qoa;
 pub mod dvaudio;
@@ -79,6 +80,7 @@ pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 
 pub use adpcm::{AdpcmDecoder, AdpcmEncoder};
 pub use adx::AdxDecoder;
+pub use apac::ApacDecoder;
 pub use dfpwm::DfpwmDecoder;
 pub use qoa::QoaDecoder;
 pub use dvaudio::DvAudioDecoder;

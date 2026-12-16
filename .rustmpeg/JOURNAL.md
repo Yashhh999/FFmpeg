@@ -2564,3 +2564,7 @@
 ## wave-62 - H.261 encoder (2026-12-16)
 - [DONE] h261enc.c (+ H.261 half of ituh263enc.c) -> codecs-video/src/h261/enc.rs. 10 elementary streams byte-identical (QCIF/CIF, rc and fixed q, gop 1/12).
 - Traps: the oracle uses SIMD FDCT (ff_fdct_sse2) and quantizer (psubusw with -bias[0]) - scalar emulation required for byte identity; simple_idct expects natural order (un-permute the encoder block); p_mv_table persists across frames while motion_val is zeroed; chroma MC uses truncating motion/4.
+
+## wave-62 - APAC decoder (2026-12-16)
+- [DONE] apac.c -> codecs-audio/src/apac.rs. No FATE sample: crafted containers decoded by the real ffmpeg APAC decoder, 8 cases sample-exact (max error 0) + packet-split independence (16 tests).
+- Traps: double get_code() after a block-length code; per-channel round-robin bit/block length; have_code/cur_ch resume across packets; bitstream_size can go negative in C.

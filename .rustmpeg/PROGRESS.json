@@ -1787,10 +1787,10 @@
    "c_file": "libavcodec/apac.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/apac.rs (ApacDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: APAC decoder (bit-packed differential PCM): get_code() length updates, block/bit-length codes, per-channel round-robin state, unsigned-wrapping deltas, U8P truncation, packet-boundary resume. No FATE sample exists; oracle = crafted APAC containers around valid bitstreams decoded by system ffmpeg 9.1 APAC decoder, 8 cases (mono/stereo x 8/9/12/15/16-bit, block/bit-length variants, truncation) SAMPLE-EXACT max error 0, plus packet-split independence. Traps: double get_code() after a block-length code; have_code/cur_ch resume across packets; bitstream_size can go negative (port clamps)."
   },
   {
    "c_file": "libavcodec/apedec.c",
