@@ -2822,10 +2822,10 @@
    "c_file": "libavcodec/bsf/aac_adtstoasc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: aac_adtstoasc BSF: ADTS parse, 7/9-byte header strip, PCE copy/strip, ASC init validation, PATCHWELCOME for multi-RDB+CRC. Oracle byte-identical incl. CRC and PCE streams."
   },
   {
    "c_file": "libavcodec/bsf/ahx_to_mp2.c",
@@ -2876,10 +2876,10 @@
    "c_file": "libavcodec/bsf/chomp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: chomp BSF: trims trailing zero bytes (WAV fixture + edge cases byte-identical). Materializes the trimmed payload instead of shrinking in place; other fields untouched."
   },
   {
    "c_file": "libavcodec/bsf/dca_core.c",
@@ -2921,10 +2921,10 @@
    "c_file": "libavcodec/bsf/dump_extradata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: dump_extra BSF: freq=keyframe/all, ERANGE guard, memcmp already-prefixed guard. Oracle byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/dv_error_marker.c",
@@ -2993,10 +2993,10 @@
    "c_file": "libavcodec/bsf/h264_mp4toannexb.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: h264_mp4toannexb BSF: avcC parse, length sizes 1-4, in-band SPS/PPS replacement, IDR/SEI insertion, 3<->4-byte start codes, two-pass. 9.1 has no extradata option. 4 oracle fixtures byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/h264_redundant_pps.c",
@@ -3038,10 +3038,10 @@
    "c_file": "libavcodec/bsf/hevc_mp4toannexb.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: hevc_mp4toannexb BSF: hvcC validation, FNV-1a PS matching/dedup buckets, flush_extradata_before, SEI suffix. 4 oracle fixtures byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/imx_dump_header.c",
@@ -3092,10 +3092,10 @@
    "c_file": "libavcodec/bsf/mjpeg2jpeg.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-19/59: mjpeg2jpeg BSF: JFIF APP0 skip + DHT insertion, error paths (short/non-JPEG/oversized APP0/wrong codec). Oracle byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/mjpega_dump_header.c",
@@ -3137,19 +3137,19 @@
    "c_file": "libavcodec/bsf/noise.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: noise BSF: 9.1 has no AVLFG/seed; a 32-bit state accumulator (state += byte+1), av_expr amount/drop expressions, u8 truncation, u32 wrap. 8 oracle option sets byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/null.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: null BSF: pass-through of payload and all packet fields (ff_bsf_get_packet_ref). Unit test."
   },
   {
    "c_file": "libavcodec/bsf/opus_metadata.c",

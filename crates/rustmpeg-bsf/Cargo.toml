@@ -1,0 +1,16 @@
+[package]
+name = "rustmpeg-bsf"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "libavcodec bitstream filters (bsf/*): null, noise, chomp, mp4toannexb, adtstoasc, ..."
+
+[dependencies]
+rustmpeg-util = { path = "../rustmpeg-util" }
+rustmpeg-codec-core = { path = "../rustmpeg-codec-core" }
+rustmpeg-bitstream = { path = "../rustmpeg-bitstream" }
+
+[lints]
+workspace = true

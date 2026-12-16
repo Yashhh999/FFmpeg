@@ -9,6 +9,14 @@ dependencies = [
  "rustmpeg-util",
 ]
 
+[[package]]
+name = "rustmpeg-bsf"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-bitstream",
+ "rustmpeg-codec-core",
+ "rustmpeg-util",
+]
 
 [[package]]
 name = "rustmpeg-cli"
@@ -95,6 +103,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustmpeg-formats-aac"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
 name = "rustmpeg-formats-ac3"
 version = "0.1.0"
 dependencies = [
@@ -150,6 +167,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustmpeg-formats-dsf"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
 name = "rustmpeg-formats-flac"
 version = "0.1.0"
 dependencies = [
@@ -171,6 +197,15 @@ dependencies = [
 
 [[package]]
 name = "rustmpeg-formats-gxf"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-ivf"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
