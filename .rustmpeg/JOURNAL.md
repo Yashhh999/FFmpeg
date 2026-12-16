@@ -2627,3 +2627,7 @@
 - [DONE] webp.c, webp_parser.c -> codecs-image/src/webp.rs. 26 oracle tests, all stills and animations pixel-exact; truncation/byte-flip fuzz clean.
 - Adds a codecs-image -> codecs-video dependency (the VP8 chunk delegates to the registered VP8 decoder, as C calls ff_vp8_decode_frame).
 - Traps: webp.c defines BITSTREAM_READER_LE (every read LE, including get_bits1); Huffman codes are MSB-first over an LSB-first stream; alpha filter method 0 skips inverse prediction entirely; animation blending uses 32-bit wrapping multiplies; lossless output is ARGB memory order.
+
+## wave-63 - BSF batch 3b: pcm_rechunk/filter_units/mpeg4_unpack_bframes/eia608 pair (2026-12-17)
+- [DONE] 5 BSFs -> rustmpeg-bsf (oracle_bsf4: 11 tests / 21 fixtures, all packet fields byte-identical).
+- Fixes in the finishing pass: pcm_rechunk int64 min_samples + receive-loop sentinel; filter_units stored nal_length_size, 16-bit avcC SPS/PPS lengths, get_nalsize bounds, slice-header offset after the NAL header byte, resync clamp, passthrough extradata.

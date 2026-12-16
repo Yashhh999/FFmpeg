@@ -1,0 +1,20 @@
+codec_id=278 codec_type=1 time_base=1/44100 extradata= sample_rate=44100 channels=1 channel_mask=4
+pkt size=1400 pts=0 dts=0 duration=700 flags=1
+pkt size=1400 pts=700 dts=700 duration=700 flags=1
+pkt size=1400 pts=1400 dts=1400 duration=700 flags=1
+pkt size=1400 pts=2100 dts=2100 duration=700 flags=1
+pkt size=1400 pts=2800 dts=2800 duration=700 flags=1
+pkt size=1400 pts=3500 dts=3500 duration=700 flags=1
+pkt size=1400 pts=4200 dts=4200 duration=700 flags=1
+pkt size=1400 pts=4900 dts=4900 duration=700 flags=1
+pkt size=1400 pts=5600 dts=5600 duration=700 flags=1
+pkt size=1400 pts=6300 dts=6300 duration=700 flags=1
+pkt size=1400 pts=7000 dts=7000 duration=700 flags=1
+pkt size=1400 pts=7700 dts=7700 duration=700 flags=1
+pkt size=1400 pts=8400 dts=8400 duration=700 flags=1
+pkt size=1400 pts=9100 dts=9100 duration=700 flags=1
+pkt size=1400 pts=9800 dts=9800 duration=700 flags=1
+pkt size=1400 pts=10500 dts=10500 duration=700 flags=1
+pkt size=1400 pts=11200 dts=11200 duration=700 flags=1
+pkt size=1400 pts=11900 dts=11900 duration=700 flags=1
+pkt size=1400 pts=12600 dts=12600 duration=700 flags=1

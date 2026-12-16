@@ -2948,10 +2948,10 @@
    "c_file": "libavcodec/bsf/eia608_to_smpte436m.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-13/63: eia608_to_smpte436m BSF (bsf/src/eia608_to_smpte436m.rs + smpte_436m.rs): CDP/291M/436M layout, padding, checksums, sequence counter, options; capacity truncation. Fixtures byte-identical (basic/opts/trunc)."
   },
   {
    "c_file": "libavcodec/bsf/evc_frame_merge.c",
@@ -2975,10 +2975,10 @@
    "c_file": "libavcodec/bsf/filter_units.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: filter_units BSF (bsf/src/filter_units.rs): H.264 only; pass_types/remove_types/keep_nonvcl/discard ranges, avcC extradata parsing with 16-bit SPS/PPS lengths, nal_length_size stored for packets, get_nalsize bounds checks, resync underflow clamp, passthrough preserves extradata. Oracle: 7 fixtures byte-identical. Limits: discard re-serialisation keeps raw units; 0x000001E0 trailing-zero hack and non-4 nal length uncovered."
   },
   {
    "c_file": "libavcodec/bsf/h264_metadata.c",
@@ -3128,10 +3128,10 @@
    "c_file": "libavcodec/bsf/mpeg4_unpack_bframes.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: mpeg4_unpack_bframes BSF (bsf/src/mpeg4_unpack_bframes.rs): packed 2-VOP chunks, DivX p removal, stored-B swap, N-VOP discard, flush discards stored VOP, init strips the packed marker from extradata. Fixture byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/noise.c",
@@ -3173,10 +3173,10 @@
    "c_file": "libavcodec/bsf/pcm_rechunk.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: pcm_rechunk BSF (bsf/src/pcm_rechunk.rs): samples/frame_size/frame_rate/start/end/pts options; init uses int64 min_samples (C) - i32 truncation was a bug fixed by the finishing pass; receive loop re-feeds the same packet until Ok(None) (input_exhausted sentinel), flush resets it. Oracle: 7 fixtures byte-identical (1024/4096/5000/700-sample inputs, 29.97, stereo 30fps, mulaw 0xff silence)."
   },
   {
    "c_file": "libavcodec/bsf/pgs_frame_merge.c",
@@ -3245,10 +3245,10 @@
    "c_file": "libavcodec/bsf/smpte436m_to_eia608.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: smpte436m_to_eia608 BSF (bsf/src/smpte436m_to_eia608.rs): CTA-708 extraction and skip logic, round-trips with the forward filter; fixtures byte-identical (basic/skip)."
   },
   {
    "c_file": "libavcodec/bsf/source.c",

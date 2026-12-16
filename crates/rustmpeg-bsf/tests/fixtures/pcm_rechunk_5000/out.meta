@@ -1,0 +1,3 @@
+pkt size=10000 pts=0 dts=0 duration=5000 flags=1
+pkt size=10000 pts=5000 dts=5000 duration=5000 flags=1
+pkt size=10000 pts=10000 dts=10000 duration=5000 flags=1

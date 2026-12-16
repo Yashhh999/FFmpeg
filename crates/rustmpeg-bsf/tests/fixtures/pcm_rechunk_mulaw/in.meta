@@ -1,0 +1,5 @@
+codec_id=284 codec_type=1 time_base=1/8000 extradata= sample_rate=8000 channels=1 channel_mask=4
+pkt size=512 pts=0 dts=0 duration=512 flags=1
+pkt size=512 pts=512 dts=512 duration=512 flags=1
+pkt size=512 pts=1024 dts=1024 duration=512 flags=1
+pkt size=64 pts=1536 dts=1536 duration=64 flags=1

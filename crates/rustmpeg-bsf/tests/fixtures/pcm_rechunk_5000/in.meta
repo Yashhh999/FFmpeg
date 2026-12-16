@@ -1,0 +1,5 @@
+codec_id=278 codec_type=1 time_base=1/44100 extradata= sample_rate=44100 channels=1 channel_mask=4
+pkt size=8192 pts=0 dts=0 duration=4096 flags=1
+pkt size=8192 pts=4096 dts=4096 duration=4096 flags=1
+pkt size=8192 pts=8192 dts=8192 duration=4096 flags=1
+pkt size=1884 pts=12288 dts=12288 duration=942 flags=1
