@@ -2439,3 +2439,9 @@
 - Oracle: 16 tests over 17 fixtures: probe/codecpar/extradata/time_base/start_time/pos/side-data/packets exact vs ffprobe 9.1; 11/11 remux BYTE-IDENTICAL (SRT 6 incl. UTF-16LE/BE+BOM, WebVTT 3, ASS/SSA 2).
 - Traps: SRT numeric-looking payload line cached and dropped unless text follows (last event keeps it); duration fill happens after sorting so an inverted cue gets +2000ms; position side data is x1,y1,x2,y2; WebVTT pos is after the consumed chunk and probe needs a delimiter after WEBVTT; ASS extradata includes the post-Format trailer, muxer splits there and re-emits on trailer; zero-duration Dialogue lines become header lines; ASS hours print unpadded.
 
+
+## wave-58 - small video encoders: v210, y41p, targa (2026-12-16)
+- [DONE] v210enc.c, y41penc.c, targaenc.c -> codecs-video/{v210,y41p,targa}.rs
+- Oracle: 14 tests / 16 cases, every packet BYTE-IDENTICAL to ffmpeg 9.1 (v210 tail write quirk; y41p byte order; targa RLE whole-picture budget + raw fallback). No extradata in any.
+- Traps: v210 first tail WRITE_PIXELS value discarded and w==width-2 writes only luma word; targa RLE reuses the same count var for the header and x += count (do not shadow); Sunrast RLE GET_VALUE reads ptr[len-1] past row end (image half pending commit).
+

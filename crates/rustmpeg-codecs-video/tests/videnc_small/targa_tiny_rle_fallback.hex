@@ -1,0 +1,8 @@
+w 1
+h 1
+pix bgr24
+codec targa
+cmd0 ffmpeg -hide_banner -loglevel error -y -f rawvideo -pix_fmt bgr24 -s 1x1 -i in.raw -map 0:v -c:v targa -f data out.bin
+rle 1
+in 2e3745
+pkt 0000020000000000000000000100010018202e3745000000000000000054525545564953494f4e2d5846494c452e00

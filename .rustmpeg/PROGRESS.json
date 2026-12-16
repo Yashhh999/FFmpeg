@@ -12614,10 +12614,10 @@
    "c_file": "libavcodec/targaenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/targa.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: Targa encoder: bgr24/bgra/rgb555le/gray8/pal8, RLE and raw, 18-byte header + optional 32-byte footer, palette 24/32-bit, RLE budget is whole-picture picsize with whole-image raw fallback on row overflow, (count^0)+0x7f and count-1 run headers, 1x1 RLE fallback. Oracle: 9 byte-identical cases (RLE/raw/odd 37x23/bgra/gray/pal8 24&32-bit/rgb555le/1x1) vs ffmpeg 9.1. RGB24 is auto-converted to bgr24 by ffmpeg (encoder pix_fmts do not include rgb24)."
   },
   {
    "c_file": "libavcodec/tdsc.c",
@@ -13244,10 +13244,10 @@
    "c_file": "libavcodec/v210enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/v210.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: v210 encoder: yuv422p10le/yuv422p -> packed 10-bit words, exact C shifts/order and the tail quirk (first tail WRITE_PIXELS value discarded by val = CLIP(*y++); w == width-2 writes only luma word), packet = height*FFALIGN(width,48)*8/3 with zero line padding, even width required. Oracle: 3 byte-identical cases (yuv422p10le 64x48 2 frames, 50x32, yuv422p 64x48) vs ffmpeg 9.1. No extradata upstream."
   },
   {
    "c_file": "libavcodec/v210x.c",
@@ -15638,10 +15638,10 @@
    "c_file": "libavcodec/y41penc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/y41p.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: y41p encoder: yuv411p -> Y41P byte packing with exact C byte order; width divisible by 8 required. Oracle: 2 byte-identical cases (64x48 2 frames, 32x24) vs ffmpeg 9.1. No extradata upstream."
   },
   {
    "c_file": "libavcodec/ylc.c",

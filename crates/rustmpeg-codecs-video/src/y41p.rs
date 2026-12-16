@@ -1,8 +1,9 @@
-//! Uncompressed YUV 4:1:1 12-bit decoder - port of y41pdec.c.
+//! Uncompressed YUV 4:1:1 12-bit codec - port of y41pdec.c / y41penc.c.
 
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_Y41P;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
+use rustmpeg_util::pixfmt::AV_PIX_FMT_YUV411P;
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 use std::collections::VecDeque;
 
@@ -130,6 +131,130 @@ impl Decoder for Y41pDecoder {
     fn codec_id(&self) -> i32 {
         AV_CODEC_ID_Y41P
     }
+    fn name(&self) -> &'static str {
+        "y41p"
+    }
+}
+
+/// Row slice of a plane (positive linesize required, like C's frame data).
+fn row<'a>(frame: &'a AVFrame, plane: usize, y: usize, need: usize) -> Result<&'a [u8], i32> {
+    let ls = frame.linesize[plane];
+    if ls <= 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let start = y.checked_mul(ls as usize).ok_or(AVERROR_INVALIDDATA)?;
+    let data = frame.plane(plane);
+    if start.checked_add(need).map_or(true, |e| e > data.len()) {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    Ok(&data[start..start + need])
+}
+
+/// Y41P encoder (`libavcodec/y41penc.c`): YUV411P packed bottom-up,
+/// 12 bytes per 8 pixels (`U Y V Y U Y V Y Y Y Y Y`).
+#[derive(Debug, Default)]
+pub struct Y41pEncoder {
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    width: i32,
+    height: i32,
+}
+
+impl Y41pEncoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// `y41p_encode_frame`.
+    fn encode(&self, f: &AVFrame) -> Result<Vec<u8>, i32> {
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let mut dst = Vec::with_capacity(w * h * 3 / 2);
+        for i in (0..h).rev() {
+            let y = row(f, 0, i, w)?;
+            let u = row(f, 1, i, w / 4)?;
+            let v = row(f, 2, i, w / 4)?;
+            let mut j = 0usize;
+            while j < w {
+                dst.push(u[j / 4]);
+                dst.push(y[j]);
+                dst.push(v[j / 4]);
+                dst.push(y[j + 1]);
+
+                dst.push(u[j / 4 + 1]);
+                dst.push(y[j + 2]);
+                dst.push(v[j / 4 + 1]);
+                dst.push(y[j + 3]);
+
+                dst.extend_from_slice(&y[j + 4..j + 8]);
+                j += 8;
+            }
+        }
+        Ok(dst)
+    }
+}
+
+impl Encoder for Y41pEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        if par.format != AV_PIX_FMT_YUV411P {
+            return Err(-22);
+        }
+        if par.width & 7 != 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        if par.width <= 0 || par.height <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        self.width = par.width;
+        self.height = par.height;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_Y41P
+    }
+
     fn name(&self) -> &'static str {
         "y41p"
     }

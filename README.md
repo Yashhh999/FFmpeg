@@ -8,7 +8,7 @@ bugs in safe layers, and superior-or-equal throughput via `std::arch`
 SIMD intrinsics (AVX2 / AVX-512 / NEON) and lock-free multithreading.
 
 Upstream pinned at `FFmpeg/FFmpeg@6f15ff6` (2026-12-14). Registry of all
-4,007 tracked files (3,557 C + 420 asm + extras):
+4,008 tracked files (3,557 C + 420 asm + extras):
 [`.rustmpeg/PROGRESS.json`](.rustmpeg/PROGRESS.json). Progress is tracked
 per-file there; only modules with passing oracle/known-answer tests are
 marked `DONE` (see `done_rule` in that file) — the full 1:1 rewrite is a
@@ -16,9 +16,13 @@ multi-wave effort and most registry entries are still `PENDING`.
 
 ## Status
 
-Workspace: **315 tests passing** (oracle differential verification against
-system FFmpeg 9.1 Gyan build where noted; see
+Workspace: every committed crate ships **hermetic oracle suites** that
+embed their fixtures and run without ffmpeg installed (differential
+verification against system FFmpeg 9.1 Gyan build at capture time; see
 [`.rustmpeg/ORACLE_MATRIX.md`](.rustmpeg/ORACLE_MATRIX.md)).
+Format demuxers/muxers are compared packet-for-packet against `ffprobe`
+and, where a system muxer exists, remuxed output is **byte-identical** to
+`ffmpeg -c copy -fflags +bitexact`.
 
 | Crate | Maps from | Highlights |
 |---|---|---|
@@ -28,24 +32,46 @@ system FFmpeg 9.1 Gyan build where noted; see
 | `rustmpeg-swresample` | libswresample | Sample-format conversion matrix, rematrix, same-rate path (sinc resampler: in progress) |
 | `rustmpeg-swscale` | libswscale | Bilinear/bicubic scaler init (Q14), literal `yuv2rgb` tables |
 | `rustmpeg-codec-core` | libavcodec traits | Codec IDs (555), `AVCodecParameters`, send/receive traits + registry |
-| `rustmpeg-codecs-audio` | libavcodec audio | PCM family, ADPCM (IMA/MS/Yamaha, oracle sample-exact), G.711, AAC LC decoder*, FLAC decoder (sample-exact vs oracle) |
-| `rustmpeg-codecs-video` | libavcodec video | Rawvideo, MJPEG baseline decoder (oracle-verified) |
-| `rustmpeg-codecs-image` | libavcodec image | PNG encode/decode incl. Adam7 (oracle-verified) |
+| `rustmpeg-codecs-audio` | libavcodec audio | PCM/ADPCM/G.711/G.722/G.726/G.728/G.729/GSM/AMR/EVRC/QCELP, MP3, AAC-LC, FLAC (+encoder), Vorbis, ALAC (+encoder), WMA/WMA Pro/WMA Lossless, ATRAC1/3/3+, AC-3/E-AC-3 (+encoder), DCA, MLP/TrueHD, DST, TTA/TAK/WavPack/Monkey's Audio/Shorten/QOA/SBC/aptX (+aptX & G.723.1 encoders), DSD/DST |
+| `rustmpeg-codecs-video` | libavcodec video | MPEG-1/2, MPEG-4 Part 2, MJPEG, Theora/VP3/VP4, VP8, VC-1/WMV3, H.264 Baseline, SpeedHQ; HuffYUV/FFVHuff + Ut Video + v210/y41p/targa/RPZA encoders |
+| `rustmpeg-codecs-image` | libavcodec image | PNG encode/decode incl. Adam7, EXR, TIFF, JPEG-LS, SGI, Sun raster, XBM, XFace, PCX; SGI/Sun raster/XBM/XFace encoders |
 | `rustmpeg-format-core` | libavformat traits | Streams/context timing, AVIO (memory/file), demux/mux traits |
 | `rustmpeg-formats-wav` | RIFF WAV | Demux/mux; payload byte-identical to oracle |
-| `rustmpeg-formats-raw` | rawvideo/PPM | Fixed-size packets, PPM P6 |
+| `rustmpeg-formats-aiff` | AIFF | Demux/mux, oracle byte-identical |
+| `rustmpeg-formats-caf` | Core Audio Format | Demux/mux, oracle byte-identical |
+| `rustmpeg-formats-au` | Sun AU | Demux/mux, oracle byte-identical |
+| `rustmpeg-formats-voc` | Creative Voice | Demux/mux, oracle byte-identical |
+| `rustmpeg-formats-w64` | Sony Wave64 | Demux/mux, oracle byte-identical |
+| `rustmpeg-formats-mmf` | Yamaha SMAF | Demux/mux |
+| `rustmpeg-formats-gxf` | SMPTE 360M GXF | Demux/mux, byte-identical remux |
+| `rustmpeg-formats-avi` | AVI | Demux (idx1/OpenDML), oracle-verified |
 | `rustmpeg-formats-matroska` | EBML Matroska/WebM | Demux + mux, bidirectional oracle-verified |
 | `rustmpeg-formats-mp4` | ISOBMFF MP4/M4A | Demux (stsd/stts/ctts/stsc/stsz/stco/co64, esds) + audio-scope mux; oracle ffprobe reads our files |
-| `rustmpeg-filter` | libavfilter core | Graph format negotiation, null/format/scale/aresample filters, linear chain parser |
-| `rustmpeg-cli` | fftools | `ffmpeg` (WAV/MKV/MP4/rawvideo/PNG/PPM transcode routing) + `ffprobe` (WAV/MKV/MP4 probing, csv/default) |
+| `rustmpeg-formats-mpegts` | MPEG-TS | Demux/mux (PAT/PMT/PES, PMT descriptors) |
+| `rustmpeg-formats-mpegps` | MPEG-PS | Demux/mux |
+| `rustmpeg-formats-flv` | FLV | Demux/mux incl. AAC/ADTS handling |
+| `rustmpeg-formats-ogg` | Ogg | Vorbis, Opus, FLAC, Theora, VP8, Speex mappings; byte-identical remux |
+| `rustmpeg-formats-flac` | FLAC | Demux/mux |
+| `rustmpeg-formats-ac3` | AC-3 | Demux/mux |
+| `rustmpeg-formats-mp3` | MP3 | Demux/mux |
+| `rustmpeg-formats-tta` | TTA | Demux; mux in progress |
+| `rustmpeg-formats-wavpack` | WavPack | Demux; mux in progress |
+| `rustmpeg-formats-ape` | Monkey's Audio | Demux |
+| `rustmpeg-formats-raw` | rawvideo/PPM/G.722/Shorten/G.726 | Fixed-size packets, PPM P6, elementary streams |
+| `rustmpeg-formats-subs` | SubRip, WebVTT, ASS/SSA, MicroDVD, JACOsub, SAMI, SCC | Demux/mux, byte-identical remux (SAMI demux-only upstream) |
+| `rustmpeg-formats-dsf` | DSF | Demux; in progress |
+| `rustmpeg-formats-ivf` | IVF | Demux/mux; in progress |
+| `rustmpeg-bsf` | libavcodec bitstream filters | h264_mp4toannexb, hevc_mp4toannexb, aac_adtstoasc, extract_extradata, mp3_header_decompress, noise, null, remove_extradata |
+| `rustmpeg-filter` | libavfilter core | Graph negotiation, null/format/scale/aresample, 45+ filters (crop/pad/transpose/flip, eq/hue/unsharp/gblur/compand, fade/drawbox/vignette/colorbalance, adelay/apad/atrim/areverse/asetrate, boxblur/lut/maskedmerge/smartblur) |
+| `rustmpeg-cli` | fftools | `ffmpeg` (WAV/MKV/MP4/AVI/rawvideo/PNG/PPM transcode routing; MPEG-1/2, MPEG-4, WMA Pro, ALAC, SpeedHQ, JPEG-LS, EXR, TIFF, Theora/VP3/VP4, MLP/TrueHD decode) + `ffprobe` (WAV/MKV/MP4 probing, csv/default) |
 
 \* AAC has documented deviations on short-window transitions/TNS (see
 `.rustmpeg/JOURNAL.md` wave-8/9); steady-state output is oracle-close.
 
-Not yet implemented (registry `PENDING`): most individual codecs
-(H.264/HEVC/VP9/AV1, MP3, Opus, …), most muxers/demuxers (MPEG-TS, AVI,
-network protocols), most filters, `libavdevice`, `ffplay`, hardware
-accel, and the full FATE suite. This is intentional incremental progress:
+Not yet implemented (registry `PENDING`): most remaining codecs
+(HEVC, VP9, AV1, Opus, …), hardware acceleration, `libavdevice`,
+`ffplay`, network protocols, the remaining muxers/demuxers and filters,
+and the full FATE suite. This is intentional incremental progress:
 each wave lands only with tests, per the no-stubs rule in
 [`.rustmpeg/MANIFEST.md`](.rustmpeg/MANIFEST.md).
 
@@ -71,7 +97,8 @@ cargo test -p rustmpeg-util
 ```
 
 Oracle differential tests use the system `ffmpeg`/`ffprobe` on `PATH`
-(Wave-1 pinned Gyan FFmpeg 9.1-full). Edition 2024, MSRV aligned with
+(Wave-1 pinned Gyan FFmpeg 9.1-full) when fixtures are captured; the
+committed tests themselves are hermetic. Edition 2024, MSRV aligned with
 the workspace `rust-version`. Lock discipline: one worker per crate/file
 via `.rustmpeg/locks/` — see the manifest. Append decisions to
 `.rustmpeg/JOURNAL.md`.

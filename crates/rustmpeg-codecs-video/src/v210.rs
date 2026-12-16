@@ -1,10 +1,11 @@
-//! V210 decoder — port of `libavcodec/v210dec.c` scalar paths
-//! (YUV422P10LE output, stride detection incl. 'bxy2' strideless).
+//! V210 codec — port of `libavcodec/v210dec.c` scalar paths
+//! (YUV422P10LE output, stride detection incl. 'bxy2' strideless) and
+//! `libavcodec/v210enc.c` (YUV422P10 / YUV422P packing).
 
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_V210;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
-use rustmpeg_util::pixfmt::AV_PIX_FMT_YUV422P10LE;
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
+use rustmpeg_util::pixfmt::{AV_PIX_FMT_YUV422P, AV_PIX_FMT_YUV422P10LE};
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 use std::collections::VecDeque;
 
@@ -239,6 +240,278 @@ impl Decoder for V210Decoder {
     fn flush(&mut self) {
         self.queue.clear();
         self.flushed = false;
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_V210
+    }
+
+    fn name(&self) -> &'static str {
+        "v210"
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Encoder (libavcodec/v210enc.c + v210_template.c + v210enc_init.h)
+// ---------------------------------------------------------------------------
+
+/// `CLIP(v, depth)` from v210enc_init.h: clamp to the valid code range of a
+/// 10-bit V210 word for the source depth (8-bit: 1..254, 10-bit: 4..1019).
+fn v210_clip(v: i32, depth: i32) -> u32 {
+    let lo = 1i32 << (depth - 8);
+    let hi = (1i32 << depth) - (1i32 << (depth - 8)) - 1;
+    v.clamp(lo, hi) as u32
+}
+
+/// Sample reader for one row: 8-bit planes are bytes, 10-bit planes are
+/// little-endian u16.
+trait SampleRead {
+    fn get(src: &[u8], i: usize) -> u32;
+}
+
+struct Read8;
+struct Read10;
+
+impl SampleRead for Read8 {
+    #[inline]
+    fn get(src: &[u8], i: usize) -> u32 {
+        u32::from(src[i])
+    }
+}
+
+impl SampleRead for Read10 {
+    #[inline]
+    fn get(src: &[u8], i: usize) -> u32 {
+        u32::from(u16::from_le_bytes([src[2 * i], src[2 * i + 1]]))
+    }
+}
+
+/// One `WRITE_PIXELS(a,b,c,DEPTH)` word, little-endian.
+#[allow(clippy::too_many_arguments)]
+fn v210_put_pixels<R: SampleRead>(
+    dst: &mut [u8],
+    d: &mut usize,
+    a: &[u8],
+    ai: usize,
+    b: &[u8],
+    bi: usize,
+    c: &[u8],
+    ci: usize,
+    depth: i32,
+) -> u32 {
+    let val = (v210_clip(R::get(a, ai) as i32, depth) << (10 - depth))
+        | (v210_clip(R::get(b, bi) as i32, depth) << (20 - depth))
+        | (v210_clip(R::get(c, ci) as i32, depth) << (30 - depth));
+    dst[*d..*d + 4].copy_from_slice(&val.to_le_bytes());
+    *d += 4;
+    val
+}
+
+fn v210_put_word(dst: &mut [u8], d: &mut usize, val: u32) {
+    dst[*d..*d + 4].copy_from_slice(&val.to_le_bytes());
+    *d += 4;
+}
+
+/// `v210_enc_8` / `v210_enc_10` per-row body (the template instantiated with
+/// `DEPTH` 8 / 10 and `sample_factor` 2 / 1).
+fn v210_row<R: SampleRead>(
+    y: &[u8],
+    u: &[u8],
+    v: &[u8],
+    dst: &mut [u8],
+    width: usize,
+    depth: i32,
+) -> usize {
+    let factor = if depth == 8 { 2 } else { 1 };
+    let mut yi = 0usize;
+    let mut ui = 0usize;
+    let mut vi = 0usize;
+    let mut d = 0usize;
+    let mut w = (width / (6 * factor)) * 6 * factor;
+
+    // pack_line: the C DSP function (sample_factor groups of 6 pixels).
+    let mut i = 0usize;
+    while i + (6 * factor - 1) < w {
+        for _ in 0..factor {
+            v210_put_pixels::<R>(dst, &mut d, u, ui, y, yi, v, vi, depth);
+            ui += 1;
+            yi += 1;
+            vi += 1;
+            v210_put_pixels::<R>(dst, &mut d, y, yi, u, ui, y, yi + 1, depth);
+            yi += 2;
+            ui += 1;
+            v210_put_pixels::<R>(dst, &mut d, v, vi, y, yi, u, ui, depth);
+            vi += 1;
+            yi += 1;
+            ui += 1;
+            v210_put_pixels::<R>(dst, &mut d, y, yi, v, vi, y, yi + 1, depth);
+            yi += 2;
+            vi += 1;
+        }
+        i += 6 * factor;
+    }
+    // y += w; u += w >> 1; v += w >> 1;
+    yi = w;
+    ui = w >> 1;
+    vi = w >> 1;
+
+    while w + 5 < width {
+        v210_put_pixels::<R>(dst, &mut d, u, ui, y, yi, v, vi, depth);
+        ui += 1;
+        yi += 1;
+        vi += 1;
+        v210_put_pixels::<R>(dst, &mut d, y, yi, u, ui, y, yi + 1, depth);
+        yi += 2;
+        ui += 1;
+        v210_put_pixels::<R>(dst, &mut d, v, vi, y, yi, u, ui, depth);
+        vi += 1;
+        yi += 1;
+        ui += 1;
+        v210_put_pixels::<R>(dst, &mut d, y, yi, v, vi, y, yi + 1, depth);
+        yi += 2;
+        vi += 1;
+        w += 6;
+    }
+    if w + 1 < width {
+        v210_put_pixels::<R>(dst, &mut d, u, ui, y, yi, v, vi, depth);
+        ui += 1;
+        yi += 1;
+        vi += 1;
+        let mut val = v210_clip(R::get(y, yi) as i32, depth) << (10 - depth);
+        yi += 1;
+        if w == width - 2 {
+            v210_put_word(dst, &mut d, val);
+        }
+        if w + 3 < width {
+            val |= (v210_clip(R::get(u, ui) as i32, depth) << (20 - depth))
+                | (v210_clip(R::get(y, yi) as i32, depth) << (30 - depth));
+            ui += 1;
+            yi += 1;
+            v210_put_word(dst, &mut d, val);
+            val = (v210_clip(R::get(v, vi) as i32, depth) << (10 - depth))
+                | (v210_clip(R::get(y, yi) as i32, depth) << (20 - depth));
+            vi += 1;
+            yi += 1;
+            v210_put_word(dst, &mut d, val);
+        }
+    }
+    d
+}
+
+/// V210 encoder (`libavcodec/v210enc.c`).
+#[derive(Debug, Default)]
+pub struct V210Encoder {
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    width: i32,
+    height: i32,
+    pix_fmt: i32,
+}
+
+impl V210Encoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// `encode_frame` per row (`stride = FFALIGN(width,48) * 8/3`).
+    fn encode(&self, f: &AVFrame) -> Result<Vec<u8>, i32> {
+        let width = self.width as usize;
+        let height = self.height as usize;
+        let aligned_width = ((width + 47) / 48) * 48;
+        let stride = aligned_width * 8 / 3;
+        let line_padding = stride - ((width * 8 + 11) / 12) * 4;
+        let size = height.checked_mul(stride).ok_or(AVERROR_INVALIDDATA)?;
+        let mut out = vec![0u8; size];
+        let ten = self.pix_fmt == AV_PIX_FMT_YUV422P10LE;
+        let bytes = if ten { 2 } else { 1 };
+        for h in 0..height {
+            let y = row(f, 0, h, width * bytes)?;
+            let u = row(f, 1, h, (width / 2) * bytes)?;
+            let v = row(f, 2, h, (width / 2) * bytes)?;
+            let dst = &mut out[h * stride..(h + 1) * stride];
+            let used = if ten {
+                v210_row::<Read10>(y, u, v, dst, width, 10)
+            } else {
+                v210_row::<Read8>(y, u, v, dst, width, 8)
+            };
+            debug_assert_eq!(used + line_padding, stride);
+            // memset(dst, 0, line_padding)
+            dst[used..].fill(0);
+        }
+        Ok(out)
+    }
+}
+
+/// Row slice of a plane (positive linesize required).
+fn row<'a>(frame: &'a AVFrame, plane: usize, y: usize, need: usize) -> Result<&'a [u8], i32> {
+    let ls = frame.linesize[plane];
+    if ls <= 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let start = y.checked_mul(ls as usize).ok_or(AVERROR_INVALIDDATA)?;
+    let data = frame.plane(plane);
+    if start.checked_add(need).map_or(true, |e| e > data.len()) {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    Ok(&data[start..start + need])
+}
+
+impl Encoder for V210Encoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        if par.width & 1 != 0 {
+            return Err(-22); // AVERROR(EINVAL): "v210 needs even width"
+        }
+        if par.format != AV_PIX_FMT_YUV422P10LE && par.format != AV_PIX_FMT_YUV422P {
+            return Err(-22);
+        }
+        if par.width <= 0 || par.height <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        self.width = par.width;
+        self.height = par.height;
+        self.pix_fmt = par.format;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
     }
 
     fn codec_id(&self) -> i32 {

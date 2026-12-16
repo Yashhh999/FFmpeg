@@ -1,10 +1,19 @@
-//! Targa image decoder - port of targa.c (release/9.1).
+//! Targa image codec - port of targa.c / targaenc.c (release/9.1).
 
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_TARGA;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
+use rustmpeg_util::pixfmt::{
+    AV_PIX_FMT_BGR24, AV_PIX_FMT_BGRA, AV_PIX_FMT_GRAY8, AV_PIX_FMT_PAL8, AV_PIX_FMT_RGB555LE,
+};
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 use std::collections::VecDeque;
+
+/// `TargaCompr` (targa.h).
+const TGA_PAL: u8 = 1;
+const TGA_RGB: u8 = 2;
+const TGA_BW: u8 = 3;
+const TGA_RLE: u8 = 8;
 
 #[derive(Debug, Default)]
 pub struct TargaDecoder {
@@ -244,6 +253,285 @@ impl Decoder for TargaDecoder {
     fn codec_id(&self) -> i32 {
         AV_CODEC_ID_TARGA
     }
+    fn name(&self) -> &'static str {
+        "targa"
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Encoder (libavcodec/targaenc.c)
+// ---------------------------------------------------------------------------
+
+/// `av_image_get_buffer_size(pix_fmt, w, h, 1)` for the accepted formats.
+fn targa_picsize(pix: i32, w: usize, h: usize) -> Option<usize> {
+    match pix {
+        AV_PIX_FMT_BGR24 => Some(w * h * 3),
+        AV_PIX_FMT_BGRA => Some(w * h * 4),
+        AV_PIX_FMT_RGB555LE => Some(w * h * 2),
+        AV_PIX_FMT_GRAY8 => Some(w * h),
+        AV_PIX_FMT_PAL8 => Some(w * h + 1024),
+        _ => None,
+    }
+}
+
+/// `ff_rle_count_pixels` (libavcodec/rle.c).
+fn rle_count_pixels(src: &[u8], len: usize, bpp: usize, same: bool) -> usize {
+    let mut count = 1usize;
+    let mut pos = bpp;
+    while count < len.min(127) {
+        let eq = src[pos - bpp..pos] == src[pos..pos + bpp];
+        if same != eq {
+            if !same {
+                // if bpp == 1, 0 1 1 0 is better as one raw block
+                if bpp == 1 && count + 1 < len.min(127) && src[pos] != src[pos + 1] {
+                    pos += bpp;
+                    count += 1;
+                    continue;
+                }
+                // leave all identical pixels to the RLE block
+                count -= 1;
+            }
+            break;
+        }
+        pos += bpp;
+        count += 1;
+    }
+    count
+}
+
+/// `ff_rle_encode(out, out_size, src, bpp, w, 0x7f, 0, -1, 0)`; returns the
+/// bytes written or None when the row does not fit the remaining budget.
+fn rle_encode(out: &mut Vec<u8>, out_size: usize, src: &[u8], bpp: usize, w: usize) -> Option<usize> {
+    let start = out.len();
+    let mut x = 0usize;
+    while x < w {
+        let mut count = rle_count_pixels(&src[x * bpp..], w - x, bpp, true);
+        if count > 1 {
+            if out.len() - start + bpp + 1 > out_size {
+                return None;
+            }
+            out.push((count as u8).wrapping_add(0x7f)); // (count ^ 0) + 0x7f
+            out.extend_from_slice(&src[x * bpp..x * bpp + bpp]);
+        } else {
+            count = rle_count_pixels(&src[x * bpp..], w - x, bpp, false);
+            if out.len() - start + bpp * count >= out_size {
+                return None;
+            }
+            out.push((count as u8).wrapping_sub(1)); // (count ^ 0) + (-1)
+            out.extend_from_slice(&src[x * bpp..x * bpp + bpp * count]);
+        }
+        x += count;
+    }
+    Some(out.len() - start)
+}
+
+/// Row slice of a plane (positive linesize required).
+fn row<'a>(frame: &'a AVFrame, plane: usize, y: usize, need: usize) -> Result<&'a [u8], i32> {
+    let ls = frame.linesize[plane];
+    if ls <= 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let start = y.checked_mul(ls as usize).ok_or(AVERROR_INVALIDDATA)?;
+    let data = frame.plane(plane);
+    if start.checked_add(need).map_or(true, |e| e > data.len()) {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    Ok(&data[start..start + need])
+}
+
+/// Targa encoder (`libavcodec/targaenc.c`).
+#[derive(Debug)]
+pub struct TargaEncoder {
+    /// `rle` AVOption (default 1).
+    pub rle: bool,
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    width: i32,
+    height: i32,
+    pix_fmt: i32,
+}
+
+impl Default for TargaEncoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TargaEncoder {
+    /// Encoder with upstream defaults (`rle = 1`).
+    #[must_use]
+    pub fn new() -> Self {
+        Self::with_rle(true)
+    }
+
+    /// Encoder with an explicit `rle` option.
+    #[must_use]
+    pub fn with_rle(rle: bool) -> Self {
+        Self {
+            rle,
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+            width: 0,
+            height: 0,
+            pix_fmt: -1,
+        }
+    }
+
+    /// `targa_encode_frame`.
+    fn encode(&self, f: &AVFrame) -> Result<Vec<u8>, i32> {
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let pix = self.pix_fmt;
+        let picsize = targa_picsize(pix, w, h).ok_or(AVERROR_INVALIDDATA)?;
+        let mut out = vec![0u8; 18];
+        out[12..14].copy_from_slice(&(self.width as u16).to_le_bytes());
+        out[14..16].copy_from_slice(&(self.height as u16).to_le_bytes());
+        // top-left origin; bits 0-3 are alpha for BGRA
+        out[17] = 0x20 | if pix == AV_PIX_FMT_BGRA { 8 } else { 0 };
+
+        match pix {
+            AV_PIX_FMT_PAL8 => {
+                let pal = f.plane(1);
+                if pal.len() < 1024 {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let mut pal_bpp = 24u8;
+                for i in 0..256usize {
+                    let v = u32::from_le_bytes(pal[4 * i..4 * i + 4].try_into().unwrap());
+                    if v >> 24 != 0xFF {
+                        pal_bpp = 32;
+                        break;
+                    }
+                }
+                out[1] = 1; // palette present
+                out[2] = TGA_PAL;
+                out[6] = 1; // palette contains 256 entries
+                out[7] = pal_bpp;
+                out[16] = 8;
+                for i in 0..256usize {
+                    let v = &pal[4 * i..4 * i + 4];
+                    if pal_bpp == 32 {
+                        out.extend_from_slice(v);
+                    } else {
+                        out.extend_from_slice(&v[..3]);
+                    }
+                }
+            }
+            AV_PIX_FMT_GRAY8 => {
+                out[2] = TGA_BW;
+                out[16] = 8;
+            }
+            AV_PIX_FMT_RGB555LE => {
+                out[2] = TGA_RGB;
+                out[16] = 16;
+            }
+            AV_PIX_FMT_BGR24 => {
+                out[2] = TGA_RGB;
+                out[16] = 24;
+            }
+            AV_PIX_FMT_BGRA => {
+                out[2] = TGA_RGB;
+                out[16] = 32;
+            }
+            _ => return Err(-22),
+        }
+        let bpp = (out[16] >> 3) as usize;
+
+        let mut data: Vec<u8> = Vec::new();
+        let mut rle_ok = false;
+        if self.rle {
+            let mut remaining = picsize;
+            rle_ok = true;
+            for y in 0..h {
+                let r = row(f, 0, y, w * bpp)?;
+                match rle_encode(&mut data, remaining, r, bpp, w) {
+                    Some(n) => remaining -= n,
+                    None => {
+                        rle_ok = false;
+                        break;
+                    }
+                }
+            }
+        }
+        if rle_ok {
+            out[2] |= TGA_RLE;
+        } else {
+            data.clear();
+            for y in 0..h {
+                data.extend_from_slice(row(f, 0, y, w * bpp)?);
+            }
+        }
+        out.extend_from_slice(&data);
+        // The standard recommends this footer even when unused.
+        out.extend_from_slice(b"\0\0\0\0\0\0\0\0TRUEVISION-XFILE.\0");
+        Ok(out)
+    }
+}
+
+impl Encoder for TargaEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        if par.width > 0xffff || par.height > 0xffff {
+            return Err(-22);
+        }
+        if targa_picsize(par.format, par.width.max(0) as usize, par.height.max(0) as usize)
+            .is_none()
+        {
+            return Err(-22);
+        }
+        if par.width <= 0 || par.height <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        self.width = par.width;
+        self.height = par.height;
+        self.pix_fmt = par.format;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_TARGA
+    }
+
     fn name(&self) -> &'static str {
         "targa"
     }
