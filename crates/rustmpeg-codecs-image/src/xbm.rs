@@ -1,8 +1,10 @@
-//! XBM decoder — port of `libavcodec/xbmdec.c` (MONOWHITE output).
+//! XBM codec — port of `libavcodec/xbmdec.c` (MONOWHITE output) and
+//! `libavcodec/xbmenc.c` (C-array text output).
 
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_XBM;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
+use rustmpeg_util::pixfmt::AV_PIX_FMT_MONOWHITE;
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 use std::collections::VecDeque;
 
@@ -210,6 +212,151 @@ impl Decoder for XbmDecoder {
     fn flush(&mut self) {
         self.queue.clear();
         self.flushed = false;
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_XBM
+    }
+
+    fn name(&self) -> &'static str {
+        "xbm"
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Encoder (libavcodec/xbmenc.c)
+// ---------------------------------------------------------------------------
+
+/// Row slice of a plane (positive linesize required).
+fn row<'a>(frame: &'a AVFrame, plane: usize, y: usize, need: usize) -> Result<&'a [u8], i32> {
+    let ls = frame.linesize[plane];
+    if ls <= 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let start = y.checked_mul(ls as usize).ok_or(AVERROR_INVALIDDATA)?;
+    let data = frame.plane(plane);
+    if start.checked_add(need).map_or(true, |e| e > data.len()) {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    Ok(&data[start..start + need])
+}
+
+/// XBM encoder (`libavcodec/xbmenc.c`): MONOWHITE -> C array text.
+#[derive(Debug, Default)]
+pub struct XbmEncoder {
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    width: i32,
+    height: i32,
+}
+
+impl XbmEncoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// `xbm_encode_frame`.
+    fn encode(&self, f: &AVFrame) -> Result<Vec<u8>, i32> {
+        let w = self.width as usize;
+        let h = self.height as usize;
+        let linesize = (w + 7) / 8;
+        let mut lineout = linesize;
+        let mut commas = (h * linesize) as i64;
+        // ANSI worst case minimum readline is 509 chars.
+        let mut rowsout = h;
+        if lineout > 509 / 6 {
+            lineout = 509 / 6;
+            rowsout = (commas as usize + lineout - 1) / lineout;
+        }
+        let mut out: Vec<u8> = Vec::with_capacity(rowsout * (lineout * 6 + 1) + 106);
+
+        out.extend_from_slice(format!("#define image_width {}\n", self.width).as_bytes());
+        out.extend_from_slice(format!("#define image_height {}\n", self.height).as_bytes());
+        out.extend_from_slice(b"static unsigned char image_bits[] = {\n");
+
+        const LUT: [u8; 16] = [
+            b'0', b'8', b'4', b'C', b'2', b'A', b'6', b'E', b'1', b'9', b'5', b'D', b'3', b'B', b'7',
+            b'F',
+        ];
+        let mut l = lineout as i64;
+        for i in 0..h {
+            let r = row(f, 0, i, linesize)?;
+            for &byte in r {
+                out.push(b' ');
+                out.push(b'0');
+                out.push(b'x');
+                out.push(LUT[(byte & 0xF) as usize]);
+                out.push(LUT[(byte >> 4) as usize]);
+                commas -= 1;
+                if commas <= 0 {
+                    out.push(b'\n');
+                    break;
+                }
+                out.push(b',');
+                l -= 1;
+                if l <= 0 {
+                    out.push(b'\n');
+                    l = lineout as i64;
+                }
+            }
+        }
+        out.extend_from_slice(b" };\n");
+        Ok(out)
+    }
+}
+
+impl Encoder for XbmEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        if par.format != AV_PIX_FMT_MONOWHITE {
+            return Err(-22);
+        }
+        if par.width <= 0 || par.height <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        self.width = par.width;
+        self.height = par.height;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
     }
 
     fn codec_id(&self) -> i32 {

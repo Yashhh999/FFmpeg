@@ -12506,10 +12506,10 @@
    "c_file": "libavcodec/sunrastenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/sunrast.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: Sun raster encoder: bgr24/gray8/pal8/monow, raw (RT_STANDARD) and RLE (rle option default 1), 32-byte header with magic 0x59a66a95, depth/length patched after RLE, palette trailer, odd-width row padding. Oracle: 8 byte-identical cases (gray8 RLE/raw/odd width, bgr24 RLE/raw, pal8, monow) vs ffmpeg 9.1. Traps: RLE GET_VALUE reads ptr[len-1] when x >= len and 0 when y >= height; length field at offset 16 patched after encoding; encoder accepts bgr24 not rgb24. No extradata upstream."
   },
   {
    "c_file": "libavcodec/svq1.c",
@@ -15494,10 +15494,10 @@
    "c_file": "libavcodec/xbmenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/xbm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: XBM encoder: monow input, C-array text output with bit-reversed nibble LUT, ANSI readline wrap every 84 bytes when a row exceeds 509 chars, trailing newline/terminator. Oracle: 4 byte-identical cases (monow 64x48 2 frames, 37x23, 700x4 wide-row wrap) vs ffmpeg 9.1. release/9.1 has no AVOptions or extradata."
   },
   {
    "c_file": "libavcodec/xface.c",
@@ -15521,10 +15521,10 @@
    "c_file": "libavcodec/xfaceenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/xface.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: XFace encoder: 48x48 MONOWHITE only (MONOBLACK rejected upstream), reuses the decoder's G_* weight tables and BigInt, generate_face reads a pristine copy (dst != src), text layout ending with \\n\\0. Oracle: 2 byte-identical cases (two different 48x48 inputs) vs ffmpeg 9.1. No extradata."
   },
   {
    "c_file": "libavcodec/xiph.c",

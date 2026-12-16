@@ -2457,3 +2457,8 @@
 - Oracle: 4/4 BYTE-IDENTICAL (r210 64x48, r210 50x32 padded, r10k 64x48, avrp 64x48) plus KEY/pts/dts/time_base and reject tests.
 - Trap: test receive order must pop the queued packet before expecting EAGAIN. ffmpeg's data muxer refuses these codecs; use -f rawvideo to capture the packet payload.
 
+
+## wave-58 - small image encoders: sunrast, xbm, xface (2026-12-16)
+- [DONE] sunrastenc.c, xbmenc.c, xfaceenc.c -> codecs-image/{sunrast,xbm,xface}.rs
+- Oracle: 12 tests / 14 cases, every packet BYTE-IDENTICAL to ffmpeg 9.1 (sunrast RLE length patch + GET_VALUE past row end; XBM nibble bit-reversal + 84-byte readline wrap; XFace 48x48 MONOWHITE only, pristine-copy generate_face). No extradata in any.
+

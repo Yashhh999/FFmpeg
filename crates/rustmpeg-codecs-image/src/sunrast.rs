@@ -1,15 +1,19 @@
-//! Sun Rasterfile decoder — port of `libavcodec/sunrast.c`
-//! (RT_OLD/RT_STANDARD raw and RT_BYTE_ENCODED RLE paths).
+//! Sun Rasterfile codec — port of `libavcodec/sunrast.c` (decoder:
+//! RT_OLD/RT_STANDARD raw and RT_BYTE_ENCODED RLE paths) and
+//! `libavcodec/sunrastenc.c` (gray8/bgr24/pal8/monow, raw and RLE).
 
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_SUNRAST;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
 use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 use std::collections::VecDeque;
 
 const RAS_MAGIC: u32 = 0x59a6_6a95;
+const RMT_NONE: u32 = 0;
+const RMT_EQUAL_RGB: u32 = 1;
 const RMT_RAW: u32 = 2;
+const RT_STANDARD: u32 = 1;
 const RT_BYTE_ENCODED: u32 = 2;
 const RT_FORMAT_RGB: u32 = 3;
 const RLE_TRIGGER: u8 = 0x80;
@@ -285,6 +289,259 @@ impl Decoder for SunrastDecoder {
     fn flush(&mut self) {
         self.queue.clear();
         self.flushed = false;
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_SUNRAST
+    }
+
+    fn name(&self) -> &'static str {
+        "sunrast"
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Encoder (libavcodec/sunrastenc.c)
+// ---------------------------------------------------------------------------
+
+fn put_be32(out: &mut Vec<u8>, v: u32) {
+    out.extend_from_slice(&v.to_be_bytes());
+}
+
+/// Sun Rasterfile encoder (`libavcodec/sunrastenc.c`).
+#[derive(Debug)]
+pub struct SunrastEncoder {
+    /// `rle` AVOption (default 1; header type = rle + RT_STANDARD).
+    pub rle: bool,
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    width: i32,
+    height: i32,
+    pix_fmt: i32,
+    depth: i32,
+    length: i32,
+    typ: u32,
+    maptype: u32,
+    maplength: u32,
+    size: usize,
+}
+
+impl Default for SunrastEncoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SunrastEncoder {
+    /// Encoder with upstream defaults (`rle = 1`).
+    #[must_use]
+    pub fn new() -> Self {
+        Self::with_rle(true)
+    }
+
+    /// Encoder with an explicit `rle` option.
+    #[must_use]
+    pub fn with_rle(rle: bool) -> Self {
+        Self {
+            rle,
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+            width: 0,
+            height: 0,
+            pix_fmt: -1,
+            depth: 0,
+            length: 0,
+            typ: 0,
+            maptype: 0,
+            maplength: 0,
+            size: 0,
+        }
+    }
+
+    /// `sunrast_image_write_header`.
+    fn write_header(&self, out: &mut Vec<u8>) {
+        put_be32(out, RAS_MAGIC);
+        put_be32(out, self.width as u32);
+        put_be32(out, self.height as u32);
+        put_be32(out, self.depth as u32);
+        put_be32(out, self.length as u32);
+        put_be32(out, self.typ);
+        put_be32(out, self.maptype);
+        put_be32(out, self.maplength);
+    }
+
+    /// `sunrast_image_write_image`; returns the RLE data length for the
+    /// header update (raw mode keeps the init value).
+    fn write_image(&mut self, f: &AVFrame, out: &mut Vec<u8>) -> Result<(), i32> {
+        let w = self.width as usize;
+        let h = self.height as usize;
+        if self.maplength != 0 {
+            // palettized: 256 R bytes, then G, then B
+            let pal = f.plane(1);
+            if pal.len() < 1024 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let n = self.maplength as usize / 3;
+            let mut rgb = vec![0u8; self.maplength as usize];
+            for x in 0..n {
+                let pixel = u32::from_le_bytes(pal[4 * x..4 * x + 4].try_into().unwrap());
+                rgb[x] = ((pixel >> 16) & 0xFF) as u8;
+                rgb[n + x] = ((pixel >> 8) & 0xFF) as u8;
+                rgb[2 * n + x] = (pixel & 0xFF) as u8;
+            }
+            out.extend_from_slice(&rgb);
+        }
+
+        let ls = f.linesize[0];
+        if ls <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let ls = ls as usize;
+        let pixels = f.plane(0);
+        let len = (self.depth as usize * w + 7) >> 3;
+        let alen = len + (len & 1);
+        if h > 0 && (h - 1).checked_mul(ls).and_then(|v| v.checked_add(len)).map_or(true, |e| e > pixels.len()) {
+            return Err(AVERROR_INVALIDDATA);
+        }
+
+        if self.typ == RT_BYTE_ENCODED {
+            // GET_VALUE: y >= height ? 0 : x >= len ? ptr[len-1] : ptr[x],
+            // with ptr = row base (advanced by linesize on each wrap).
+            let get = |y: usize, x: usize| -> u8 {
+                if y >= h {
+                    0
+                } else if x >= len {
+                    pixels[y * ls + len - 1]
+                } else {
+                    pixels[y * ls + x]
+                }
+            };
+            let mut x = 0usize;
+            let mut y = 0usize;
+            let mut value2 = get(0, 0);
+            while y < h {
+                let mut run = 1usize;
+                let value = value2;
+                x += 1;
+                if x >= alen {
+                    x = 0;
+                    y += 1;
+                }
+                value2 = get(y, x);
+                while value2 == value && run < 256 && y < h {
+                    x += 1;
+                    run += 1;
+                    if x >= alen {
+                        x = 0;
+                        y += 1;
+                    }
+                    value2 = get(y, x);
+                }
+                if run > 2 || value == RLE_TRIGGER {
+                    out.push(RLE_TRIGGER);
+                    out.push((run - 1) as u8);
+                    if run > 1 {
+                        out.push(value);
+                    }
+                } else if run == 1 {
+                    out.push(value);
+                } else {
+                    out.extend_from_slice(&(((value as u16) << 8) | value as u16).to_be_bytes());
+                }
+            }
+            self.length = (out.len() - 32 - self.maplength as usize) as i32;
+        } else {
+            for y in 0..h {
+                out.extend_from_slice(&pixels[y * ls..y * ls + len]);
+                if len < alen {
+                    out.push(0);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// `sunrast_encode_frame`.
+    fn encode(&mut self, f: &AVFrame) -> Result<Vec<u8>, i32> {
+        let mut out = Vec::with_capacity(self.size);
+        self.write_header(&mut out);
+        self.write_image(f, &mut out)?;
+        if self.typ == RT_BYTE_ENCODED {
+            out[16..20].copy_from_slice(&(self.length as u32).to_be_bytes());
+        }
+        Ok(out)
+    }
+}
+
+impl Encoder for SunrastEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        // adjust boolean option to RT equivalent
+        self.typ = u32::from(self.rle) + RT_STANDARD;
+        self.maptype = RMT_NONE;
+        self.maplength = 0;
+        match par.format {
+            AV_PIX_FMT_PAL8 => {
+                self.maptype = RMT_EQUAL_RGB;
+                self.maplength = 3 * 256;
+                self.depth = 8;
+            }
+            AV_PIX_FMT_GRAY8 => self.depth = 8,
+            AV_PIX_FMT_MONOWHITE => self.depth = 1,
+            AV_PIX_FMT_BGR24 => self.depth = 24,
+            _ => return Err(rustmpeg_util::AVERROR_BUG),
+        }
+        if par.width <= 0 || par.height <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let w = par.width as usize;
+        let h = par.height as usize;
+        self.width = par.width;
+        self.height = par.height;
+        self.pix_fmt = par.format;
+        self.length = (h * ((w * self.depth as usize + 15) / 16 * 2)) as i32;
+        self.size = 32 + self.maplength as usize + self.length as usize * self.typ as usize;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
     }
 
     fn codec_id(&self) -> i32 {
