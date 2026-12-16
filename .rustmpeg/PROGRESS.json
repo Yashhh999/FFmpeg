@@ -17393,19 +17393,19 @@
    "c_file": "libavfilter/blend_modes.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters9.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: blend_modes.h mode functions used by blend (batch 9), 8-bit template."
   },
   {
    "c_file": "libavfilter/boxblur.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters8.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: boxblur filter (batch 8): luma/chroma/alpha radius+power, radius expressions (w,h,cw,ch,hsub,vsub), C's floor-shift radius validation vs AV_CEIL_RSHIFT geometry, blur_power chained passes. 8-bit + 16-bit depth templates. Oracle: 5 byte-exact cases (yuv420p default, yuv444p powers, radius expr, gray, gbrp, yuva420p alpha) with -cpuflags 0."
   },
   {
    "c_file": "libavfilter/buffersink.c",
@@ -18419,10 +18419,10 @@
    "c_file": "libavfilter/vf_blend.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters9.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: blend (batch 9): 40 modes, c0..c3_mode/all_mode, c0..c3_opacity/all_opacity, ff_blend_init copy-top/bottom special cases, 8-bit uint8_t wrapper with C truncation. Oracle: 13 byte-exact cases. Limits: no expression options, planar formats only (upstream pix_fmts has no packed rgb24), 8-bit only."
   },
   {
    "c_file": "libavfilter/vf_blend_vulkan.c",
@@ -18464,10 +18464,10 @@
    "c_file": "libavfilter/vf_boxblur.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters8.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: vf_boxblur option parsing/validation -> filters8.rs BoxBlurFilter."
   },
   {
    "c_file": "libavfilter/vf_bwdif.c",
@@ -18788,10 +18788,10 @@
    "c_file": "libavfilter/vf_curves.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters9.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: curves (batch 9): 11 presets, master/red/green/blue/all options, natural cubic spline, 0..255 LUT, master post-map, packed+planar RGB with alpha copy; interp=natural only (PCHIP/psfile/plot rejected). Oracle: 5 byte-exact cases."
   },
   {
    "c_file": "libavfilter/vf_datascope.c",
@@ -19670,10 +19670,10 @@
    "c_file": "libavfilter/vf_lut.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters8.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: lut/lutrgb (batch 8): c0..c3 + y/u/v/r/g/b/a aliases, expression vars w,h,val,maxval,minval,negval,clipval, 3-arg clip(), gammaval/gammaval709 macro expansion, 8/16-bit planar+packed, YUV range tables, final clip uses max[A]. Oracle: 9 byte-exact cases with -cpuflags 0."
   },
   {
    "c_file": "libavfilter/vf_lut2.c",
@@ -19706,10 +19706,10 @@
    "c_file": "libavfilter/vf_maskedmerge.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters8.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: maskedmerge (batch 8): planes option 0..0xF (9.1 has no mask expression), 8-bit uint16 template + 9-16-bit uint32 + f32, 3-input adapted to MaskedMergeFilter::merge_frames. Oracle: 4 byte-exact cases."
   },
   {
    "c_file": "libavfilter/vf_maskedminmax.c",
@@ -20084,10 +20084,10 @@
    "c_file": "libavfilter/vf_perspective.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters9.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: perspective (batch 9): x0..y3, interpolation linear|cubic, sense source|destination, eval init|frame, calc_persp_luts, 256-entry cubic table, border clipping. Oracle: 4 byte-exact cases."
   },
   {
    "c_file": "libavfilter/vf_phase.c",
@@ -20282,10 +20282,10 @@
    "c_file": "libavfilter/vf_rotate.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters9.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: rotate (batch 9): angle/out_w/out_h/fillcolor/bilinear options + positional shorthand, expression vars incl. rotw()/roth(), C order of size expr evaluation, int_sin Taylor matrix, 0/90/180/270 fast paths, 16.16 bilinear and nearest sampling, background fill. Oracle: 6 byte-exact cases."
   },
   {
    "c_file": "libavfilter/vf_sab.c",
@@ -20498,10 +20498,10 @@
    "c_file": "libavfilter/vf_smartblur.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters8.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: smartblur (batch 8): luma/chroma/alpha radius/strength/threshold with inheritance, sign-aware ROUNDED_DIV, swscale-style gray8 blur, threshold blend for >0/<0/0. Oracle: 3 byte-exact cases."
   },
   {
    "c_file": "libavfilter/vf_spp.c",

@@ -2475,3 +2475,8 @@
 - [DONE] oggparse-speex.c demux + oggenc speex header builder -> formats-ogg/src/speex.rs. 6 oracle tests; remux byte-identical for 5 fixtures.
 - Traps: header size check is 68 not 80; negative start pts from granule; EOS-page final packet trimming; -fflags +bitexact required; CLI timestamp shift models -ic->start_time.
 
+
+## wave-59 - filter batches 8+9 (2026-12-16)
+- [DONE] boxblur, lut/lutrgb, maskedmerge, smartblur (filters8.rs) + rotate, perspective, curves, blend (filters9.rs). 24 + 32 byte-exact oracle cases with -cpuflags 0.
+- Traps: ROUNDED_DIV is sign-aware; av_expr has no ternary/comparison infix; blend/curves auto-insert scale for unsupported formats (always check pix_fmts before trusting an oracle); lrint is round-half-even; C left-associativity of (x-x0)*1./scale is a division.
+
