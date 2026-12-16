@@ -2354,3 +2354,21 @@
 - Oracle: 8 tests on official FATE WAVs (js066 block_align 192, s105 304, s132 384): maxerr <= 1.2e-7 vs ffmpeg 9.1 f32 (direct f64 IMDCT vs C float FFT), RMS exact to 7 digits; garbage/truncated/unknown-extradata rejection.
 - Traps: ff_atrac_iqmf writes 2*nIn and aliases input/output; FATE WAVs end mid-frame (drop trailing partial packet); av_tx FULL_IMDCT 256 is a 512-output half-transform placement, not a naive 512-point IMDCT; INTERPOLATE uses a double 0.125; RM unaligned descrambling is upstream OOB (only the aligned AVPacket case reproduced).
 
+
+## wave-57c - Creative Voice (VOC) demuxer + muxer (2026-12-16)
+- [DONE] libavformat/voc.c + vocdec.c + vocenc.c + voc_packet.c -> rustmpeg-formats-voc. Blocks 1/2/3/4/5/6/7/8/9, block-8 rate divisor, block-9 new-style header, continuation spanning with 2048-byte packets, index/seek, muxer codec-tag re-derivation.
+- Oracle: 10 unit + 11 tests over 10 fixtures (u8/s16 mono+stereo, a-law, block-8 stereo, ADPCM SBPRO_4, misc/zero-size/new-style): probe/codecpar/timing/packets/EOF/seek; remux BYTE-IDENTICAL for 6 encoder fixtures and exact ffmpeg remux bytes for the 4 transforming cases.
+- Traps: block-8 codec byte ignored; block-1 resets channels to 1; zero length = rest of file; an index entry is appended even on the EOF read but NOPTS entries are rejected (ADPCM ends with one entry); avio_r8 returns 0 at EOF; muxer tag is always re-derived from codec id.
+
+
+## wave-57c - Yamaha SMAF (MMF) demuxer + muxer (2026-12-16)
+- [DONE] libavformat/mmf.c -> rustmpeg-formats-mmf. MMMD probe, chunk skip (CNTI/OPDA/AspI), MTR/MTSQ/ATR/Atsq/Awa, varlength sizes, rate codes, mono/stereo, 4096-byte packetization, muxer header/track + strict-2 stereo + bitexact branch.
+- Oracle: 12 unit + 8 tests over 8 fixtures (8/11.025/44.1 kHz, mono/stereo, multipacket/tail, AspI, bitexact): codecpar/timing/packets/EOF; all remux BYTE-IDENTICAL.
+- Traps: ATR size = file_end-atrpos (spans Atsq+Awa+audio); bit_rate = rate*4 with no channel factor; Atsq reserves 16 bytes but overwrites <=12; MMMD size counts from offset 8; non-bitexact output embeds VN:Lavf63.16.100.
+
+
+## wave-57c - MLP / TrueHD decoder (2026-12-16)
+- [DONE] libavcodec/mlpdec.c + mlpdsp.c + mlp.c + mlp_parse.c -> mlp.rs. Major sync MLP=0xF8726FBB / TrueHD=0xF8726FBA, group1/2 rates, channel arrangements 1-8 (5.1/7.1), TrueHD chanmaps/modifiers/extension, restart+checksum, FIR/IIR adaptive filters, Huffman codebooks 0-2, primitive matrices, 0x31ea/0x31eb noise, parity, EOS trim, downmix, S16/S32 output.
+- Oracle: 7 tests (MLP mono16/stereo24/5.1, TrueHD 5.1/5.1-downmix/FATE atmos 7.1) - ALL max error 0; offline full streams bit-exact (128/805 frames, all six rates 44.1-192 kHz).
+- Traps: sync words are MLP=BB/TrueHD=BA; IIR keeps 4 of 8 state entries; filter history from MAX_BLOCKSIZE-blocksize; 0x31ea seed_shr7 truncates u16; rematrix uses matrix index column; negative lsb shifts need wrapping; substream loop re-reads max_decoded_substream (downmix shrinks it); restart checksum reads one byte past span; av_crc tables byte-swapped; peak_bitrate int overflow; nonrestart bit must differ from is_major_sync_unit.
+

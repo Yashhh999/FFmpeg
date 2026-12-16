@@ -9005,19 +9005,19 @@
    "c_file": "libavcodec/mlp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mlp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: Huffman codebooks 0-2, channel info/arrangement tables, ff_mlp_read_major_sync, ff_mlp_init_crc/checksum, restart checksum ported (mlpdata.h does not exist in release/9.1; tables live in mlp.c). Verified through the oracle."
   },
   {
    "c_file": "libavcodec/mlp_parse.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mlp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: major-sync/restart parsing helpers integrated into MlpDecoder (group bits, rates, channel maps, extension size). Oracle-covered via MLP and TrueHD fixtures."
   },
   {
    "c_file": "libavcodec/mlp_parser.c",
@@ -9032,19 +9032,19 @@
    "c_file": "libavcodec/mlpdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mlp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: full MLP + TrueHD decoder: major sync (MLP F8726FBB / TrueHD F8726FBA), group1/2 bits+rates, channel arrangements (1-8, 5.1/7.1), TrueHD channel modifiers + stream1/2 chanmaps + extension words, restart headers + checksum, decoding params, FIR<=8/IIR<=4 adaptive filters, Huffman codebooks 0-2, primitive matrices (MLP<=6, TrueHD<=8), 0x31ea/0x31eb noise, parity + substream checksum, EOS shorten_by trim, downmix option, mid-stream major-sync resync. Output S16/S32 packed (upstream native integer). Oracle: 7 tests on ffmpeg 9.1 lossless-encoder fixtures (MLP mono16, stereo24, 5.1 24; TrueHD 5.1 24, 5.1->stereo downmix, FATE atmos.thd 7.1) - ALL max error 0, 0 mismatching samples; offline full-stream checks also bit-exact (atmos.thd 128 frames, monocut.thd 805 frames, all six rates 44.1-192 kHz). Limits: 20-bit output and MLP group-2 depth implemented but untested (encoder only s16p/s32p), MLP 2-substream path untested (encoder cannot emit it), SIMD DSP not ported (scalar C reference), Atmos 16ch presentation not decoded (upstream decodes 3 substreams), no side-data slot for matrix encoding. Traps: sync words are MLP=BB/TrueHD=BA; IIR saves 4 of 8 state entries; filter history from MAX_BLOCKSIZE-blocksize; 0x31ea seed_shr7 truncates to u16; rematrix uses matrix index column not dest_ch; negative lsb_bits shifts need wrapping; substream loop re-reads max_decoded_substream (downmix shrinks it); restart checksum reads one byte past span; av_crc tables are byte-swapped; major-sync extension size only for exact TrueHD sync; peak_bitrate int overflow; nonrestart bit must differ from is_major_sync_unit."
   },
   {
    "c_file": "libavcodec/mlpdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mlp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: mlpdsp scalar reference ported: ff_mlp_filter_channel (FIR/IIR with i64 accumulators, sign-extended masks), rematrix, noise generators 0x31ea/0x31eb, checksum16. Verified bit-exact through the MLP/TrueHD oracle (max error 0)."
   },
   {
    "c_file": "libavcodec/mlpenc.c",
@@ -24242,10 +24242,10 @@
    "c_file": "libavformat/mmf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mmf (lib.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: Yamaha SMAF/MMF demuxer + muxer: 'MMMD' probe, CNTI/OPDA/AspI skipping, MTR/MTSQ/ATR/Atsq/Awa chunk parse, varlength sizes, rate codes (8/11.025/22.05/44.1 kHz etc.), mono/stereo channel bit, 4096-byte MAX_SIZE packetization with short tail, muxer header/track chunk + varlength patch, strict-std-compliance stereo gate, bitexact 'VN:Lavf' branch. Oracle: 12 unit + 8 tests over 8 ffmpeg 9.1/hand-assembled fixtures (8/11.025/44.1 kHz, mono/stereo, 1/2/3 packets, AspI variant, bitexact): probe, codecpar (ADPCM_YAMAHA, bits=4, bit_rate=rate*4, block_align 0), time_base, packets (size/pts/dts/dur/pos/flags), EOF; all 8 remux BYTE-IDENTICAL. Limits: MA-1..7 tags not distinguished (upstream always ADPCM_YAMAHA), CNTI/OPDA metadata not exposed upstream, start_time/duration NOPTS, no native seek upstream, trailer patch caller-applied (write-only AVIO). Traps: ATR size spans Atsq+Awa+audio (file_end-atrpos), bit_rate has no channel factor, Atsq reserves 16 bytes but overwrites <=12, MMMD size counts from offset 8."
   },
   {
    "c_file": "libavformat/mms.c",
@@ -26942,37 +26942,37 @@
    "c_file": "libavformat/voc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-voc (lib.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: Creative Voice (VOC) demuxer + muxer. 'Creative Voice File' 0x1A magic, header, blocks 1/2/3/4/5/6/7/8/9 (sound, continuation, silence, marker, text, extended info, new sound data), block-8 rate divisor 256000000/(ch*(65536-word)) and codec byte, block-9 24-bit rate/channels, block-1 rate override resetting channels to 1, zero-length = rest-of-file, 2048-byte packet cap spanning continuation blocks, per-read index entries with AV_NOPTS rejection, av_get_audio_frame_duration2 packet durations, literal voc_read_seek, muxer re-derives codec tag (PCM_U8 block 9 -> block 8+1), trailer patch. Oracle: 10 unit + 11 oracle tests over 10 ffmpeg 9.1/hand-assembled fixtures (PCM u8/s16 mono/stereo, a-law, block-8 stereo, ADPCM SBPRO_4, misc text/marker/silence, zero-size, new-style u8 stereo): probe, codecpar, time_base/start/duration, packet fields/flags, EOF, seek edge cases, metadata; remux BYTE-IDENTICAL for the 6 encoder-produced fixtures, and for the 4 differing cases (ADPCM chunk split, dropped non-audio blocks, terminator, block9 u8 -> block8+1) our muxer exactly reproduces ffmpeg's remux bytes embedded as .remux.hex. Limits: stream/ctx duration NOPTS (upstream never sets it), block-1-only files get bits/bitrate 0 (upstream queries before parsing codec), text/marker produce no metadata, no seek_frame_generic fallback, no wrap field, sample_rate<=0 rejected (upstream divides by zero)."
   },
   {
    "c_file": "libavformat/voc_packet.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-voc (lib.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: ff_voc_get_packet ported (continuation-block spanning, 2048-byte cap, partial/CORRUPT payload on short reads, EOF r8=0 terminator detection); oracle-covered by the VOC suite."
   },
   {
    "c_file": "libavformat/vocdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-voc (lib.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: VOC demuxer read_header/read_packet/read_seek ported as part of rustmpeg-formats-voc; verified by the 11-test oracle suite (probe, codecpar, packets, EOF, seek, byte-identical remux)."
   },
   {
    "c_file": "libavformat/vocenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-voc (lib.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: VOC muxer write_header/packet/trailer ported; re-derives the codec tag like init_muxer, reproducing ffmpeg's remux bytes for all 10 fixtures."
   },
   {
    "c_file": "libavformat/vorbis/comment/reader.c",
