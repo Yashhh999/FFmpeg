@@ -18590,10 +18590,10 @@
    "c_file": "libavfilter/vf_colorchannelmixer.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters12.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: colorchannelmixer (filters12.rs): 16 double gains rr..aa, pc preserve mode none/lum/max/avg/sum/nrm/pwr, pa; 8-bit planar+packed. Trap: GBRAP has no ALPHA flag but the C selects its slice by format name. 51 byte-exact oracle tests for batch 12."
   },
   {
    "c_file": "libavfilter/vf_colorconstancy.c",
@@ -18608,19 +18608,19 @@
    "c_file": "libavfilter/vf_colorcontrast.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters12.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: colorcontrast (filters12.rs): rc/gm/by, rcw/gmw/byw, pl; default weights 0 make scale inf but the loop never runs; av_clipf FFMIN(FFMAX) order preserved. 8-bit paths. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_colorcorrect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters12.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: colorcorrect (filters12.rs): rl/bl/rh/bh (-1..1), saturation, analyze manual/average/minmax/median; analyzer output overwrites manual spots. 8-bit YUV paths. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_colordetect.c",
@@ -18635,10 +18635,10 @@
    "c_file": "libavfilter/vf_colorize.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters12.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: colorize (filters12.rs): hue/saturation/lightness/mix; mix=0 still replaces luma with the target color luma (lerpf). 8-bit paths. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_colorkey.c",
@@ -18707,10 +18707,10 @@
    "c_file": "libavfilter/vf_colortemperature.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters12.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: colortemperature (filters12.rs): temperature 1000..40000 (log and pow branches), mix, pl; kelvin2rgb powf/logf are libm-dependent but matched the oracle across the range. 8-bit paths. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_convolution.c",

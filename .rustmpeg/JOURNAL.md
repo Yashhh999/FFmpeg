@@ -2568,3 +2568,7 @@
 ## wave-62 - APAC decoder (2026-12-16)
 - [DONE] apac.c -> codecs-audio/src/apac.rs. No FATE sample: crafted containers decoded by the real ffmpeg APAC decoder, 8 cases sample-exact (max error 0) + packet-split independence (16 tests).
 - Traps: double get_code() after a block-length code; per-channel round-robin bit/block length; have_code/cur_ch resume across packets; bitstream_size can go negative in C.
+
+## wave-62 - filter batch 12: colorchannelmixer/colorcontrast/colorcorrect/colorize/colortemperature (2026-12-16)
+- [DONE] 5 filters -> filters12.rs. 51 byte-exact oracle tests with -cpuflags 0 -filter_threads 1.
+- Traps: GBRAP has no ALPHA pixdesc flag yet the C selects the alpha slice by format name; colorize mix=0 replaces luma; rgb2yuv constants are doubles; colorcontrast default scale is inf but unused; colorcorrect analyze overwrites manual spots.
