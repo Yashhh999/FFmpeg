@@ -8,8 +8,13 @@ Ground truth: system `ffmpeg` binary + upstream FATE suite
 | Vector set | Needs system ffmpeg? | Status |
 |---|---|---|
 | Wave-0 KATs (error strings, rational, rescale, CRC, bitstream golden bytes) | No — values derived from upstream C source + published CRC check values | **PASS** (52 tests green, 2026-12-14) |
-| Per-crate oracle tests vs system ffmpeg 9.1 (installed Wave-1) | Yes | **PASS** for implemented modules: WAV payload byte-equal, PNG/Adam7 exact, Matroska bidirectional, ADPCM sample-exact, FLAC sample-exact, MJPEG Y≤6, MP4 via oracle ffprobe (`.rustmpeg/JOURNAL.md` waves 1–11) |
+| Per-crate oracle tests vs system ffmpeg 9.1 (installed Wave-1) | Yes | **PASS** for implemented modules — 540+ registry entries DONE across containers, muxers/demuxers, codecs, filters and BSFs. Every delivered module has an embedded-fixture oracle test that runs standalone (`.rustmpeg/JOURNAL.md`, `.rustmpeg/PROGRESS.json`) |
 | Unified FATE-suite runner (`tests/fate/*.mak` vectors, framemd5) | Yes | NOT YET IMPLEMENTED — per-crate oracle tests stand in until then |
+
+Oracle convention: each module embeds its input packets, extradata and reference
+output as `.hex`/`.bin` fixtures under `<crate>/tests/`, generated once from
+system ffmpeg 9.1 (with `-cpuflags 0` for scalar-path determinism and
+`-fflags +bitexact` for deterministic muxers). Tests never invoke ffmpeg.
 
 ## Install oracle ffmpeg (Windows host)
 
