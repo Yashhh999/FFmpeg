@@ -22154,10 +22154,10 @@
    "c_file": "libavformat/au.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-au (lib.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: Sun AU (.snd) + SoX (.SoX) demuxer and muxer. Header probe (all five words nonzero), 0xFFFFFFFF unknown data size, annotation parsing (title/artist/duration chunk) attached to stream 0, codec tag map (PCM u8/s16/s24/s32 be/le, float, a-law, mu-law, G722, G726 LE, ADPCM, GSM, QDM, QCELP), pcm_read_seek literal port (AV_ROUND_UP, block units, cur_dts recompute, data_offset), av_get_audio_frame_duration2 packet durations, SoX 32-byte fixed header + comment_size semantics, mux header/trailer patches. Oracle: 7 unit + 12 oracle tests over ffmpeg 9.1 fixtures (s16be, s24be, f32be, mulaw, alaw+metadata, 4-packet seek, G722, SoX s32le/s32be/comment/multipacket): codecpar/time_base/start_time/duration/metadata, packet size/pts/dts/duration/pos, EOF, seek (boundary/mid-packet/byte/rewind), remux output BYTE-IDENTICAL for all 12. Limits: format metadata on stream 0 (no AVFormatContext dict), post-write patch calls (write-only AVIO), G726LE tags parsed but oracle-covered via G722."
   },
   {
    "c_file": "libavformat/av1.c",

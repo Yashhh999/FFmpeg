@@ -2342,3 +2342,9 @@
 - [DONE] libavformat/caf.c + cafdec.c + cafenc.c -> rustmpeg-formats-caf (caf.rs, demux.rs, mux.rs). desc/chan/data/pakt/info/free/kuki (ALAC old+new cookie, FLAC dfLa, Opus synthetic OpusHead, raw extradata), lpcm -> PCM codec mapping through ff_get_pcm_codec_id with (flags^2)|4, variable packet table index, AV_PKT_DATA_SKIP_SAMPLES for priming/remainder, read_seek (constant-size and indexed), muxer desc/chan/kuki/info/pakt/data with codec_flags + samples_per_packet and trailer data-size patch.
 - Oracle: 6 ffmpeg 9.1 fixtures (pcm_s16be mono, pcm_s24le stereo, pcm_f32be mono, 5.1 with chan chunk, pcm_s8 mono, title metadata in info chunk) - stream/packet/metadata parity and remux BYTE-IDENTICAL to ffmpeg 9.1 for all 6. Plus 9 unit tests (incl. variable packet table + info metadata + probe).
 - Documented limits: AAC kuki esds parse not ported (stored as raw extradata); chan custom descriptions skipped; info metadata exposed on stream 0 metadata; CLI wiring deferred.
+
+## wave-57c - Sun AU / SoX demuxer + muxer (2026-12-16)
+- [DONE] libavformat/au.c -> rustmpeg-formats-au. .snd and .SoX: probe (all five header words nonzero), unknown size 0xFFFFFFFF, annotation -> stream 0 metadata, full codec-tag map incl. G722/G726LE, literal ff_pcm_read_seek port, av_get_audio_frame_duration2 packet durations, SoX fixed-header/comment semantics, mux trailer patches.
+- Oracle: 7 unit + 12 ffmpeg 9.1 fixtures (s16be/s24be/f32be/mulaw/alaw+meta/multipacket seek/G722 + four SoX): codecpar, timing, metadata, packet fields, EOF, seek parity, remux BYTE-IDENTICAL all 12.
+- Traps: read_annotation must run after new_stream (upstream writes format metadata); SoX header_size = 28 + comment_size but the magic makes the physical header 32 bytes; packet duration comes from av_get_audio_frame_duration2 (G722 200 B -> 400 samples); data_offset = avio_tell() after read_header.
+
