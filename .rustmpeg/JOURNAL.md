@@ -2530,3 +2530,9 @@
 ## wave-60 - VP9 bitstream filters (2026-12-16)
 - [DONE] vp9_metadata.c, vp9_superframe.c, vp9_superframe_split.c, vp9_raw_reorder.c (+ cbs_vp9 local port) -> rustmpeg-bsf. 12 oracle tests / 17 fixtures, all packet fields byte-identical.
 - Traps: the IVF muxer auto-inserts vp9_superframe; libvpx emits nested superframes; vp9_raw_reorder rejects packets ending 0xc0; framecrc/ffprobe hide true BSF packet properties (use -debug_ts + -f data).
+
+## wave-60 - Speex decoder, YUV4MPEG, H.264 inter deblock fix (2026-12-16)
+- [DONE] speexdec.c -> codecs-audio/src/speex.rs (14 fixtures bit-exact in f32 and s16, max error 0). [DONE] yuv4mpegdec.c/yuv4mpegenc.c -> formats-raw (28 fixtures, remux byte-identical). [DONE] h264_loopfilter.c: TC0_TABLE first column 1 -> -1; h264 oracle 10/10 exact.
+- Speex traps: multicomb discards the first interp_pitch return; stereo multi-frame expansion overlaps the next frame's decode offset.
+- Y4M traps: C tag matched by prefix in table order; chroma_location only overwritten when specified; sscanf/strtol partial-update quirks; pts is position-derived; header limits 127/79.
+- H.264 deblock: the C skips edges with tc_orig == -1 (bS == 0), so a wrong tc0[0] only shows on inter edges.

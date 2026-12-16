@@ -72,6 +72,8 @@ pub mod g722;
 pub mod shorten;
 pub mod g726;
 pub mod pcm;
+pub mod speex;
+pub mod speex_tables;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 
@@ -105,6 +107,7 @@ pub use g711::{G711Decoder, G711Encoder};
 pub use g722::G722Decoder;
 pub use shorten::ShortenDecoder;
 pub use g726::G726Decoder;
+pub use speex::SpeexDecoder;
 
 pub use aac::AacDecoder;
 

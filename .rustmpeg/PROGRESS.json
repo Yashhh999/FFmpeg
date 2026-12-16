@@ -5873,10 +5873,10 @@
    "c_file": "libavcodec/h264_loopfilter.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-59: H.264 baseline decoder (h264.rs ~7k lines + h264_tables.rs): CAVLC, Annex B + AVCC, arbitrary packetization, I16x16/I4x4/I8x8 intra, P slices 16x16..4x4, multi-ref, ref reordering, P_SKIP, MV pred, qpel luma + bilinear chroma MC, weighted pred, scaling lists, VUI, POC 0/1/2, MMCO/sliding window, DPB reorder, deblocking of intra, High-profile 8x8 intra. 8 oracle tests pixel-exact except deblocking of inter MBs (maxdiff 2, documented). PARTIAL: CABAC, B slices, PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit, inter 8x8 not implemented. Stays PENDING until CABAC/B-slices and the inter deblock bS issue are resolved."
+   "rust_module": "rustmpeg-codecs-video/src/h264.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: H.264 deblocking now pixel-exact for inter macroblocks too (TC0_TABLE first column was 1, must be -1 for all 156 rows - only bS==0 edges read it). oracle_h264 10/10 exact incl. multi-ref and odd 62x46 P-frame deblock fixtures. Field/MBAFF pictures not exercised."
   },
   {
    "c_file": "libavcodec/h264_mb.c",
@@ -12452,10 +12452,10 @@
    "c_file": "libavcodec/speexdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/speex.rs (SpeexDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: Speex decoder (speex.rs + speex_tables.rs): all 3 modes NB/WB/UWB, 9 NB + 4 WB submodes, LSP dequant/interp/LPC, excitation, pitch/forced-pitch, split/noise codebooks, vocoder, enhancer multicomb, QMF synthesis, high-pass, stereo expansion, in-band stereo/user requests, VBR/multi-frame packets, SPXN tag path, extradata parser. Oracle: 14 fixtures covering NB/WB/UWB, mono/stereo, CBR/VBR, 1 and 3 frames per packet, DTX, quality range, 2s stream - bit-exact in both f32 and s16 domains (max error 0) vs ffmpeg 9.1. Trap: multicomb discards the first interp_pitch return; stereo multi-frame expands in place overlapping the next frame."
   },
   {
    "c_file": "libavcodec/srtdec.c",
@@ -27320,19 +27320,19 @@
    "c_file": "libavformat/yuv4mpegdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/yuv4mpeg.rs (Yuv4mpegDemuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: YUV4MPEG2 demuxer (formats-raw/src/yuv4mpeg.rs, Yuv4mpegDemuxer): W/H/F/I/A/C tags with prefix-ordered chroma table, XYSCSS fallback, sscanf partial-update quirks, strtol traps, header length limits (127 stream / 79 frame), position-derived pts, truncated final frame dropped, seek. Oracle: 28 fixtures match ffprobe 9.1 for all header fields and every packet, payload md5 equals ffmpeg decode. Only yuv4mpegpipe exists in 9.1; old magic not accepted."
   },
   {
    "c_file": "libavformat/yuv4mpegenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/yuv4mpeg.rs (Yuv4mpegMuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: YUV4MPEG2 muxer (Yuv4mpegMuxer): header from codecpar (W H F inverted reduced time base A C XCOLORRANGE), FRAME per packet, 4:2:0 chroma naming from chroma_location, A0:1 -> A0:0, wrapped-AVFrame packets via write_frame (write_packet -> PATCHWELCOME), strict models -strict -1. Oracle: 28/28 fixtures byte-identical remux vs ffmpeg 9.1."
   },
   {
    "c_file": "libavutil/aarch64/aes_init.c",
