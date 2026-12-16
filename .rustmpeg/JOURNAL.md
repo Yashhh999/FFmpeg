@@ -2451,3 +2451,9 @@
 - Root cause of the last fixture: VP8_PRED4X4_MODE was [2,0,1,9]; designated-initializer memory order is [2,1,0,9]. The swapped VERT/HOR entries seeded the wrong I4x4 mode context after 16x16 intra MBs.
 - Traps: packed table rows flattened across array boundaries (VP8_COEFF_BAND_INDEXES, VP8_MBFIRSTIDX, VP8_PRED4X4_MODE); range-coder end is soft; top_nnz resets per frame; MC dst offsets plane-relative; loop filter post-process swaps top border; VP8-specific h264pred variants.
 
+
+## wave-59 - R210/R10K/AVRP encoders (2026-12-16)
+- [DONE] libavcodec/r210enc.c -> r210.rs R210Encoder (R210/R10K/AVRP). GBRP10 -> packed 10-bit words; R210 big-endian with FFALIGN(w,64) padding, R10K big-endian (r<<22|g<<12|b<<2) no alignment, AVRP little-endian R10K packing.
+- Oracle: 4/4 BYTE-IDENTICAL (r210 64x48, r210 50x32 padded, r10k 64x48, avrp 64x48) plus KEY/pts/dts/time_base and reject tests.
+- Trap: test receive order must pop the queued packet before expecting EAGAIN. ffmpeg's data muxer refuses these codecs; use -f rawvideo to capture the packet payload.
+
