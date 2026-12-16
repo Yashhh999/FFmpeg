@@ -62,6 +62,7 @@ pub mod atrac3plus;
 pub mod ac3enc;
 pub mod alac;
 pub mod wmapro;
+pub mod wmalossless;
 pub mod atrac3;
 pub mod mlp;
 pub mod ilbcdec;

@@ -7925,10 +7925,10 @@
    "c_file": "libavcodec/lossless_audiodsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wmalossless.rs (scalar kernels)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: scalar lossless_audiodsp kernels (vector product / butterfly helpers) inline in wmalossless.rs; exercised bit-exactly by the WMA Lossless oracle fixtures. SIMD init/asm files remain PENDING by convention."
   },
   {
    "c_file": "libavcodec/lossless_videodsp.c",
@@ -14639,10 +14639,10 @@
    "c_file": "libavcodec/wmalosslessdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wmalossless.rs (WmaLosslessDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: WMA Lossless decoder, literal port of wmalosslessdec.c (9.1 has no wmalosslessdata.h): 16-bit -> S16P, 24-bit -> S32P (<<8), 1-8 ch from extradata mask, frame sizes 512-16384, len_prefix/DRC/start-end skip/trailer, multi-subframe tiles, seekable/raw-PCM tiles, CDLMS 16/32-bit, MCLMS, AC filter, inter-channel decorrelation, quantization, padding; LPC config parsed but never applied (matches upstream); arithmetic-coded streams rejected AVERROR_PATCHWELCOME. Oracle: 4 FATE samples (master 2.0 24-bit, Mega weird 24-bit, g2 24-bit, luckynight 16-bit) bit-exact max error 0, plus never-panic/fuzz/lifecycle tests (9 tests). Limits: only stereo 16/24-bit len_prefix=0 samples exist publicly; multichannel/mono paths ported but not oracle-verified."
   },
   {
    "c_file": "libavcodec/wmaprodec.c",

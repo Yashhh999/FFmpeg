@@ -2486,3 +2486,8 @@
 - TIFF Deflate is valid zlib but not byte-identical: the oracle build links zlib-ng; raw/PackBits/LZW are exact.
 - Traps: -f image2pipe for TIFF/PCX (data muxer refuses); -compression_algo not -compression; -sar does not reach the encoder (setsar does); GRAY8A is YA8; Software tag Lavc by default, dropped with -bitexact; SGI 16-bit always BE and -rle 0 for raw; gif muxer rewrites delays/loop/trailer, encoder packets only.
 
+
+## wave-59 - WMA Lossless decoder (2026-12-16)
+- [DONE] wmalosslessdec.c + lossless_audiodsp.c -> codecs-audio/src/wmalossless.rs. 4 FATE samples bit-exact (max error 0), 9 tests.
+- Traps: init_get_bits uses an exact bit size and C overreads stale bytes up to size+8 (own ReservoirBits port); save_bits re-inits and skips frame_offset after appends; bit reservoir may be non-byte-aligned; 16-bit CDLMS aliases int32 lms_prevvalues as int16; unsigned wrapping everywhere; frames produced on an error call are dropped by the CLI.
+
