@@ -23189,10 +23189,10 @@
    "c_file": "libavformat/gsmdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/gsm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: raw GSM demuxer (formats-raw/src/gsm.rs): 33-byte frames = 160 samples at 8 kHz, time_base 1/50, pts=pos/33, duration 1, sample_rate option feeds codecpar only. Oracle: MS-GSM fixture matches ffprobe 9.1 packet fields."
   },
   {
    "c_file": "libavformat/gxf.c",
@@ -26177,10 +26177,10 @@
    "c_file": "libavformat/sol.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sol.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: SOL (Sierra) demuxer (formats-raw/src/sol.rs): magic 0x0B8D/0x0C0D/0x0C8D + SOL tag, rate, type bitmask (DPCM/16-bit/stereo), 4096-byte packets with pos; no timestamps set by the demuxer (demux.c interpolates). Oracle: crafted SOL files match ffprobe 9.1 (8 tests incl. GSM)."
   },
   {
    "c_file": "libavformat/soxdec.c",

@@ -1,0 +1,6 @@
+[stderr]
+Ignoring attempt to set invalid timebase 1/0 for st:0
+[pcm_u8 @ 0000024395149e00] Invalid sample rate: 0
+    Last message repeated 2 times
+[pcm_u8 @ 000002439514a1c0] Invalid sample rate: 0
+[rc=1]

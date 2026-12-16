@@ -1,0 +1,3 @@
+[stderr]
+sol_bad_tag.sol: Invalid data found when processing input
+[rc=1]

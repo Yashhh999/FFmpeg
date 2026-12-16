@@ -2600,3 +2600,7 @@
 ## wave-63 - A64 multicolor encoder (2026-12-17)
 - [DONE] a64multienc.c + elbg.c -> codecs-video/src/a64multi_enc.rs. 11 fixtures byte-identical (a64multi/a64multi5, lifetimes 1/2/4/8, odd/crop/tiny sizes).
 - Traps: GRAY8 is the only encoder input (pal8 is negotiated away); the 32-byte multicolor header lives in extradata (updated per packet), not the payload; the frame that triggers a batch emission is dropped; ELBG state persists across packets.
+
+## wave-63 - SOL + raw GSM demuxers (2026-12-17)
+- [DONE] sol.c, gsmdec.c -> formats-raw. 8 oracle tests vs ffprobe 9.1 (the agent died after finishing; verified independently).
+- Traps: SOL sets no timestamps (demux.c interpolates pts/duration); GSM time base is hard-coded 1/50 regardless of the sample_rate option.
