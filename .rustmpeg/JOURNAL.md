@@ -2592,3 +2592,7 @@
 ## wave-63 - AGM decoder (2026-12-17)
 - [DONE] agm.c -> codecs-video/src/agm.rs. No FATE sample: crafted AGM AVI decoded by ffmpeg 9.1 (with -cpuflags 0, since the SIMD IDCT is not C-exact for AGM levels) - 6 fixtures pixel-exact + never-panic (10 tests).
 - Traps: unclamped IDCT needs int16 intermediates between passes and u32 wrapping; map=0 blocks with mv.x < -32 stay unwritten in C; skip counts persist across block rows.
+
+## wave-63 - DPX + JPEG-LS encoders (2026-12-17)
+- [DONE] dpxenc.c, jpeglsenc.c -> codecs-image. 65 oracle tests, 55 fixture packets byte-identical.
+- Traps: DPX 10-bit RGB48 packing differs from GBRP10; JPEG-LS last line buffer is not cleared between lines and Rc[j] carries the previous row.

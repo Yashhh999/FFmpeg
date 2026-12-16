@@ -4,6 +4,7 @@
 
 pub mod aliaspix;
 pub mod dpx;
+pub mod jpegls;
 pub mod ljpeg;
 pub mod pcx;
 pub mod png;
@@ -31,6 +32,8 @@ pub use gif::{decode_gif, GifDecoder};
 pub use sgi::SgiDecoder;
 pub use aliaspix::AliasPixEncoder;
 pub use dpx::DpxDecoder;
+pub use dpx::DpxEncoder;
+pub use jpegls::JpeglsEncoder;
 pub use pcx::PcxDecoder;
 pub use pnm::{PamEncoder, PnmDecoder, PnmEncoder};
 pub use qoi::QoiEncoder;

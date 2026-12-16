@@ -4505,10 +4505,10 @@
    "c_file": "libavcodec/dpxenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/dpx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: DPX encoder (dpx.rs): 14 registered formats (gray/rgb24/rgba/abgr/gray16le+be/rgb48le+be/rgba64le+be/gbrp10le+be/gbrp12le+be), 32 fixtures byte-identical incl. odd 37x23, 10-bit packing via bits_per_raw_sample, colour metadata, tiny frames. Traps: 10-bit RGB48 packing differs from GBRP10 (B at bits 0-9 vs 2-11); endianness comes from the pixfmt BE flag (no option); creator Lavc ident zeroed by bitexact; -color_trc overridden by frame colour fields (use setparams)."
   },
   {
    "c_file": "libavcodec/dsd.c",
@@ -6872,10 +6872,10 @@
    "c_file": "libavcodec/jpeglsenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpegls.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: JPEG-LS encoder (new jpegls.rs, no decoder existed in the crate): SOF55/SOS/LSE markers, near-lossless pred, Golomb coding (set_ur_golomb_jpegls), ff_log2_run, 18 fixtures byte-identical (bgr24/rgb24/gray/gray16, odd sizes, pred 1/2, tiny frames). Limits: LSE unreachable with registered formats; 16-bit only native GRAY16. Traps: last line buffer not cleared between lines; Rc[j] carries the previous row first sample; C put_bits n=0 ORs into the accumulator."
   },
   {
    "c_file": "libavcodec/jpegquanttables.c",

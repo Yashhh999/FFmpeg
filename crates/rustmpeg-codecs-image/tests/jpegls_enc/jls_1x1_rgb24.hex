@@ -1,0 +1,8 @@
+# oracle fixture: system ffmpeg 9.1
+cmd testsrc2 -> scale 1x1 -> rgb24 -> jpegls
+w 1
+h 1
+pix rgb24
+pred 0
+in 45372e
+pkt ffd8fff70011080001000103011100021100031100ffda000c03010002000300000100000001883696c0ffd9
