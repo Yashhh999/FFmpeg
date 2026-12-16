@@ -48,6 +48,7 @@ pub mod qcelp_tables;
 pub mod sipr;
 pub mod sipr_tables;
 pub mod atrac1;
+pub mod atrac9;
 pub mod amrnb;
 pub mod amrnb_tables;
 pub mod g723_1;
@@ -62,6 +63,7 @@ pub mod dca;
 pub mod atrac3plus;
 pub mod ac3enc;
 pub mod alac;
+pub mod als;
 pub mod wmapro;
 pub mod wmalossless;
 pub mod atrac3;
@@ -112,6 +114,8 @@ pub use g726::G726Decoder;
 pub use speex::SpeexDecoder;
 
 pub use aac::AacDecoder;
+
+pub use als::AlsDecoder;
 
 pub use ac3::Ac3Decoder;
 pub use flac::FlacDecoder;

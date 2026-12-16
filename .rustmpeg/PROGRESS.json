@@ -1670,10 +1670,10 @@
    "c_file": "libavcodec/alsdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/als.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: MPEG-4 ALS decoder (als.rs): sconf parse (RA/block switching/joint stereo/LTP/MCC/MLZ/float), RICE and BGMC (bgmc.c tables), MLZ, softfloat, LPC, weighted pred, never-panic hardening. Oracle: FATE conformance als_00..05 (all 710909 samples 16-bit, max error 0 across 6 tool configs), als_07 32-bit float (prefix), als_09 512 channels - every frame sample-exact. RLS-LMS rejected PATCHWELCOME like upstream. Traps: RA advances raw_samples in-loop (index translation), BGMC renorm break placement."
   },
   {
    "c_file": "libavcodec/amfdec.c",
@@ -2444,10 +2444,10 @@
    "c_file": "libavcodec/atrac9dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/atrac9.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: ATRAC9 decoder (atrac9.rs + atrac9_tables.rs): extradata config, scalefactors modes 0-4, gradient, precision/codebook, coefficient VLC+raw, dequant, intensity stereo, band extension modes 0-4, literal MDCT/FFT split-radix, fmul_window, LFG/BMG noise. Oracle: real .at9 (48k stereo, 466 superframes, committed 32-sf prefix) and 58 synthetic cases across 6 layouts - bit-exact vs ffmpeg -cpuflags 0 (C transform path; AVX2 differs ~1e-7). Traps: av_lfg_init buffer reuse, fmul_window win advances by len, signed SF VLC -16 offset, short table rows zero-padded per row."
   },
   {
    "c_file": "libavcodec/atsc_a53.c",

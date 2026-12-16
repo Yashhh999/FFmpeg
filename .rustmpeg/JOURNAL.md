@@ -2610,3 +2610,7 @@
 
 ## wave-63 - MS Video 1 decoder + encoder (2026-12-17)
 - [DONE] msvideo1.c, msvideo1enc.c -> codecs-video. 23 oracle tests (encoder byte-identical, decoder pixel-exact). The agent died after finishing; verified independently.
+
+## wave-62 - ALS + ATRAC9 decoders (2026-12-17)
+- [DONE] alsdec.c -> als.rs (8 FATE samples sample-exact incl. 512 ch, BGMC, float), atrac9dec.c -> atrac9.rs (real .at9 + 58 synthetic cases bit-exact vs the C transform path).
+- Note: the native AAC encoder WIP is parked unregistered (aacenc*.rs kept untracked) until it is resumed; it was blocking these verifications.

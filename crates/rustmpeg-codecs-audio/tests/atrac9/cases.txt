@@ -1,0 +1,13 @@
+# tag block_align npackets
+real48_stereo 768 32
+bandext_mono_s0 128 1
+grad2_mono_s0 96 1
+grad3_mono_s0 96 1
+grad0_mono_s2 120 1
+bandext_dualmono_s0 248 1
+isbase_stereo_s2 188 1
+bandext_stereo_s7 180 1
+surround51_s8 376 1
+surround51_isbase_s8 424 1
+surround71_s8 600 1
+quad_grad0_s8 312 1
