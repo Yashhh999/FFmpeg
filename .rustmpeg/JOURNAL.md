@@ -2526,3 +2526,7 @@
 ## wave-60 - filter batch 10: copy/aspect/avgblur/chromakey/colorkey (2026-12-16)
 - [DONE] vf_copy.c, vf_aspect.c, vf_avgblur.c, vf_chromakey.c, vf_colorkey.c -> filters10.rs. 40 byte-exact oracle tests with -cpuflags 0.
 - Traps: chromakey is thread-count dependent (fixtures need -filter_threads 1) and keeps stale 3x3 neighbours at borders; chromahold uses floor shifts; avgblur clamps with chroma dims for every plane; float widths (f32 promote) and lrint ties-to-even matter; setdar=4:3 is dar=4:max=3 due to alias-offset positional parsing.
+
+## wave-60 - VP9 bitstream filters (2026-12-16)
+- [DONE] vp9_metadata.c, vp9_superframe.c, vp9_superframe_split.c, vp9_raw_reorder.c (+ cbs_vp9 local port) -> rustmpeg-bsf. 12 oracle tests / 17 fixtures, all packet fields byte-identical.
+- Traps: the IVF muxer auto-inserts vp9_superframe; libvpx emits nested superframes; vp9_raw_reorder rejects packets ending 0xc0; framecrc/ffprobe hide true BSF packet properties (use -debug_ts + -f data).

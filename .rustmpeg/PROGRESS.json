@@ -3290,37 +3290,37 @@
    "c_file": "libavcodec/bsf/vp9_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: vp9_metadata BSF (bsf/src/vp9_metadata.rs) + local VP9 CBS codec port (cbs_vp9.c/_syntax_template.c): full uncompressed header read/write, superframe split/assemble, color_space 3-bit/color_range patch, profile-1/3 header bit-length changes re-padded, extradata + NEW_EXTRADATA side data rewritten. 9.1 has only color_space/color_range options. 6 oracle fixtures byte-identical. Limit: par_out not in trait (extradata_out() exposed)."
   },
   {
    "c_file": "libavcodec/bsf/vp9_raw_reorder.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: vp9_raw_reorder BSF in bsf/src/vp9_raw_reorder.rs: slot/display reorder with synthesized show_existing frames; 3 oracle fixtures byte-identical (naked, pts-swapped, webm). Rejects superframe-looking packets like C."
   },
   {
    "c_file": "libavcodec/bsf/vp9_superframe.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: vp9_superframe BSF (alt-ref merge) in bsf/src/vp9_superframe.rs; 3 oracle fixtures byte-identical (merge, passthrough, already-superframe). Buffered frames dropped at EOF like C."
   },
   {
    "c_file": "libavcodec/bsf/vp9_superframe_split.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: vp9_superframe_split BSF in bsf/src/vp9_superframe_split.rs; 2 oracle fixtures byte-identical (nested 2-pass superframes, webm)."
   },
   {
    "c_file": "libavcodec/bsf/vvc_mp4toannexb.c",

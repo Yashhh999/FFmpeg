@@ -2,7 +2,9 @@
 //!
 //! 1:1 ports from FFmpeg release/9.1 of: `null`, `noise`, `chomp`,
 //! `dump_extradata` (exposed as `dump_extra`), `mjpeg2jpeg`,
-//! `h264_mp4toannexb`, `hevc_mp4toannexb` and `aac_adtstoasc`.
+//! `h264_mp4toannexb`, `hevc_mp4toannexb`, `aac_adtstoasc`,
+//! `vp9_metadata`, `vp9_superframe`, `vp9_superframe_split` and
+//! `vp9_raw_reorder`.
 //!
 //! Every filter implements [`rustmpeg_codec_core::traits::BitstreamFilter`]:
 //! `init` receives the input codec parameters (`AVBSFContext.par_in`), and
@@ -29,6 +31,11 @@ pub mod hevc_mp4toannexb;
 pub mod mjpeg2jpeg;
 pub mod noise;
 pub mod null;
+mod vp9;
+pub mod vp9_metadata;
+pub mod vp9_raw_reorder;
+pub mod vp9_superframe;
+pub mod vp9_superframe_split;
 
 pub use aac_adtstoasc::AacAdtsToAscBsf;
 pub use chomp::ChompBsf;
@@ -38,6 +45,10 @@ pub use hevc_mp4toannexb::HevcMp4ToAnnexBBsf;
 pub use mjpeg2jpeg::Mjpeg2JpegBsf;
 pub use noise::NoiseBsf;
 pub use null::NullBsf;
+pub use vp9_metadata::Vp9MetadataBsf;
+pub use vp9_raw_reorder::Vp9RawReorderBsf;
+pub use vp9_superframe::Vp9SuperframeBsf;
+pub use vp9_superframe_split::Vp9SuperframeSplitBsf;
 
 use rustmpeg_util::AVPacket;
 
