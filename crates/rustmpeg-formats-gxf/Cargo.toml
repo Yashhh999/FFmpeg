@@ -1,0 +1,16 @@
+[package]
+name = "rustmpeg-formats-gxf"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "GXF (SMPTE 360M) demuxer & muxer (libavformat gxf.c + gxfenc.c)"
+
+[dependencies]
+rustmpeg-util = { path = "../rustmpeg-util" }
+rustmpeg-codec-core = { path = "../rustmpeg-codec-core" }
+rustmpeg-format-core = { path = "../rustmpeg-format-core" }
+
+[lints]
+workspace = true

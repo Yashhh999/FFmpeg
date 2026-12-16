@@ -9,6 +9,7 @@ dependencies = [
  "rustmpeg-util",
 ]
 
+
 [[package]]
 name = "rustmpeg-cli"
 version = "0.1.0"
@@ -168,6 +169,14 @@ dependencies = [
  "rustmpeg-util",
 ]
 
+[[package]]
+name = "rustmpeg-formats-gxf"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
 
 [[package]]
 name = "rustmpeg-formats-matroska"

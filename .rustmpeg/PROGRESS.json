@@ -23198,19 +23198,19 @@
    "c_file": "libavformat/gxf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-gxf (lib.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: GXF/SMPTE 360M demuxer: probe, packet header (leader/map/media/EOS 0x00000001/0xE0/0xBF/0xFC), material tags, track headers, track descriptions (mpeg2video/mpeg1video/mjpeg/pcm_s16le/timecode/data), map packet field/line tables, media packets with 16-bit field-ordered sizes, time bases (1001/60000, 1/50, UMF fallback 1/100), FLT index, timecode extraction, seek with upstream wrap quirks. Oracle: 26 unit + 8 tests over 7 ffmpeg 9.1 fixtures (NTSC/PAL mpeg2, mjpeg, mpeg1, pcm audio, A/V, timecode): probe, codecpar, time_base, packet size/pts/dts/dur/pos, EOF, seek/timecode; all 7 remux BYTE-IDENTICAL (dev-time 10s 720x480 file also byte-identical, validating map rewrite + MAT_SIZE). Limits: no parser/need_parsing (pts NOPTS, dur 0), no metadata dict (timecode exposed as demuxer fields), forward-only AVIO so trailer patches via patch(), no read_seek stream index. Traps: MAT_SIZE=avio_size()/1024 is 0 for outputs <256KiB (AVIO buffer unflushed); UMF payload fields are previous call's stale values; gxf_parse_mpeg_frame i<size-4 + buf[i+1] semantics; tag loops consume length at EOF; PCM field_info trim + 4-byte pad returned as data; gxf_seek timestamp-start_time overflow when NOPTS (wrapping); all map packets identical after trailer rewrite."
   },
   {
    "c_file": "libavformat/gxfenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-gxf (lib.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: GXF muxer: material/anm/track headers, stream descriptions, map packet generation, field-ordered media packets with pkt_cnt*2 / pkt_cnt*32768 timestamp overrides, EOS, MAT_SIZE rule, trailer patch replay for stale UMF payload fields, timecode/creation_time fields, strict codec/rate validation as upstream. Oracle: 7 fixtures remux BYTE-IDENTICAL including 720x480 10s dev file (map rewrite path); ffmpeg -i x -c copy -f gxf fixed point."
   },
   {
    "c_file": "libavformat/h261dec.c",

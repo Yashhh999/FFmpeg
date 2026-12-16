@@ -2396,3 +2396,9 @@
 - Oracle: 13 + 10 fixtures BYTE-IDENTICAL to ffmpeg 9.1 (predictors left/median/plane/none, context mode, interlace, slices, many widths, rgb24/bgra/gray/gbrp/gbrap/yuv 4:2:0/2:2/4:4/10-bit); decode roundtrips exact for 8-bit.
 - Traps: bswap 32-bit word layout after MSB-first write, 31 padding bits after size, ceil(bits/32) truncation; ff_huff_gen_len_table uses strict > tie-break with INT64_MAX+min1v reinsertion; context tables from pre-halving stats; sub_left_prediction switches scalar/diff_int16 at 32 samples; Ut Video pads slices to 32 bits, slices offsets cumulative, luma boundaries even-masked (4:2:0), RGB bottom-up; GBRAP alpha flag must come from av_pix_fmt_flags.
 
+
+## wave-57d - GXF (SMPTE 360M) demuxer + muxer (2026-12-16)
+- [DONE] libavformat/gxf.c + gxfenc.c -> rustmpeg-formats-gxf. Leader/map/media/EOS packets, material/track headers, codec track descriptions, map field/line tables, field-ordered 16-bit media sizes, time bases, FLT index, timecode, seek; muxer with MAT_SIZE, stale-UMF patch replay, EOS.
+- Oracle: 26 unit + 8 tests over 7 fixtures (NTSC/PAL mpeg2, mjpeg, mpeg1, pcm, A/V, timecode): probe/codecpar/timing/packets/EOF/seek; all 7 remux BYTE-IDENTICAL + 10s 720x480 dev file byte-identical (map rewrite).
+- Traps: MAT_SIZE=avio_size()/1024 is 0 below 256KiB (AVIO buffering); UMF payload fields replay previous call's stale values; gxf_parse_mpeg_frame i<size-4 + buf[i+1]; tag loops consume length at EOF; PCM field_info trim + pad returned as packet data; gxf_seek timestamp-start_time overflow with NOPTS; all map packets identical after trailer patch.
+
