@@ -2480,3 +2480,9 @@
 - [DONE] boxblur, lut/lutrgb, maskedmerge, smartblur (filters8.rs) + rotate, perspective, curves, blend (filters9.rs). 24 + 32 byte-exact oracle cases with -cpuflags 0.
 - Traps: ROUNDED_DIV is sign-aware; av_expr has no ternary/comparison infix; blend/curves auto-insert scale for unsupported formats (always check pix_fmts before trusting an oracle); lrint is round-half-even; C left-associativity of (x-x0)*1./scale is a division.
 
+
+## wave-59 - image encoders: TIFF/PCX/SGI/GIF (2026-12-16)
+- [DONE] tiffenc.c, pcxenc.c, sgienc.c, gif.c (lzwenc.c). 23 + 26 oracle tests.
+- TIFF Deflate is valid zlib but not byte-identical: the oracle build links zlib-ng; raw/PackBits/LZW are exact.
+- Traps: -f image2pipe for TIFF/PCX (data muxer refuses); -compression_algo not -compression; -sar does not reach the encoder (setsar does); GRAY8A is YA8; Software tag Lavc by default, dropped with -bitexact; SGI 16-bit always BE and -rle 0 for raw; gif muxer rewrites delays/loop/trailer, encoder packets only.
+

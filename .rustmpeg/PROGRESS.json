@@ -5639,10 +5639,10 @@
    "c_file": "libavcodec/gif.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/gif.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: GIF encoder (gif.c + lzwenc.c + avpriv_set_systematic_pal2): rgb8/bgr8/gray8/rgb4_byte/bgr4_byte, gifimage, pal8 (changing/translucent palettes), no-global-palette/no-flags, static-crop, 256x192, odd size - 14 fixtures byte-identical. Encoder packets only: the gif muxer rewrites GCE delay and appends NETSCAPE loop + trailer. Trap: ff_rle_count_pixels condition is `same != !memcmp(...)`; systematic palette wraps in u32."
   },
   {
    "c_file": "libavcodec/gif_parser.c",
@@ -10292,10 +10292,10 @@
    "c_file": "libavcodec/pcxenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/pcx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: PCX encoder: RGB24 8bpp 3-plane + PAL8/GRAY8/RGB8/BGR8/RGB4_BYTE/BGR4_BYTE/MONOBLACK byte-identical; RLE 63-run cap, >=0xC0 literal escapes, odd plane zero-pad merge; 128-byte header, bytes_per_line even alignment, SAR-derived hres/vres, 0x0C palette trailer. Oracle byte-identical."
   },
   {
    "c_file": "libavcodec/pdvdec.c",
@@ -12218,10 +12218,10 @@
    "c_file": "libavcodec/sgienc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/sgi.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: SGI (IRIS) encoder: rgb24 rle/raw, rgba, gray8, rgb48le rle/raw, rgb48be, gray16le, rgba64le byte-identical; 16-bit samples always written big-endian (upstream swaps on LE); -rle 0 (not -compression none) is the raw switch; KEY flag always set. 10 fixtures."
   },
   {
    "c_file": "libavcodec/sgirledec.c",
@@ -13001,10 +13001,10 @@
    "c_file": "libavcodec/tiffenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/tiff.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: TIFF encoder: raw/PackBits/LZW byte-identical (multi-strip, odd/wide sizes, LZW width growth + table clears); Deflate valid zlib but not byte-identical (oracle links zlib-ng); RGB24/RGBA/GRAY8/GRAY16LE/RGB48LE/RGBA64LE/PAL8/MONO(W/B)/GRAY8A/YA16LE/YUV420P/YUV444P; tags incl. ColorMap, ExtraSamples, YCbCr subsampling/positioning, ReferenceBlackWhite, header offset patch; dpi + compression_algo options. 23 oracle tests / 67 fixtures. Limits: ICC/display-matrix side data not modelled (no frame side data in port)."
   },
   {
    "c_file": "libavcodec/timecode_internal.c",

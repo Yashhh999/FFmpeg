@@ -1,8 +1,10 @@
-//! SGI image decoder — port of `libavcodec/sgidec.c` (raw + RLE).
+//! SGI image decoder and encoder — ports of `libavcodec/sgidec.c`
+//! (raw + RLE) and `libavcodec/sgienc.c` (RGB, header + optional
+//! verbatim/span row tables, 8/16-bit and RGBA paths).
 
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_SGI;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
 use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 use std::collections::VecDeque;
@@ -260,6 +262,318 @@ impl Decoder for SgiDecoder {
     fn flush(&mut self) {
         self.queue.clear();
         self.flushed = false;
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_SGI
+    }
+
+    fn name(&self) -> &'static str {
+        "sgi"
+    }
+}
+
+// ===========================================================================
+// Encoder — port of libavcodec/sgienc.c
+//
+// The encoder consumes packed RGB-family frames (RGB24/RGBA/GRAY8 and the
+// 16-bit LE/BE variants) and writes planar channel data bottom-up, with
+// optional RLE row tables. 16-bit samples are always emitted big-endian
+// (upstream byte-swaps on little-endian hosts for the LE input formats).
+// ===========================================================================
+
+const SGI_SINGLE_CHAN: u16 = 2;
+const SGI_MULTI_CHAN: u16 = 3;
+
+// pixfmt.h values not (yet) mirrored in rustmpeg-util::pixfmt.
+const AV_PIX_FMT_RGBA64LE: i32 = 105;
+
+/// `ff_rle_count_pixels` (libavcodec/rle.c).
+fn ff_rle_count_pixels(start: &[u8], len: usize, bpp: usize, same: bool) -> usize {
+    let mut count = 1usize;
+    let max = 127.min(len);
+    let mut pos = bpp;
+    while count < max {
+        // C: if (same != !memcmp(pos - bpp, pos, bpp)) -- !memcmp is
+        // 1 when the pixels are equal.
+        let eq = start[pos - bpp..pos] == start[pos..pos + bpp];
+        if same != eq {
+            if !same {
+                // bpp == 1: 0 1 1 0 is more efficiently encoded as one raw block
+                if bpp == 1 && count + 1 < max && start[pos] != start[pos + 1] {
+                    pos += bpp;
+                    count += 1;
+                    continue;
+                }
+                // let RLE take all identical pixels
+                count -= 1;
+            }
+            break;
+        }
+        pos += bpp;
+        count += 1;
+    }
+    count
+}
+
+/// `sgi_rle_encode`: emit verbatim (`count | 0x80`) / span (`count`, value)
+/// rows and return the number of bytes written.
+fn sgi_rle_encode(out: &mut Vec<u8>, src: &[u8], w: usize, bpp: usize) -> usize {
+    // bytestream2_put is put_byte or put_be16 depending on bpp, and it is
+    // used for both the count and the value fields.
+    let put_count = |out: &mut Vec<u8>, v: usize| {
+        if bpp == 1 {
+            out.push(v as u8);
+        } else {
+            put_be16(out, v as u16);
+        }
+    };
+    let start = out.len();
+    let mut x = 0usize;
+    while x < w {
+        let mut count = ff_rle_count_pixels(&src[x * bpp..], w - x, bpp, true);
+        if count > 1 {
+            put_count(out, count);
+            out.extend_from_slice(&src[x * bpp..x * bpp + bpp]);
+        } else {
+            count = ff_rle_count_pixels(&src[x * bpp..], w - x, bpp, false);
+            put_count(out, count + 0x80);
+            out.extend_from_slice(&src[x * bpp..(x + count) * bpp]);
+        }
+        x += count;
+    }
+    out.len() - start
+}
+
+fn put_be16(v: &mut Vec<u8>, x: u16) {
+    v.extend_from_slice(&x.to_be_bytes());
+}
+fn put_be32(v: &mut Vec<u8>, x: u32) {
+    v.extend_from_slice(&x.to_be_bytes());
+}
+
+/// SGI encoder (`libavcodec/sgienc.c`), `rle` option defaults to 1.
+#[derive(Debug)]
+pub struct SgiEncoder {
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    width: i32,
+    height: i32,
+    format: i32,
+    /// `rle` AVOption: 1 = RLE rows (default), 0 = verbatim.
+    pub rle: bool,
+}
+
+impl Default for SgiEncoder {
+    fn default() -> Self {
+        Self {
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+            width: 0,
+            height: 0,
+            format: -1,
+            rle: true,
+        }
+    }
+}
+
+impl SgiEncoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Encoder with the `rle` AVOption set explicitly (`-rle 0|1`; the
+    /// generic `-compression` CLI option does not reach it).
+    #[must_use]
+    pub fn with_rle(rle: bool) -> Self {
+        Self {
+            rle,
+            ..Self::default()
+        }
+    }
+
+    fn row<'a>(frame: &'a AVFrame, y: usize, need: usize) -> Result<&'a [u8], i32> {
+        let ls = frame.linesize[0];
+        if ls <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let start = y.checked_mul(ls as usize).ok_or(AVERROR_INVALIDDATA)?;
+        let plane = frame.plane(0);
+        if start.checked_add(need).map_or(true, |end| end > plane.len()) {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        Ok(&plane[start..start + need])
+    }
+
+    /// One sample of a packed row (`index` is a byte index for 8 bpc and a
+    /// 16-bit sample index for 16 bpc).
+    fn sample(row: &[u8], index: usize, bpc: usize, le: bool) -> u16 {
+        if bpc == 1 {
+            u16::from(row[index])
+        } else {
+            let b = [row[2 * index], row[2 * index + 1]];
+            if le {
+                u16::from_le_bytes(b)
+            } else {
+                u16::from_be_bytes(b)
+            }
+        }
+    }
+
+    /// `encode_frame`: the packet payload.
+    fn encode_frame(&self, frame: &AVFrame) -> Result<Vec<u8>, i32> {
+        let width = self.width as usize;
+        let height = self.height as usize;
+        let (depth, dimension, bpc): (usize, u16, usize) = match self.format {
+            x if x == AV_PIX_FMT_GRAY8 => (1, SGI_SINGLE_CHAN, 1),
+            x if x == AV_PIX_FMT_RGB24 => (3, SGI_MULTI_CHAN, 1),
+            x if x == AV_PIX_FMT_RGBA => (4, SGI_MULTI_CHAN, 1),
+            x if x == AV_PIX_FMT_GRAY16LE || x == AV_PIX_FMT_GRAY16BE => (1, SGI_SINGLE_CHAN, 2),
+            x if x == AV_PIX_FMT_RGB48LE || x == AV_PIX_FMT_RGB48BE => (3, SGI_MULTI_CHAN, 2),
+            x if x == AV_PIX_FMT_RGBA64LE || x == AV_PIX_FMT_RGBA64BE => (4, SGI_MULTI_CHAN, 2),
+            _ => return Err(AVERROR_INVALIDDATA),
+        };
+        let le = matches!(
+            self.format,
+            x if x == AV_PIX_FMT_GRAY16LE || x == AV_PIX_FMT_RGB48LE || x == AV_PIX_FMT_RGBA64LE
+        );
+        let pixmax: u32 = if bpc == 2 { 0xFFFF } else { 0xFF };
+        let row_bytes = width * depth * bpc;
+
+        let mut out: Vec<u8> = Vec::new();
+        // header
+        put_be16(&mut out, SGI_MAGIC);
+        out.push(self.rle as u8); // RLE 1 - VERBATIM 0
+        out.push(bpc as u8);
+        put_be16(&mut out, dimension);
+        put_be16(&mut out, width as u16);
+        put_be16(&mut out, height as u16);
+        put_be16(&mut out, depth as u16);
+        put_be32(&mut out, 0); // pixmin
+        put_be32(&mut out, pixmax);
+        put_be32(&mut out, 0); // dummy
+        out.extend_from_slice(&[0u8; 80]); // name
+        put_be32(&mut out, 0); // colormap
+        out.extend_from_slice(&[0u8; 404]); // rest of the 512 byte header
+
+        if self.rle {
+            let tablesize = depth * height * 4;
+            let mut off_tab = vec![0u8; tablesize];
+            let mut len_tab = vec![0u8; tablesize];
+            let mut data: Vec<u8> = Vec::new();
+            let mut encode_buf = vec![0u8; width * bpc];
+
+            for z in 0..depth {
+                for y in 0..height {
+                    let r = Self::row(frame, height - 1 - y, row_bytes)?;
+                    for k in 0..width {
+                        let idx = depth * k + z;
+                        let v = Self::sample(r, idx, bpc, le);
+                        if bpc == 1 {
+                            encode_buf[k] = v as u8;
+                        } else {
+                            encode_buf[2 * k..2 * k + 2].copy_from_slice(&v.to_be_bytes());
+                        }
+                    }
+                    // taboff_pcb writes at the packet start (absolute offset)
+                    let off = SGI_HEADER_SIZE + 2 * tablesize + data.len();
+                    off_tab[(z * height + y) * 4..(z * height + y) * 4 + 4]
+                        .copy_from_slice(&(off as u32).to_be_bytes());
+                    let len = sgi_rle_encode(&mut data, &encode_buf, width, bpc);
+                    len_tab[(z * height + y) * 4..(z * height + y) * 4 + 4]
+                        .copy_from_slice(&(len as u32).to_be_bytes());
+                }
+            }
+            out.extend_from_slice(&off_tab);
+            out.extend_from_slice(&len_tab);
+            out.extend_from_slice(&data);
+        } else {
+            for z in 0..depth {
+                for y in 0..height {
+                    let r = Self::row(frame, height - 1 - y, row_bytes)?;
+                    for k in 0..width {
+                        let idx = depth * k + z;
+                        let v = Self::sample(r, idx, bpc, le);
+                        if bpc == 1 {
+                            out.push(v as u8);
+                        } else {
+                            put_be16(&mut out, v);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+impl Encoder for SgiEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        if par.width <= 0 || par.height <= 0 || par.width > 65535 || par.height > 65535 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let supported = [
+            AV_PIX_FMT_GRAY8,
+            AV_PIX_FMT_RGB24,
+            AV_PIX_FMT_RGBA,
+            AV_PIX_FMT_GRAY16LE,
+            AV_PIX_FMT_GRAY16BE,
+            AV_PIX_FMT_RGB48LE,
+            AV_PIX_FMT_RGB48BE,
+            AV_PIX_FMT_RGBA64BE,
+            AV_PIX_FMT_RGBA64LE,
+        ];
+        if !supported.contains(&par.format) {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        self.width = par.width;
+        self.height = par.height;
+        self.format = par.format;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode_frame(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                // encode.c: the codec descriptor is AV_CODEC_PROP_INTRA_ONLY,
+                // so the generic encode layer marks every packet as a keyframe.
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
     }
 
     fn codec_id(&self) -> i32 {

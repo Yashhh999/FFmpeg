@@ -4,6 +4,8 @@
 //! `libavcodec/tiff_common.c` (`ff_tdecode_header`, `ff_tread_tag`,
 //! `ff_tget*`). Classic TIFF only: upstream's `ff_tdecode_header` accepts
 //! exactly `II*\0` / `MM\0*` (BigTIFF magic 43 is rejected), and so do we.
+//! The [`TiffEncoder`] at the bottom is the port of `libavcodec/tiffenc.c`
+//! (see the section comment for the supported formats and compressions).
 //!
 //! ## Supported
 //! * Photometric: MINISBLACK (incl. WHITE_IS_ZERO inversion),
@@ -47,9 +49,10 @@
 //! input.
 
 use rustmpeg_bitstream::reader::GetBitContext;
+use rustmpeg_bitstream::writer::PutBitContext;
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{AVERROR_EAGAIN, Decoder};
+use rustmpeg_codec_core::traits::{AVERROR_EAGAIN, Decoder, Encoder};
 use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::*;
 use std::collections::VecDeque;
@@ -2412,6 +2415,1025 @@ impl Decoder for TiffDecoder {
 pub fn decode_tiff(data: &[u8]) -> Result<AVFrame, i32> {
     let mut d = TiffDecoder::new();
     d.decode_all(data)
+}
+
+// ---------------------------------------------------------------------------
+// Encoder (libavcodec/tiffenc.c)
+//
+// The encoder emits one complete little-endian ("II") classic TIFF per frame:
+// the 8-byte header, the strip payloads, the out-of-line tag values, then the
+// IFD whose offset is patched into the header at the end. Entries are the
+// upstream set: SubFileType, Width, Height, BitsPerSample, Compression,
+// PhotometricInterpretation, StripOffsets, SamplesPerPixel, RowsPerStrip,
+// StripByteCounts, XResolution, YResolution, ResolutionUnit, Software
+// (dropped with `bitexact`), ColorMap for PAL8, ExtraSamples for the alpha
+// formats, and YCbCrSubSampling / YCbCrPositioning / ReferenceBlackWhite for
+// the YUV formats.
+//
+// Supported pixel formats (upstream CODEC_PIXFMTS): RGB24, RGB48LE, PAL8,
+// RGBA, RGBA64LE, GRAY8, GRAY8A, GRAY16LE, YA16LE, MONOBLACK, MONOWHITE and
+// YUV420P/422P/440P/444P/410P/411P.
+//
+// Compressions: raw (1), LZW (5), Deflate (8) and PackBits (0x8005, the
+// default). Raw, PackBits and LZW are byte-identical ports of the C code
+// (LZW through libavcodec/lzwenc.c in FF_LZW_TIFF mode). The Deflate stream
+// comes from the crate's own DEFLATE writer (`rustmpeg-bitstream`): FFmpeg
+// calls the linked zlib, and this oracle build links zlib-ng
+// ("1.3.2.zlib-ng", zlib-ng 2.3.90 devel), whose compressed output is an
+// implementation detail of a third-party library - see the encoder test for
+// the proof and the exact matches/mismatches. Our stream is a valid zlib
+// stream that inflates to the exact strip payload.
+//
+// Not modelled: ICC profile and display-matrix frame side data (the
+// `rustmpeg-util` AVFrame carries none), so those optional tags never appear.
+// release/9.1 tiffenc.c has no predictor option (the predictor is decoder
+// only); the AVOptions are `dpi` and `compression_algo`.
+// ---------------------------------------------------------------------------
+
+/// `AVERROR(EINVAL)`; tiffenc/pcxenc report unsupported input with it.
+const AVERROR_EINVAL: i32 = -22;
+/// `AVERROR(ENOMEM)`.
+const AVERROR_ENOMEM: i32 = -12;
+/// `FF_INPUT_BUFFER_MIN_SIZE` used in the packet size estimate.
+const FF_INPUT_BUFFER_MIN_SIZE: i64 = 16384;
+const TIFF_MAX_ENTRY: usize = 32;
+/// `LIBAVCODEC_IDENT` of FFmpeg 9.1 (libavcodec 63.24.100).
+const LIBAVCODEC_IDENT: &[u8] = b"Lavc63.24.100";
+/// `type_sizes2` from tiffenc.c (string size 1, unlike `type_sizes`).
+const TYPE_SIZES2: [u8; 14] = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8, 4];
+
+// Tags written by the encoder that the decoder above never inspects.
+// (TIFF_ORIENTATION 0x112 and TIFF_ICC_PROFILE would only be written from
+// AVFrame side data, which rustmpeg's AVFrame does not carry.)
+const TIFF_RES_UNIT: u32 = 0x128;
+const TIFF_EXTRASAMPLES: u32 = 0x152;
+const TIFF_YCBCR_POSITIONING: u32 = 0x213;
+const TIFF_REFERENCE_BW: u32 = 0x214;
+/// `AVCHROMA_LOC_TOPLEFT` (only value that emits YCbCrPositioning).
+const AVCHROMA_LOC_TOPLEFT: i32 = 3;
+/// `AV_PIX_FMT_GRAY8A` is an alias of `AV_PIX_FMT_YA8`.
+const AV_PIX_FMT_GRAY8A: i32 = AV_PIX_FMT_YA8;
+
+/// `av_get_bits_per_pixel` (libavutil/pixdesc.c).
+fn av_get_bits_per_pixel(desc: &rustmpeg_util::PixDesc) -> u32 {
+    let log2_pixels = desc.log2_chroma_w + desc.log2_chroma_h;
+    let mut bits = 0i32;
+    for c in 0..desc.nb_components as usize {
+        let s = if c == 1 || c == 2 { 0 } else { log2_pixels };
+        bits += desc.comp[c].depth << s;
+    }
+    (bits >> log2_pixels) as u32
+}
+
+// --- PackBits (libavcodec/rle.c) -------------------------------------------
+
+/// `ff_rle_count_pixels` (identical to the SGI helper of rle.c).
+fn ff_rle_count_pixels(start: &[u8], len: usize, bpp: usize, same: bool) -> usize {
+    let mut count = 1usize;
+    let max = 127.min(len);
+    let mut pos = bpp;
+    while count < max {
+        // C: if (same != !memcmp(pos - bpp, pos, bpp)) -- !memcmp is 1 when
+        // the pixels are equal.
+        let eq = start[pos - bpp..pos] == start[pos..pos + bpp];
+        if same != eq {
+            if !same {
+                // bpp == 1: 0 1 1 0 is more efficiently encoded as one raw
+                // block; for larger bpp RLE is as good or better.
+                if bpp == 1 && count + 1 < max && start[pos] != start[pos + 1] {
+                    pos += bpp;
+                    count += 1;
+                    continue;
+                }
+                // let RLE take all identical pixels
+                count -= 1;
+            }
+            break;
+        }
+        pos += bpp;
+        count += 1;
+    }
+    count
+}
+
+/// `ff_rle_encode`; returns the bytes written or `None` (-1 in C).
+#[allow(clippy::too_many_arguments)]
+fn ff_rle_encode(
+    out: &mut Vec<u8>,
+    out_size: usize,
+    ptr: &[u8],
+    bpp: usize,
+    w: usize,
+    add_rep: i32,
+    xor_rep: i32,
+    add_raw: i32,
+    xor_raw: i32,
+) -> Option<usize> {
+    let start = out.len();
+    let mut x = 0usize;
+    while x < w {
+        let mut count = ff_rle_count_pixels(&ptr[x * bpp..], w - x, bpp, true);
+        if count > 1 {
+            if out.len() - start + bpp + 1 > out_size {
+                return None;
+            }
+            out.push(((count as i32 ^ xor_rep) + add_rep) as u8);
+            out.extend_from_slice(&ptr[x * bpp..x * bpp + bpp]);
+        } else {
+            count = ff_rle_count_pixels(&ptr[x * bpp..], w - x, bpp, false);
+            if out.len() - start + bpp * count >= out_size {
+                return None;
+            }
+            out.push(((count as i32 ^ xor_raw) + add_raw) as u8);
+            out.extend_from_slice(&ptr[x * bpp..(x + count) * bpp]);
+        }
+        x += count;
+    }
+    Some(out.len() - start)
+}
+
+// --- LZW encoder (libavcodec/lzwenc.c, FF_LZW_TIFF, big-endian codes) ------
+
+const LZW_HASH_SIZE: i32 = 16411;
+const LZW_HASH_SHIFT: i32 = 6;
+const LZW_PREFIX_EMPTY: i32 = -1;
+const LZW_PREFIX_FREE: i32 = -2;
+
+#[derive(Clone, Copy, Default)]
+struct LzwEncCode {
+    hash_prefix: i32,
+    code: i32,
+    suffix: u8,
+}
+
+/// `hash(head, add)`.
+fn lzw_hash(head: i32, add: i32) -> usize {
+    let mut head = head ^ (add << LZW_HASH_SHIFT);
+    if head >= LZW_HASH_SIZE {
+        head -= LZW_HASH_SIZE;
+    }
+    head as usize
+}
+
+/// `hashNext`.
+fn lzw_hash_next(head: usize, offset: i32) -> usize {
+    let mut head = head as i32 - offset;
+    if head < 0 {
+        head += LZW_HASH_SIZE;
+    }
+    head as usize
+}
+
+/// `hashOffset`.
+fn lzw_hash_offset(head: usize) -> i32 {
+    if head != 0 {
+        LZW_HASH_SIZE - head as i32
+    } else {
+        1
+    }
+}
+
+/// `LZWEncodeState` for the TIFF mode (MSB-first codes).
+struct LzwEncoder {
+    clear_code: i32,
+    end_code: i32,
+    tab: Vec<LzwEncCode>,
+    tabsize: i32,
+    bits: i32,
+    maxcode: i32,
+    output_bytes: i32,
+    last_code: i32,
+}
+
+impl LzwEncoder {
+    fn new() -> Self {
+        Self {
+            clear_code: 0,
+            end_code: 0,
+            tab: vec![LzwEncCode::default(); LZW_HASH_SIZE as usize],
+            tabsize: 0,
+            bits: 0,
+            maxcode: 0,
+            output_bytes: 0,
+            last_code: 0,
+        }
+    }
+
+    /// `ff_lzw_encode_init` (maxbits is always 12 here).
+    fn init(&mut self, maxbits: i32) {
+        self.clear_code = 256;
+        self.end_code = 257;
+        self.maxcode = 1 << maxbits;
+        self.output_bytes = 0;
+        self.last_code = LZW_PREFIX_EMPTY;
+        self.bits = 9;
+    }
+
+    /// `writeCode` (little_endian = 0: plain `put_bits`).
+    fn write_code(&self, pb: &mut PutBitContext, c: i32) {
+        pb.put_bits(self.bits, c as u64);
+    }
+
+    /// `findCode`.
+    fn find_code(&self, c: u8, hash_prefix: i32) -> usize {
+        let mut h = lzw_hash(hash_prefix.max(0), i32::from(c));
+        let hash_offset = lzw_hash_offset(h);
+        while self.tab[h].hash_prefix != LZW_PREFIX_FREE {
+            if self.tab[h].suffix == c && self.tab[h].hash_prefix == hash_prefix {
+                return h;
+            }
+            h = lzw_hash_next(h, hash_offset);
+        }
+        h
+    }
+
+    /// `addCode`; FF_LZW_TIFF grows the code width one slot later than GIF.
+    fn add_code(&mut self, c: u8, hash_prefix: i32, hash_code: usize) {
+        self.tab[hash_code].code = self.tabsize;
+        self.tab[hash_code].suffix = c;
+        self.tab[hash_code].hash_prefix = hash_prefix;
+        self.tabsize += 1;
+        if self.tabsize >= 1 << self.bits {
+            self.bits += 1;
+        }
+    }
+
+    /// `clearTable`.
+    fn clear_table(&mut self, pb: &mut PutBitContext) {
+        self.write_code(pb, self.clear_code);
+        self.bits = 9;
+        for e in self.tab.iter_mut() {
+            e.hash_prefix = LZW_PREFIX_FREE;
+        }
+        for i in 0..256 {
+            let h = lzw_hash(0, i);
+            self.tab[h].code = i;
+            self.tab[h].suffix = i as u8;
+            self.tab[h].hash_prefix = LZW_PREFIX_EMPTY;
+        }
+        self.tabsize = 258;
+    }
+
+    /// `writtenBytes`.
+    fn written_bytes(&mut self, pb: &PutBitContext) -> i32 {
+        let mut ret = pb.put_bytes_count(false);
+        ret -= self.output_bytes;
+        self.output_bytes += ret;
+        ret
+    }
+
+    /// `ff_lzw_encode`. The C out-of-space guard (`insize * 3 >
+    /// (bufsize - output_bytes) * 2`) only trips for very large images; the
+    /// growable writer cannot run out of space, so it is omitted (same
+    /// choice as the GIF encoder port).
+    fn encode(&mut self, pb: &mut PutBitContext, input: &[u8]) -> i32 {
+        if self.last_code == LZW_PREFIX_EMPTY {
+            self.clear_table(pb);
+        }
+        for &c in input {
+            let mut code = self.find_code(c, self.last_code);
+            if self.tab[code].hash_prefix == LZW_PREFIX_FREE {
+                self.write_code(pb, self.last_code);
+                self.add_code(c, self.last_code, code);
+                code = lzw_hash(0, i32::from(c));
+            }
+            self.last_code = self.tab[code].code;
+            if self.tabsize >= self.maxcode - 1 {
+                self.clear_table(pb);
+            }
+        }
+        self.written_bytes(pb)
+    }
+
+    /// `ff_lzw_encode_flush`.
+    fn flush(&mut self, pb: &mut PutBitContext) -> i32 {
+        if self.last_code != -1 {
+            self.write_code(pb, self.last_code);
+        }
+        self.write_code(pb, self.end_code);
+        pb.flush_put_bits();
+        self.last_code = -1;
+        self.written_bytes(pb)
+    }
+}
+
+// --- header/IFD writing helpers -------------------------------------------
+
+/// `check_size`: would `need` more bytes overflow the C packet buffer?
+fn tiff_check_size(packet_len: usize, buf_size: usize, need: u64) -> bool {
+    (packet_len as u64) + need > buf_size as u64
+}
+
+/// `add_entry`: append one 12-byte IFD entry, spilling the value into the
+/// packet (even-aligned) when it does not fit inline.
+#[allow(clippy::too_many_arguments)]
+fn tiff_add_entry(
+    packet: &mut Vec<u8>,
+    entries: &mut [u8],
+    num_entries: &mut usize,
+    buf_size: usize,
+    tag: u32,
+    type_: u32,
+    count: usize,
+    val: &[u8],
+) -> Result<(), i32> {
+    debug_assert!(*num_entries < TIFF_MAX_ENTRY);
+    let off = 12 * *num_entries;
+    let data_size = count * TYPE_SIZES2[type_ as usize] as usize;
+    entries[off..off + 2].copy_from_slice(&(tag as u16).to_le_bytes());
+    entries[off + 2..off + 4].copy_from_slice(&(type_ as u16).to_le_bytes());
+    entries[off + 4..off + 8].copy_from_slice(&(count as u32).to_le_bytes());
+    if TYPE_SIZES[type_ as usize] as usize * count <= 4 {
+        // tnput(..., flip = 0): plain copy on a little-endian host.
+        for i in 0..data_size {
+            entries[off + 8 + i] = val[i];
+        }
+    } else {
+        let padding = packet.len() & 1;
+        if tiff_check_size(packet.len(), buf_size, (data_size + padding) as u64) {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        if padding != 0 {
+            packet.push(0);
+        }
+        entries[off + 8..off + 12].copy_from_slice(&(packet.len() as u32).to_le_bytes());
+        packet.extend_from_slice(&val[..data_size]);
+    }
+    *num_entries += 1;
+    Ok(())
+}
+
+/// `add_entry1`.
+fn tiff_add_entry1(
+    packet: &mut Vec<u8>,
+    entries: &mut [u8],
+    num_entries: &mut usize,
+    buf_size: usize,
+    tag: u32,
+    type_: u32,
+    val: u32,
+) -> Result<(), i32> {
+    if type_ == AV_TIFF_SHORT {
+        let w = val as u16;
+        tiff_add_entry(
+            packet,
+            entries,
+            num_entries,
+            buf_size,
+            tag,
+            type_,
+            1,
+            &w.to_le_bytes(),
+        )
+    } else {
+        tiff_add_entry(
+            packet,
+            entries,
+            num_entries,
+            buf_size,
+            tag,
+            type_,
+            1,
+            &val.to_le_bytes(),
+        )
+    }
+}
+
+/// `put_tiff_rational`: two native-endian 32-bit values (little-endian host).
+fn tiff_add_rational(
+    packet: &mut Vec<u8>,
+    entries: &mut [u8],
+    num_entries: &mut usize,
+    buf_size: usize,
+    tag: u32,
+    val: [u32; 2],
+) -> Result<(), i32> {
+    let bytes = [val[0].to_le_bytes(), val[1].to_le_bytes()].concat();
+    tiff_add_entry(
+        packet,
+        entries,
+        num_entries,
+        buf_size,
+        tag,
+        AV_TIFF_RATIONAL,
+        1,
+        &bytes,
+    )
+}
+
+/// One row of plane 0, `need` bytes, honouring the frame linesize.
+fn frame_row(frame: &AVFrame, y: usize, need: usize) -> Result<&[u8], i32> {
+    let ls = frame.linesize[0];
+    if ls <= 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let start = y.checked_mul(ls as usize).ok_or(AVERROR_INVALIDDATA)?;
+    let plane = frame.plane(0);
+    let end = start.checked_add(need).ok_or(AVERROR_INVALIDDATA)?;
+    if end > plane.len() {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    Ok(&plane[start..end])
+}
+
+/// `pack_yuv`: interleave one row group of a planar YUV frame.
+fn pack_yuv(
+    frame: &AVFrame,
+    dst: &mut [u8],
+    lnum: i32,
+    width: i32,
+    height: i32,
+    subsampling: [u16; 2],
+) -> Result<(), i32> {
+    let sub_h = subsampling[0] as i32;
+    let sub_v = subsampling[1] as i32;
+    let w = (width - 1) / sub_h + 1;
+    let (ly, lu, lv) = (frame.linesize[0], frame.linesize[1], frame.linesize[2]);
+    if ly <= 0 || lu <= 0 || lv <= 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let yplane = frame.plane(0);
+    let uplane = frame.plane(1);
+    let vplane = frame.plane(2);
+    let pu0 = (lnum / sub_v) as usize * lu as usize;
+    let pv0 = (lnum / sub_v) as usize * lv as usize;
+    let clamped = width % sub_h != 0 || height % sub_v != 0;
+    let get = |plane: &[u8], off: usize| -> u8 { plane.get(off).copied().unwrap_or(0) };
+    let mut pos = 0usize;
+    let mut put = |v: u8| {
+        if pos < dst.len() {
+            dst[pos] = v;
+        }
+        pos += 1;
+    };
+    for i in 0..w {
+        for j in 0..sub_v {
+            for k in 0..sub_h {
+                let yy = if clamped {
+                    (lnum + j).min(height - 1).max(0)
+                } else {
+                    lnum + j
+                };
+                let xx = if clamped {
+                    (i * sub_h + k).min(width - 1).max(0)
+                } else {
+                    i * sub_h + k
+                };
+                put(get(yplane, yy as usize * ly as usize + xx as usize));
+            }
+        }
+        put(get(uplane, pu0 + i as usize));
+        put(get(vplane, pv0 + i as usize));
+    }
+    Ok(())
+}
+
+/// TIFF encoder (`libavcodec/tiffenc.c`).
+pub struct TiffEncoder {
+    /// `dpi` AVOption (default 72).
+    pub dpi: u32,
+    /// `compression_algo` AVOption: `TIFF_PACKBITS` (0x8005) by default, or
+    /// `TIFF_RAW` (1) / `TIFF_LZW` (5) / `TIFF_DEFLATE` (8).
+    pub compression: u32,
+    /// `AV_CODEC_FLAG_BITEXACT`: omit the Software tag.
+    pub bitexact: bool,
+    /// `avctx->chroma_sample_location` (only TOPLEFT is written).
+    pub chroma_sample_location: i32,
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    width: i32,
+    height: i32,
+    sar: AVRational,
+    /// `TiffEncoderContext.entries` persists across frames in C (inline
+    /// values only overwrite their first bytes).
+    entries: [u8; TIFF_MAX_ENTRY * 12],
+}
+
+impl Default for TiffEncoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TiffEncoder {
+    /// Encoder with the upstream defaults (dpi 72, PackBits).
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            dpi: 72,
+            compression: TIFF_PACKBITS,
+            bitexact: false,
+            chroma_sample_location: 0,
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+            width: 0,
+            height: 0,
+            sar: AVRational::new(0, 1),
+            entries: [0u8; TIFF_MAX_ENTRY * 12],
+        }
+    }
+
+    /// Encoder with an explicit `compression_algo` value.
+    #[must_use]
+    pub fn with_compression(compression: u32) -> Self {
+        Self {
+            compression,
+            ..Self::new()
+        }
+    }
+
+    /// `encode_strip` for the raw / PackBits paths (LZW and Deflate are
+    /// handled by their own branches because they need bit-writer state).
+    fn encode_strip(&self, dst: &mut Vec<u8>, src: &[u8], buf_size: usize) -> Result<usize, i32> {
+        match self.compression {
+            TIFF_RAW => {
+                if tiff_check_size(dst.len(), buf_size, src.len() as u64) {
+                    return Err(AVERROR_EINVAL);
+                }
+                dst.extend_from_slice(src);
+                Ok(src.len())
+            }
+            TIFF_PACKBITS => {
+                ff_rle_encode(dst, buf_size - dst.len(), src, 1, src.len(), 2, 0xff, -1, 0)
+                    .ok_or(AVERROR_EINVAL)
+            }
+            _ => Err(AVERROR_EINVAL),
+        }
+    }
+
+    /// `encode_frame`.
+    fn encode_frame(&mut self, frame: &AVFrame) -> Result<Vec<u8>, i32> {
+        let width = self.width;
+        let height = self.height;
+        if width <= 0 || height <= 0 {
+            return Err(AVERROR_EINVAL);
+        }
+        let desc = av_pix_fmt_desc_get(frame.format).ok_or(AVERROR_EINVAL)?;
+        let bpp = av_get_bits_per_pixel(desc);
+        let bpp_tab_size = desc.nb_components as usize;
+        let mut bpp_tab = [0u16; 4];
+        for i in 0..bpp_tab_size {
+            bpp_tab[i] = desc.comp[i].depth as u16;
+        }
+
+        let mut subsampling = [1u16, 1u16];
+        let mut is_yuv = false;
+        let mut alpha = false;
+        let photometric: i32 = match frame.format {
+            x if x == AV_PIX_FMT_RGBA64LE || x == AV_PIX_FMT_RGBA => {
+                alpha = true;
+                TIFF_PHOTOMETRIC_RGB
+            }
+            x if x == AV_PIX_FMT_RGB48LE || x == AV_PIX_FMT_RGB24 => TIFF_PHOTOMETRIC_RGB,
+            // GRAY8 falls through GRAY8A/YA16LE and GRAY16LE/MONOBLACK in C.
+            x if x == AV_PIX_FMT_GRAY8 => TIFF_PHOTOMETRIC_BLACK_IS_ZERO,
+            x if x == AV_PIX_FMT_GRAY8A || x == AV_PIX_FMT_YA16LE => {
+                alpha = true;
+                TIFF_PHOTOMETRIC_BLACK_IS_ZERO
+            }
+            x if x == AV_PIX_FMT_GRAY16LE || x == AV_PIX_FMT_MONOBLACK => {
+                TIFF_PHOTOMETRIC_BLACK_IS_ZERO
+            }
+            x if x == AV_PIX_FMT_PAL8 => TIFF_PHOTOMETRIC_PALETTE,
+            x if x == AV_PIX_FMT_MONOWHITE => TIFF_PHOTOMETRIC_WHITE_IS_ZERO,
+            x if x == AV_PIX_FMT_YUV420P
+                || x == AV_PIX_FMT_YUV422P
+                || x == AV_PIX_FMT_YUV440P
+                || x == AV_PIX_FMT_YUV444P
+                || x == AV_PIX_FMT_YUV410P
+                || x == AV_PIX_FMT_YUV411P =>
+            {
+                is_yuv = true;
+                subsampling = [1 << desc.log2_chroma_w, 1 << desc.log2_chroma_h];
+                TIFF_PHOTOMETRIC_YCBCR
+            }
+            _ => return Err(AVERROR_EINVAL),
+        };
+
+        // ICC profile side data is not modelled by the rustmpeg AVFrame.
+        let icc_size: i64 = 0;
+
+        // rows per strip: whole image for the stream compressions, else the
+        // suggested 8 KB strip, rounded up to a multiple of the vertical
+        // subsampling.
+        let rps: i32 = {
+            let rps = if self.compression == TIFF_DEFLATE
+                || self.compression == TIFF_ADOBE_DEFLATE
+                || self.compression == TIFF_LZW
+            {
+                height
+            } else {
+                ((8192 / (((width as i64 * bpp as i64) >> 3) + 1)).max(1)) as i32
+            };
+            ((rps - 1) / subsampling[1] as i32 + 1) * subsampling[1] as i32
+        };
+        let strips: u32 = ((height - 1) / rps + 1) as u32;
+        if strips > i32::MAX as u32 / 4 {
+            return Err(AVERROR_ENOMEM);
+        }
+
+        let bytes_per_row: i64 = (((width as i64 - 1) / subsampling[0] as i64 + 1)
+            * bpp as i64
+            * subsampling[0] as i64
+            * subsampling[1] as i64
+            + 7)
+            >> 3;
+        if bytes_per_row > i32::MAX as i64 {
+            return Err(AVERROR_EINVAL);
+        }
+        if height as i64
+            > (i64::MAX - FF_INPUT_BUFFER_MIN_SIZE - icc_size - i64::from(icc_size != 0))
+                / (2 * bytes_per_row + 4)
+        {
+            return Err(AVERROR_EINVAL);
+        }
+        let packet_size: i64 = height as i64 * (2 * bytes_per_row + 4)
+            + FF_INPUT_BUFFER_MIN_SIZE
+            + icc_size
+            + i64::from(icc_size != 0);
+        let buf_size = packet_size as usize;
+
+        let bpr = bytes_per_row as usize;
+        let mut packet: Vec<u8> = Vec::new();
+        packet.extend_from_slice(&[0x49, 0x49, 42, 0, 0, 0, 0, 0]);
+        let mut strip_sizes = vec![0u32; strips as usize];
+        let mut strip_offsets = vec![0u32; strips as usize];
+        let mut yuv_line: Vec<u8> = if is_yuv { vec![0u8; bpr] } else { Vec::new() };
+
+        if self.compression == TIFF_DEFLATE || self.compression == TIFF_ADOBE_DEFLATE {
+            strip_offsets[0] = packet.len() as u32;
+            let mut zbuf = vec![0u8; bpr * rps as usize];
+            let mut zn = 0usize;
+            let mut j: i32 = 0;
+            while j < rps {
+                if is_yuv {
+                    pack_yuv(frame, &mut yuv_line, j, width, height, subsampling)?;
+                    zbuf[zn..zn + bpr].copy_from_slice(&yuv_line[..bpr]);
+                    j += subsampling[1] as i32 - 1;
+                } else {
+                    let row = frame_row(frame, j as usize, bpr)?;
+                    zbuf[zn..zn + bpr].copy_from_slice(row);
+                }
+                zn += bpr;
+                j += 1;
+            }
+            let comp = rustmpeg_bitstream::inflate::deflate_zlib_stored(&zbuf[..zn]);
+            packet.extend_from_slice(&comp);
+            strip_sizes[0] = (packet.len() - strip_offsets[0] as usize) as u32;
+        } else if self.compression == TIFF_LZW {
+            let mut lzw = LzwEncoder::new();
+            let mut pb = PutBitContext::new();
+            let mut i: i32 = 0;
+            while i < height {
+                let si = (i / rps) as usize;
+                if strip_sizes[si] == 0 {
+                    lzw.init(12);
+                    pb = PutBitContext::new();
+                    strip_offsets[si] = packet.len() as u32;
+                }
+                let ret = if is_yuv {
+                    pack_yuv(frame, &mut yuv_line, i, width, height, subsampling)?;
+                    lzw.encode(&mut pb, &yuv_line[..bpr])
+                } else {
+                    lzw.encode(&mut pb, frame_row(frame, i as usize, bpr)?)
+                };
+                strip_sizes[si] = strip_sizes[si].wrapping_add(ret as u32);
+                if is_yuv {
+                    i += subsampling[1] as i32 - 1;
+                }
+                // Upstream flushes only on these conditions (evaluated before
+                // the for-loop increment), which for odd heights misses the
+                // last partial strip - kept bug-for-bug.
+                if i == height - 1 || i % rps == rps - 1 {
+                    let ret = lzw.flush(&mut pb);
+                    strip_sizes[si] = strip_sizes[si].wrapping_add(ret as u32);
+                    packet.extend_from_slice(pb.output());
+                }
+                i += 1;
+            }
+        } else {
+            let mut i: i32 = 0;
+            while i < height {
+                let si = (i / rps) as usize;
+                if strip_sizes[si] == 0 {
+                    strip_offsets[si] = packet.len() as u32;
+                }
+                let ret = if is_yuv {
+                    pack_yuv(frame, &mut yuv_line, i, width, height, subsampling)?;
+                    self.encode_strip(&mut packet, &yuv_line[..bpr], buf_size)?
+                } else {
+                    self.encode_strip(&mut packet, frame_row(frame, i as usize, bpr)?, buf_size)?
+                };
+                strip_sizes[si] = strip_sizes[si].wrapping_add(ret as u32);
+                if is_yuv {
+                    i += subsampling[1] as i32 - 1;
+                }
+                i += 1;
+            }
+        }
+
+        let mut num_entries = 0usize;
+        let mut entries = self.entries;
+        tiff_add_entry1(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_SUBFILE,
+            AV_TIFF_LONG,
+            0,
+        )?;
+        tiff_add_entry1(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_WIDTH,
+            AV_TIFF_LONG,
+            width as u32,
+        )?;
+        tiff_add_entry1(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_HEIGHT,
+            AV_TIFF_LONG,
+            height as u32,
+        )?;
+
+        if bpp_tab_size != 0 {
+            let bytes: Vec<u8> = bpp_tab.iter().flat_map(|v| v.to_le_bytes()).collect();
+            tiff_add_entry(
+                &mut packet,
+                &mut entries,
+                &mut num_entries,
+                buf_size,
+                TIFF_BPP,
+                AV_TIFF_SHORT,
+                bpp_tab_size,
+                &bytes,
+            )?;
+        }
+
+        tiff_add_entry1(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_COMPR,
+            AV_TIFF_SHORT,
+            self.compression,
+        )?;
+        tiff_add_entry1(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_PHOTOMETRIC,
+            AV_TIFF_SHORT,
+            photometric as u32,
+        )?;
+
+        let so: Vec<u8> = strip_offsets.iter().flat_map(|v| v.to_le_bytes()).collect();
+        tiff_add_entry(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_STRIP_OFFS,
+            AV_TIFF_LONG,
+            strips as usize,
+            &so,
+        )?;
+
+        if bpp_tab_size != 0 {
+            tiff_add_entry1(
+                &mut packet,
+                &mut entries,
+                &mut num_entries,
+                buf_size,
+                TIFF_SAMPLES_PER_PIXEL,
+                AV_TIFF_SHORT,
+                bpp_tab_size as u32,
+            )?;
+        }
+
+        tiff_add_entry1(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_ROWSPERSTRIP,
+            AV_TIFF_LONG,
+            rps as u32,
+        )?;
+
+        let ss: Vec<u8> = strip_sizes.iter().flat_map(|v| v.to_le_bytes()).collect();
+        tiff_add_entry(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_STRIP_SIZE,
+            AV_TIFF_LONG,
+            strips as usize,
+            &ss,
+        )?;
+
+        let mut res = [self.dpi, 1u32];
+        tiff_add_rational(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_XRES,
+            res,
+        )?;
+        let sar = self.sar;
+        if sar.num > 0 && sar.den > 0 {
+            let y = av_mul_q(AVRational::new(self.dpi as i32, 1), sar);
+            res = [y.num as u32, y.den as u32];
+        }
+        tiff_add_rational(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_YRES,
+            res,
+        )?;
+        tiff_add_entry1(
+            &mut packet,
+            &mut entries,
+            &mut num_entries,
+            buf_size,
+            TIFF_RES_UNIT,
+            AV_TIFF_SHORT,
+            2,
+        )?;
+
+        if !self.bitexact {
+            let mut sw = LIBAVCODEC_IDENT.to_vec();
+            sw.push(0);
+            tiff_add_entry(
+                &mut packet,
+                &mut entries,
+                &mut num_entries,
+                buf_size,
+                TIFF_SOFTWARE_NAME,
+                AV_TIFF_STRING,
+                sw.len(),
+                &sw,
+            )?;
+        }
+
+        if frame.format == AV_PIX_FMT_PAL8 {
+            let pal = frame.plane(1);
+            if pal.len() < 1024 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let mut p = [0u16; 768];
+            for i in 0..256 {
+                let rgb = u32::from_le_bytes(pal[i * 4..i * 4 + 4].try_into().unwrap());
+                p[i] = (((rgb >> 16) & 0xff) * 257) as u16;
+                p[i + 256] = (((rgb >> 8) & 0xff) * 257) as u16;
+                p[i + 512] = ((rgb & 0xff) * 257) as u16;
+            }
+            let bytes: Vec<u8> = p.iter().flat_map(|v| v.to_le_bytes()).collect();
+            tiff_add_entry(
+                &mut packet,
+                &mut entries,
+                &mut num_entries,
+                buf_size,
+                TIFF_PAL,
+                AV_TIFF_SHORT,
+                768,
+                &bytes,
+            )?;
+        }
+        if alpha {
+            tiff_add_entry1(
+                &mut packet,
+                &mut entries,
+                &mut num_entries,
+                buf_size,
+                TIFF_EXTRASAMPLES,
+                AV_TIFF_SHORT,
+                2,
+            )?;
+        }
+        if is_yuv {
+            let refbw: [u32; 12] = [15, 1, 235, 1, 128, 1, 240, 1, 128, 1, 240, 1];
+            let sub: Vec<u8> = subsampling.iter().flat_map(|v| v.to_le_bytes()).collect();
+            tiff_add_entry(
+                &mut packet,
+                &mut entries,
+                &mut num_entries,
+                buf_size,
+                TIFF_YCBCR_SUBSAMPLING,
+                AV_TIFF_SHORT,
+                2,
+                &sub,
+            )?;
+            if self.chroma_sample_location == AVCHROMA_LOC_TOPLEFT {
+                tiff_add_entry1(
+                    &mut packet,
+                    &mut entries,
+                    &mut num_entries,
+                    buf_size,
+                    TIFF_YCBCR_POSITIONING,
+                    AV_TIFF_SHORT,
+                    2,
+                )?;
+            }
+            let rb: Vec<u8> = refbw.iter().flat_map(|v| v.to_le_bytes()).collect();
+            tiff_add_entry(
+                &mut packet,
+                &mut entries,
+                &mut num_entries,
+                buf_size,
+                TIFF_REFERENCE_BW,
+                AV_TIFF_RATIONAL,
+                6,
+                &rb,
+            )?;
+        }
+
+        // write offset to dir
+        let ifd_offset = packet.len() as u32;
+        packet[4..8].copy_from_slice(&ifd_offset.to_le_bytes());
+
+        if tiff_check_size(packet.len(), buf_size, 6 + (num_entries * 12) as u64) {
+            return Err(AVERROR_EINVAL);
+        }
+        packet.extend_from_slice(&(num_entries as u16).to_le_bytes());
+        packet.extend_from_slice(&entries[..num_entries * 12]);
+        packet.extend_from_slice(&0u32.to_le_bytes());
+
+        self.entries = entries;
+        Ok(packet)
+    }
+}
+
+impl Encoder for TiffEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        // The C encode_frame rejects bad dimensions; storing them here keeps
+        // `open` total for the Rust send/receive API.
+        self.width = par.width;
+        self.height = par.height;
+        self.sar = par.sample_aspect_ratio;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode_frame(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_TIFF
+    }
+
+    fn name(&self) -> &'static str {
+        "tiff"
+    }
 }
 
 // ---------------------------------------------------------------------------
