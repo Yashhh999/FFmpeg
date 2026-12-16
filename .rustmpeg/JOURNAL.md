@@ -2462,3 +2462,8 @@
 - [DONE] sunrastenc.c, xbmenc.c, xfaceenc.c -> codecs-image/{sunrast,xbm,xface}.rs
 - Oracle: 12 tests / 14 cases, every packet BYTE-IDENTICAL to ffmpeg 9.1 (sunrast RLE length patch + GET_VALUE past row end; XBM nibble bit-reversal + 84-byte readline wrap; XFace 48x48 MONOWHITE only, pristine-copy generate_face). No extradata in any.
 
+
+## wave-59 - XWD encoder (2026-12-16)
+- [DONE] libavcodec/xwdenc.c -> xwd.rs XwdEncoder. 21 formats, 27 oracle cases byte-identical (+ odd sizes).
+- Traps: pixdepth is av_get_bits_per_pixel (555 -> 15, rgb4_byte -> 4), NOT bytes*8; systematic palette is b+(g<<8)+(r<<16)+(0xFF<<24) in wrapping u32 (BGR4_BYTE overflows); window name is 11 bytes with NUL; palette only written when ncolors != 0.
+

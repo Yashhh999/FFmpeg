@@ -15611,10 +15611,10 @@
    "c_file": "libavcodec/xwdenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/xwd.rs (XwdEncoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: XWD encoder: all 21 accepted formats (ARGB/ABGR/BGRA/RGBA, RGB24/BGR24, RGB565/555 LE+BE, BGR565/555 LE+BE, RGB8/BGR8/RGB4_BYTE/BGR4_BYTE/PAL8/GRAY8/MONOWHITE). 100-byte header + 11-byte window name, pixdepth is av_get_bits_per_pixel (15 for 555, 4 for *_4_BYTE, 24 for 32-bit) while bpp is the container width from the switch; lsize = FFALIGN(bpp*w, bpad)/8; masks per format; systematic palette via b+(g<<8)+(r<<16)+(0xFF<<24) in wrapping u32 (BGR4_BYTE blue overflows into green), PAL8 copies the frame palette; rows padded to lsize. Oracle: 27 byte-identical cases (every format, odd 37x23 sizes, testsrc2 + synthetic raw inputs) vs ffmpeg 9.1, plus reject test. No extradata upstream."
   },
   {
    "c_file": "libavcodec/xxan.c",
