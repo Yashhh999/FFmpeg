@@ -14,6 +14,7 @@ members = [
     "crates/rustmpeg-formats-w64",
     "crates/rustmpeg-formats-mmf",
     "crates/rustmpeg-formats-gxf",
+    "crates/rustmpeg-formats-subs",
     "crates/rustmpeg-formats-avi",
     "crates/rustmpeg-formats-flac",
     "crates/rustmpeg-formats-ac3",

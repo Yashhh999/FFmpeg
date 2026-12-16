@@ -2427,3 +2427,9 @@
 - Oracle: SMM0015 (WMV3 Main 720x576 I+P) PIXEL-EXACT maxdiff 0 (2 embedded AUs; full 25-frame sample also 0 offline); garbage never panics. SCOPE: Advanced profile rejected with PATCHWELCOME (overlap not exact yet); B/interlaced/x8 intra/sprites/non-4:2:0/fasttx=0 rejected; loop filter ported but not exercised (vc1_loopfilter.c stays PENDING).
 - Traps: put_signed_pixels_clamped ignores dest and maps block+128; emulated_edge_mc gets already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors; non-AC intra writes predicted AC into ac_val; NORM6 2x3 only when height%3==0 && width%3!=0; subpel edge source advanced by mspel*(1+linesize).
 
+
+## wave-58 - subtitle formats B: MicroDVD, JACOsub, SAMI, SCC (2026-12-16)
+- [DONE] microdvddec/enc.c, jacosubdec/enc.c, samidec.c, sccdec/enc.c -> rustmpeg-formats-subs (new crate).
+- Oracle: 13 tests over 12 fixtures: probe/codecpar/time_base/packets exact vs ffprobe 9.1; 10/10 remux BYTE-IDENTICAL (MicroDVD 4, JACOsub 3, SCC 3); SAMI demux-only (no muxer upstream).
+- Traps: MicroDVD fps line {1}{1}23.976 -> tb 125/2997, DEFAULT extradata, duplicates collapse; JACOsub two-pass timing honors directive order; SAMI FFTextReader BOM/UTF-16 + empty-but-non-NULL extradata prints as newline hexdump; SCC 12-byte prefix assumes 11-char timecode, 9420/942c split, muxer inside state can attach a later packet to an earlier timecode; none of these demuxers sets start_time.
+

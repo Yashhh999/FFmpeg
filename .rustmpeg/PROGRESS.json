@@ -23756,19 +23756,19 @@
    "c_file": "libavformat/jacosubdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/jacosub.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: JACOsub demuxer: #SHIFT/#TIMERES directives in file order, two-pass timestamp math, @timestamps, backslash-continuation merge, extradata bprint, probe 51, time_base 1/100. Oracle: 3 fixtures (mixed, shift-before-timeres, default timeres 30) packets exact; remux byte-identical."
   },
   {
    "c_file": "libavformat/jacosubenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/jacosub.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: JACOsub muxer: raw packet framing with @timestamps and \\ continuation lines. Oracle: 3/3 remux BYTE-IDENTICAL to ffmpeg 9.1."
   },
   {
    "c_file": "libavformat/jpegmpfdec.c",
@@ -24179,19 +24179,19 @@
    "c_file": "libavformat/microdvddec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/microdvd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: MicroDVD demuxer: probe, fps line {1}{1}23.976 -> time_base 125/2997, {DEFAULT}{} extradata, frame-number PTS + duration from next event, queue sorted by PTS with duration fill and duplicate-drop (same PTS+payload), open-ended {40}{} -> duration -1, no start_time. Oracle: 4 fixtures (fps, style/extradata, open-ended, duplicates) probe/codecpar/packets exact vs ffprobe 9.1; corrupt never panics; remux byte-identical."
   },
   {
    "c_file": "libavformat/microdvdenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/microdvd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: MicroDVD muxer: {p}{p+d} / {p}{} byte layout, DEFAULT extradata rewrite, avg_frame_rate -> avpriv_set_pts_info rate 125/2997, duplicates collapsed. Oracle: 4/4 fixtures remux BYTE-IDENTICAL to ffmpeg 9.1."
   },
   {
    "c_file": "libavformat/mj2kdec.c",
@@ -25898,10 +25898,10 @@
    "c_file": "libavformat/samidec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/sami.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: SAMI demuxer (demux-only upstream): FFTextReader with BOM handling and UTF-16LE/BE -> UTF-8 conversion, exact position bookkeeping, SMIL chunk extraction, Start= attribute parsing, header extradata, merge queue, last duration -1, time_base 1/1000, probe 100. Oracle: 2 fixtures (basic, quoted/lowercase with CSS chunk) packets exact vs ffprobe. Traps: empty-but-non-NULL extradata prints as a newline hexdump; no start_time set by demuxer."
   },
   {
    "c_file": "libavformat/sapdec.c",
@@ -25952,19 +25952,19 @@
    "c_file": "libavformat/sccdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/scc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: SCC demuxer: probe, 11-char timecode + 12-byte prefix parsing, hex-pair -> EIA-608 0xfc hi lo payload, 9420/942c split packets, pos/duration bookkeeping, time_base 1/1000. Oracle: 3 fixtures (basic, split, same-timecode) packets exact; corrupt never panics."
   },
   {
    "c_file": "libavformat/sccenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/scc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: SCC muxer: EIA-608 payload re-framing, drop-frame timecode conversion, the inside state machine that can attach a later packet to an earlier timecode line. Oracle: 3/3 remux BYTE-IDENTICAL (split and sametime deliberately differ from their inputs, proving muxer state quirks rather than roundtrip coincidence)."
   },
   {
    "c_file": "libavformat/scd.c",
