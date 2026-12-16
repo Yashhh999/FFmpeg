@@ -1760,10 +1760,10 @@
    "c_file": "libavcodec/ansi.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/ansi.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: ANSI art decoder (ansi.rs): TTY/text mode parsing, 2-arg mode codes (one arg overwrites args[0] with default 3), mode 17 => height 960, persistent frame zeroed only on frame_num==0, PAL8 output. Oracle: FATE TRE-IOM5.ANS + ansi256.ans, every frame MD5-exact (2-frame byte refs). Limit: no max_pixels option plumbing (C rejects >640x480)."
   },
   {
    "c_file": "libavcodec/aom_film_grain.c",
@@ -1877,19 +1877,19 @@
    "c_file": "libavcodec/arbc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/arbc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: ARBC decoder (arbc.rs): tile sizes 1024/256/64/16/4, segments, uint16 mask truncation, FFMIN of a negative delta increases prev_pixels, no frame for zero segments. No FATE sample exists; crafted AVI decoded by ffmpeg 9.1 - 5 frames byte-exact RGB24."
   },
   {
    "c_file": "libavcodec/argo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/argo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: Argo decoder (argo.rs): BRP/AVCF/ALCD/RLEF/RLED/PAL8 chunks, MAD1 types for PAL8 and BGR0, mad1_24 requires a trailing 0xFF else INVALIDDATA, type 3 PATCHWELCOME. No video FATE sample; crafted containers decoded by ffmpeg 9.1 - 11 PAL8 + 5 BGR0 frames byte-exact."
   },
   {
    "c_file": "libavcodec/arm/aacpsdsp_init_arm.c",

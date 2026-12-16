@@ -2576,3 +2576,7 @@
 ## wave-62 - DCA core + ProRes metadata BSFs (2026-12-16)
 - [DONE] dca_core.c, prores_metadata.c -> rustmpeg-bsf. 7 oracle tests, all packets byte-identical.
 - Traps: checked bytestream2 reads (sync-only packet truncates to 1 byte); only BE core sync recognized; ProRes option is colorspace; framecrc uses Adler-32; raw DTS parser merges core+EXSS.
+
+## wave-62 - ANSI/ARBC/Argo decoders (2026-12-16)
+- [DONE] ansi.c, arbc.c, argo.c -> codecs-video/{ansi,arbc,argo}.rs. 14 tests; ANSI FATE samples MD5-exact per frame, ARBC/Argo crafted-oracle byte-exact.
+- Traps: TTY chars_per_frame scaled by time base (1764), SAUCE stripped; ANSI mode codes need two args and mode 17 is 960 high; ARBC zero segments consume with no frame and FFMIN of a negative delta increases prev_pixels; Argo PAL8 chunk clears but emits nothing; rawvideo extraction needs -fps_mode passthrough.
