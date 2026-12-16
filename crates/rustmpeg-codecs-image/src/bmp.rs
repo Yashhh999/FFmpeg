@@ -21,10 +21,19 @@
 //! though BMP file rows are padded to a multiple of 4 bytes. The file
 //! row padding is skipped on copy; the upstream "missing line
 //! alignment" fallback (unpadded row size) is replicated too.
+//!
+//! Encoder: literal port of `libavcodec/bmpenc.c` (release/9.1). It writes
+//! `BITMAPFILEHEADER` + `BITMAPINFOHEADER` + optional palette, bottom-up
+//! rows with 4-byte stride padding. Accepted `CODEC_PIXFMTS` are exactly
+//! upstream's: `bgra bgr24 rgb565le rgb555le rgb444le rgb8 bgr8 rgb4_byte
+//! bgr4_byte gray8 pal8 monoblack`. 9.1 has no BMP RLE encoder and no `dpi`
+//! option (both are absent from bmpenc.c); the only compression values
+//! written are `BI_RGB` and `BI_BITFIELDS` (the latter for rgb565/rgb444,
+//! with 3 color masks as "palette" entries).
 
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{AVERROR_EAGAIN, Decoder};
+use rustmpeg_codec_core::traits::{AVERROR_EAGAIN, Decoder, Encoder};
 use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::*;
 use std::collections::VecDeque;
@@ -346,6 +355,312 @@ pub fn decode_bmp(data: &[u8]) -> Result<AVFrame, i32> {
     d.decode_all(data)
 }
 
+// ---------------------------------------------------------------------------
+// Encoder (libavcodec/bmpenc.c)
+// ---------------------------------------------------------------------------
+
+/// `AVERROR(EINVAL)`.
+const AVERROR_EINVAL: i32 = -22;
+
+// Pixel formats not exported as consts by `rustmpeg-util::pixfmt` (values
+// from the upstream enum; `_LE` is the native alias on this little-endian
+// target, matching bmpenc's `AV_PIX_FMT_RGB444`).
+const AV_PIX_FMT_BGR8: i32 = 17;
+const AV_PIX_FMT_BGR4_BYTE: i32 = 19;
+const AV_PIX_FMT_RGB8: i32 = 20;
+const AV_PIX_FMT_RGB4_BYTE: i32 = 22;
+const AV_PIX_FMT_RGB444LE: i32 = 52;
+
+/// `monoblack_pal[]` (bmpenc.c): black, white.
+const MONOBLACK_PAL: [u32; 2] = [0x00_0000, 0xFF_FFFF];
+/// `rgb565_masks[]` (bmpenc.c): R, G, B.
+const RGB565_MASKS: [u32; 3] = [0xF800, 0x07E0, 0x001F];
+/// `rgb444_masks[]` (bmpenc.c): R, G, B.
+const RGB444_MASKS: [u32; 3] = [0x0F00, 0x00F0, 0x000F];
+
+/// `avpriv_set_systematic_pal2` for the formats bmpenc reaches. The RGBA word
+/// is `0xAARRGGBB` in native (little-endian) storage order.
+fn set_systematic_pal2(pal: &mut [u32; 256], pix_fmt: i32) -> Result<(), i32> {
+    for (i, entry) in pal.iter_mut().enumerate() {
+        let i = i as u32;
+        let (r, g, b);
+        match pix_fmt {
+            x if x == AV_PIX_FMT_RGB8 => {
+                r = (i >> 5) * 36;
+                g = ((i >> 2) & 7) * 36;
+                b = (i & 3) * 85;
+            }
+            x if x == AV_PIX_FMT_BGR8 => {
+                b = (i >> 6) * 85;
+                g = ((i >> 3) & 7) * 36;
+                r = (i & 7) * 36;
+            }
+            x if x == AV_PIX_FMT_RGB4_BYTE => {
+                r = (i >> 3) * 255;
+                g = ((i >> 1) & 3) * 85;
+                b = (i & 1) * 255;
+            }
+            x if x == AV_PIX_FMT_BGR4_BYTE => {
+                b = (i >> 3) * 255;
+                g = ((i >> 1) & 3) * 85;
+                r = (i & 1) * 255;
+            }
+            x if x == AV_PIX_FMT_GRAY8 => {
+                r = i;
+                g = i;
+                b = i;
+            }
+            _ => return Err(AVERROR_EINVAL),
+        }
+        // C computes this in 32-bit int.
+        *entry = b
+            .wrapping_add(g << 8)
+            .wrapping_add(r << 16)
+            .wrapping_add(0xFF << 24);
+    }
+    Ok(())
+}
+
+/// BMP encoder (`libavcodec/bmpenc.c`).
+#[derive(Debug)]
+pub struct BmpEncoder {
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    width: i32,
+    height: i32,
+    pix_fmt: i32,
+    /// `avctx->bits_per_coded_sample` as set by `bmp_encode_init`.
+    bit_count: i32,
+}
+
+impl Default for BmpEncoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl BmpEncoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+            width: 0,
+            height: 0,
+            pix_fmt: -1,
+            bit_count: 0,
+        }
+    }
+
+    /// `bmp_encode_frame`.
+    fn encode_frame(&mut self, p: &AVFrame) -> Result<Vec<u8>, i32> {
+        let bit_count = self.bit_count;
+        let mut palette256 = [0u32; 256];
+        let mut pal: Option<&[u32]> = None;
+        let mut pal_entries: usize = 0;
+        let mut compression = BMP_RGB;
+
+        match self.pix_fmt {
+            x if x == AV_PIX_FMT_RGB444LE => {
+                compression = BMP_BITFIELDS;
+                pal = Some(&RGB444_MASKS);
+                pal_entries = 3;
+            }
+            x if x == AV_PIX_FMT_RGB565 => {
+                compression = BMP_BITFIELDS;
+                pal = Some(&RGB565_MASKS);
+                pal_entries = 3;
+            }
+            x if x == AV_PIX_FMT_RGB8
+                || x == AV_PIX_FMT_BGR8
+                || x == AV_PIX_FMT_RGB4_BYTE
+                || x == AV_PIX_FMT_BGR4_BYTE
+                || x == AV_PIX_FMT_GRAY8 =>
+            {
+                set_systematic_pal2(&mut palette256, x)?;
+                pal = Some(&palette256);
+            }
+            x if x == AV_PIX_FMT_PAL8 => {
+                let src = p.plane(1);
+                if src.len() < 1024 {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                for (i, entry) in palette256.iter_mut().enumerate() {
+                    *entry = u32::from_le_bytes(src[4 * i..4 * i + 4].try_into().unwrap());
+                }
+                pal = Some(&palette256);
+            }
+            x if x == AV_PIX_FMT_MONOBLACK => {
+                pal = Some(&MONOBLACK_PAL);
+            }
+            _ => {}
+        }
+        if pal.is_some() && pal_entries == 0 {
+            pal_entries = 1usize << bit_count;
+        }
+
+        let width = self.width;
+        let height = self.height;
+        // n_bytes_per_row = ((int64_t)width * bit_count + 7) >> 3
+        let n_bytes_per_row = (((i64::from(width) * i64::from(bit_count)) + 7) >> 3) as usize;
+        // pad_bytes_per_row = (4 - n_bytes_per_row) & 3, done without the C
+        // int underflow (identical result mod 4).
+        let pad_bytes_per_row = (4 - (n_bytes_per_row & 3)) & 3;
+        let n_bytes_image = (height as usize)
+            .checked_mul(n_bytes_per_row + pad_bytes_per_row)
+            .ok_or(AVERROR_INVALIDDATA)?;
+
+        // SIZE_BITMAPFILEHEADER + SIZE_BITMAPINFOHEADER + palette
+        let hsize = 14 + 40 + (pal_entries << 2);
+        let n_bytes = n_bytes_image
+            .checked_add(hsize)
+            .ok_or(AVERROR_INVALIDDATA)?;
+        let mut out = Vec::with_capacity(n_bytes);
+
+        out.extend_from_slice(b"BM"); // BITMAPFILEHEADER.bfType
+        out.extend_from_slice(&(n_bytes as u32).to_le_bytes()); // bfSize
+        out.extend_from_slice(&0u16.to_le_bytes()); // bfReserved1
+        out.extend_from_slice(&0u16.to_le_bytes()); // bfReserved2
+        out.extend_from_slice(&(hsize as u32).to_le_bytes()); // bfOffBits
+        out.extend_from_slice(&40u32.to_le_bytes()); // biSize
+        out.extend_from_slice(&(width as u32).to_le_bytes()); // biWidth
+        out.extend_from_slice(&(height as u32).to_le_bytes()); // biHeight
+        out.extend_from_slice(&1u16.to_le_bytes()); // biPlanes
+        out.extend_from_slice(&(bit_count as u16).to_le_bytes()); // biBitCount
+        out.extend_from_slice(&compression.to_le_bytes()); // biCompression
+        out.extend_from_slice(&(n_bytes_image as u32).to_le_bytes()); // biSizeImage
+        out.extend_from_slice(&0u32.to_le_bytes()); // biXPelsPerMeter
+        out.extend_from_slice(&0u32.to_le_bytes()); // biYPelsPerMeter
+        out.extend_from_slice(&0u32.to_le_bytes()); // biClrUsed
+        out.extend_from_slice(&0u32.to_le_bytes()); // biClrImportant
+        if let Some(pal) = pal {
+            for entry in &pal[..pal_entries] {
+                out.extend_from_slice(&(entry & 0xFF_FFFF).to_le_bytes());
+            }
+        }
+        debug_assert_eq!(out.len(), hsize);
+
+        // BMP files are bottom-to-top: start from the last row.
+        let ls = p.linesize[0] as isize;
+        if ls == 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let buf = p.buf[0].as_ref().ok_or(AVERROR_INVALIDDATA)?;
+        let src = buf.as_slice();
+        let base = p.data_offset[0] as isize;
+        let h = height as isize;
+        for i in 0..h {
+            let off = base + (h - 1 - i) * ls;
+            if off < 0 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let start = off as usize;
+            let end = start
+                .checked_add(n_bytes_per_row)
+                .ok_or(AVERROR_INVALIDDATA)?;
+            let row = src.get(start..end).ok_or(AVERROR_INVALIDDATA)?;
+            if cfg!(target_endian = "big") && bit_count == 16 {
+                // HAVE_BIGENDIAN: store 16-bit samples little-endian.
+                for px in row.chunks_exact(2) {
+                    let v = u16::from_ne_bytes([px[0], px[1]]);
+                    out.extend_from_slice(&v.to_le_bytes());
+                }
+            } else {
+                out.extend_from_slice(row);
+            }
+            out.resize(out.len() + pad_bytes_per_row, 0);
+        }
+        Ok(out)
+    }
+}
+
+impl Encoder for BmpEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        // bmp_encode_init: bits_per_coded_sample per pixel format; the
+        // CODEC_PIXFMTS list is enforced by avcodec_open2 upstream.
+        self.bit_count = match par.format {
+            x if x == AV_PIX_FMT_BGRA => 32,
+            x if x == AV_PIX_FMT_BGR24 => 24,
+            x if x == AV_PIX_FMT_RGB555 || x == AV_PIX_FMT_RGB565 || x == AV_PIX_FMT_RGB444LE => 16,
+            x if x == AV_PIX_FMT_RGB8
+                || x == AV_PIX_FMT_BGR8
+                || x == AV_PIX_FMT_RGB4_BYTE
+                || x == AV_PIX_FMT_BGR4_BYTE
+                || x == AV_PIX_FMT_GRAY8
+                || x == AV_PIX_FMT_PAL8 =>
+            {
+                8
+            }
+            x if x == AV_PIX_FMT_MONOBLACK => 1,
+            _ => return Err(AVERROR_EINVAL),
+        };
+        if par.width <= 0 || par.height <= 0 {
+            return Err(AVERROR_EINVAL);
+        }
+        self.width = par.width;
+        self.height = par.height;
+        self.pix_fmt = par.format;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode_frame(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_BMP
+    }
+
+    fn name(&self) -> &'static str {
+        "bmp"
+    }
+}
+
+/// One-shot encode helper (tests/CLI): `par` carries width/height/format.
+pub fn encode_bmp(frame: &AVFrame, par: &AVCodecParameters) -> Result<AVPacket, i32> {
+    let mut e = BmpEncoder::new();
+    e.open(par)?;
+    e.send_frame(Some(frame))?;
+    e.receive_packet()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -477,5 +792,107 @@ mod tests {
         let mut trunc = make_bmp(2, 2, 24, &[], &[&[0u8; 6], &[0u8; 6]], false);
         trunc.truncate(trunc.len() - 10);
         assert!(decode_bmp(&trunc).is_err());
+    }
+
+    // -- encoder (bmpenc.c) --
+
+    fn enc_par(w: i32, h: i32, fmt: i32) -> AVCodecParameters {
+        let mut par = AVCodecParameters::new(AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_BMP);
+        par.width = w;
+        par.height = h;
+        par.format = fmt;
+        par
+    }
+
+    fn enc_frame(w: i32, h: i32, fmt: i32, stride: i32, data: &[u8]) -> AVFrame {
+        let mut f = AVFrame::new();
+        f.width = w;
+        f.height = h;
+        f.format = fmt;
+        f.linesize[0] = stride;
+        f.buf[0] = Some(AVBuffer::from_bytes(data));
+        f
+    }
+
+    #[test]
+    fn bmp_encoder_bgr24_header_bottom_up_padding() {
+        // 3x2 BGR24: 9-byte rows padded to 12 in the file.
+        let top = [1u8, 2, 3, 4, 5, 6, 7, 8, 9];
+        let bottom = [10u8, 11, 12, 13, 14, 15, 16, 17, 18];
+        let mut raw = top.to_vec();
+        raw.extend_from_slice(&bottom);
+        let f = enc_frame(3, 2, AV_PIX_FMT_BGR24, 9, &raw);
+        let pkt = encode_bmp(&f, &enc_par(3, 2, AV_PIX_FMT_BGR24)).unwrap();
+        let d = pkt.data();
+        assert_eq!(d.len(), 54 + 24);
+        assert_eq!(&d[0..2], b"BM");
+        assert_eq!(u32::from_le_bytes(d[2..6].try_into().unwrap()), 78); // bfSize
+        assert_eq!(u32::from_le_bytes(d[10..14].try_into().unwrap()), 54); // bfOffBits
+        assert_eq!(u32::from_le_bytes(d[18..22].try_into().unwrap()), 3); // width
+        assert_eq!(u32::from_le_bytes(d[22..26].try_into().unwrap()), 2); // height
+        assert_eq!(u16::from_le_bytes(d[28..30].try_into().unwrap()), 24); // bpp
+        assert_eq!(u32::from_le_bytes(d[34..38].try_into().unwrap()), 24); // biSizeImage
+        // bottom row first, each padded with 3 zero bytes
+        let mut expect = bottom.to_vec();
+        expect.extend_from_slice(&[0; 3]);
+        expect.extend_from_slice(&top);
+        expect.extend_from_slice(&[0; 3]);
+        assert_eq!(&d[54..], &expect[..]);
+    }
+
+    #[test]
+    fn bmp_encoder_monob_palette() {
+        // 2x1 monob: one byte, 2-entry black/white palette, 3 pad bytes.
+        let f = enc_frame(2, 1, AV_PIX_FMT_MONOBLACK, 1, &[0x80]);
+        let pkt = encode_bmp(&f, &enc_par(2, 1, AV_PIX_FMT_MONOBLACK)).unwrap();
+        let d = pkt.data();
+        assert_eq!(d.len(), 54 + 8 + 4);
+        assert_eq!(u32::from_le_bytes(d[10..14].try_into().unwrap()), 62);
+        assert_eq!(u16::from_le_bytes(d[28..30].try_into().unwrap()), 1);
+        assert_eq!(&d[54..62], &[0, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0]); // & 0xFFFFFF
+        assert_eq!(&d[62..], &[0x80, 0, 0, 0]);
+    }
+
+    #[test]
+    fn bmp_encoder_rgb565_bitfields_masks() {
+        let f = enc_frame(1, 1, AV_PIX_FMT_RGB565, 2, &[0x34, 0x12]);
+        let pkt = encode_bmp(&f, &enc_par(1, 1, AV_PIX_FMT_RGB565)).unwrap();
+        let d = pkt.data();
+        assert_eq!(d.len(), 54 + 12 + 4);
+        assert_eq!(
+            u32::from_le_bytes(d[30..34].try_into().unwrap()),
+            BMP_BITFIELDS
+        );
+        assert_eq!(
+            &d[54..66],
+            &[0x00, 0xF8, 0, 0, 0xE0, 0x07, 0, 0, 0x1F, 0, 0, 0]
+        );
+        assert_eq!(&d[66..], &[0x34, 0x12, 0, 0]);
+    }
+
+    #[test]
+    fn bmp_encoder_negative_linesize_flipped() {
+        // data_offset points at the last row (data[0]), linesize negative:
+        // C starts at data[0] + (h-1)*ls = buffer start and walks forward.
+        let raw = [1u8, 2, 3, 4, 5, 6, 7, 8];
+        let mut f = enc_frame(4, 2, AV_PIX_FMT_GRAY8, -4, &raw);
+        f.data_offset[0] = 4;
+        let pkt = encode_bmp(&f, &enc_par(4, 2, AV_PIX_FMT_GRAY8)).unwrap();
+        // gray8 writes a 256-entry systematic palette then rows bottom-up;
+        // here the "bottom" row (i=0) is at data[0]+ls = raw[0..4].
+        assert_eq!(&pkt.data()[54 + 1024..], &[1, 2, 3, 4, 5, 6, 7, 8]);
+    }
+
+    #[test]
+    fn bmp_encoder_pal8_palette_masked_to_24_bits() {
+        let mut f = enc_frame(1, 1, AV_PIX_FMT_PAL8, 1, &[7]);
+        let mut pal = [0u8; 1024];
+        pal[0..4].copy_from_slice(&[0x11, 0x22, 0x33, 0xFF]);
+        f.linesize[1] = 1024;
+        f.buf[1] = Some(AVBuffer::from_bytes(&pal));
+        let pkt = encode_bmp(&f, &enc_par(1, 1, AV_PIX_FMT_PAL8)).unwrap();
+        let d = pkt.data();
+        assert_eq!(&d[54..58], &[0x11, 0x22, 0x33, 0x00]);
+        assert_eq!(d[54 + 1024], 7);
     }
 }

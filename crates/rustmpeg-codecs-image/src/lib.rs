@@ -23,7 +23,7 @@ pub mod sgi;
 pub mod sunrast;
 pub mod xbm;
 
-pub use bmp::{decode_bmp, BmpDecoder};
+pub use bmp::{decode_bmp, encode_bmp, BmpDecoder, BmpEncoder};
 pub use gif::{decode_gif, GifDecoder};
 pub use sgi::SgiDecoder;
 pub use dpx::DpxDecoder;

@@ -2768,10 +2768,10 @@
    "c_file": "libavcodec/bmpenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/bmp.rs (BmpEncoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-60: BMP encoder: 12 accepted pix fmts (bgra bgr24 rgb565le rgb555le rgb444le rgb8 bgr8 rgb4_byte bgr4_byte gray pal8 monob) x 2 geometries, 24 fixtures byte-identical to ffmpeg 9.1. BITMAPINFOHEADER only, bottom-up, BI_RGB or BI_BITFIELDS (rgb565/rgb444 masks in palette area), palette alpha masked off, monoblack MSB-first padded to 4 bytes, no AVOptions in 9.1. Traps: usize underflow in (4-n)&3, rgb555 is BI_RGB not BITFIELDS, negative linesize data_offset walk."
   },
   {
    "c_file": "libavcodec/bmvaudio.c",
