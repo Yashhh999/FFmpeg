@@ -662,10 +662,10 @@
    "c_file": "libavcodec/a64multienc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/a64multi_enc.rs (A64MultiEncoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: A64 multicolor encoder (a64multi_enc.rs): GRAY8 input only (pal8 CLI request is negotiated away), ELBG + lagged-Fibonacci (MD5-seeded, stateful across packets) + a64 charset tables; extradata carries the 32-byte multicolor header (lifetime/frame_counter/charset_size/screen+colram/INTERLACED) and is updated per packet; -q:v sets the lifetime via global_quality 118*q; no AVOptions. Oracle: 11 fixtures byte-identical (a64multi/a64multi5, lifetime 1/2/4/8, odd 161x201, 352x240 crop, 16x16, pal8 CLI). Traps: the frame that triggers a batch is dropped; elbg best_idx persists and simple_lbg mutates centroids before shift_codebook."
   },
   {
    "c_file": "libavcodec/aac/aacdec.c",
@@ -4919,10 +4919,10 @@
    "c_file": "libavcodec/elbg.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/a64multi_enc.rs (elbg)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: ELBG quantization (elbg.c) inline in a64multi_enc.rs: recursive init subsampling, simple_lbg, shift_codebook; stateful best_idx across points/iterations and vect_division no-op cases ported literally. Exercised by the A64 q8 fixture (8000 points)."
   },
   {
    "c_file": "libavcodec/elsdec.c",

@@ -2596,3 +2596,7 @@
 ## wave-63 - DPX + JPEG-LS encoders (2026-12-17)
 - [DONE] dpxenc.c, jpeglsenc.c -> codecs-image. 65 oracle tests, 55 fixture packets byte-identical.
 - Traps: DPX 10-bit RGB48 packing differs from GBRP10; JPEG-LS last line buffer is not cleared between lines and Rc[j] carries the previous row.
+
+## wave-63 - A64 multicolor encoder (2026-12-17)
+- [DONE] a64multienc.c + elbg.c -> codecs-video/src/a64multi_enc.rs. 11 fixtures byte-identical (a64multi/a64multi5, lifetimes 1/2/4/8, odd/crop/tiny sizes).
+- Traps: GRAY8 is the only encoder input (pal8 is negotiated away); the 32-byte multicolor header lives in extradata (updated per packet), not the payload; the frame that triggers a batch emission is dropped; ELBG state persists across packets.
