@@ -2292,3 +2292,8 @@
 - [DONE] vf_unsharp.c, vf_gblur.c, af_compand.c, af_aecho.c -> filters5.rs (+ filters.rs dispatch). 17 oracle tests.
 - unsharp/gblur byte-exact (8-16 bit; gblur fixtures use -cpuflags 0 because the x86 SIMD path diverges from C at row starts - we follow C); compand max abs err 0, aecho f32 max abs err 0 / s16 exact.
 
+
+## wave-56b - Ogg muxer (2026-12-16)
+- [DONE] libavformat/ogg/muxer.c + muxer/{vorbis,opus,flac,theora}.c + vorbis/comment/writer.c -> rustmpeg-formats-ogg/src/mux.rs + vorbiscomment.rs. Page writer with CRC, granule-ordered queue, serials, EOS, Theora granule packing, Opus pre-skip.
+- Oracle: 19 tests total (12 unit + 3 mux oracle + 4 demux oracle). Our remux is BYTE-IDENTICAL (MD5) to ffmpeg 9.1 ogg muxer for all 11 fixtures incl. multi-stream and chained.
+

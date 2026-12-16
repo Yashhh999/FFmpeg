@@ -24818,28 +24818,28 @@
    "c_file": "libavformat/ogg/muxer.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: Ogg muxer core (release/9.1 oggenc.c): page writer (capture pattern, lacing + continued pages, CRC-32 0x04C11DB7), granule-ordered page queue interleaving streams by AV_TIME_BASE timestamp, per-stream serials (bitexact CRC / serial_offset / random), page_duration + Theora VFR/keyframe flush, EOS with final granule, metadata side-data link restart, Theora kfgshift/vrev granule, Opus pre-skip granule. Oracle: byte-identical (MD5) to the ffmpeg 9.1 Ogg muxer for all 11 fixtures incl. multi-stream Theora+Vorbis and chained Vorbis (bitexact and serial_offset 0 + default serial), embedded ffprobe record, demux->mux->demux roundtrip. Not ported: Speex/VP8 mappings, seeking, Skeleton, chapters, NEW_EXTRADATA (upstream ignores), end-trim (upstream oggenc ignores skip_samples)."
   },
   {
    "c_file": "libavformat/ogg/muxer/flac.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: FLAC-in-Ogg mux headers: 0x7F FLAC mapping (version 1.0, one header packet, fLaC, STREAMINFO type+len+34B) + last-block VorbisComment. Byte-identical remux oracle."
   },
   {
    "c_file": "libavformat/ogg/muxer/opus.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: Opus-in-Ogg mux headers: OpusHead from extradata + OpusTags, fixed 48 kHz clock, granule = pts + duration + rescaled pre-skip. Byte-identical remux oracle."
   },
   {
    "c_file": "libavformat/ogg/muxer/speex.c",
@@ -24854,19 +24854,19 @@
    "c_file": "libavformat/ogg/muxer/theora.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: Theora-in-Ogg mux headers: three length-prefixed headers, 0x81 theora comment, time base from the identification header, kfgshift/vrev and keyframe granule packing. Byte-identical remux oracle."
   },
   {
    "c_file": "libavformat/ogg/muxer/vorbis.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: Vorbis-in-Ogg mux headers: Xiph extradata split (30-byte first header), id/setup passthrough + regenerated 0x03 vorbis comment header (VorbisComment writer + framing bit). Byte-identical remux oracle."
   },
   {
    "c_file": "libavformat/ogg/muxer/vp8.c",
@@ -26981,16 +26981,16 @@
    "rust_module": "rustmpeg-formats-ogg/src/vorbiscomment.rs",
    "status": "DONE",
    "oracle": "PASS",
-   "notes": "wave-55: Vorbis comment reader (vendor, key=value fields, dup-key ';' append) used by the Ogg demuxer. Writer path not ported (no Ogg muxer)."
+   "notes": "wave-55: Vorbis comment reader (vendor, key=value fields, dup-key ';' append) used by the Ogg demuxer."
   },
   {
    "c_file": "libavformat/vorbis/comment/writer.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/vorbiscomment.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: VorbisComment writer (ff_vorbiscomment_length/write): native-key metadata conversion, vendor (LIBAVFORMAT_IDENT or ffmpeg when bitexact), LE32-prefixed key=value entries. Chapters not modelled. Roundtrip unit tests + byte-identical Ogg remux."
   },
   {
    "c_file": "libavformat/vpcc.c",

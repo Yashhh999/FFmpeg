@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-description = "Ogg demuxer (libavformat oggdec.c + oggparse*.c)"
+description = "Ogg demuxer and muxer (libavformat oggdec.c/oggenc.c + oggparse*.c)"
 
 [dependencies]
 rustmpeg-util = { path = "../rustmpeg-util" }

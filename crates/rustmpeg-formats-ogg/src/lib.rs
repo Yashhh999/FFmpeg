@@ -1,4 +1,4 @@
-//! `rustmpeg-formats-ogg` — Ogg container demuxer.
+//! `rustmpeg-formats-ogg` — Ogg container demuxer and muxer.
 //!
 //! Ported from FFmpeg release/9.1:
 //! - `libavformat/oggdec.c` + `oggdec.h`: probe ("OggS" + version), page
@@ -19,18 +19,27 @@
 //!   scan that the reference CLI's parser performs for packet durations).
 //! - `libavformat/oggparsetheora.c`: Theora headers, extradata chain,
 //!   granule→PTS and packet durations.
+//! - `libavformat/oggenc.c`: the Ogg page writer ("OggS" capture pattern,
+//!   lacing values and continued pages, CRC-32 0x04C11DB7, granule-ordered
+//!   page queue with stream interleaving, EOS pages) and the
+//!   Vorbis/Opus/FLAC/Theora header builders.
+//! - `libavformat/vorbiscomment.c` (write path): vendor string and
+//!   `key=value` comment serialization used by the header builders.
 //!
 //! Unsupported codecs (Skeleton, Dirac, Speex, VP8, OGM, old FLAC) are not
-//! registered; their streams are skipped exactly like an unknown codec.
+//! registered; their streams are skipped exactly like an unknown codec. The
+//! muxer does not implement seeking (Ogg output is sequential).
 
 #![forbid(unsafe_code)]
 
 pub mod codecs;
 pub mod demux;
 pub mod flac;
+pub mod mux;
 pub mod opus;
 pub mod theora;
 pub mod vorbis;
 pub mod vorbiscomment;
 
 pub use demux::OggDemuxer;
+pub use mux::OggMuxer;
