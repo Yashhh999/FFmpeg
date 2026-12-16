@@ -33,8 +33,8 @@ and, where a system muxer exists, remuxed output is **byte-identical** to
 | `rustmpeg-swscale` | libswscale | Bilinear/bicubic scaler init (Q14), literal `yuv2rgb` tables |
 | `rustmpeg-codec-core` | libavcodec traits | Codec IDs (555), `AVCodecParameters`, send/receive traits + registry |
 | `rustmpeg-codecs-audio` | libavcodec audio | PCM/ADPCM/G.711/G.722/G.726/G.728/G.729/GSM/AMR/EVRC/QCELP, MP3, AAC-LC, FLAC (+encoder), Vorbis, ALAC (+encoder), WMA/WMA Pro/WMA Lossless, ATRAC1/3/3+, AC-3/E-AC-3 (+encoder), DCA, MLP/TrueHD, DST, TTA/TAK/WavPack/Monkey's Audio/Shorten/QOA/SBC/aptX (+aptX & G.723.1 encoders), DSD/DST |
-| `rustmpeg-codecs-video` | libavcodec video | MPEG-1/2, MPEG-4 Part 2, MJPEG, Theora/VP3/VP4, VP8, VC-1/WMV3, H.264 Baseline, SpeedHQ; HuffYUV/FFVHuff + Ut Video + v210/y41p/targa/RPZA encoders |
-| `rustmpeg-codecs-image` | libavcodec image | PNG encode/decode incl. Adam7, EXR, TIFF, JPEG-LS, SGI, Sun raster, XBM, XFace, PCX; SGI/Sun raster/XBM/XFace encoders |
+| `rustmpeg-codecs-video` | libavcodec video | MPEG-1/2, MPEG-4 Part 2, MJPEG, Theora/VP3/VP4, VP8, VC-1/WMV3, H.264 Baseline, WMV1/WMV2/MS-MPEG4, SpeedHQ; HuffYUV/FFVHuff + Ut Video + v210/y41p/targa/RPZA encoders |
+| `rustmpeg-codecs-image` | libavcodec image | PNG encode/decode incl. Adam7, EXR, TIFF, JPEG-LS, SGI, Sun raster, XBM, XFace, PCX, GIF, XWD; TIFF/PCX/SGI/GIF/XWD/Sun raster/XBM/XFace encoders |
 | `rustmpeg-format-core` | libavformat traits | Streams/context timing, AVIO (memory/file), demux/mux traits |
 | `rustmpeg-formats-wav` | RIFF WAV | Demux/mux; payload byte-identical to oracle |
 | `rustmpeg-formats-aiff` | AIFF | Demux/mux, oracle byte-identical |
@@ -54,15 +54,16 @@ and, where a system muxer exists, remuxed output is **byte-identical** to
 | `rustmpeg-formats-flac` | FLAC | Demux/mux |
 | `rustmpeg-formats-ac3` | AC-3 | Demux/mux |
 | `rustmpeg-formats-mp3` | MP3 | Demux/mux |
-| `rustmpeg-formats-tta` | TTA | Demux; mux in progress |
-| `rustmpeg-formats-wavpack` | WavPack | Demux; mux in progress |
+| `rustmpeg-formats-tta` | TTA | Demux/mux, oracle byte-identical |
+| `rustmpeg-formats-wavpack` | WavPack | Demux/mux, oracle byte-identical |
 | `rustmpeg-formats-ape` | Monkey's Audio | Demux |
 | `rustmpeg-formats-raw` | rawvideo/PPM/G.722/Shorten/G.726 | Fixed-size packets, PPM P6, elementary streams |
 | `rustmpeg-formats-subs` | SubRip, WebVTT, ASS/SSA, MicroDVD, JACOsub, SAMI, SCC | Demux/mux, byte-identical remux (SAMI demux-only upstream) |
-| `rustmpeg-formats-dsf` | DSF | Demux; in progress |
+| `rustmpeg-formats-dsf` | DSF | Demux of DSD streams (MSB/LSB, ID3 skip), ffprobe-exact |
+| `rustmpeg-formats-aac` | AAC ADTS | Demux/mux, byte-identical remux |
 | `rustmpeg-formats-ivf` | IVF | Demux/mux; in progress |
-| `rustmpeg-bsf` | libavcodec bitstream filters | h264_mp4toannexb, hevc_mp4toannexb, aac_adtstoasc, extract_extradata, mp3_header_decompress, noise, null, remove_extradata |
-| `rustmpeg-filter` | libavfilter core | Graph negotiation, null/format/scale/aresample, 45+ filters (crop/pad/transpose/flip, eq/hue/unsharp/gblur/compand, fade/drawbox/vignette/colorbalance, adelay/apad/atrim/areverse/asetrate, boxblur/lut/maskedmerge/smartblur) |
+| `rustmpeg-bsf` | libavcodec bitstream filters | h264_mp4toannexb, hevc_mp4toannexb, aac_adtstoasc, null, noise, chomp, dump_extra, mjpeg2jpeg (oracle byte-identical) |
+| `rustmpeg-filter` | libavfilter core | Graph negotiation, null/format/scale/aresample, 55+ filters (crop/pad/transpose/flip, eq/hue/unsharp/gblur/compand, fade/drawbox/vignette/colorbalance, adelay/apad/atrim/areverse/asetrate, boxblur/lut/maskedmerge/smartblur, rotate/perspective/curves/blend) |
 | `rustmpeg-cli` | fftools | `ffmpeg` (WAV/MKV/MP4/AVI/rawvideo/PNG/PPM transcode routing; MPEG-1/2, MPEG-4, WMA Pro, ALAC, SpeedHQ, JPEG-LS, EXR, TIFF, Theora/VP3/VP4, MLP/TrueHD decode) + `ffprobe` (WAV/MKV/MP4 probing, csv/default) |
 
 \* AAC has documented deviations on short-window transitions/TNS (see
