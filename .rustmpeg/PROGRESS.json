@@ -13874,10 +13874,10 @@
    "c_file": "libavcodec/vp3.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vp3.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: Theora/VP3 decoder: headers (ident/comment/setup), frame header, quant/coded-fragment lists (separate cached keyframe lists and per-frame non-keyframe list), token decode, DC/AC prediction, dequant, IDCT, motion compensation (whole-pixel/half-pixel, FOURMV/shared MVs, chroma averaging), loop filter, golden/last/current refs, 4:2:0/4:2:2/4:4:4 8-bit. Oracle: 10 tests - six ffmpeg 9.1 clips PIXEL-EXACT (maxdiff 0): basic 64x48 yuv420p, motion 96x80, crop 100x70, noise 128x96 yuv444, 4:2:2 160x120, 4:4:4 80x64, plus headers-as-packets, constructor and malformed never-panic. Root fixes: MC source base double-added data_offset (first_pixel already includes it); keyframe fragment lists were cleared every frame (C caches num_kf_coded_fragment and keeps the keyframe list); output was vertically mirrored (negative-stride writes already place the image top-down); golden_frame captured before render instead of after; MV VLC symbols wrapped with u8::wrapping_sub(31) instead of int -31; RSHIFT is a rounded shift not an arithmetic one; IDCT first pass and qmat are int16 wrapping, not saturating. Limits: no draw_horiz_band/GRAY/skip_frame/threading, VP4 extension implemented but untested, 8-bit only."
   },
   {
    "c_file": "libavcodec/vp3_parser.c",
@@ -13892,10 +13892,10 @@
    "c_file": "libavcodec/vp3dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vp3.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: VP3 DSP ported in-module: IDCT (int16 truncating first pass, wrapping qmat math), put/avg pixels, put_no_rnd_pixels_l2, chroma MC helpers with RSHIFT rounded averaging, loop filter. Validated byte/pixel-exact through all six Theora oracle clips."
   },
   {
    "c_file": "libavcodec/vp5.c",

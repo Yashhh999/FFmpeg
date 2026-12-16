@@ -2384,3 +2384,9 @@
 - Oracle: 36 byte-exact tests (ffmpeg 9.1, -cpuflags 0): fade frame/time/both/alpha/rgb/yuv444; drawbox defaults/fill/expr/invert/clip/replace; vignette default/backward/eval/nodither/aspect; colorbalance all/pl/extremes/10-bit.
 - Traps: vignette dither is an LCG (dither*1664525+1013904223), one step per sample, not AVLFG; angle rounds through av_clipf f32 before f64 cos; fade alpha only touches the alpha plane; YUV black=16 and chroma constant 8421367; drawbox alpha truncates (red@0.5 -> 127), t=fill is INT_MAX; expressions are evaluated 6 times with re-parsing.
 
+
+## wave-57c - Theora/VP3 decoder un-blocked (2026-12-16)
+- [DONE] libavcodec/vp3.c + vp3dsp.c -> vp3.rs (+ vp3_tables.rs). Theora headers, frame header, quant/coded-fragment lists, tokens, DC/AC prediction, dequant, IDCT, MC (whole/half-pel, FOURMV, chroma averaging), loop filter, golden/last refs, 4:2:0/2:2/4:4 8-bit.
+- Oracle: 10 tests, six clips PIXEL-EXACT (maxdiff 0): basic 64x48, motion 96x80, crop 100x70, noise 128x96 yuv444, 4:2:2 160x120, 4:4:4 80x64; plus headers path and malformed never-panic.
+- Root causes: MC source base double-added data_offset; keyframe fragment lists were emptied each frame but C caches them (num_kf_coded_fragment + separate kf/non-kf lists); output was vertically mirrored (negative-stride writes are already top-down); golden captured before render instead of after; MV VLC symbols u8-wrapped vs int -31; RSHIFT is rounded; int16 wrapping (not saturation) in IDCT/qmat.
+
