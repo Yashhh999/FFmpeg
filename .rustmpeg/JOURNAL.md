@@ -2618,3 +2618,7 @@
 ## wave-63 - BSF batch 3a: setts/showinfo/side_data/remove_extradata/movsub/imxdump (2026-12-17)
 - [DONE] 6 BSFs -> rustmpeg-bsf. oracle_bsf3: 11 tests, every packet byte-identical. The agent died mid-verification; I fixed two test asserts (showinfo log newline is part of the C format string and is trimmed in the fixture; imx out.meta already records the post-filter size).
 - Traps: showinfo passes the packet through untouched; imx is MPEG-2 only and bytestream_put_be24 truncates the size; stream-level coded side data (displaymatrix) cannot be modeled (no coded_side_data in AVCodecParameters).
+
+## wave-63 - filter batch 14: despill/elbg/entropy/epx/fillborders (2026-12-17)
+- [DONE] 5 filters -> filters14.rs. 25 byte-exact oracle tests with -cpuflags 0 -filter_threads 1.
+- Traps: epx pointer rotation is not a swap; elbg writes the missing 4th byte for 3-component formats; despill has duplicate green/blue option names (CONST vs float); entropy GBRP labels are B,R,G; fillborders reflect needs strictly > 2x border; PAL8 rawvideo frames include the palette.

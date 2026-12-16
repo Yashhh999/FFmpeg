@@ -18932,10 +18932,10 @@
    "c_file": "libavfilter/vf_despill.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters14.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: despill (filters14.rs): type green/blue, mix, expand, red/green/blue scales, brightness, alpha; duplicate green/blue CONST vs float option names resolved like av_opt_find. argb/rgba/abgr/bgra. 25 byte-exact oracle tests for batch 14."
   },
   {
    "c_file": "libavfilter/vf_detelecine.c",
@@ -19031,28 +19031,28 @@
    "c_file": "libavfilter/vf_elbg.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters14.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: elbg filter (filters14.rs) + ELBG codebook generator, LFG PRNG and MD5 seeding: codebook_length, nb_steps, seed, pal8, use_alpha; 6 input formats, PAL8 output. Trap: C writes p[rgba_map[3]] (padding byte for 3-component formats); port drops writes past the plane end."
   },
   {
    "c_file": "libavfilter/vf_entropy.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters14.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: entropy (filters14.rs): mode normal/diff; metadata-only output recorded as exact lavfi.entropy.* strings (AVFrame has no metadata dict); f32 accumulation, double log2, %f formatting; GBRP plane labels are upstream-quirky (B,R,G). 8-bit only."
   },
   {
    "c_file": "libavfilter/vf_epx.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters14.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: epx (filters14.rs): n=2..3, 4 formats. Trap: pointer rotation is deliberately not a swap ([0]=[1];[1]=[2];[2]=[1] then increment), marked almost_swapped."
   },
   {
    "c_file": "libavfilter/vf_eq.c",
@@ -19166,10 +19166,10 @@
    "c_file": "libavfilter/vf_fillborders.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters14.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: fillborders (filters14.rs): left/right/top/bottom, 7 modes, color; 8 formats incl. 410p/411p/440p and yuvj aliases; margins loop quirks ported; reflect needs strictly > 2x border. 8-bit only."
   },
   {
    "c_file": "libavfilter/vf_find_rect.c",
