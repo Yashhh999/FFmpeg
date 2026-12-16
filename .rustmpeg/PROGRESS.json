@@ -2336,10 +2336,10 @@
    "c_file": "libavcodec/ass_split.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/subtitle_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: ass_split.c parser (AssSplitContext) ported in subtitle_enc.rs for the ASS encoder; 16/16 isolated oracle tests."
   },
   {
    "c_file": "libavcodec/assdec.c",
@@ -2354,10 +2354,10 @@
    "c_file": "libavcodec/assenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/subtitle_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: ASS/SSA encoder in subtitle_enc.rs (AssEncoder) incl. ass_split.c parsing (Script Info, styles, events); 16/16 isolated oracle tests across all subtitle encoders."
   },
   {
    "c_file": "libavcodec/asv.c",
@@ -4712,10 +4712,10 @@
    "c_file": "libavcodec/dvdsubenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/subtitle_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: DVD subtitle encoder in subtitle_enc.rs (DvdSubEncoder) with DvdSubEncodeOptions; 16/16 isolated oracle tests."
   },
   {
    "c_file": "libavcodec/dvenc.c",
@@ -9140,10 +9140,10 @@
    "c_file": "libavcodec/movtextenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/subtitle_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: mov_text encoder in subtitle_enc.rs (MovTextEncoder); 16/16 isolated oracle tests."
   },
   {
    "c_file": "libavcodec/mpc.c",
@@ -12470,10 +12470,10 @@
    "c_file": "libavcodec/srtenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/subtitle_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: SRT/SubRip encoder in subtitle_enc.rs (SrtEncoder); 16/16 isolated oracle tests."
   },
   {
    "c_file": "libavcodec/startcode.c",
@@ -14585,10 +14585,10 @@
    "c_file": "libavcodec/webvttenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/subtitle_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: WebVTT encoder in subtitle_enc.rs (WebVttEncoder); 16/16 isolated oracle tests."
   },
   {
    "c_file": "libavcodec/wma.c",
@@ -15575,10 +15575,10 @@
    "c_file": "libavcodec/xsubenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/subtitle_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: XSUB encoder in subtitle_enc.rs (XsubEncoder); 16/16 isolated oracle tests."
   },
   {
    "c_file": "libavcodec/xvididct.c",

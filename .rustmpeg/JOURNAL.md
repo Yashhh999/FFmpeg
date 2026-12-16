@@ -2504,3 +2504,7 @@
 ## wave-58 - RPZA encoder (2026-12-16)
 - [DONE] rpzaenc.c -> rpza.rs RpzaEncoder. 11 oracle fixtures byte-identical.
 - Traps: skip check disabled on the first frame (prev_frame data unallocated); calc_lsq_max_fit_error has upstream `max_err += err`; match_color compares B,G,R against an R,G,B palette; FOUR COLOR only reachable with -sixteen_color_thresh tuning.
+
+## wave-57c - subtitle encoders (2026-12-16)
+- [DONE] assenc.c, srtenc.c, webvttenc.c, movtextenc.c, dvdsubenc.c, xsubenc.c, ass_split.c -> subtitle_enc.rs. 16/16 isolated oracle tests.
+- Traps: SRT numeric payload line cached/dropped; duration fill after sorting; WebVTT pos after consumed chunk; ASS extradata includes the post-Format trailer.
