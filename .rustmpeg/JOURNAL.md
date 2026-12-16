@@ -2540,3 +2540,7 @@
 ## wave-61 - Alias PIX encoder (2026-12-16)
 - [DONE] aliaspixenc.c -> codecs-image/src/aliaspix.rs. 9 byte-identical fixtures + reject/validate tests (18).
 - Traps: header has no magic (be16 w, be16 h, be32 offset, be16 bits); count byte is always a run (0x80 is a run of 128); bgr24/gray8 only, no palette trailer; rows re-scanned independently, runs capped 255.
+
+## wave-61 - filter batch 11: convolution/colormatrix/deband/bilateral/chromashift (2026-12-16)
+- [DONE] vf_convolution.c (+ prewitt/sobel/roberts/kirsch/scharr), vf_colormatrix.c, vf_deband.c, vf_bilateral.c, vf_chromashift.c (+ rgbashift) -> filters11.rs. 65 byte-exact oracle tests with -cpuflags 0 -filter_threads 1.
+- Traps: ff_filter_opt_parse shorthand is one-shot and keys may start with digits; UYVY422 row sizes need av_image_fill_linesizes; convolve sscanf failure keeps the previous entry; colormatrix writes one past odd luma planes in C; rgbashift wrap-alpha uses x for the vertical shift; deband indexes the random field with luma width for chroma.

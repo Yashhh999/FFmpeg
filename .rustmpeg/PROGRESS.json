@@ -18365,10 +18365,10 @@
    "c_file": "libavfilter/vf_bilateral.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters11.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: bilateral (filters11.rs): sigmaS/sigmaR/planes, 8-bit path only (_word macros documented). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_bilateral_cuda.c",
@@ -18554,10 +18554,10 @@
    "c_file": "libavfilter/vf_chromashift.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters11.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: chromashift + rgbashift (filters11.rs): cbh/cbv/crh/crv and rh/rv/gh/gv/bh/bv/ah/av with edge smear/wrap; 8-bit slices only. Upstream wrap-alpha uses x for the vertical shift (bug preserved). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_ciescope.c",
@@ -18680,10 +18680,10 @@
    "c_file": "libavfilter/vf_colormatrix.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters11.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: colormatrix (filters11.rs): src/dst presets bt709/fcc/bt601/bt470/bt470bg/smpte170m/smpte240m/bt2020, all 25 coefficient sets in double; dst mandatory and src!=dst at creation; src=none fallback via set_input_colorspace (AVFrame has no colorspace field). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_colorspace.c",
@@ -18716,10 +18716,10 @@
    "c_file": "libavfilter/vf_convolution.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters11.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: convolution + prewitt/sobel/roberts/kirsch/scharr (filters11.rs): 0m..3m matrices, 0rdiv..0bias, 0mode square/row/column, planes/scale/delta operators; 8-bit paths only (16-bit templates documented). Options keys start with digits and positional shorthand is one-shot. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_convolution_opencl.c",
@@ -18824,10 +18824,10 @@
    "c_file": "libavfilter/vf_deband.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters11.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: deband (filters11.rs): 1thr..4thr, range, direction, blur, coupling; full-res random field indexed with luma width for chroma, 255*thr truncated float->int. 8-bit paths only. Oracle byte-exact (libm-dependent sinf/cosf)."
   },
   {
    "c_file": "libavfilter/vf_deblock.c",
