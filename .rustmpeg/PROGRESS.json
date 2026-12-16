@@ -16367,10 +16367,10 @@
    "c_file": "libavfilter/af_aecho.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters5.rs (AEchoFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: aecho: in_gain/out_gain/delays/decays with range validation, per-channel circular delay line, type-specific precision matching upstream (s16/s32 int x float in f32 accumulated f64, f32, f64), av_clipd conversion, max_samples tail drain. Oracle f32 max abs err 0.0, s16 byte-exact."
   },
   {
    "c_file": "libavfilter/af_aemphasis.c",
@@ -16772,10 +16772,10 @@
    "c_file": "libavfilter/af_compand.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters5.rs (CompandFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: compand: attacks/decays/points/soft-knee/gain/volume/delay; piecewise transfer function with colinear-segment merge and knee interpolation (atan2/hypot), ff_exp10 initial volume, attack/decay envelope, delay line + drain, f64 math. Oracle max abs err 0.0 with and without delay, multiframe."
   },
   {
    "c_file": "libavfilter/af_compensationdelay.c",
@@ -19328,10 +19328,10 @@
    "c_file": "libavfilter/vf_gblur.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters5.rs (GBlurFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: gblur: recursive-Gaussian IIR (set_params double->f32, horizontal forward/backward, vertical 8-column groups + singles, postscale over height x FFALIGN(w,64)), sigma/sigmaV/steps/planes, int 8-16-bit and f32 planes, YUV/YUVA/GBRP/GBRAP/GRAY. Oracle byte-exact vs the C path (fixtures use -cpuflags 0: the x86 SIMD path in the system build diverges from C at row starts; we follow the C code)."
   },
   {
    "c_file": "libavfilter/vf_gblur_vulkan.c",
@@ -20786,10 +20786,10 @@
    "c_file": "libavfilter/vf_unsharp.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters5.rs (UnsharpFilter)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: unsharp: all 9 AVOptions + aliases, odd-msize check at config, amount*65536 fixed-point FSM gaussian (u32), scalebits=(sx+sy)*2, halfscale, av_clip_uintp2, 8-16-bit planar YUV/YUVA. Oracle byte-exact yuv420p/422p/yuva420p/10-bit."
   },
   {
    "c_file": "libavfilter/vf_unsharp_opencl.c",

@@ -2287,3 +2287,8 @@
 - Oracle: 5 tests - stereo 44.1k 9.3e-9, mono 1.9e-9, rich prefix 7.5e-8; offline ~3600 frames of 7 real samples worst 1.8e-7. Limits: no AL lossless residual, no channel-unit extension, GHA amplitude mode 0 (upstream rejects).
 - Caveat: one GHA tone frame (0111019293.aa3 pkt 870) hits Too many tones in this port and a from-source reference while the Gyan binary decodes it; tables identical - likely upstream build/UB-dependent behaviour.
 
+
+## wave-56a - libavfilter batch 3 (2026-12-16)
+- [DONE] vf_unsharp.c, vf_gblur.c, af_compand.c, af_aecho.c -> filters5.rs (+ filters.rs dispatch). 17 oracle tests.
+- unsharp/gblur byte-exact (8-16 bit; gblur fixtures use -cpuflags 0 because the x86 SIMD path diverges from C at row starts - we follow C); compand max abs err 0, aecho f32 max abs err 0 / s16 exact.
+
