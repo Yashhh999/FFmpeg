@@ -2588,3 +2588,7 @@
 ## wave-62 - PNM/PAM/QOI/LJPEG encoders (2026-12-17)
 - [DONE] pnmenc.c, pamenc.c, qoienc.c, ljpegenc.c -> codecs-image. 70 oracle tests, 56 fixtures byte-identical.
 - Traps: JPEG APP0 length includes its own 2 bytes (SAR at 14..17); -aspect sets DAR so 64x48 gives SAR 3/4; YA8 is 56; PFM is bottom-up R,G,B=planes 2,0,1 native-endian; PHM uses the truncating half table; pred is a real option (record it in fixtures); testsrc2 rounds odd sizes (crop from rgb24).
+
+## wave-63 - AGM decoder (2026-12-17)
+- [DONE] agm.c -> codecs-video/src/agm.rs. No FATE sample: crafted AGM AVI decoded by ffmpeg 9.1 (with -cpuflags 0, since the SIMD IDCT is not C-exact for AGM levels) - 6 fixtures pixel-exact + never-panic (10 tests).
+- Traps: unclamped IDCT needs int16 intermediates between passes and u32 wrapping; map=0 blocks with mv.x < -32 stay unwritten in C; skip counts persist across block rows.

@@ -1,0 +1,5 @@
+width=16
+height=12
+tag=AGM4
+pix_fmt=bgr24
+key=10

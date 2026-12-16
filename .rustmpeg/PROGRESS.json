@@ -1580,10 +1580,10 @@
    "c_file": "libavcodec/agm.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/agm.rs (AgmDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: AGM decoder (agm.c): Huffman tree, read_code, simple IDCT with int16 intermediates and unsigned-wrapping SUINT, MC, raw YUV/BGR24 runlen, intra/inter/dct-plus paths. No FATE sample exists; crafted AVI (AGM0-5 fourcc) decoded by ffmpeg 9.1 with -cpuflags 0 (x86 SIMD IDCT differs from C for AGM coefficient ranges) - 6 fixtures pixel-exact, 3 never-panic + error-return tests (10 tests). Traps: map=0 blocks with mv.x<-32 are left unwritten by C; skip counts persist across block rows; FF_IDCT_SIMPLE is identity permutation so plain zigzag."
   },
   {
    "c_file": "libavcodec/ahx_parser.c",

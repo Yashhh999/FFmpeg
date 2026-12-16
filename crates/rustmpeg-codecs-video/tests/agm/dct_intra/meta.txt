@@ -1,0 +1,5 @@
+width=32
+height=24
+tag=AGM0
+pix_fmt=yuv420p
+key=11
