@@ -1,9 +1,16 @@
-//! WavPack container — port of `libavformat/wvdec.c`:
+//! WavPack container — port of `libavformat/wvdec.c` and
+//! `libavformat/wvenc.c` (plus the shared `ff_wv_parse_header` from
+//! `libavformat/wv.c`):
 //! probe by `wvpk` magic + version range (score MAX), packets group
 //! block headers until FINAL_BLOCK, pts = first block's block_idx,
 //! duration = block samples, tb = 1/sample_rate. APEv2 trailing tags
 //! terminate the stream. Channel info / custom sample rate come from
 //! the first block's sub-blocks when flags require it.
+//!
+//! The muxer writes packets verbatim and sums each packet's first-block
+//! sample count; the trailer update of the first block's total-samples
+//! field is exposed as `WavpackMuxer::patch_samples` because this port's
+//! `AvioWrite` cannot seek.
 
 #![forbid(unsafe_code)]
 
@@ -33,38 +40,52 @@ fn rl32(d: &[u8], o: usize) -> u32 {
     u32::from_le_bytes([d[o], d[o + 1], d[o + 2], d[o + 3]])
 }
 
+/// `WvHeader` (libavformat/wv.h).
 #[derive(Debug, Clone, Copy, Default)]
-struct WvHeader {
-    blocksize: usize, // excluding 32-byte header
-    version: u16,
-    total_samples: u32,
-    block_idx: u32,
-    samples: u32,
-    flags: u32,
-    initial: bool,
-    fin: bool,
+pub struct WvHeader {
+    /// Size of the block data, excluding the 32-byte header.
+    pub blocksize: u32,
+    /// Bitstream version.
+    pub version: u16,
+    /// Total number of samples in the stream.
+    pub total_samples: u32,
+    /// Index of the first sample in this block.
+    pub block_idx: u32,
+    /// Number of samples in this block.
+    pub samples: u32,
+    pub flags: u32,
+    pub crc: u32,
+    pub initial: bool,
+    pub fin: bool,
 }
 
-fn parse_header(data: &[u8]) -> Option<WvHeader> {
-    if data.len() < 32 || &data[0..4] != b"wvpk" {
-        return None;
+/// `ff_wv_parse_header` (libavformat/wv.c): parse a 32-byte WavPack block
+/// header.  `initial`/`fin` mirror `WV_FLAG_INITIAL_BLOCK`/`FINAL_BLOCK`.
+pub fn wv_parse_header(data: &[u8]) -> Result<WvHeader, i32> {
+    if data.len() < WV_HEADER_SIZE || &data[0..4] != b"wvpk" {
+        return Err(AVERROR_INVALIDDATA);
     }
-    let mut blocksize = rl32(data, 4) as usize;
-    if blocksize < 24 || blocksize > WV_BLOCK_LIMIT as usize {
-        return None;
+    let mut blocksize = rl32(data, 4);
+    if !(24..=WV_BLOCK_LIMIT).contains(&blocksize) {
+        return Err(AVERROR_INVALIDDATA);
     }
     blocksize -= 24;
     let flags = rl32(data, 24);
-    Some(WvHeader {
+    Ok(WvHeader {
         blocksize,
         version: rl16(data, 8),
         total_samples: rl32(data, 12),
         block_idx: rl32(data, 16),
         samples: rl32(data, 20),
         flags,
+        crc: rl32(data, 28),
         initial: flags & WV_FLAG_INITIAL_BLOCK != 0,
         fin: flags & WV_FLAG_FINAL_BLOCK != 0,
     })
+}
+
+fn parse_header(data: &[u8]) -> Option<WvHeader> {
+    wv_parse_header(data).ok()
 }
 
 /// Probe mirroring `wv_probe` (AVPROBE_SCORE_MAX = 100).
@@ -173,7 +194,7 @@ impl WavpackDemuxer {
         if !(0x402..=0x410).contains(&wh.version) {
             return Err(rustmpeg_util::AVERROR_PATCHWELCOME);
         }
-        let total = 32 + wh.blocksize;
+        let total = 32 + wh.blocksize as usize;
         if wh.samples == 0 {
             return Ok((wh, total));
         }
@@ -412,8 +433,21 @@ impl InputFormat for WavpackDemuxer {
     }
 }
 
+/// WavPack muxer (`libavformat/wvenc.c`): writes every packet verbatim and
+/// accumulates the sample count of each packet's first block so that the
+/// total-samples field of the first block can be updated in the trailer.
+///
+/// `wv_write_trailer` seeks back to offset 12 when the output is seekable;
+/// `AvioWrite` in this port is write-only, so the seek-back patch is exposed
+/// as [`WavpackMuxer::patch_samples`] and applied by the caller to the
+/// finished buffer (the same pattern as `AuMuxer::patch_sizes`).
+///
+/// `ff_ape_write_tag` is a no-op here: this port's `AVFormatContext` has no
+/// format-level metadata dictionary (stream metadata is not what upstream
+/// writes), so there is nothing to serialise into an APEv2 tag.
 #[derive(Debug, Default)]
 pub struct WavpackMuxer {
+    samples: u64,
     started: bool,
 }
 
@@ -421,6 +455,23 @@ impl WavpackMuxer {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Total samples accumulated by `wv_write_packet`.
+    #[must_use]
+    pub fn samples(&self) -> u64 {
+        self.samples
+    }
+
+    /// `wv_write_trailer`'s update of the first block's `total_samples`
+    /// field (offset 12), applied when the output is seekable, the count is
+    /// non-zero and fits in 32 bits.  Returns whether the field was written.
+    pub fn patch_samples(&self, buf: &mut [u8]) -> bool {
+        if buf.len() >= 16 && self.samples != 0 && self.samples < u64::from(u32::MAX) {
+            buf[12..16].copy_from_slice(&(self.samples as u32).to_le_bytes());
+            return true;
+        }
+        false
     }
 }
 
@@ -447,11 +498,20 @@ impl OutputFormat for WavpackMuxer {
         if !self.started {
             return Err(-22);
         }
-        io.avio_write(pkt.data())?;
+        let data = pkt.data();
+        // wv_write_packet: invalid packets map to AVERROR(EINVAL).
+        if data.len() < WV_HEADER_SIZE {
+            return Err(-22);
+        }
+        let hdr = wv_parse_header(data).map_err(|_| -22)?;
+        self.samples += u64::from(hdr.samples);
+        io.avio_write(data)?;
         Ok(())
     }
 
     fn write_trailer(&mut self, _ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+        // The seek-back patch is caller-applied (patch_samples); no APE tag
+        // is written (no format-level metadata in this port).
         Ok(())
     }
 }

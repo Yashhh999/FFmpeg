@@ -1,0 +1,7 @@
+stream codec=dsd_msbf_planar codec_id=470 sample_rate=352800 channels=2 layout=stereo mask=3 block_align=8192 bit_rate=5644800 time_base=1/352800
+pkt size=8192 pts=0 duration=4096 pos=92
+pkt size=8192 pts=4096 duration=4096 pos=8284
+pkt size=8192 pts=8192 duration=4096 pos=16476
+pkt size=8192 pts=12288 duration=4096 pos=24668
+pkt size=8192 pts=16384 duration=4096 pos=32860
+pkt size=2000 pts=20480 duration=1000 pos=41052

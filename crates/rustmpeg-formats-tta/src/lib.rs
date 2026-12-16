@@ -1,10 +1,11 @@
-//! TTA (True Audio) container — port of `libavformat/tta.c`:
+//! TTA (True Audio) container — port of `libavformat/tta.c` and
+//! `libavformat/ttaenc.c`:
 //! 22-byte header (magic, format, channels, bps, sample rate, sample
 //! count, header CRC32), then a seek table of per-frame byte sizes
 //! followed by its CRC32, then the frame payloads. Packets are whole
 //! frames; time_base is 1/sample_rate. APEv2 trailing tags are not
 //! parsed (documented deviation; upstream also parses them only when
-//! the input is seekable).
+//! the input is seekable), and the muxer writes no APEv2 tag.
 
 #![forbid(unsafe_code)]
 
@@ -210,8 +211,25 @@ impl InputFormat for TtaDemuxer {
     }
 }
 
+/// TTA muxer (`libavformat/ttaenc.c`).
+///
+/// `tta_write_header` emits the 14 fixed header bytes; every packet is
+/// queued while its size goes to the seek table; `tta_write_trailer` appends
+/// the total sample count, the header CRC32, the seek-table CRC32, the seek
+/// table and finally the queued frames.  The muxer never seeks, so it maps
+/// 1:1 onto the write-only `AvioWrite` interface.
+///
+/// `ff_ape_write_tag` is a no-op here: this port's `AVFormatContext` has no
+/// format-level metadata dictionary, and the demuxer does not parse APEv2
+/// tags (documented deviation), so no tag is carried through a remux.
 #[derive(Debug, Default)]
 pub struct TtaMuxer {
+    frame_size: i32,
+    samples: u32,
+    last_frame: bool,
+    seek_table: Vec<u32>,
+    queue: Vec<Vec<u8>>,
+    header_crc: u32,
     started: bool,
 }
 
@@ -219,6 +237,12 @@ impl TtaMuxer {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    fn update_header_crc(&mut self, data: &[u8]) {
+        if let Some(tab) = rustmpeg_util::av_crc_get_table(rustmpeg_util::AvCrcId::Crc32IeeeLe) {
+            self.header_crc = rustmpeg_util::av_crc(tab, self.header_crc, data);
+        }
     }
 }
 
@@ -231,25 +255,90 @@ impl OutputFormat for TtaMuxer {
         "TTA (True Audio)"
     }
 
-    fn write_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_header(&mut self, ctx: &mut AVFormatContext, io: &mut dyn AvioWrite) -> Result<(), i32> {
         let st = ctx.streams.first().ok_or(-22)?;
-        if st.codecpar.codec_id != AV_CODEC_ID_TTA {
+        let par = &st.codecpar;
+        if par.codec_id != AV_CODEC_ID_TTA {
             return Err(-22);
         }
+        if !par.extradata.is_empty() && par.extradata.len() < 22 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        if par.sample_rate > 0x7F_FFFF {
+            return Err(-22);
+        }
+        let frame_size = par.sample_rate.wrapping_mul(256) / 245;
+        let format = if par.extradata.is_empty() {
+            1u16
+        } else {
+            u16::from_le_bytes([par.extradata[4], par.extradata[5]])
+        };
+        let channels = par.ch_layout.nb_channels as u16;
+        let bits = par.bits_per_raw_sample as u16;
+        let rate = par.sample_rate as u32;
+        let sample_rate = par.sample_rate;
+
+        let mut hdr = Vec::with_capacity(14);
+        hdr.extend_from_slice(b"TTA1");
+        hdr.extend_from_slice(&format.to_le_bytes());
+        hdr.extend_from_slice(&channels.to_le_bytes());
+        hdr.extend_from_slice(&bits.to_le_bytes());
+        hdr.extend_from_slice(&rate.to_le_bytes());
+        io.avio_write(&hdr)?;
+        self.header_crc = u32::MAX;
+        self.update_header_crc(&hdr);
+        self.frame_size = frame_size;
         self.started = true;
+        if sample_rate > 0 {
+            // avpriv_set_pts_info(s->streams[0], 64, 1, par->sample_rate)
+            ctx.streams[0].time_base = rustmpeg_util::AVRational::new(1, sample_rate);
+        }
         ctx.format_name = "tta".to_string();
         Ok(())
     }
 
-    fn write_packet(&mut self, _ctx: &mut AVFormatContext, io: &mut dyn AvioWrite, pkt: &AVPacket) -> Result<(), i32> {
+    fn write_packet(&mut self, _ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite, pkt: &AVPacket) -> Result<(), i32> {
         if !self.started {
             return Err(-22);
         }
-        io.avio_write(pkt.data())?;
+        let data = pkt.data();
+        self.queue.push(data.to_vec());
+        self.seek_table.push(data.len() as u32);
+        self.samples = self.samples.wrapping_add(pkt.duration as u32);
+        if pkt.duration != i64::from(self.frame_size) {
+            if self.last_frame {
+                // Two frames with a non-default duration: the stream came
+                // from a faulty container and the last frame duration is
+                // unknowable.
+                return Err(AVERROR_INVALIDDATA);
+            }
+            self.last_frame = true;
+        }
         Ok(())
     }
 
-    fn write_trailer(&mut self, _ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_trailer(&mut self, _ctx: &mut AVFormatContext, io: &mut dyn AvioWrite) -> Result<(), i32> {
+        if !self.started {
+            return Err(-22);
+        }
+        let samples = self.samples.to_le_bytes();
+        io.avio_write(&samples)?;
+        self.update_header_crc(&samples);
+        let crc = self.header_crc ^ u32::MAX;
+        io.avio_write(&crc.to_le_bytes())?;
+
+        let mut table = Vec::with_capacity(self.seek_table.len() * 4);
+        for size in &self.seek_table {
+            table.extend_from_slice(&size.to_le_bytes());
+        }
+        let table_crc = rustmpeg_util::av_crc_with(rustmpeg_util::AvCrcId::Crc32IeeeLe, u32::MAX, &table)
+            ^ u32::MAX;
+        io.avio_write(&table)?;
+        io.avio_write(&table_crc.to_le_bytes())?;
+        for frame in &self.queue {
+            io.avio_write(frame)?;
+        }
+        io.avio_flush()?;
         Ok(())
     }
 }

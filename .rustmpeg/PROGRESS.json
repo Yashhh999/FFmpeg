@@ -22712,10 +22712,10 @@
    "c_file": "libavformat/dsfdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-dsf/src/lib.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: DSF demuxer: block_align is per-channel block size times channels; pts = (pos-data_offset)/channels with time_base 1/(rate/8); regular packets report duration block_align/channels even for a short last packet; ID3v2 skipping (metadata/APIC not exposed). Oracle: 5 fixtures (stereo MSB, mono LSB, ID3, 5.1, real 2L DSD128) match ffprobe 9.1 exactly + header error tests (7 tests)."
   },
   {
    "c_file": "libavformat/dsicin.c",
@@ -26762,10 +26762,10 @@
    "c_file": "libavformat/ttaenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-tta/src/lib.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: TTA muxer: header CRC covers 14 bytes + nb_samples (written in the trailer, running CRC across calls); seek-table CRC written AFTER the table; frame_size = rate*256/245 truncated. Oracle: mono/stereo/multiframe remux byte-identical + error tests (7 tests). No APE tags (documented deviation)."
   },
   {
    "c_file": "libavformat/ttmlenc.c",
@@ -27257,10 +27257,10 @@
    "c_file": "libavformat/wvenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-formats-wavpack/src/lib.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: WavPack muxer: WvHeader/wv_parse_header (literal ff_wv_parse_header) + WavpackMuxer; trailer sample-count patch exposed as patch_samples (write-only AvioWrite); no APEv2 tags (no format metadata dict in port). Oracle: 3 remuxes byte-identical to ffmpeg 9.1 (mono16, stereo24, 5.1), streaming 0xFFFFFFFF total_samples restored byte-for-byte, invalid-packet and guard tests (6 tests)."
   },
   {
    "c_file": "libavformat/xa.c",

@@ -2491,3 +2491,8 @@
 - [DONE] wmalosslessdec.c + lossless_audiodsp.c -> codecs-audio/src/wmalossless.rs. 4 FATE samples bit-exact (max error 0), 9 tests.
 - Traps: init_get_bits uses an exact bit size and C overreads stale bytes up to size+8 (own ReservoirBits port); save_bits re-inits and skips frame_offset after appends; bit reservoir may be non-byte-aligned; 16-bit CDLMS aliases int32 lms_prevvalues as int16; unsigned wrapping everywhere; frames produced on an error call are dropped by the CLI.
 
+
+## wave-59 - WavPack/TTA muxers + DSF demuxer (2026-12-16)
+- [DONE] wvenc.c, ttaenc.c, dsfdec.c. WV/TTA remux byte-identical; DSF packets match ffprobe 9.1.
+- Traps: TTA seek-table CRC after the table and header CRC spans trailer nb_samples; WV patch at absolute offset 12 with per-packet first-block sample sum; DSF block_align includes channels and pts is per-channel byte position.
+

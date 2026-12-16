@@ -1,0 +1,19 @@
+stream codec=dsd_lsbf_planar codec_id=469 sample_rate=705600 channels=2 layout=stereo mask=3 block_align=8192 bit_rate=11289600 time_base=1/705600
+pkt size=8192 pts=0 duration=4096 pos=92
+pkt size=8192 pts=4096 duration=4096 pos=8284
+pkt size=8192 pts=8192 duration=4096 pos=16476
+pkt size=8192 pts=12288 duration=4096 pos=24668
+pkt size=8192 pts=16384 duration=4096 pos=32860
+pkt size=8192 pts=20480 duration=4096 pos=41052
+pkt size=8192 pts=24576 duration=4096 pos=49244
+pkt size=8192 pts=28672 duration=4096 pos=57436
+pkt size=8192 pts=32768 duration=4096 pos=65628
+pkt size=8192 pts=36864 duration=4096 pos=73820
+pkt size=8192 pts=40960 duration=4096 pos=82012
+pkt size=8192 pts=45056 duration=4096 pos=90204
+pkt size=8192 pts=49152 duration=4096 pos=98396
+pkt size=8192 pts=53248 duration=4096 pos=106588
+pkt size=8192 pts=57344 duration=4096 pos=114780
+pkt size=8192 pts=61440 duration=4096 pos=122972
+pkt size=8192 pts=65536 duration=4096 pos=131164
+pkt size=1856 pts=69632 duration=928 pos=139356

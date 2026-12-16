@@ -37,6 +37,7 @@ members = [
     "crates/rustmpeg-formats-flv",
     "crates/rustmpeg-formats-mpegps",
     "crates/rustmpeg-bsf",
+    "crates/rustmpeg-formats-dsf",
 ]
 
 [workspace.package]
