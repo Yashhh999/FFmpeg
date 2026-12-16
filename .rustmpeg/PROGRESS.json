@@ -22082,19 +22082,19 @@
    "c_file": "libavformat/assdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/ass.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: ASS/SSA demuxer: section parsing ([Script Info]/[V4 Styles]/[V4+ Styles]/[Events]), extradata = all non-Dialogue lines INCLUDING the post-Format trailer, Dialogue packet payload, ReadOrder reassigned 0..n, time_base 1/100, start_time 100, zero/negative-duration lines become header lines. Oracle: 2 fixtures (ASS v4+, SSA v4 with Marked= format) codecpar/extradata/packets exact vs ffprobe."
   },
   {
    "c_file": "libavformat/assenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/ass.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: ASS/SSA muxer: header/extradata emission split at the Format line with trailer on write_trailer, Dialogue rewriting with %d-hours/%02d mm/ss/ms, ReadOrder sorting with forced trailer flush for gaps, line-ending normalization. Oracle: 2/2 fixtures remux BYTE-IDENTICAL; muxer edge tests cover synthetic [Events] header and out-of-order ReadOrder."
   },
   {
    "c_file": "libavformat/ast.c",
@@ -26231,19 +26231,19 @@
    "c_file": "libavformat/srtdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/srt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: SubRip demuxer: probe, BOM/UTF-8/UTF-16LE/BE FFTextReader, timestamp line parsing, index-cache rule (numeric-only payload line dropped unless text follows or last event), position side data stored x1,y1,x2,y2, queue sorted by (pts,pos) then negative durations filled from the next pts (inverted cue gets +2000ms), start_time from first sorted packet, time_base 1/1000. Oracle: 6 fixtures (basic multiline/tags, overlapping+inverted, numbered+position, UTF-8 BOM, UTF-16LE, UTF-16BE) probe/codecpar/time_base/start_time/packets/pos exact vs ffprobe 9.1; EOF; never panics. Traps: numeric payload caching, UTF-16 ff_text_pos arithmetic."
   },
   {
    "c_file": "libavformat/srtenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/srt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: SubRip muxer: optional index numbering, HH:MM:SS,mmm timestamps, payload passthrough, trailer. Oracle: all 6 SRT fixtures remux BYTE-IDENTICAL to ffmpeg 9.1 (UTF-16/BOM inputs canonicalize to UTF-8)."
   },
   {
    "c_file": "libavformat/srtp.c",
@@ -26285,10 +26285,10 @@
    "c_file": "libavformat/subtitles.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/srt.rs (shared primitives)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: shared subtitle format primitives ported into srt.rs and reused by webvtt/ass: FFTextReader (BOM detection, UTF-16LE/BE -> UTF-8 with exact positions), FFDemuxSubtitlesQueue (sort by pts/pos, duration fill, duplicate drop, seek), side-data type constants. Oracle-covered through all 16 SRT/WebVTT/ASS tests (probe/packets/pos/seek). Limits: drop_dups uses byte equality; stable sort vs C qsort may differ only for identical (pts,pos); no generic libavformat packet layer so start_time is set in read_header."
   },
   {
    "c_file": "libavformat/subviewer1dec.c",
@@ -27140,19 +27140,19 @@
    "c_file": "libavformat/webvttdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/webvtt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: WebVTT demuxer: WEBVTT probe (delimiter or EOF required), NOTE/STYLE/REGION blocks, cue ids, timestamps incl. '-' and '.5'->5ms, settings, packet pos = offset after consumed chunk, time_base 1/1000. Oracle: 3 fixtures (basic from srt, NOTE/STYLE/REGION+ids+settings+numeric id+hour stamps, UTF-8 BOM) packets exact."
   },
   {
    "c_file": "libavformat/webvttenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-subs/src/webvtt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: WebVTT muxer: WEBVTT header, cue ids, timestamp formatting, packet framing, trailer. Oracle: 3/3 fixtures remux BYTE-IDENTICAL."
   },
   {
    "c_file": "libavformat/westwood_aud.c",
