@@ -9176,10 +9176,10 @@
    "c_file": "libavcodec/mpeg12.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mpeg12.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: MPEG-1/2 block decoders + VLC init ported into mpeg12.rs (RL/DC/MB/MV tables, mismatch control). Oracle-covered by the MPEG-1/2 decoder tests."
   },
   {
    "c_file": "libavcodec/mpeg12data.c",
@@ -9188,16 +9188,16 @@
    "rust_module": "rustmpeg-codecs-video/src/mpeg12_tables.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-28: MPEG1 RL/DC/intra tables generated verbatim"
+   "notes": "wave-28: MPEG1 RL/DC/intra tables generated verbatim wave-56: RL/DC/MB/MV/matrix/scan tables now consumed by mpeg12.rs; MPEG-2 RL table added for intra_vlc_format."
   },
   {
    "c_file": "libavcodec/mpeg12dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mpeg12.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: MPEG-1/2 decoder: sequence/extension/GOP/picture/picture-coding/slice headers, MB layers, I/P/B, 4:2:0/4:2:2/4:4:4, frame AND field pictures, intra/inter DCT incl. interlaced DCT, alternate scan, intra VLC format, non-linear qscale, intra_dc_precision, custom matrices, mismatch control, frame/field/16x8/dual-prime motion with field selection, MPEG-1 and MPEG-2 dequant, mpegvideo parser so raw ES can be fed as one packet. Oracle: 12 tests pixel-exact (maxdiff 0): MPEG-1 I/P/B, MPEG-2 I/P/B, interlaced, 4:2:2, alternate scan + intra VLC, q_scale_type, 62x46 odd size, q31, hand-crafted field pictures, dual-prime + field-MT, plus 37-byte/4096-byte packet feeding, never-panic and flush tests; offline the earlier TS/PS fixtures also decode exact. Not covered (documented): error concealment, closed captions/AFD/stereo3d side data, gray/lowres/skip_frame options, IPU. Note: local wrapping IDCT (bit-identical to crate::idct when no overflow, wraps like C otherwise)."
   },
   {
    "c_file": "libavcodec/mpeg12enc.c",

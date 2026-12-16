@@ -2319,3 +2319,8 @@
 - [DONE] libavcodec/exr.c + exrdsp.c + half2float.c + float2half.c -> exr.rs. Full EXR decoder: header attrs, scanline + tiled blocks, offset-table recreation, NONE/RLE/ZIPS/ZIP/PIZ/PXR24/B44/B44A/DWAA/DWAB, HALF/FLOAT/UINT -> GBRP/GBRAP/GRAY/YA F16/F32 + RGB48/RGBA64/GRAY16/YA16, display-window crop.
 - Oracle: 6 tests / 24 embedded images byte-exact; extra dev-time checks vs real OpenEXR images (PIZ/PXR24/tiled/multipart/lineOrder) byte-exact except 17/790k DWA half samples at 1 ulp (native float16 rounding vs portable table).
 
+
+## wave-56g - MPEG-1/2 video (2026-12-16)
+- [DONE] libavcodec/mpeg12dec.c + mpeg12.c -> mpeg12.rs (mpeg12_tables.rs extended with MPEG-2 RL/MB/MV tables). MPEG-1/2 I/P/B, 4:2:0/4:2:2/4:4:4, frame + field pictures, frame/field/16x8/dual-prime MC, interlaced DCT, alternate scan, intra VLC, non-linear qscale, parser packetizer.
+- Oracle: 12 tests, every frame pixel-exact (maxdiff 0). Extras: 37-byte/4096-byte feeding, never-panic, flush; older TS/PS fixtures exact offline. Not ported: error concealment, CC/AFD/stereo3d side data, gray/lowres/skip_frame, IPU (documented).
+
