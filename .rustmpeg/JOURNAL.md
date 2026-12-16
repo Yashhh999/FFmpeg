@@ -2445,3 +2445,9 @@
 - Oracle: 14 tests / 16 cases, every packet BYTE-IDENTICAL to ffmpeg 9.1 (v210 tail write quirk; y41p byte order; targa RLE whole-picture budget + raw fallback). No extradata in any.
 - Traps: v210 first tail WRITE_PIXELS value discarded and w==width-2 writes only luma word; targa RLE reuses the same count var for the header and x += count (do not shadow); Sunrast RLE GET_VALUE reads ptr[len-1] past row end (image half pending commit).
 
+
+## wave-57d - VP8 decoder (2026-12-16)
+- [DONE] vp8.c + vp8data.c + vp8dsp.c -> vp8.rs + vp8_tables.rs. All 9 libvpx fixtures PIXEL-EXACT (maxdiff 0, every plane/frame), incl. the alpha-looking fixture.
+- Root cause of the last fixture: VP8_PRED4X4_MODE was [2,0,1,9]; designated-initializer memory order is [2,1,0,9]. The swapped VERT/HOR entries seeded the wrong I4x4 mode context after 16x16 intra MBs.
+- Traps: packed table rows flattened across array boundaries (VP8_COEFF_BAND_INDEXES, VP8_MBFIRSTIDX, VP8_PRED4X4_MODE); range-coder end is soft; top_nnz resets per frame; MC dst offsets plane-relative; loop filter post-process swaps top border; VP8-specific h264pred variants.
+
