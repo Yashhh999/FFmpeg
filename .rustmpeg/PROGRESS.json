@@ -21821,28 +21821,28 @@
    "c_file": "libavformat/aiff.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-aiff/src/aiff.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "Wave-57a: AIFF/AIFF-C shared tables (ff_codec_aiff_tags, bps mapping, block-duration rules, CHAN layout map)."
   },
   {
    "c_file": "libavformat/aiffdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-aiff/src/demux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "Wave-57a: AIFF/AIFF-C demuxer (FORM/AIFF/AIFC, FVER, COMM, SSND, NAME/AUTH/(c) /ANNO, wave, CHAN native/bitmap, APCM, APPL/stoc VADPCMCODES, tag + block_align/block_duration rules, ff_pcm_read_seek). Oracle: 6 ffmpeg 9.1 fixtures packet-size/duration/PTS/metadata/seek parity + byte-identical remux. ID3v2 chunk parse skipped (documented)."
   },
   {
    "c_file": "libavformat/aiffenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-aiff/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "Wave-57a: AIFF/AIFF-C muxer (FORM/FVER/metadata/COMM 80-bit rate/CHAN/SSND, trailer patch_sizes). Oracle: byte-identical output to ffmpeg 9.1 on 6 fixtures (AIFF, AIFC sowt, 24-bit multipacket, 5.1 CHAN, metadata, odd-byte pad). ID3v2/APIC writing documented as not implemented (default off)."
   },
   {
    "c_file": "libavformat/aixdec.c",

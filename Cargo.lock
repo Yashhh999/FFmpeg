@@ -103,6 +103,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustmpeg-formats-aiff"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
 name = "rustmpeg-formats-ape"
 version = "0.1.0"
 dependencies = [

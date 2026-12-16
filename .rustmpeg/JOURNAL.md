@@ -2330,3 +2330,9 @@
 - Oracle: 4 tests pixel-exact (maxdiff 0): simple, B-frames, mpeg_quant+4MV+B, video packets; offline matrix exact too. Declined: GMC, interlaced, qpel, studio, non-rect, scalability, RVLC, packed B, concealment. Known limit: one data-partitioned >64x48 case has a single-coefficient deviation.
 - Traps: MB_TYPE_BIDIR_MV is FORWARD|BACKWARD; SLICE_END reconstructs once; get_xbits is the MPEG signed code; DC VLC built from only the first 10 of 13 codes.
 
+
+
+## wave-57a - AIFF / AIFF-C demuxer + muxer (2026-12-16)
+- [DONE] libavformat/aiff.c + aiffdec.c + aiffenc.c -> rustmpeg-formats-aiff (aiff.rs, demux.rs, mux.rs). FORM/AIFF/AIFF-C, FVER, COMM (80-bit extended sample rate), SSND, NAME/AUTH/(c) /ANNO metadata, wave extradata, CHAN native/bitmap layouts, APCM, APPL/stoc VADPCMCODES, PCM/float/A-law/mu-law/ADPCM/GSM/QDM/QCELP tags, ff_pcm_read_seek block alignment, mux trailer fixups.
+- Oracle: 6 ffmpeg 9.1 fixtures (mono16, stereo16le sowt AIFC, stereo24 multipacket, 5.1 with CHAN, 4 metadata chunks, odd s8 padding) - demux packet sizes/durations/PTS + metadata + seek parity, and remux output BYTE-IDENTICAL to ffmpeg 9.1 for all 6. Plus 10 unit tests (probe, header, tags, CHAN, mux layout).
+- Documented limits: ID3v2 chunk parsing skipped (no APIC/chapter extraction); mux write_id3v2/APIC not implemented (default off); format metadata exposed on stream 0 metadata (AVFormatContext has no format dict). CLI wiring deferred (crate-level oracle tests, like recent format waves).
