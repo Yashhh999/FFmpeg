@@ -27050,10 +27050,10 @@
    "c_file": "libavformat/w64.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-w64 (lib.rs)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: Sony Wave64 demuxer + muxer: riff/wave/fmt/data GUIDs, 64-bit chunk sizes counting the 24-byte GUID+size header, absolute-position 8-byte alignment, WAVEFORMATEX/WAVEFORMATEXTENSIBLE parse+emit, PCM u8/s16/s24/s32/f32/f64 + a-law/mu-law tag map, fact duration, summarylist metadata (UTF-16LE, stream-0 convention), packet sizes from block_align, pcm_read_seek, muxer file-size (not size-8) quirk and trailer patch. Oracle: 11 unit + 10 ffmpeg 9.1 fixtures (mono16, stereo16 multipacket/seek, s24/s32 extensible, f32/f64/mulaw/alaw with fact, u8 with 7 pad bytes, long multipacket): probe, codecpar (tag/rate/channels/mask/bits/block_align/bitrate), time_base, packet size/pts/dts/dur/pos, EOF, seek; all 10 remux BYTE-IDENTICAL. Limits: duration only from fact (upstream w64_read_header has no data-size derivation), no LIST/INFO (only summarylist, demux-only; muxer writes no metadata), SPDIF/SMV/XMA2/bext/ID3/cue not represented, AvioRead always seekable, trailer patch caller-applied. Traps: data chunk size includes alignment padding (pad bytes demuxed as audio), RIFF size field = whole file size, chunk sizes include GUID header, tag1+8bit resolves PCM_U8 via the unsigned fallback, tag1 s24/s32 mux as extensible while tag3 f64 stays plain, data_ofs 0 is the no-data sentinel and a later data chunk overwrites it."
   },
   {
    "c_file": "libavformat/wady.c",

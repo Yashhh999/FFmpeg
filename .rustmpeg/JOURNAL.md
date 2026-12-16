@@ -2372,3 +2372,9 @@
 - Oracle: 7 tests (MLP mono16/stereo24/5.1, TrueHD 5.1/5.1-downmix/FATE atmos 7.1) - ALL max error 0; offline full streams bit-exact (128/805 frames, all six rates 44.1-192 kHz).
 - Traps: sync words are MLP=BB/TrueHD=BA; IIR keeps 4 of 8 state entries; filter history from MAX_BLOCKSIZE-blocksize; 0x31ea seed_shr7 truncates u16; rematrix uses matrix index column; negative lsb shifts need wrapping; substream loop re-reads max_decoded_substream (downmix shrinks it); restart checksum reads one byte past span; av_crc tables byte-swapped; peak_bitrate int overflow; nonrestart bit must differ from is_major_sync_unit.
 
+
+## wave-57c - Sony Wave64 (W64) demuxer + muxer (2026-12-16)
+- [DONE] libavformat/w64.c -> rustmpeg-formats-w64 (GUIDs from w64.c, header/packet/seek logic from wavdec.c, mux from wavenc.c/riffenc.c, PCM helpers from pcm.c/riffdec.c).
+- Oracle: 11 unit + 10 fixtures (mono16, stereo16 multipacket, s24/s32 extensible, f32/f64/mulaw/alaw fact, u8 padding, long multipacket): probe/codecpar/timing/packets/EOF/seek; all 10 remux BYTE-IDENTICAL.
+- Traps: data chunk size includes alignment padding (pad demuxed as audio); RIFF size field = whole file size; chunk sizes include the 24-byte GUID header; tag1+8bit resolves PCM_U8 via unsigned fallback; tag1 s24/s32 mux extensible while tag3 f64 stays plain; data_ofs 0 is the no-data sentinel; summarylist is demux-only.
+

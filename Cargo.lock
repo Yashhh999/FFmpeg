@@ -168,8 +168,18 @@ dependencies = [
  "rustmpeg-util",
 ]
 
+
 [[package]]
 name = "rustmpeg-formats-matroska"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-mmf"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
@@ -243,6 +253,24 @@ version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
  "rustmpeg-codecs-audio",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-voc"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-w64"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
  "rustmpeg-format-core",
  "rustmpeg-util",
 ]
