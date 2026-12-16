@@ -3,8 +3,8 @@
 //! 1:1 ports from FFmpeg release/9.1 of: `null`, `noise`, `chomp`,
 //! `dump_extradata` (exposed as `dump_extra`), `mjpeg2jpeg`,
 //! `h264_mp4toannexb`, `hevc_mp4toannexb`, `aac_adtstoasc`,
-//! `vp9_metadata`, `vp9_superframe`, `vp9_superframe_split` and
-//! `vp9_raw_reorder`.
+//! `dca_core`, `prores_metadata`, `vp9_metadata`, `vp9_superframe`,
+//! `vp9_superframe_split` and `vp9_raw_reorder`.
 //!
 //! Every filter implements [`rustmpeg_codec_core::traits::BitstreamFilter`]:
 //! `init` receives the input codec parameters (`AVBSFContext.par_in`), and
@@ -24,6 +24,7 @@
 
 pub mod aac_adtstoasc;
 pub mod chomp;
+pub mod dca_core;
 pub mod dump_extradata;
 mod expr;
 pub mod h264_mp4toannexb;
@@ -31,6 +32,7 @@ pub mod hevc_mp4toannexb;
 pub mod mjpeg2jpeg;
 pub mod noise;
 pub mod null;
+pub mod prores_metadata;
 mod vp9;
 pub mod vp9_metadata;
 pub mod vp9_raw_reorder;
@@ -39,12 +41,14 @@ pub mod vp9_superframe_split;
 
 pub use aac_adtstoasc::AacAdtsToAscBsf;
 pub use chomp::ChompBsf;
+pub use dca_core::DcaCoreBsf;
 pub use dump_extradata::{DumpExtradataBsf, DUMP_FREQ_ALL, DUMP_FREQ_KEYFRAME};
 pub use h264_mp4toannexb::H264Mp4ToAnnexBBsf;
 pub use hevc_mp4toannexb::HevcMp4ToAnnexBBsf;
 pub use mjpeg2jpeg::Mjpeg2JpegBsf;
 pub use noise::NoiseBsf;
 pub use null::NullBsf;
+pub use prores_metadata::ProresMetadataBsf;
 pub use vp9_metadata::Vp9MetadataBsf;
 pub use vp9_raw_reorder::Vp9RawReorderBsf;
 pub use vp9_superframe::Vp9SuperframeBsf;
@@ -123,6 +127,14 @@ pub(crate) fn rb32(buf: &[u8]) -> u32 {
         | ((buf.get(1).copied().unwrap_or(0) as u32) << 16)
         | ((buf.get(2).copied().unwrap_or(0) as u32) << 8)
         | buf.get(3).copied().unwrap_or(0) as u32
+}
+
+/// `AV_RL32` with zero fill past the end.
+pub(crate) fn rl32(buf: &[u8]) -> u32 {
+    buf.first().copied().unwrap_or(0) as u32
+        | ((buf.get(1).copied().unwrap_or(0) as u32) << 8)
+        | ((buf.get(2).copied().unwrap_or(0) as u32) << 16)
+        | ((buf.get(3).copied().unwrap_or(0) as u32) << 24)
 }
 
 /// `av_ceil_log2` (libavutil/intmath.h): ceil(log2(x)), 0 for x <= 1.
@@ -273,6 +285,8 @@ mod tests {
         assert_eq!(rb24(&[0x01, 0x02]), 0x010200);
         assert_eq!(rb32(&[0x01, 0x02, 0x03]), 0x01020300);
         assert_eq!(rb32(&[]), 0);
+        assert_eq!(rl32(&[0x01, 0x02, 0x03]), 0x00030201);
+        assert_eq!(rl32(&[]), 0);
     }
 
     #[test]

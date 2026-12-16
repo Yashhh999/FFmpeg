@@ -1,0 +1,7 @@
+codec_id=398 codec_type=1 time_base=1/90000 extradata=
+pkt size=1884 pts=0 dts=0 duration=960 flags=1 pos=0
+pkt size=1884 pts=960 dts=960 duration=960 flags=1 pos=1884
+pkt size=1884 pts=1920 dts=1920 duration=960 flags=1 pos=3768
+pkt size=1884 pts=2880 dts=2880 duration=960 flags=1 pos=5652
+pkt size=1884 pts=3840 dts=3840 duration=960 flags=1 pos=7536
+pkt size=1884 pts=4800 dts=4800 duration=960 flags=1 pos=9420

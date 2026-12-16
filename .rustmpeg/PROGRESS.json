@@ -2885,10 +2885,10 @@
    "c_file": "libavcodec/bsf/dca_core.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/dca_core.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: dca_core BSF (bsf/src/dca_core.rs): strips DTS-HD EXSS down to the BE core frame (0x7FFE8001 only), core_size from the header; checked bytestream2 semantics (sync-only packet truncates to 1 byte); LE/14-bit/standalone EXSS pass through; no CRC check. Oracle: dca-encoder core packets passthrough + fabricated core+EXSS packets truncated, byte-identical. par_out profile change exposed via profile_out() (trait has no par_out)."
   },
   {
    "c_file": "libavcodec/bsf/dovi_rpu.c",
@@ -3191,10 +3191,10 @@
    "c_file": "libavcodec/bsf/prores_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/prores_metadata.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: prores_metadata BSF (bsf/src/prores_metadata.rs): patches the 3 ProRes frame-header color bytes (primaries/trc/colorspace options, named colorspace not matrix_coefficients), no-option passthrough; color_primaries=2 in range but rejected by init. Oracle: 5 fixture sets byte-identical."
   },
   {
    "c_file": "libavcodec/bsf/remove_extradata.c",

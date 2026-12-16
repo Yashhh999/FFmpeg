@@ -2572,3 +2572,7 @@
 ## wave-62 - filter batch 12: colorchannelmixer/colorcontrast/colorcorrect/colorize/colortemperature (2026-12-16)
 - [DONE] 5 filters -> filters12.rs. 51 byte-exact oracle tests with -cpuflags 0 -filter_threads 1.
 - Traps: GBRAP has no ALPHA pixdesc flag yet the C selects the alpha slice by format name; colorize mix=0 replaces luma; rgb2yuv constants are doubles; colorcontrast default scale is inf but unused; colorcorrect analyze overwrites manual spots.
+
+## wave-62 - DCA core + ProRes metadata BSFs (2026-12-16)
+- [DONE] dca_core.c, prores_metadata.c -> rustmpeg-bsf. 7 oracle tests, all packets byte-identical.
+- Traps: checked bytestream2 reads (sync-only packet truncates to 1 byte); only BE core sync recognized; ProRes option is colorspace; framecrc uses Adler-32; raw DTS parser merges core+EXSS.
