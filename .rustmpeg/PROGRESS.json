@@ -2390,10 +2390,10 @@
    "c_file": "libavcodec/atrac.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/atrac3.rs (shared helpers)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: ff_atrac_generate_tables / init_gain_compensation / gain_compensation / iqmf helpers ported (f32 order preserved). Traps: ff_atrac_iqmf writes 2*nIn samples and its call sites alias input/output (the third call reads the full halves written by the first two); gain-compensation interpolation uses a double 0.125, so several expressions must be evaluated in f64 to match C rounding. Verified through the ATRAC3 oracle."
   },
   {
    "c_file": "libavcodec/atrac1.c",
@@ -2408,10 +2408,10 @@
    "c_file": "libavcodec/atrac3.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/atrac3.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: ATRAC3 decoder: 14-byte RIFF/WAV and 12/10-byte RealMedia extradata (with RM descrambling), SINGLE and JOINT_STEREO (1-8 ch, pair interleave), sound-unit VLC/LUT decode, tonal components, gain control + compensation, QMF analysis/synthesis, IMDCT/window/overlap-add, joint-stereo matrixing/weighting, 1024 samples/ch/frame, FLTP output. Oracle: 8 tests on official FATE samples (mc_sich_at3_066 JS block_align 192, _105 SINGLE 304, _132 SINGLE 384; the FATE WAVs are truncated mid-frame, trailing partial packet dropped like ffmpeg): full/prefix decodes vs ffmpeg 9.1 f32 reference, maxerr <= 1.2e-7 (IMDCT is a direct f64 cosine sum, C uses a float FFT), RMS exact to 7 digits; plus garbage/truncated/unknown-extradata rejection and RM extradata open. Limits: ATRAC3AL separate codec not implemented; mono/4/6/8ch implemented per C but no public reference samples; RM unaligned pre-buffer descrambling is UB upstream, only the 32-byte-aligned AVPacket case is reproduced; trait has no consumed-bytes channel (one packet = one frame)."
   },
   {
    "c_file": "libavcodec/atrac3plus.c",

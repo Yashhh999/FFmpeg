@@ -2348,3 +2348,9 @@
 - Oracle: 7 unit + 12 ffmpeg 9.1 fixtures (s16be/s24be/f32be/mulaw/alaw+meta/multipacket seek/G722 + four SoX): codecpar, timing, metadata, packet fields, EOF, seek parity, remux BYTE-IDENTICAL all 12.
 - Traps: read_annotation must run after new_stream (upstream writes format metadata); SoX header_size = 28 + comment_size but the magic makes the physical header 32 bytes; packet duration comes from av_get_audio_frame_duration2 (G722 200 B -> 400 samples); data_offset = avio_tell() after read_header.
 
+
+## wave-57c - ATRAC3 decoder (2026-12-16)
+- [DONE] libavcodec/atrac3.c + atrac.c -> atrac3.rs. RIFF/WAV + RealMedia extradata (RM descrambling), SINGLE/JOINT_STEREO 1-8ch, VLC/LUT sound units, tonal components, gain control/compensation, QMF, IMDCT/overlap-add, joint-stereo matrixing, 1024 samples/ch/frame FLTP.
+- Oracle: 8 tests on official FATE WAVs (js066 block_align 192, s105 304, s132 384): maxerr <= 1.2e-7 vs ffmpeg 9.1 f32 (direct f64 IMDCT vs C float FFT), RMS exact to 7 digits; garbage/truncated/unknown-extradata rejection.
+- Traps: ff_atrac_iqmf writes 2*nIn and aliases input/output; FATE WAVs end mid-frame (drop trailing partial packet); av_tx FULL_IMDCT 256 is a 512-output half-transform placement, not a naive 512-point IMDCT; INTERPOLATE uses a double 0.125; RM unaligned descrambling is upstream OOB (only the aligned AVPacket case reproduced).
+
