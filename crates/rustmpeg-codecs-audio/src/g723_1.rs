@@ -1,13 +1,16 @@
-//! G.723.1 decoder (g723_1dec.c + helpers from g723_1.c), clean-room port.
-//! Fixed-point integer throughout; sample-exact expected.
+//! G.723.1 decoder + encoder (g723_1dec.c, g723_1enc.c + helpers from
+//! g723_1.c), clean-room port. Fixed-point integer throughout; sample-exact
+//! expected.
 
 use crate::g723_tables as T;
-use rustmpeg_bitstream::GetBitContext;
+use rustmpeg_bitstream::{GetBitContext, PutBitContext};
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_G723_1;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
-use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
+use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME};
 use std::collections::VecDeque;
+
+const AVERROR_EINVAL: i32 = -22;
 
 const SUBFRAMES: usize = 4;
 const SUBFRAME_LEN: usize = 60;
@@ -1250,6 +1253,1199 @@ impl Decoder for G723Decoder {
             Err(AVERROR_EOF)
         } else {
             Err(AVERROR_EAGAIN)
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_G723_1
+    }
+
+    fn name(&self) -> &'static str {
+        "g723_1"
+    }
+}
+
+// ===========================================================================
+// G.723.1 encoder - port of g723_1enc.c (release/9.1), 6.3 kbit/s mode.
+//
+// Integer operation order follows the C exactly: int16_t temporaries are
+// modelled with `as i16` truncation, 32-bit wrap-around with `wrapping_*`,
+// and 64-bit accumulators (the C `int64_t temp`) with i64 locals.
+// ===========================================================================
+
+const LPC_FRAME: usize = HALF_FRAME_LEN + SUBFRAME_LEN; // 180
+const HALF_FRAME_LEN: usize = 120;
+const COS_TBL_SIZE: usize = 512;
+const G723_1_COS_TAB_FIRST_ELEMENT: i32 = 16384;
+
+/// Hamming window coefficients scaled by 2^15.
+const HAMMING_WINDOW: [i16; LPC_FRAME] = [
+    2621, 2631, 2659, 2705, 2770, 2853, 2955, 3074, 3212, 3367, 3541, 3731, 3939, 4164, 4405, 4663,
+    4937, 5226, 5531, 5851, 6186, 6534, 6897, 7273, 7661, 8062, 8475, 8899, 9334, 9780, 10235,
+    10699, 11172, 11653, 12141, 12636, 13138, 13645, 14157, 14673, 15193, 15716, 16242, 16769,
+    17298, 17827, 18356, 18884, 19411, 19935, 20457, 20975, 21489, 21999, 22503, 23002, 23494,
+    23978, 24455, 24924, 25384, 25834, 26274, 26704, 27122, 27529, 27924, 28306, 28675, 29031,
+    29373, 29700, 30012, 30310, 30592, 30857, 31107, 31340, 31557, 31756, 31938, 32102, 32249,
+    32377, 32488, 32580, 32654, 32710, 32747, 32766, 32766, 32747, 32710, 32654, 32580, 32488,
+    32377, 32249, 32102, 31938, 31756, 31557, 31340, 31107, 30857, 30592, 30310, 30012, 29700,
+    29373, 29031, 28675, 28306, 27924, 27529, 27122, 26704, 26274, 25834, 25384, 24924, 24455,
+    23978, 23494, 23002, 22503, 21999, 21489, 20975, 20457, 19935, 19411, 18884, 18356, 17827,
+    17298, 16769, 16242, 15716, 15193, 14673, 14157, 13645, 13138, 12636, 12141, 11653, 11172,
+    10699, 10235, 9780, 9334, 8899, 8475, 8062, 7661, 7273, 6897, 6534, 6186, 5851, 5531, 5226,
+    4937, 4663, 4405, 4164, 3939, 3731, 3541, 3367, 3212, 3074, 2955, 2853, 2770, 2705, 2659,
+    2631, 2621,
+];
+
+/// Binomial window coefficients scaled by 2^15.
+const BINOMIAL_WINDOW: [i16; LPC_ORDER] =
+    [32749, 32695, 32604, 32477, 32315, 32118, 31887, 31622, 31324, 30995];
+
+/// 0.994^i scaled by 2^15.
+const BANDWIDTH_EXPAND: [i16; LPC_ORDER] =
+    [32571, 32376, 32182, 31989, 31797, 31606, 31416, 31228, 31040, 30854];
+
+/// 0.5^i scaled by 2^15 (zero and pole parts of the perceptual filter).
+const PERCEPT_FLT_TBL: [[i16; LPC_ORDER]; 2] = [
+    [29491, 26542, 23888, 21499, 19349, 17414, 15673, 14106, 12695, 11425],
+    [16384, 8192, 4096, 2048, 1024, 512, 256, 128, 64, 32],
+];
+
+#[derive(Clone, Copy, Default)]
+struct HfParam {
+    index: i32,
+    gain: i32,
+}
+
+#[derive(Clone, Copy, Default)]
+struct FcbParam {
+    min_err: i64,
+    amp_index: i32,
+    grid_index: i32,
+    dirac_train: i32,
+    pulse_pos: [i32; PULSE_MAX],
+    pulse_sign: [i32; PULSE_MAX],
+}
+
+/// Encoder half of `G723_1_ChannelContext` (the decoder keeps the other
+/// fields in `ChannelCtx`).
+struct G723EncCtx {
+    subframe: [Subframe; 4],
+    cur_rate: i32,
+    lsp_index: [u8; 3],
+    pitch_lag: [i32; 2],
+    prev_lsp: [i16; LPC_ORDER],
+    prev_excitation: [i16; PITCH_MAX as usize],
+    prev_data: [i16; HALF_FRAME_LEN],
+    prev_weight_sig: [i16; PITCH_MAX as usize],
+    hpf_fir_mem: i16,
+    hpf_iir_mem: i32,
+    perf_fir_mem: [i16; LPC_ORDER],
+    perf_iir_mem: [i16; LPC_ORDER],
+    fir_mem: [i16; LPC_ORDER],
+    iir_mem: [i16; LPC_ORDER],
+    harmonic_mem: [i16; PITCH_MAX as usize],
+}
+
+impl Default for G723EncCtx {
+    fn default() -> Self {
+        Self {
+            subframe: Default::default(),
+            cur_rate: RATE_6300,
+            lsp_index: [0; 3],
+            pitch_lag: [0; 2],
+            prev_lsp: T::DC_LSP,
+            prev_excitation: [0; PITCH_MAX as usize],
+            prev_data: [0; HALF_FRAME_LEN],
+            prev_weight_sig: [0; PITCH_MAX as usize],
+            hpf_fir_mem: 0,
+            hpf_iir_mem: 0,
+            perf_fir_mem: [0; LPC_ORDER],
+            perf_iir_mem: [0; LPC_ORDER],
+            fir_mem: [0; LPC_ORDER],
+            iir_mem: [0; LPC_ORDER],
+            harmonic_mem: [0; PITCH_MAX as usize],
+        }
+    }
+}
+
+/// Bounds-checked int16 read: negative/out-of-range indices read as zero.
+/// The C encoder indexes before some arrays (e.g. `prev_excitation` when the
+/// pitch lag exceeds `PITCH_MAX - 2`); those reads are undefined upstream and
+/// zero is the safe model here.
+fn at16(buf: &[i16], idx: isize) -> i16 {
+    if idx < 0 {
+        0
+    } else {
+        buf.get(idx as usize).copied().unwrap_or(0)
+    }
+}
+
+fn highpass_filter(buf: &mut [i16], fir: &mut i16, iir: &mut i32) {
+    for i in 0..FRAME_LEN {
+        let diff = buf[i] as i32 - *fir as i32;
+        *iir = diff.wrapping_mul(1 << 15).wrapping_add(mull2(*iir, 0x7f00));
+        *fir = buf[i];
+        buf[i] = (clipl32(*iir as i64 + (1 << 15)) >> 16) as i16;
+    }
+}
+
+fn comp_autocorr(buf: &[i16], autocorr: &mut [i16]) {
+    let mut vector = [0i16; LPC_FRAME];
+    scale_vector(&mut vector, &buf[..LPC_FRAME]);
+    for i in 0..LPC_FRAME {
+        vector[i] = ((vector[i] as i32 * HAMMING_WINDOW[i] as i32 + (1 << 14)) >> 15) as i16;
+    }
+    let mut temp = dot_product_i64(&vector, &vector) as i32;
+    temp = temp.wrapping_add(temp >> 10);
+    let scale = normalize_bits(temp, 31);
+    autocorr[0] =
+        (clipl32(temp.wrapping_shl(scale as u32) as i64 + (1 << 15)) >> 16) as i16;
+    if autocorr[0] == 0 {
+        autocorr[1..=LPC_ORDER].fill(0);
+    } else {
+        for i in 1..=LPC_ORDER {
+            temp = dot_product_i64(&vector[..LPC_FRAME - i], &vector[i..LPC_FRAME]) as i32;
+            temp = mull2(temp.wrapping_mul(1 << scale), BINOMIAL_WINDOW[i - 1] as i32);
+            autocorr[i] = (clipl32(temp as i64 + (1 << 15)) >> 16) as i16;
+        }
+    }
+}
+
+fn levinson_durbin(lpc: &mut [i16], autocorr: &[i16], error_in: i16) {
+    let mut vector = [0i16; LPC_ORDER];
+    let mut error = error_in;
+    for i in 0..LPC_ORDER {
+        let mut temp: i32 = 0;
+        for j in 0..i {
+            temp = temp.wrapping_sub(lpc[j] as i32 * autocorr[i - j - 1] as i32);
+        }
+        temp = (autocorr[i] as i32)
+            .wrapping_mul(1 << 13) // autocorr[i] * (1 << 13) in C int
+            .wrapping_add(temp)
+            .wrapping_mul(1 << 3);
+        if temp.wrapping_abs() >= (error as i32).wrapping_shl(16) {
+            break;
+        }
+        let partial_corr = (temp / (error as i32).wrapping_shl(1)) as i16;
+        lpc[i] = ((partial_corr as i32 + (1 << 1)) >> 2) as i16;
+        temp = mull2(temp, partial_corr as i32);
+        error = (clipl32(
+            (error as i32).wrapping_shl(16) as i64 - temp as i64 + (1 << 15),
+        ) >> 16) as i16;
+        vector[..i].copy_from_slice(&lpc[..i]);
+        for j in 0..i {
+            temp = (partial_corr as i32)
+                .wrapping_mul(vector[i - j - 1] as i32)
+                .wrapping_mul(2);
+            lpc[j] = (clipl32(
+                (lpc[j] as i64).wrapping_mul(1 << 16) - temp as i64 + (1 << 15),
+            ) >> 16) as i16;
+        }
+    }
+}
+
+fn comp_lpc_coeff(buf: &[i16], lpc: &mut [i16]) {
+    let mut autocorr = [0i16; (LPC_ORDER + 1) * SUBFRAMES];
+    let mut i = 0usize;
+    for j in 0..SUBFRAMES {
+        let base = j * (LPC_ORDER + 1);
+        comp_autocorr(&buf[i..], &mut autocorr[base..base + LPC_ORDER + 1]);
+        let mut row = [0i16; LPC_ORDER + 1];
+        row.copy_from_slice(&autocorr[base..base + LPC_ORDER + 1]);
+        levinson_durbin(
+            &mut lpc[j * LPC_ORDER..(j + 1) * LPC_ORDER],
+            &row[1..],
+            row[0],
+        );
+        i += SUBFRAME_LEN;
+    }
+}
+
+fn lpc2lsp(lpc: &[i16], prev_lsp: &[i16], lsp: &mut [i16]) {
+    let mut f = [0i32; LPC_ORDER + 2];
+    for i in 0..LPC_ORDER {
+        lsp[i] = ((lpc[i] as i32 * BANDWIDTH_EXPAND[i] as i32 + (1 << 14)) >> 15) as i16;
+    }
+    f[0] = 1 << 25;
+    f[1] = 1 << 25;
+    for i in 0..LPC_ORDER / 2 {
+        let sum = (lsp[i] as i32 + lsp[LPC_ORDER - 1 - i] as i32).wrapping_mul(1 << 12);
+        let diff = (lsp[i] as i32 - lsp[LPC_ORDER - 1 - i] as i32).wrapping_mul(1 << 12);
+        f[2 * i + 2] = (-f[2 * i]).wrapping_sub(sum);
+        f[2 * i + 3] = f[2 * i + 1].wrapping_sub(diff);
+    }
+    f[LPC_ORDER] >>= 1;
+    f[LPC_ORDER + 1] >>= 1;
+
+    let mut max = 0i32;
+    for &v in &f {
+        max = max.max(v.wrapping_abs());
+    }
+    let shift = normalize_bits(max, 31);
+    for v in f.iter_mut() {
+        *v = clipl32((v.wrapping_shl(shift as u32)) as i64 + (1 << 15)) >> 16;
+    }
+
+    let mut p = 0usize;
+    let mut temp: i32 = 0;
+    for i in 0..=LPC_ORDER / 2 {
+        temp = temp.wrapping_add(f[2 * i].wrapping_mul(G723_1_COS_TAB_FIRST_ELEMENT));
+    }
+    let mut prev_val = clipl32(temp.wrapping_shl(1) as i64);
+    let mut count = 0usize;
+    for i in 1..COS_TBL_SIZE / 2 {
+        temp = 0;
+        for j in 0..=LPC_ORDER / 2 {
+            temp = temp.wrapping_add(
+                f[LPC_ORDER - 2 * j + p].wrapping_mul(T::COS_TAB[i * j % COS_TBL_SIZE] as i32),
+            );
+        }
+        let mut cur_val = clipl32(temp as i64 * 2); // C: av_clipl_int32(temp * 2) - int overflow is UB; gcc promotes to 64-bit
+        if (cur_val ^ prev_val) < 0 {
+            let abs_cur = cur_val.wrapping_abs();
+            let abs_prev = prev_val.wrapping_abs();
+            let mut sum = abs_cur.wrapping_add(abs_prev);
+            let shift = normalize_bits(sum, 31);
+            sum = sum.wrapping_shl(shift as u32);
+            let abs_prev = abs_prev.wrapping_shl(shift as u32) >> 8;
+            let denom = sum >> 16;
+            let val = ((i as i32 - 1) << 7)
+                + if denom != 0 { (abs_prev >> 1) / denom } else { 0 };
+            lsp[count] = val as i16;
+            count += 1;
+            if count == LPC_ORDER {
+                break;
+            }
+            p ^= 1;
+            temp = 0;
+            for j in 0..=LPC_ORDER / 2 {
+                temp = temp.wrapping_add(
+                    f[LPC_ORDER - 2 * j + p].wrapping_mul(T::COS_TAB[i * j % COS_TBL_SIZE] as i32),
+                );
+            }
+            cur_val = clipl32(temp as i64 * 2);
+        }
+        prev_val = cur_val;
+    }
+    if count != LPC_ORDER {
+        lsp[..LPC_ORDER].copy_from_slice(&prev_lsp[..LPC_ORDER]);
+    }
+}
+
+fn lsp_band_row(num: usize, i: usize) -> &'static [i16] {
+    match num {
+        0 => &T::LSP_BAND0[i],
+        1 => &T::LSP_BAND1[i],
+        _ => &T::LSP_BAND2[i],
+    }
+}
+
+fn lsp_quantize(lsp_index: &mut [u8; 3], lsp: &mut [i16], prev_lsp: &[i16]) {
+    let mut weight = [0i16; LPC_ORDER];
+    let d = lsp[1] as i32 - lsp[0] as i32;
+    weight[0] = if d == 0 { i16::MAX } else { ((1 << 20) / d) as i16 };
+    let d = lsp[LPC_ORDER - 1] as i32 - lsp[LPC_ORDER - 2] as i32;
+    weight[LPC_ORDER - 1] = if d == 0 { i16::MAX } else { ((1 << 20) / d) as i16 };
+    for i in 1..LPC_ORDER - 1 {
+        let min = (lsp[i] as i32 - lsp[i - 1] as i32)
+            .min(lsp[i + 1] as i32 - lsp[i] as i32) as i16;
+        if min > 0x20 {
+            weight[i] = ((1 << 20) / min as i32) as i16;
+        } else {
+            weight[i] = i16::MAX;
+        }
+    }
+    let mut max = 0i16;
+    for &w in &weight {
+        max = max.max(w);
+    }
+    let shift = normalize_bits(max as i32, 15);
+    for w in weight.iter_mut() {
+        *w = (*w as i32).wrapping_shl(shift as u32) as i16;
+    }
+
+    for i in 0..LPC_ORDER {
+        let pred = ((prev_lsp[i] as i32 - T::DC_LSP[i] as i32)
+            .wrapping_mul(12288)
+            .wrapping_add(1 << 14)
+            >> 15) as i16;
+        lsp[i] = lsp[i].wrapping_sub(T::DC_LSP[i].wrapping_add(pred));
+    }
+
+    macro_rules! get_index {
+        ($num:expr, $offset:expr, $size:expr) => {{
+            let mut max: i32 = -1;
+            let mut temp = [0i16; 4];
+            for i in 0..256usize {
+                for j in 0..$size {
+                    temp[j] = ((weight[j + $offset] as i32 * lsp_band_row($num, i)[j] as i32
+                        + (1 << 14))
+                        >> 15) as i16;
+                }
+                let mut error = g723_dot(&lsp[$offset..$offset + $size], &temp[..$size])
+                    .wrapping_mul(2);
+                error = error.wrapping_sub(g723_dot(lsp_band_row($num, i), &temp[..$size]));
+                if error > max {
+                    max = error;
+                    lsp_index[$num] = i as u8;
+                }
+            }
+        }};
+    }
+    get_index!(0, 0, 3);
+    get_index!(1, 3, 3);
+    get_index!(2, 6, 4);
+}
+
+/// Encoder-side `iir_filter` (g723_1enc.c): `src`/`dest` carry LPC_ORDER
+/// samples of history before `start`.
+fn iir_filter_enc(fir_coef: &[i16], iir_coef: &[i16], src: &[i16], dest: &mut [i16], start: usize) {
+    for m in start..start + SUBFRAME_LEN {
+        let mut filter: i64 = 0;
+        for n in 1..=LPC_ORDER {
+            let a = (fir_coef[n - 1] as i32).wrapping_mul(src[m - n] as i32);
+            let b = (iir_coef[n - 1] as i32).wrapping_mul(dest[m - n] as i32);
+            filter = filter.wrapping_sub(a.wrapping_sub(b) as i64);
+        }
+        let s = (src[m] as i32).wrapping_mul(1 << 16) as i64;
+        dest[m] = (clipl32(s.wrapping_add(filter.wrapping_mul(1 << 3)).wrapping_add(1 << 15))
+            >> 16) as i16;
+    }
+}
+
+fn perceptual_filter(
+    p: &mut G723EncCtx,
+    flt_coef: &mut [i16],
+    unq_lpc: &[i16],
+    buf: &mut [i16],
+) {
+    let mut vector = [0i16; FRAME_LEN + LPC_ORDER];
+    buf[..LPC_ORDER].copy_from_slice(&p.iir_mem);
+    vector[..LPC_ORDER].copy_from_slice(&p.fir_mem);
+    vector[LPC_ORDER..LPC_ORDER + FRAME_LEN]
+        .copy_from_slice(&buf[LPC_ORDER..LPC_ORDER + FRAME_LEN]);
+
+    let mut l = 0usize;
+    let mut i = LPC_ORDER;
+    for _j in 0..SUBFRAMES {
+        for k in 0..LPC_ORDER {
+            flt_coef[k + 2 * l] =
+                ((unq_lpc[k + l] as i32 * PERCEPT_FLT_TBL[0][k] as i32 + (1 << 14)) >> 15)
+                    as i16;
+            flt_coef[k + 2 * l + LPC_ORDER] =
+                ((unq_lpc[k + l] as i32 * PERCEPT_FLT_TBL[1][k] as i32 + (1 << 14)) >> 15)
+                    as i16;
+        }
+        let mut fir = [0i16; LPC_ORDER];
+        fir.copy_from_slice(&flt_coef[2 * l..2 * l + LPC_ORDER]);
+        let mut iir = [0i16; LPC_ORDER];
+        iir.copy_from_slice(&flt_coef[2 * l + LPC_ORDER..2 * l + 2 * LPC_ORDER]);
+        iir_filter_enc(&fir, &iir, &vector, buf, i);
+        l += LPC_ORDER;
+        i += SUBFRAME_LEN;
+    }
+    p.iir_mem.copy_from_slice(&buf[FRAME_LEN..FRAME_LEN + LPC_ORDER]);
+    p.fir_mem.copy_from_slice(&vector[FRAME_LEN..FRAME_LEN + LPC_ORDER]);
+}
+
+fn estimate_pitch(buf: &[i16], start: usize) -> i32 {
+    let mut max_exp = 32i32;
+    let mut max_ccr = 0x4000i32;
+    let mut max_eng = 0x7fffi32;
+    let mut index = PITCH_MIN;
+    let mut offset = start as i32 - PITCH_MIN + 1;
+
+    let mut orig_eng =
+        dot_product_i64(&buf[offset as usize..offset as usize + HALF_FRAME_LEN],
+                        &buf[offset as usize..offset as usize + HALF_FRAME_LEN]) as i32;
+
+    for i in PITCH_MIN..=PITCH_MAX - 3 {
+        offset -= 1;
+        let o = offset as usize;
+        orig_eng = orig_eng
+            .wrapping_add((buf[o] as i32).wrapping_mul(buf[o] as i32))
+            .wrapping_sub(
+                (buf[o + HALF_FRAME_LEN] as i32).wrapping_mul(buf[o + HALF_FRAME_LEN] as i32),
+            );
+        let mut ccr = dot_product_i64(
+            &buf[start..start + HALF_FRAME_LEN],
+            &buf[o..o + HALF_FRAME_LEN],
+        ) as i32;
+        if ccr <= 0 {
+            continue;
+        }
+        let mut exp = normalize_bits(ccr, 31);
+        ccr = (clipl32(ccr.wrapping_shl(exp as u32) as i64 + (1 << 15)) >> 16) as i32;
+        exp <<= 1;
+        ccr = ccr.wrapping_mul(ccr);
+        let temp = normalize_bits(ccr, 31);
+        ccr = ccr.wrapping_shl(temp as u32) >> 16;
+        exp += temp;
+        let temp = normalize_bits(orig_eng, 31);
+        let eng = (clipl32(orig_eng.wrapping_shl(temp as u32) as i64 + (1 << 15)) >> 16) as i32;
+        exp -= temp;
+        if ccr >= eng {
+            exp -= 1;
+            ccr >>= 1;
+        }
+        if exp > max_exp {
+            continue;
+        }
+        let do_update = if exp + 1 < max_exp {
+            true
+        } else {
+            let temp = if exp + 1 == max_exp { max_ccr >> 1 } else { max_ccr };
+            let ccr_eng = ccr.wrapping_mul(max_eng);
+            let diff = ccr_eng.wrapping_sub(eng.wrapping_mul(temp));
+            diff > 0 && (i - index < PITCH_MIN || diff > ccr_eng >> 2)
+        };
+        if do_update {
+            index = i;
+            max_exp = exp;
+            max_ccr = ccr;
+            max_eng = eng;
+        }
+    }
+    index
+}
+
+fn comp_harmonic_coeff(buf: &[i16], base: usize, pitch_lag: i32, hf: &mut HfParam) {
+    let mut energy = [0i32; 15];
+    let mut i = 0usize;
+    let mut j = pitch_lag - 3;
+    while j <= pitch_lag + 3 {
+        let idx = (base as i32 - j) as usize;
+        energy[i << 1] = dot_product_i64(
+            &buf[idx..idx + SUBFRAME_LEN],
+            &buf[idx..idx + SUBFRAME_LEN],
+        ) as i32;
+        energy[(i << 1) + 1] = dot_product_i64(
+            &buf[base..base + SUBFRAME_LEN],
+            &buf[idx..idx + SUBFRAME_LEN],
+        ) as i32;
+        i += 1;
+        j += 1;
+    }
+    energy[14] = dot_product_i64(
+        &buf[base..base + SUBFRAME_LEN],
+        &buf[base..base + SUBFRAME_LEN],
+    ) as i32;
+
+    let mut max = 0i32;
+    for &e in &energy {
+        max = max.max(e.wrapping_abs());
+    }
+    let exp = normalize_bits(max, 31);
+    for e in energy.iter_mut() {
+        *e = (clipl32(e.wrapping_shl(exp as u32) as i64 + (1 << 15)) >> 16) as i32;
+    }
+
+    hf.index = -1;
+    hf.gain = 0;
+    let mut max_ccr = 1i32;
+    let mut max_eng = 0x7fffi32;
+    for i in 0..=6 {
+        let eng = energy[i << 1];
+        let mut ccr = energy[(i << 1) + 1];
+        if ccr <= 0 {
+            continue;
+        }
+        ccr = ccr.wrapping_mul(ccr).wrapping_add(1 << 14) >> 15;
+        let diff = ccr.wrapping_mul(max_eng).wrapping_sub(eng.wrapping_mul(max_ccr));
+        if diff > 0 {
+            max_ccr = ccr;
+            max_eng = eng;
+            hf.index = i as i32;
+        }
+    }
+    if hf.index == -1 {
+        hf.index = pitch_lag;
+        return;
+    }
+    let mut eng = energy[14].wrapping_mul(max_eng);
+    eng = eng.wrapping_shr(2).wrapping_add(eng.wrapping_shr(3));
+    let ccr = energy[(hf.index << 1) as usize + 1].wrapping_mul(energy[(hf.index << 1) as usize + 1]);
+    if eng < ccr {
+        eng = energy[(hf.index << 1) as usize + 1];
+        if eng >= max_eng {
+            hf.gain = 0x2800;
+        } else {
+            hf.gain = ((eng.wrapping_shl(15) / max_eng).wrapping_mul(0x2800).wrapping_add(1 << 14)) >> 15;
+        }
+    }
+    hf.index += pitch_lag - 3;
+}
+
+fn harmonic_filter(hf: &HfParam, src: &[i16], base: usize, dest: &mut [i16]) {
+    for i in 0..SUBFRAME_LEN {
+        let s = at16(src, base as isize + i as isize - hf.index as isize);
+        let temp = hf.gain.wrapping_mul(s as i32).wrapping_mul(2) as i64;
+        dest[i] = (clipl32(
+            (src[base + i] as i32).wrapping_mul(1 << 16) as i64 - temp + (1 << 15),
+        ) >> 16) as i16;
+    }
+}
+
+fn harmonic_noise_sub(hf: &HfParam, src: &[i16], base: usize, dest: &mut [i16]) {
+    for i in 0..SUBFRAME_LEN {
+        let s = at16(src, base as isize + i as isize - hf.index as isize);
+        let temp = hf.gain.wrapping_mul(s as i32).wrapping_mul(2) as i64;
+        let v = (dest[i] as i32)
+            .wrapping_sub(src[base + i] as i32)
+            .wrapping_mul(1 << 16) as i64;
+        dest[i] = (clipl32(v.wrapping_add(temp).wrapping_add(1 << 15)) >> 16) as i16;
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn synth_percept_filter(
+    qnt_lpc: &[i16],
+    perf_lpc: &[i16],
+    perf_fir: &mut [i16; LPC_ORDER],
+    perf_iir: &mut [i16; LPC_ORDER],
+    src: &[i16],
+    dest: &mut [i16],
+    start: usize,
+    scale: i32,
+) {
+    let mut buf_16 = [0i16; SUBFRAME_LEN + LPC_ORDER];
+    let mut buf = [0i64; SUBFRAME_LEN];
+    let bptr = LPC_ORDER;
+    buf_16[..LPC_ORDER].copy_from_slice(perf_fir);
+    dest[start - LPC_ORDER..start].copy_from_slice(perf_iir);
+
+    for i in 0..SUBFRAME_LEN {
+        let mut temp: i64 = 0;
+        for j in 1..=LPC_ORDER {
+            let prod = (qnt_lpc[j - 1] as i32).wrapping_mul(buf_16[bptr + i - j] as i32);
+            temp = temp.wrapping_sub(prod as i64);
+        }
+        buf[i] = (src[i] as i32).wrapping_mul(1 << 15) as i64
+            + temp.wrapping_mul(1 << 3);
+        buf_16[bptr + i] = (clipl32(buf[i] + (1 << 15)) >> 16) as i16;
+    }
+    for i in 0..SUBFRAME_LEN {
+        let mut fir: i64 = 0;
+        let mut iir: i64 = 0;
+        for j in 1..=LPC_ORDER {
+            fir = fir.wrapping_sub(
+                (perf_lpc[j - 1] as i32).wrapping_mul(buf_16[bptr + i - j] as i32) as i64,
+            );
+            iir = iir.wrapping_add(
+                (perf_lpc[j + LPC_ORDER - 1] as i32)
+                    .wrapping_mul(dest[start + i - j] as i32) as i64,
+            );
+        }
+        let v = buf[i]
+            .wrapping_add(fir.wrapping_mul(1 << 3))
+            .wrapping_mul(1i64.wrapping_shl(scale as u32))
+            .wrapping_add(iir.wrapping_mul(1 << 3))
+            .wrapping_add(1 << 15);
+        dest[start + i] = (clipl32(v) >> 16) as i16;
+    }
+    perf_fir.copy_from_slice(&buf_16[SUBFRAME_LEN..SUBFRAME_LEN + LPC_ORDER]);
+    perf_iir.copy_from_slice(&dest[start + SUBFRAME_LEN - LPC_ORDER..start + SUBFRAME_LEN]);
+}
+
+fn get_residual_enc(out: &mut [i16], prev_excitation: &[i16], lag: i32) {
+    let mut offset = (PITCH_MAX - 2 - lag) as isize;
+    out[0] = at16(prev_excitation, offset);
+    out[1] = at16(prev_excitation, offset + 1);
+    offset += 2;
+    for i in 2..(SUBFRAME_LEN + PITCH_ORDER - 1) {
+        out[i] = at16(prev_excitation, offset + ((i - 2) as i32 % lag) as isize);
+    }
+}
+
+fn acb_search(
+    p: &mut G723EncCtx,
+    residual: &mut [i16],
+    impulse_resp: &[i16],
+    buf: &[i16],
+    index: usize,
+) {
+    let mut flt_buf = [[0i16; SUBFRAME_LEN]; PITCH_ORDER];
+    let mut cb_tbl: &[i16] = T::ACB_GAIN85;
+    let mut ccr_buf = [0i32; PITCH_ORDER * SUBFRAMES << 2];
+    let mut pitch_lag = p.pitch_lag[index >> 1];
+    let mut acb_lag = 1i32;
+    let mut acb_gain = 0i32;
+    let odd_frame = (index & 1) as i32;
+    let iter = 3 + odd_frame;
+    let mut count = 0usize;
+    let mut tbl_size = 85usize;
+
+    if odd_frame == 0 {
+        if pitch_lag == PITCH_MIN {
+            pitch_lag += 1;
+        } else {
+            pitch_lag = pitch_lag.min(PITCH_MAX - 5);
+        }
+    }
+
+    for i in 0..iter {
+        get_residual_enc(residual, &p.prev_excitation, pitch_lag + i - 1);
+        for j in 0..SUBFRAME_LEN {
+            let mut temp: i64 = 0;
+            for k in 0..=j {
+                temp = temp.wrapping_add(
+                    (residual[PITCH_ORDER - 1 + k] as i64) * (impulse_resp[j - k] as i64),
+                );
+            }
+            flt_buf[PITCH_ORDER - 1][j] =
+                (clipl32(temp.wrapping_mul(2).wrapping_add(1 << 15)) >> 16) as i16;
+        }
+        for j in (0..PITCH_ORDER - 1).rev() {
+            flt_buf[j][0] = ((residual[j] as i32 + (1 << 1)) >> 2) as i16;
+            for k in 1..SUBFRAME_LEN {
+                let prod = (flt_buf[j + 1][k - 1] as i32)
+                    .wrapping_mul(1 << 15)
+                    .wrapping_add((residual[j] as i32).wrapping_mul(impulse_resp[k] as i32));
+                flt_buf[j][k] =
+                    (clipl32(prod as i64 * 2 + (1 << 15)) >> 16) as i16;
+            }
+        }
+        for j in 0..PITCH_ORDER {
+            let t = dot_product_i64(buf, &flt_buf[j]);
+            ccr_buf[count] = clipl32(t * 2);
+            count += 1;
+        }
+        for j in 0..PITCH_ORDER {
+            ccr_buf[count] = g723_dot(&flt_buf[j], &flt_buf[j]);
+            count += 1;
+        }
+        for j in 1..PITCH_ORDER {
+            for k in 0..j {
+                let t = dot_product_i64(&flt_buf[j], &flt_buf[k]);
+                ccr_buf[count] = clipl32(t * 4);
+                count += 1;
+            }
+        }
+    }
+
+    let mut max = 0i32;
+    for &v in ccr_buf.iter().take(20 * iter as usize) {
+        max = max.max(v.wrapping_abs());
+    }
+    let temp = normalize_bits(max, 31);
+    for v in ccr_buf.iter_mut().take(20 * iter as usize) {
+        *v = clipl32(v.wrapping_mul(1i32.wrapping_shl(temp as u32)) as i64 + (1 << 15)) >> 16;
+    }
+
+    max = 0;
+    for i in 0..iter as usize {
+        if (odd_frame == 0 && pitch_lag + i as i32 - 1 >= SUBFRAME_LEN as i32 - 2)
+            || (odd_frame != 0 && pitch_lag >= SUBFRAME_LEN as i32 - 2)
+        {
+            cb_tbl = T::ACB_GAIN170;
+            tbl_size = 170;
+        }
+        let mut k = 0usize;
+        for j in 0..tbl_size {
+            let mut t: i64 = 0;
+            for l in 0..20 {
+                t = t.wrapping_add(
+                    ccr_buf[20 * i + l].wrapping_mul(cb_tbl[k + l] as i32) as i64,
+                );
+            }
+            let t = clipl32(t);
+            if t > max {
+                max = t;
+                acb_gain = j as i32;
+                acb_lag = i as i32;
+            }
+            k += 20;
+        }
+    }
+
+    if odd_frame == 0 {
+        pitch_lag += acb_lag - 1;
+        acb_lag = 1;
+    }
+    p.pitch_lag[index >> 1] = pitch_lag;
+    p.subframe[index].ad_cb_lag = acb_lag;
+    p.subframe[index].ad_cb_gain = acb_gain;
+}
+
+fn sub_acb_contrib(residual: &[i16], impulse_resp: &[i16], buf: &mut [i16]) {
+    for i in 0..SUBFRAME_LEN {
+        let mut temp: i64 = (buf[i] as i32).wrapping_mul(1 << 14) as i64;
+        for j in 0..=i {
+            temp = temp.wrapping_sub(residual[j] as i64 * impulse_resp[i - j] as i64);
+        }
+        buf[i] = (clipl32(temp.wrapping_mul(1 << 2).wrapping_add(1 << 15)) >> 16) as i16;
+    }
+}
+
+fn get_fcb_param(
+    optim: &mut FcbParam,
+    impulse_resp: &[i16],
+    buf: &[i16],
+    pulse_cnt: usize,
+    pitch_lag: i32,
+) {
+    let mut impulse_r = [0i16; SUBFRAME_LEN];
+    let mut temp_corr = [0i16; SUBFRAME_LEN];
+    let mut impulse_corr = [0i16; SUBFRAME_LEN];
+    let mut ccr1 = [0i32; SUBFRAME_LEN];
+    let mut ccr2 = [0i32; SUBFRAME_LEN];
+    let mut param = FcbParam::default();
+
+    impulse_r.copy_from_slice(&impulse_resp[..SUBFRAME_LEN]);
+    param.dirac_train = 0;
+    if pitch_lag < SUBFRAME_LEN as i32 - 2 {
+        param.dirac_train = 1;
+        gen_dirac_train(&mut impulse_r, pitch_lag);
+    }
+    for i in 0..SUBFRAME_LEN {
+        temp_corr[i] = impulse_r[i] >> 1;
+    }
+
+    let mut temp: i64 = g723_dot(&temp_corr, &temp_corr) as i64;
+    let mut scale = normalize_bits(temp as i32, 31);
+    impulse_corr[0] = (clipl32((temp << scale) + (1 << 15)) >> 16) as i16;
+    for i in 1..SUBFRAME_LEN {
+        temp = g723_dot(&temp_corr[i..], &temp_corr[..SUBFRAME_LEN - i]) as i64;
+        impulse_corr[i] =
+            (clipl32(temp.wrapping_mul(1i32.wrapping_shl(scale as u32) as i64) + (1 << 15))
+                >> 16) as i16;
+    }
+
+    scale -= 4;
+    for i in 0..SUBFRAME_LEN {
+        temp = g723_dot(&buf[i..], &impulse_r[..SUBFRAME_LEN - i]) as i64;
+        if scale < 0 {
+            ccr1[i] = (temp >> (-scale)) as i32;
+        } else {
+            ccr1[i] = clipl32(temp.wrapping_mul(1i32.wrapping_shl(scale as u32) as i64));
+        }
+    }
+
+    for i in 0..GRID_SIZE {
+        let mut max = 0i32;
+        let mut j = i;
+        while j < SUBFRAME_LEN {
+            let t = ccr1[j].wrapping_abs() as i64;
+            if t >= max as i64 {
+                max = t as i32;
+                param.pulse_pos[0] = j as i32;
+            }
+            j += GRID_SIZE;
+        }
+
+        let mut amp = max;
+        let mut min = 1i32 << 30;
+        let mut max_amp_index = GAIN_LEVELS as i32 - 2;
+        let mut j = max_amp_index;
+        while j >= 2 {
+            let t = clipl32(((T::FIXED_CB_GAIN[j as usize] as i64) * impulse_corr[0] as i64) << 1) as i64;
+            let t = t.wrapping_sub(amp as i64).wrapping_abs();
+            if t < min as i64 {
+                min = t as i32;
+                max_amp_index = j;
+            }
+            j -= 1;
+        }
+        max_amp_index -= 1;
+
+        for j in 1..5 {
+            let mut k = i;
+            while k < SUBFRAME_LEN {
+                temp_corr[k] = 0;
+                ccr2[k] = ccr1[k];
+                k += GRID_SIZE;
+            }
+            param.amp_index = max_amp_index + j as i32 - 2;
+            amp = T::FIXED_CB_GAIN[param.amp_index as usize] as i32;
+            param.pulse_sign[0] = if ccr2[param.pulse_pos[0] as usize] < 0 {
+                -amp
+            } else {
+                amp
+            };
+            temp_corr[param.pulse_pos[0] as usize] = 1;
+            for k in 1..pulse_cnt {
+                let mut max = i32::MIN;
+                let mut l = i;
+                while l < SUBFRAME_LEN {
+                    if temp_corr[l] != 0 {
+                        l += GRID_SIZE;
+                        continue;
+                    }
+                    let pos = (l as i32 - param.pulse_pos[k - 1]).wrapping_abs() as usize;
+                    let t = clipl32(impulse_corr[pos] as i64 * param.pulse_sign[k - 1] as i64 * 2);
+                    ccr2[l] = (ccr2[l] as i64 - t as i64) as i32;
+                    let t = ccr2[l].wrapping_abs();
+                    if t > max {
+                        max = t;
+                        param.pulse_pos[k] = l as i32;
+                    }
+                    l += GRID_SIZE;
+                }
+                param.pulse_sign[k] = if ccr2[param.pulse_pos[k] as usize] < 0 {
+                    -amp
+                } else {
+                    amp
+                };
+                temp_corr[param.pulse_pos[k] as usize] = 1;
+            }
+
+            temp_corr = [0i16; SUBFRAME_LEN];
+            for k in 0..pulse_cnt {
+                temp_corr[param.pulse_pos[k] as usize] = param.pulse_sign[k] as i16;
+            }
+            for k in (0..SUBFRAME_LEN).rev() {
+                let mut t: i64 = 0;
+                for l in 0..=k {
+                    let prod = clipl32(temp_corr[l] as i64 * impulse_r[k - l] as i64 * 2);
+                    t = clipl32(t + prod as i64) as i64;
+                }
+                temp_corr[k] = (t >> 14) as i16;
+            }
+
+            let mut err = 0i32;
+            for k in 0..SUBFRAME_LEN {
+                let prod = clipl32(buf[k] as i64 * temp_corr[k] as i64 * 2);
+                err = clipl32(err as i64 - prod as i64);
+                let prod = clipl32(temp_corr[k] as i64 * temp_corr[k] as i64);
+                err = clipl32(err as i64 + prod as i64);
+            }
+
+            if (err as i64) < optim.min_err {
+                optim.min_err = err as i64;
+                optim.grid_index = i as i32;
+                optim.amp_index = param.amp_index;
+                optim.dirac_train = param.dirac_train;
+                optim.pulse_sign = param.pulse_sign;
+                optim.pulse_pos = param.pulse_pos;
+            }
+        }
+    }
+}
+
+fn pack_fcb_param(subfrm: &mut Subframe, optim: &FcbParam, buf: &[i16], pulse_cnt: usize) {
+    let mut j = (PULSE_MAX - pulse_cnt) as i32;
+    subfrm.pulse_sign = 0;
+    subfrm.pulse_pos = 0;
+    for i in 0..SUBFRAME_LEN >> 1 {
+        let val = buf[optim.grid_index as usize + (i << 1)] as i32;
+        if val == 0 {
+            subfrm.pulse_pos = subfrm
+                .pulse_pos
+                .wrapping_add(T::COMBINATORIAL_TABLE[j as usize][i]);
+        } else {
+            subfrm.pulse_sign <<= 1;
+            if val < 0 {
+                subfrm.pulse_sign += 1;
+            }
+            j += 1;
+            if j == PULSE_MAX as i32 {
+                break;
+            }
+        }
+    }
+    subfrm.amp_index = optim.amp_index;
+    subfrm.grid_index = optim.grid_index;
+    subfrm.dirac_train = optim.dirac_train;
+}
+
+fn fcb_search(p: &mut G723EncCtx, impulse_resp: &[i16], buf: &mut [i16], index: usize) {
+    let pulse_cnt = PULSES_PER_SUBFRAME[index];
+    let mut optim = FcbParam::default();
+    optim.min_err = 1i64 << 31;
+    get_fcb_param(&mut optim, impulse_resp, buf, pulse_cnt, SUBFRAME_LEN as i32);
+    if p.pitch_lag[index >> 1] < SUBFRAME_LEN as i32 - 2 {
+        let lag = p.pitch_lag[index >> 1];
+        get_fcb_param(&mut optim, impulse_resp, buf, pulse_cnt, lag);
+    }
+
+    buf[..SUBFRAME_LEN].fill(0);
+    for i in 0..pulse_cnt {
+        buf[optim.pulse_pos[i] as usize] = optim.pulse_sign[i] as i16;
+    }
+    pack_fcb_param(&mut p.subframe[index], &optim, buf, pulse_cnt);
+    if optim.dirac_train != 0 {
+        gen_dirac_train(buf, p.pitch_lag[index >> 1]);
+    }
+}
+
+fn pack_bitstream(p: &G723EncCtx, pb: &mut PutBitContext) {
+    pb.put_bits_le(2, 0); // info_bits
+    pb.put_bits_le(8, p.lsp_index[2] as u64);
+    pb.put_bits_le(8, p.lsp_index[1] as u64);
+    pb.put_bits_le(8, p.lsp_index[0] as u64);
+    pb.put_bits_le(7, (p.pitch_lag[0] - PITCH_MIN) as u64);
+    pb.put_bits_le(2, p.subframe[1].ad_cb_lag as u64);
+    pb.put_bits_le(7, (p.pitch_lag[1] - PITCH_MIN) as u64);
+    pb.put_bits_le(2, p.subframe[3].ad_cb_lag as u64);
+    for i in 0..SUBFRAMES {
+        let mut temp = p.subframe[i].ad_cb_gain * GAIN_LEVELS as i32 + p.subframe[i].amp_index;
+        if p.cur_rate == RATE_6300 {
+            temp += p.subframe[i].dirac_train << 11;
+        }
+        pb.put_bits_le(12, temp as u64);
+    }
+    for i in 0..SUBFRAMES {
+        pb.put_bits_le(1, p.subframe[i].grid_index as u64);
+    }
+    if p.cur_rate == RATE_6300 {
+        pb.put_bits_le(1, 0); // reserved bit
+        let temp = (p.subframe[0].pulse_pos >> 16) * 810
+            + (p.subframe[1].pulse_pos >> 14) * 90
+            + (p.subframe[2].pulse_pos >> 16) * 9
+            + (p.subframe[3].pulse_pos >> 14);
+        pb.put_bits_le(13, temp as u64);
+        pb.put_bits_le(16, (p.subframe[0].pulse_pos & 0xffff) as u64);
+        pb.put_bits_le(14, (p.subframe[1].pulse_pos & 0x3fff) as u64);
+        pb.put_bits_le(16, (p.subframe[2].pulse_pos & 0xffff) as u64);
+        pb.put_bits_le(14, (p.subframe[3].pulse_pos & 0x3fff) as u64);
+        pb.put_bits_le(6, p.subframe[0].pulse_sign as u64);
+        pb.put_bits_le(5, p.subframe[1].pulse_sign as u64);
+        pb.put_bits_le(6, p.subframe[2].pulse_sign as u64);
+        pb.put_bits_le(5, p.subframe[3].pulse_sign as u64);
+    }
+}
+
+/// G.723.1 encoder (g723_1enc.c). Upstream 9.1 only implements the 6.3 kbit/s
+/// mode: `-b:a 5300` is rejected with AVERROR_PATCHWELCOME.
+pub struct G723Encoder {
+    ctx: G723EncCtx,
+    par: Option<AVCodecParameters>,
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+}
+
+impl Default for G723Encoder {
+    fn default() -> Self {
+        Self {
+            ctx: G723EncCtx::default(),
+            par: None,
+            queue: VecDeque::new(),
+            flushed: false,
+        }
+    }
+}
+
+impl G723Encoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// `avctx->frame_size` set by `g723_1_encode_init`.
+    #[must_use]
+    pub fn frame_size(&self) -> usize {
+        FRAME_LEN
+    }
+
+    fn encode_frame(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let p = &mut self.ctx;
+        let mut unq_lpc = [0i16; LPC_ORDER * SUBFRAMES];
+        let mut qnt_lpc = [0i16; LPC_ORDER * SUBFRAMES];
+        let mut cur_lsp = [0i16; LPC_ORDER];
+        let mut weighted_lpc = [0i16; LPC_ORDER * SUBFRAMES << 1];
+        let mut vector = [0i16; FRAME_LEN + PITCH_MAX as usize];
+        let mut hf = [HfParam::default(); 4];
+
+        // av_memdup + highpass_filter: C always processes FRAME_LEN samples;
+        // a short final frame is zero-extended here instead of reading past
+        // the allocated input.
+        let mut input = [0i16; FRAME_LEN];
+        let n = frame.nb_samples.max(0) as usize;
+        let plane = frame.plane(0);
+        for i in 0..n.min(FRAME_LEN) {
+            if 2 * i + 1 < plane.len() {
+                input[i] = i16::from_le_bytes([plane[2 * i], plane[2 * i + 1]]);
+            }
+        }
+        highpass_filter(&mut input, &mut p.hpf_fir_mem, &mut p.hpf_iir_mem);
+
+        vector[..HALF_FRAME_LEN].copy_from_slice(&p.prev_data);
+        vector[HALF_FRAME_LEN..HALF_FRAME_LEN + FRAME_LEN].copy_from_slice(&input);
+        comp_lpc_coeff(&vector, &mut unq_lpc);
+        lpc2lsp(&unq_lpc[LPC_ORDER * 3..], &p.prev_lsp, &mut cur_lsp);
+        lsp_quantize(&mut p.lsp_index, &mut cur_lsp, &p.prev_lsp);
+
+        vector[LPC_ORDER..LPC_ORDER + SUBFRAME_LEN]
+            .copy_from_slice(&p.prev_data[SUBFRAME_LEN..HALF_FRAME_LEN]);
+        vector[LPC_ORDER + SUBFRAME_LEN..LPC_ORDER + SUBFRAME_LEN + HALF_FRAME_LEN + SUBFRAME_LEN]
+            .copy_from_slice(&input[..HALF_FRAME_LEN + SUBFRAME_LEN]);
+        p.prev_data.copy_from_slice(&input[HALF_FRAME_LEN..HALF_FRAME_LEN * 2]);
+        input.copy_from_slice(&vector[LPC_ORDER..LPC_ORDER + FRAME_LEN]);
+
+        perceptual_filter(p, &mut weighted_lpc, &unq_lpc, &mut vector);
+
+        input.copy_from_slice(&vector[LPC_ORDER..LPC_ORDER + FRAME_LEN]);
+        vector[..PITCH_MAX as usize].copy_from_slice(&p.prev_weight_sig);
+        vector[PITCH_MAX as usize..PITCH_MAX as usize + FRAME_LEN].copy_from_slice(&input);
+        let scaled = vector;
+        scale_vector(&mut vector, &scaled);
+
+        p.pitch_lag[0] = estimate_pitch(&vector, PITCH_MAX as usize);
+        p.pitch_lag[1] = estimate_pitch(&vector, PITCH_MAX as usize + HALF_FRAME_LEN);
+
+        let mut i = PITCH_MAX as usize;
+        for j in 0..SUBFRAMES {
+            let lag = p.pitch_lag[j >> 1];
+            comp_harmonic_coeff(&vector, i, lag, &mut hf[j]);
+            i += SUBFRAME_LEN;
+        }
+
+        vector[..PITCH_MAX as usize].copy_from_slice(&p.prev_weight_sig);
+        vector[PITCH_MAX as usize..PITCH_MAX as usize + FRAME_LEN].copy_from_slice(&input);
+        p.prev_weight_sig
+            .copy_from_slice(&vector[FRAME_LEN..FRAME_LEN + PITCH_MAX as usize]);
+
+        let mut i = 0usize;
+        for j in 0..SUBFRAMES {
+            let h = hf[j];
+            harmonic_filter(&h, &vector, PITCH_MAX as usize + i, &mut input[i..i + SUBFRAME_LEN]);
+            i += SUBFRAME_LEN;
+        }
+
+        inverse_quant(&mut cur_lsp, &p.prev_lsp, &mut p.lsp_index, false);
+        lsp_interpolate(&mut qnt_lpc, &cur_lsp, &p.prev_lsp);
+        p.prev_lsp.copy_from_slice(&cur_lsp);
+
+        let mut offset = 0usize;
+        for i in 0..SUBFRAMES {
+            let mut impulse_resp = [0i16; SUBFRAME_LEN];
+            let mut residual = [0i16; SUBFRAME_LEN + PITCH_ORDER - 1];
+            let mut flt_in = [0i16; SUBFRAME_LEN];
+            let mut zero_fir = [0i16; LPC_ORDER];
+            let mut zero_iir = [0i16; LPC_ORDER];
+
+            vector[..PITCH_MAX as usize].fill(0);
+            flt_in[0] = 1 << 13;
+            synth_percept_filter(
+                &qnt_lpc[offset..offset + LPC_ORDER],
+                &weighted_lpc[offset * 2..offset * 2 + 2 * LPC_ORDER],
+                &mut zero_fir,
+                &mut zero_iir,
+                &flt_in,
+                &mut vector,
+                PITCH_MAX as usize,
+                1,
+            );
+
+            let h = hf[i];
+            harmonic_filter(&h, &vector, PITCH_MAX as usize, &mut impulse_resp);
+
+            flt_in[0] = 0;
+            let mut fir = p.perf_fir_mem;
+            let mut iir = p.perf_iir_mem;
+            synth_percept_filter(
+                &qnt_lpc[offset..offset + LPC_ORDER],
+                &weighted_lpc[offset * 2..offset * 2 + 2 * LPC_ORDER],
+                &mut fir,
+                &mut iir,
+                &flt_in,
+                &mut vector,
+                PITCH_MAX as usize,
+                0,
+            );
+
+            vector[..PITCH_MAX as usize].copy_from_slice(&p.harmonic_mem);
+            harmonic_noise_sub(&h, &vector, PITCH_MAX as usize, &mut input[i * SUBFRAME_LEN..]);
+
+            acb_search(p, &mut residual, &impulse_resp, &input[i * SUBFRAME_LEN..], i);
+            let lag = p.pitch_lag[i >> 1];
+            let sub = p.subframe[i].clone();
+            gen_acb_excitation(&mut residual, &p.prev_excitation, lag, &sub, p.cur_rate);
+            sub_acb_contrib(&residual, &impulse_resp, &mut input[i * SUBFRAME_LEN..]);
+
+            fcb_search(p, &impulse_resp, &mut input[i * SUBFRAME_LEN..], i);
+
+            gen_acb_excitation(&mut impulse_resp, &p.prev_excitation, lag, &sub, RATE_6300);
+
+            p.prev_excitation.copy_within(SUBFRAME_LEN.., 0);
+            for j in 0..SUBFRAME_LEN {
+                let idx = i * SUBFRAME_LEN + j;
+                input[idx] = clipi16(input[idx] as i32 * 2 + impulse_resp[j] as i32);
+            }
+            p.prev_excitation[PITCH_MAX as usize - SUBFRAME_LEN..]
+                .copy_from_slice(&input[i * SUBFRAME_LEN..i * SUBFRAME_LEN + SUBFRAME_LEN]);
+
+            synth_percept_filter(
+                &qnt_lpc[offset..offset + LPC_ORDER],
+                &weighted_lpc[offset * 2..offset * 2 + 2 * LPC_ORDER],
+                &mut p.perf_fir_mem,
+                &mut p.perf_iir_mem,
+                &input[i * SUBFRAME_LEN..],
+                &mut vector,
+                PITCH_MAX as usize,
+                0,
+            );
+
+            p.harmonic_mem.copy_within(SUBFRAME_LEN.., 0);
+            p.harmonic_mem[PITCH_MAX as usize - SUBFRAME_LEN..].copy_from_slice(
+                &vector[PITCH_MAX as usize..PITCH_MAX as usize + SUBFRAME_LEN],
+            );
+
+            offset += LPC_ORDER;
+        }
+
+        let mut pb = PutBitContext::with_capacity(FRAME_SIZE_TAB[0]);
+        pack_bitstream(p, &mut pb);
+        pb.flush_put_bits();
+        pb.output().to_vec()
+    }
+}
+
+impl Encoder for G723Encoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        if par.sample_rate != 8000 {
+            // g723_1_encode_init: only 8000 Hz
+            return Err(AVERROR_EINVAL);
+        }
+        let bit_rate = if par.bit_rate > 0 { par.bit_rate } else { 6300 };
+        match bit_rate {
+            6300 => {}
+            5300 => return Err(AVERROR_PATCHWELCOME),
+            _ => return Err(AVERROR_EINVAL),
+        }
+        if par.format >= 0 && par.format != rustmpeg_util::AV_SAMPLE_FMT_S16 {
+            return Err(AVERROR_EINVAL);
+        }
+        self.ctx = G723EncCtx::default();
+        self.par = Some(par.clone());
+        self.queue.clear();
+        self.flushed = false;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if self.par.is_none() {
+                    return Err(AVERROR_EINVAL);
+                }
+                let data = self.encode_frame(f);
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = FRAME_LEN as i64;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
         }
     }
 

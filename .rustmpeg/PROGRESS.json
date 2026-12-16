@@ -627,7 +627,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/zero12v.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -636,7 +636,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/fourxm.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -1823,10 +1823,10 @@
    "c_file": "libavcodec/aptxenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aptx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: aptX + aptX HD encoder: QMF analysis tree (two-stage polyphase, shift 23), codeword-history dither, bin search + quantize_difference, insert_sync with {1,2,0,3} map and strict < error comparison, invert-quantize/prediction update, 16/24-bit packing; S16/S16P/S32/S32P input with swresample-exact promotion, stereo-only. Oracle: 8 tests (aptx s16 2048, s32 1024, aptx_hd s16 1536 incl. partial frame, hd s32 1024; packed+planar) - ALL BYTE-IDENTICAL to ffmpeg 9.1. Trap: aptx_tables QUANTIZE_DITHER_FACTORS_* are copies of invert factors (unused by decoder); encoder uses upstream tables defined in aptx.rs."
   },
   {
    "c_file": "libavcodec/apv_decode.c",
@@ -2652,7 +2652,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/bink.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -2661,7 +2661,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/bink.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -2670,7 +2670,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/bink.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -4389,7 +4389,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/dnxhd.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -4398,7 +4398,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/dnxhd.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -4532,10 +4532,10 @@
    "c_file": "libavcodec/dsdenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dsd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: DSD encoder: packet = nb_samples*channels raw DSD bytes, block_align=channels, bit_rate=8*channels*rate, variable frame size; dsd_msbf native, dsd_lsbf + planar variants as exact inverse of the 9.1 decoder repack (bit reversal / plane split). Oracle: 4 tests - dsd_msbf output BYTE-IDENTICAL to ffmpeg's `-request_sample_fmt dsd -c:a dsd_msbf -f data` (which equals the input DSD halves). Notes: 9.1 registers only the dsd_msbf encoder; CLI needs -request_sample_fmt dsd and -map 0:a."
   },
   {
    "c_file": "libavcodec/dsicinaudio.c",
@@ -4749,7 +4749,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/dxv.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5118,7 +5118,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5127,7 +5127,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5136,7 +5136,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5145,7 +5145,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5154,7 +5154,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5163,7 +5163,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5172,7 +5172,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5181,7 +5181,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5190,7 +5190,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5199,7 +5199,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/ffv1dec.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5433,7 +5433,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/fraps.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -5540,10 +5540,10 @@
    "c_file": "libavcodec/g723_1enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/g723_1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: G.723.1 encoder at 6.3 kbit/s: highpass, Hamming autocorrelation, Levinson-Durbin, LPC->LSP + vector quantization, perceptual weighting, open-loop pitch, harmonic noise shaping, combined synthesis/perceptual filter, adaptive codebook, MP-MLQ fixed codebook, LSB-first bit packing. Oracle: 240/960/1200-sample inputs BYTE-IDENTICAL (1/4/5 frames) plus 12 differential inputs vs a locally built C reference from release/9.1 (all matched). 5.3 kbit/s is NOT implemented upstream 9.1 (AVERROR_PATCHWELCOME, -b:a 5300 coerced to 6300) - we reproduce the rejection. Traps: two memory pairs fir/iir vs perf_fir/perf_iir; av_clipl_int32(temp*2) needs i64 product; partial final frames zero-extended; out-of-range pitch lags in get_residual zero-filled."
   },
   {
    "c_file": "libavcodec/g726.c",
@@ -6153,7 +6153,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/hap.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -6360,7 +6360,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/hnm4.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -6441,7 +6441,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/fraps.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -6621,7 +6621,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/indeo3.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -6639,7 +6639,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/indeo5.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -6972,7 +6972,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/lagarith.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -6981,7 +6981,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/lagarith.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -7980,7 +7980,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/dxv.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -8025,7 +8025,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/magicyuv.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -10932,7 +10932,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/prores.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -10941,7 +10941,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/prores.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -10950,7 +10950,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/prores.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -12336,7 +12336,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/smacker.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -12372,7 +12372,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/hap.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -13083,7 +13083,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/tscc.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -13092,7 +13092,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/tscc2.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -13794,7 +13794,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/vmd.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },
@@ -15468,7 +15468,7 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "crates/rustmpeg-codecs-video/src/xan.rs",
-   "status": "done",
+   "status": "DONE",
    "oracle": "PENDING",
    "notes": ""
   },

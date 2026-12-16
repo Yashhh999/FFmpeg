@@ -2402,3 +2402,10 @@
 - Oracle: 26 unit + 8 tests over 7 fixtures (NTSC/PAL mpeg2, mjpeg, mpeg1, pcm, A/V, timecode): probe/codecpar/timing/packets/EOF/seek; all 7 remux BYTE-IDENTICAL + 10s 720x480 dev file byte-identical (map rewrite).
 - Traps: MAT_SIZE=avio_size()/1024 is 0 below 256KiB (AVIO buffering); UMF payload fields replay previous call's stale values; gxf_parse_mpeg_frame i<size-4 + buf[i+1]; tag loops consume length at EOF; PCM field_info trim + pad returned as packet data; gxf_seek timestamp-start_time overflow with NOPTS; all map packets identical after trailer patch.
 
+
+## wave-57d - aptX/aptX HD, G.723.1 and DSD encoders (2026-12-16)
+- [DONE] libavcodec/aptxenc.c -> aptx.rs; g723_1enc.c -> g723_1.rs; dsdenc.c -> dsd.rs.
+- Oracle: 8 + 5 + 4 tests, ALL BYTE-IDENTICAL to ffmpeg 9.1: aptX s16/s32 stereo, aptX HD s16 (incl. partial frame)/s32, G.723.1 1/4/5 frames plus 12 differential C-reference inputs, DSD MSBF equals input halves.
+- Limits: 5.3k G.723.1 not implemented upstream (PATCHWELCOME reproduced); 9.1 registers only dsd_msbf encoder; DSD libavcodec/dsd.c (dsd2pcm) remains PENDING (raw passthrough only).
+- Traps: encoder dither tables are not the invert-factor copies in aptx_tables; G.723.1 has two FIR/IIR memory pairs and av_clipl_int32(temp*2) needs an i64 product; partial frames zero-extended; out-of-range pitch lags zero-filled.
+
