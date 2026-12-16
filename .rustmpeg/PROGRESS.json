@@ -2615,10 +2615,10 @@
    "c_file": "libavcodec/avuienc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/avui_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: AVUI encoder (avui_enc.rs): 720x486/720x576 uyvy422 only (init condition width!=720 || (h!=486 && h!=576)), field-order prefix bytes, bottom-field-first interlaced indexing, 144-byte extradata exposed via extradata(). 3 oracle fixtures byte-identical (714 KB packets). Trailing 4 bytes of interlaced packets zero-filled (C leaves fresh-buffer zeros)."
   },
   {
    "c_file": "libavcodec/bethsoftvideo.c",
@@ -2705,10 +2705,10 @@
    "c_file": "libavcodec/bitpacked_enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/bitpacked_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: bitpacked encoder (bitpacked_enc.rs): single AV_CODEC_ID_BITPACKED / YUV422P10 codec (the codec_tag family is decoder-side), u16 pointer stepping, av_clip_uintp2, packet size from bits_per_coded_sample 20. 4 oracle fixtures byte-identical incl. padded linesize and >10-bit clipping."
   },
   {
    "c_file": "libavcodec/bitstream.c",
@@ -9662,10 +9662,10 @@
    "c_file": "libavcodec/msrleenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/msrle_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-62: MSRLE encoder (msrle_enc.rs): write_absolute/run/delta/yskip (literal rewind), 254-byte unpadded runs, palette side data copied from the PAL8 frame, KEY flag from got_keyframe (not just curframe==0), gop 12. 6 oracle fixtures byte-identical (14-frame 64x48, static, 320x300 delta/yskip, solid run-255)."
   },
   {
    "c_file": "libavcodec/mss1.c",

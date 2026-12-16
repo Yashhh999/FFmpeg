@@ -2580,3 +2580,7 @@
 ## wave-62 - ANSI/ARBC/Argo decoders (2026-12-16)
 - [DONE] ansi.c, arbc.c, argo.c -> codecs-video/{ansi,arbc,argo}.rs. 14 tests; ANSI FATE samples MD5-exact per frame, ARBC/Argo crafted-oracle byte-exact.
 - Traps: TTY chars_per_frame scaled by time base (1764), SAUCE stripped; ANSI mode codes need two args and mode 17 is 960 high; ARBC zero segments consume with no frame and FFMIN of a negative delta increases prev_pixels; Argo PAL8 chunk clears but emits nothing; rawvideo extraction needs -fps_mode passthrough.
+
+## wave-62 - AVUI/bitpacked/MSRLE encoders (2026-12-16)
+- [DONE] avuienc.c, bitpacked_enc.c, msrleenc.c -> codecs-video. 19 oracle tests, all packets byte-identical.
+- Traps: AVUI init condition is width!=720 || (h!=486 && h!=576); interlaced AVUI uses bottom-field-first and leaves the last 4 bytes untouched; bitpacked packet size uses bits_per_coded_sample; MSRLE write_yskip rewinds the buffer and KEY comes from got_keyframe.
