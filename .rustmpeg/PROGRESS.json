@@ -22406,28 +22406,28 @@
    "c_file": "libavformat/caf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-caf/src/caf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "Wave-57b: CAF shared tables (ff_codec_caf_tags, lpcm codec id mapping, bits_per_sample, CHAN layout map)."
   },
   {
    "c_file": "libavformat/cafdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-caf/src/demux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "Wave-57b: Apple CAF demuxer (desc/chan/data/pakt/info/free/kuki ALAC+FLAC+Opus, packet table + variable packet index, skip-samples side data, read_seek). Oracle: 6 ffmpeg 9.1 fixtures stream/packet/metadata parity + byte-identical remux. AAC esds kuki parse not ported (raw extradata; documented)."
   },
   {
    "c_file": "libavformat/cafenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-caf/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "Wave-57b: Apple CAF muxer (desc/chan/kuki ALAC|AMR|QDM/info/pakt/data, codec_flags, samples_per_packet, trailer pakt + data size patch). Oracle: byte-identical output to ffmpeg 9.1 on 6 fixtures (BE/LE 16/24, F32BE, 5.1 CHAN, S8, info metadata)."
   },
   {
    "c_file": "libavformat/cavsvideodec.c",

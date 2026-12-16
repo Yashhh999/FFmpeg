@@ -8,6 +8,7 @@ members = [
     "crates/rustmpeg-format-core",
     "crates/rustmpeg-formats-wav",
     "crates/rustmpeg-formats-aiff",
+    "crates/rustmpeg-formats-caf",
     "crates/rustmpeg-formats-avi",
     "crates/rustmpeg-formats-flac",
     "crates/rustmpeg-formats-ac3",
