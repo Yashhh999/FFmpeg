@@ -9797,19 +9797,19 @@
    "c_file": "libavcodec/nellymoser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/nellymoser.rs + nellymoser_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: dequant/band tables and ff_nelly_get_sample_bits ported with exact C integer types. Traps: shift and sum_bits params are short (truncated every assignment), sum += sbuf[i] uses the i16-truncated value, off *= 2 and 198 << shift wrap, exp2 is double. Oracle-covered via the Nellymoser decoder test."
   },
   {
    "c_file": "libavcodec/nellymoserdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "rustmpeg-codecs-audio::nellymoser",
-   "status": "BLOCKED",
-   "oracle": "PENDING",
-   "notes": "wave-46: implemented; direct IMDCT kernel vs av_tx rotations mismatch (RMS within 5%, maxerr 0.23) - needs faithful tx MDCT port"
+   "rust_module": "rustmpeg-codecs-audio/src/nellymoser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: full Nellymoser decoder: bitstream parse, dequant, overlap-add (vector_fmul_window + ff_sine_128), AVLFG noise path (MD5-seeded 24/55 lagged Fibonacci), FLT mono output. Root causes fixed from the blocked state: wrong AVLFG LCG, i32 instead of C's short/i16 truncation in ff_nelly_get_sample_bits (+ double exp2/M_SQRT1_2/sine-window math), and a non-av_tx IMDCT (now the exact av_tx FLOAT MDCT: ff_tx_mdct_gen_exp, split-radix revtab, 64-pt SR FFT with exact butterfly order, pre/post rotation). Oracle: maxerr 2.24e-8, RMS 0.08199853 vs 0.08199852 (residual is the oracle's AVX2 FMA codelet rounding; the port is bit-exact vs the C path with -cpuflags 0)."
   },
   {
    "c_file": "libavcodec/nellymoserenc.c",

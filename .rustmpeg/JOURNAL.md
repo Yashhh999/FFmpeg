@@ -2303,3 +2303,8 @@
 - Oracle: 17 + 4 tests - encoder packets byte-identical to ffmpeg 9.1 for IMA WAV/QT/MS/Yamaha mono+stereo and G.722 320/321-sample frames; SHA-256 hashes for the other ADPCM variants; multi-frame continuity; decode roundtrips.
 - Not ported: ADPCM_SWF, trellis search (documented).
 
+
+## wave-56d - Nellymoser un-blocked (2026-12-16)
+- [DONE] libavcodec/nellymoserdec.c + nellymoser.c -> nellymoser.rs. Root causes: (1) AVLFG was a single LCG - upstream is an MD5-seeded 24/55 lagged Fibonacci; (2) ff_nelly_get_sample_bits lost C's short/i16 truncation and double exp2/SQRT1_2/sine-window math; (3) the IMDCT was not av_tx. Now the exact av_tx FLOAT MDCT (gen_exp, split-radix revtab, 64-pt SR FFT, pre/post rotation) is ported and bit-exact vs the C path.
+- Oracle: maxerr 2.24e-8, RMS 0.08199853 vs 0.08199852 (residual = oracle AVX2 FMA codelets; -cpuflags 0 agrees bit-exactly).
+
