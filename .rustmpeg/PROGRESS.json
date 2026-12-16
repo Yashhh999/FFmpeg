@@ -11903,10 +11903,10 @@
    "c_file": "libavcodec/rpzaenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/rpza.rs (RpzaEncoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-58: RPZA encoder: RGB555 only (upstream CODEC_PIXFMTS). 11 oracle fixtures byte-identical (64x48, 32x32, edge blocks 20x14/22x19, gradient, solid, static skip runs, custom thresholds, sixteen-color threshold 24 forcing FOUR COLOR, 320x240). Traps: skip disabled on first frame; upstream calc_lsq_max_fit_error += bug and match_color BGR/RGB mismatch preserved."
   },
   {
    "c_file": "libavcodec/rscc.c",

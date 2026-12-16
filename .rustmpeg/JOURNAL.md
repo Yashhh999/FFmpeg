@@ -2500,3 +2500,7 @@
 ## wave-59 - AAC ADTS demuxer + muxer (2026-12-16)
 - [DONE] aacdec.c, adtsenc.c -> new crate rustmpeg-formats-aac. 14 oracle tests; remux byte-identical for 7 fixtures.
 - Traps: packets INCLUDE the ADTS header; time_base is 1/28224000; pos is the parser frame_offset; duration is bitrate-estimated; the parser needs 8 bytes so a trailing 7-byte fragment is dropped and a single-packet stream has N/A timing; frame_length math must be i32.
+
+## wave-58 - RPZA encoder (2026-12-16)
+- [DONE] rpzaenc.c -> rpza.rs RpzaEncoder. 11 oracle fixtures byte-identical.
+- Traps: skip check disabled on the first frame (prev_frame data unallocated); calc_lsq_max_fit_error has upstream `max_err += err`; match_color compares B,G,R against an R,G,B palette; FOUR COLOR only reachable with -sixteen_color_thresh tuning.
