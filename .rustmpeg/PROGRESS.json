@@ -18581,10 +18581,10 @@
    "c_file": "libavfilter/vf_colorbalance.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters6.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: colorbalance filter: rs/gs/bs/rm/gm/bm/rh/gh/bh/pl, shadow/mid/highlight scaling and preserve-lightness. Oracle: 9 byte-exact cases on gbrp/rgb24/rgba/gbrp10le (default/all/extremes/pl)."
   },
   {
    "c_file": "libavfilter/vf_colorchannelmixer.c",
@@ -18986,10 +18986,10 @@
    "c_file": "libavfilter/vf_drawbox.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters6.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: drawbox filter: x/y/w/h expressions (iw/ih/x/y/w/h/t/fill, if/gt/max/min) evaluated 6 times with fixed-point vars, color parsing incl. named/hex/@alpha with C truncation (red@0.5 -> 127), thickness incl. t=fill (VAR_MAX=INT_MAX), replace, invert, negative clipping. Oracle: 10 byte-exact cases over yuv420p/rgb24/rgba/yuva420p (default/fill/expr/full-expr/blend/invert/clip/replace). box_source side data accepted but not implemented."
   },
   {
    "c_file": "libavfilter/vf_drawbox_vaapi.c",
@@ -19094,10 +19094,10 @@
    "c_file": "libavfilter/vf_fade.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters6.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: fade filter: type in/out/inout, start_frame/nb_frames or start_time/duration (and both, with upstream cross-init), color, alpha (fades only the alpha plane). yuv420p/yuv444p/rgb24/rgba/yuva420p; YUV black level 16 for studio-range, chroma rounding constant 8421367, unsigned-64 frame-pts arithmetic. Oracle: byte-exact vs ffmpeg 9.1 (-cpuflags 0) for default/out/start_frame/time-based/both, black+color rgb24, rgba, yuva420p alpha, yuv444p; gray is a documented extension (upstream refuses gray) verified by formula."
   },
   {
    "c_file": "libavfilter/vf_feedback.c",
@@ -20921,10 +20921,10 @@
    "c_file": "libavfilter/vf_vignette.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters6.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57c: vignette filter: angle/x0/y0/mode forward|backward/eval init|frame/dither/aspect. Traps: 9.1 dither is NOT AVLFG - it is the LCG dither=dither*1664525+1013904223 with one step per processed sample (3 per RGB pixel, 1 per YUV sample incl. chroma); angle passes through av_clipf (f32 rounding) before f64 cos, fmap stored f32 and multiplied f32. Oracle: byte-exact defaults yuv420p/rgb24/gray8, backward, eval=frame, nodither, aspect."
   },
   {
    "c_file": "libavfilter/vf_vmafmotion.c",
@@ -27665,7 +27665,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "Partial av_expr evaluator ported inside rustmpeg-filter/src/filters6.rs (arithmetic, functions if/gt/max/min/... , st/ld variables; time() returns 0, bitand/bitor emulate 32-bit long). Full eval.c parity (random/ld/st edge cases, hex/strtod parsing) not yet oracle-verified."
   },
   {
    "c_file": "libavutil/executor.c",

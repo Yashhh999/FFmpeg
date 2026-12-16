@@ -2378,3 +2378,9 @@
 - Oracle: 11 unit + 10 fixtures (mono16, stereo16 multipacket, s24/s32 extensible, f32/f64/mulaw/alaw fact, u8 padding, long multipacket): probe/codecpar/timing/packets/EOF/seek; all 10 remux BYTE-IDENTICAL.
 - Traps: data chunk size includes alignment padding (pad demuxed as audio); RIFF size field = whole file size; chunk sizes include the 24-byte GUID header; tag1+8bit resolves PCM_U8 via unsigned fallback; tag1 s24/s32 mux extensible while tag3 f64 stays plain; data_ofs 0 is the no-data sentinel; summarylist is demux-only.
 
+
+## wave-57c - filter batch 6: fade, drawbox, vignette, colorbalance (2026-12-16)
+- [DONE] libavfilter/vf_fade.c + vf_drawbox.c + vf_vignette.c + vf_colorbalance.c -> filters6.rs (plus an av_expr evaluator subset). Full option tables, expressions, 8/10-bit and packed/planar paths.
+- Oracle: 36 byte-exact tests (ffmpeg 9.1, -cpuflags 0): fade frame/time/both/alpha/rgb/yuv444; drawbox defaults/fill/expr/invert/clip/replace; vignette default/backward/eval/nodither/aspect; colorbalance all/pl/extremes/10-bit.
+- Traps: vignette dither is an LCG (dither*1664525+1013904223), one step per sample, not AVLFG; angle rounds through av_clipf f32 before f64 cos; fade alpha only touches the alpha plane; YUV black=16 and chroma constant 8421367; drawbox alpha truncates (red@0.5 -> 127), t=fill is INT_MAX; expressions are evaluated 6 times with re-parsing.
+
