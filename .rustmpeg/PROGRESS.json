@@ -11291,10 +11291,10 @@
    "c_file": "libavcodec/r210enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/r210.rs (R210Encoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: R210 / R10K / AVRP encoders (shared encode_frame): GBRP10 planar 10-bit input -> 32-bit packed words. R210: (r<<20)|(g<<10)|b big-endian, FFALIGN(width,64) line padding; R10K: (r<<22)|(g<<12)|(b<<2) big-endian, no width alignment; AVRP: R10K packing little-endian. Packet = 4*aligned_width*height with zero padding. Oracle: 4 byte-identical cases vs ffmpeg 9.1 (r210 64x48, r210 50x32 aligned padding, r10k 64x48, avrp 64x48), plus KEY flag/pts/dts/time_base and invalid-input tests. No extradata upstream."
   },
   {
    "c_file": "libavcodec/ra144.c",
