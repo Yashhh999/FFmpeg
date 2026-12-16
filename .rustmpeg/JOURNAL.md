@@ -2421,3 +2421,9 @@
 - Oracle: 41 byte-exact cases (ffmpeg 9.1 -cpuflags 0, asetnsamples framing, ashowinfo frame sizes/pts): adelay per-channel/all/suffixes/fractional ms + 4 sample formats; apad pad/whole/packet sizes/zero cases; areverse order+pts juggling; atrim start/end/duration/pts/samples/positional/partial frames; asetrate tb-vs-rescale branches.
 - Traps: adelay reduces by min delay, pads in 2048 chunks from status pts, EOF tail adds offset twice, U8 silence 0x80; apad pad_dur overrides pad_len, packet_size=0 ends immediately, padded frames keep pts without duration; areverse assigns pts/durations from original-order arrays; atrim increments nb_samples twice on post-end drop; asetrate only switches tb when tb==1/in_rate, else av_rescale NEAR_INF (NOPTS -> NOPTS+1).
 
+
+## wave-57d - VC-1 / WMV3 decoder (2026-12-16)
+- [DONE] libavcodec/vc1dec.c + vc1.c + vc1_block.c + vc1_mc.c + vc1_pred.c + vc1dsp.c + vc1data.c + msmpeg4_vc1_data.c -> vc1.rs + vc1_tables.rs (Simple/Main progressive 8-bit 4:2:0).
+- Oracle: SMM0015 (WMV3 Main 720x576 I+P) PIXEL-EXACT maxdiff 0 (2 embedded AUs; full 25-frame sample also 0 offline); garbage never panics. SCOPE: Advanced profile rejected with PATCHWELCOME (overlap not exact yet); B/interlaced/x8 intra/sprites/non-4:2:0/fasttx=0 rejected; loop filter ported but not exercised (vc1_loopfilter.c stays PENDING).
+- Traps: put_signed_pixels_clamped ignores dest and maps block+128; emulated_edge_mc gets already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors; non-AC intra writes predicted AC into ac_val; NORM6 2x3 only when height%3==0 && width%3!=0; subpel edge source advanced by mspel*(1+linesize).
+

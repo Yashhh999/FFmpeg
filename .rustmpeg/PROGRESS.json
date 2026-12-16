@@ -9599,10 +9599,10 @@
    "c_file": "libavcodec/msmpeg4_vc1_data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vc1.rs + vc1_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: VC-1/WMV3 decoder, Simple/Main profile progressive 8-bit 4:2:0: sequence/entry-point headers, quant matrices, I/P frames, all 1MV MV modes incl. HPEL-BILIN and mixed 4MV, intensity compensation, AC/DC prediction, bitplane skip/MV-type/direct planes, 8x8/8x4/4x8/4x4 inverse transforms, quarter-pel bilinear/bicubic MC, range reduction, coded vs display size, DQuant. Oracle: SMM0015 (WMV3 Main 720x576, I+P, 2 embedded access units) PIXEL-EXACT maxdiff 0; full 25-frame sample also maxdiff 0 offline; garbage never panics. SCOPE: Advanced profile (Annex G) is rejected with AVERROR_PATCHWELCOME (overlap not yet pixel-exact), B frames/interlaced/x8 intra/sprites/4:2:2/4:4:4 rejected with clean errors; in-loop deblocking not exercised. Traps: put_signed_pixels_clamped ignores destination and maps block+128; emulated_edge_mc callers pass an already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors (median with >=2); non-AC intra must write predicted AC into ac_val; NORM6 bitplane 2x3 only when height%3==0 && width%3!=0; 2D subpel source advanced by mspel*(1+linesize) and residual dest includes dest[dst_idx]."
   },
   {
    "c_file": "libavcodec/msmpeg4data.c",
@@ -13523,19 +13523,19 @@
    "c_file": "libavcodec/vc1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vc1.rs + vc1_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: VC-1/WMV3 decoder, Simple/Main profile progressive 8-bit 4:2:0: sequence/entry-point headers, quant matrices, I/P frames, all 1MV MV modes incl. HPEL-BILIN and mixed 4MV, intensity compensation, AC/DC prediction, bitplane skip/MV-type/direct planes, 8x8/8x4/4x8/4x4 inverse transforms, quarter-pel bilinear/bicubic MC, range reduction, coded vs display size, DQuant. Oracle: SMM0015 (WMV3 Main 720x576, I+P, 2 embedded access units) PIXEL-EXACT maxdiff 0; full 25-frame sample also maxdiff 0 offline; garbage never panics. SCOPE: Advanced profile (Annex G) is rejected with AVERROR_PATCHWELCOME (overlap not yet pixel-exact), B frames/interlaced/x8 intra/sprites/4:2:2/4:4:4 rejected with clean errors; in-loop deblocking not exercised. Traps: put_signed_pixels_clamped ignores destination and maps block+128; emulated_edge_mc callers pass an already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors (median with >=2); non-AC intra must write predicted AC into ac_val; NORM6 bitplane 2x3 only when height%3==0 && width%3!=0; 2D subpel source advanced by mspel*(1+linesize) and residual dest includes dest[dst_idx]."
   },
   {
    "c_file": "libavcodec/vc1_block.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vc1.rs + vc1_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: VC-1/WMV3 decoder, Simple/Main profile progressive 8-bit 4:2:0: sequence/entry-point headers, quant matrices, I/P frames, all 1MV MV modes incl. HPEL-BILIN and mixed 4MV, intensity compensation, AC/DC prediction, bitplane skip/MV-type/direct planes, 8x8/8x4/4x8/4x4 inverse transforms, quarter-pel bilinear/bicubic MC, range reduction, coded vs display size, DQuant. Oracle: SMM0015 (WMV3 Main 720x576, I+P, 2 embedded access units) PIXEL-EXACT maxdiff 0; full 25-frame sample also maxdiff 0 offline; garbage never panics. SCOPE: Advanced profile (Annex G) is rejected with AVERROR_PATCHWELCOME (overlap not yet pixel-exact), B frames/interlaced/x8 intra/sprites/4:2:2/4:4:4 rejected with clean errors; in-loop deblocking not exercised. Traps: put_signed_pixels_clamped ignores destination and maps block+128; emulated_edge_mc callers pass an already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors (median with >=2); non-AC intra must write predicted AC into ac_val; NORM6 bitplane 2x3 only when height%3==0 && width%3!=0; 2D subpel source advanced by mspel*(1+linesize) and residual dest includes dest[dst_idx]."
   },
   {
    "c_file": "libavcodec/vc1_loopfilter.c",
@@ -13544,16 +13544,16 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "Partial (wave-57d): loop-filter call sites and deblocking routines are ported but not enabled for any delivered VC-1 path (Simple/Main progressive oracle needs neither loop filter nor overlap); Advanced profile is rejected. File stays PENDING until a loop-filtered stream is oracle-verified."
   },
   {
    "c_file": "libavcodec/vc1_mc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vc1.rs + vc1_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: VC-1/WMV3 decoder, Simple/Main profile progressive 8-bit 4:2:0: sequence/entry-point headers, quant matrices, I/P frames, all 1MV MV modes incl. HPEL-BILIN and mixed 4MV, intensity compensation, AC/DC prediction, bitplane skip/MV-type/direct planes, 8x8/8x4/4x8/4x4 inverse transforms, quarter-pel bilinear/bicubic MC, range reduction, coded vs display size, DQuant. Oracle: SMM0015 (WMV3 Main 720x576, I+P, 2 embedded access units) PIXEL-EXACT maxdiff 0; full 25-frame sample also maxdiff 0 offline; garbage never panics. SCOPE: Advanced profile (Annex G) is rejected with AVERROR_PATCHWELCOME (overlap not yet pixel-exact), B frames/interlaced/x8 intra/sprites/4:2:2/4:4:4 rejected with clean errors; in-loop deblocking not exercised. Traps: put_signed_pixels_clamped ignores destination and maps block+128; emulated_edge_mc callers pass an already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors (median with >=2); non-AC intra must write predicted AC into ac_val; NORM6 bitplane 2x3 only when height%3==0 && width%3!=0; 2D subpel source advanced by mspel*(1+linesize) and residual dest includes dest[dst_idx]."
   },
   {
    "c_file": "libavcodec/vc1_parser.c",
@@ -13568,37 +13568,37 @@
    "c_file": "libavcodec/vc1_pred.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vc1.rs + vc1_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: VC-1/WMV3 decoder, Simple/Main profile progressive 8-bit 4:2:0: sequence/entry-point headers, quant matrices, I/P frames, all 1MV MV modes incl. HPEL-BILIN and mixed 4MV, intensity compensation, AC/DC prediction, bitplane skip/MV-type/direct planes, 8x8/8x4/4x8/4x4 inverse transforms, quarter-pel bilinear/bicubic MC, range reduction, coded vs display size, DQuant. Oracle: SMM0015 (WMV3 Main 720x576, I+P, 2 embedded access units) PIXEL-EXACT maxdiff 0; full 25-frame sample also maxdiff 0 offline; garbage never panics. SCOPE: Advanced profile (Annex G) is rejected with AVERROR_PATCHWELCOME (overlap not yet pixel-exact), B frames/interlaced/x8 intra/sprites/4:2:2/4:4:4 rejected with clean errors; in-loop deblocking not exercised. Traps: put_signed_pixels_clamped ignores destination and maps block+128; emulated_edge_mc callers pass an already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors (median with >=2); non-AC intra must write predicted AC into ac_val; NORM6 bitplane 2x3 only when height%3==0 && width%3!=0; 2D subpel source advanced by mspel*(1+linesize) and residual dest includes dest[dst_idx]."
   },
   {
    "c_file": "libavcodec/vc1data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vc1.rs + vc1_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: VC-1/WMV3 decoder, Simple/Main profile progressive 8-bit 4:2:0: sequence/entry-point headers, quant matrices, I/P frames, all 1MV MV modes incl. HPEL-BILIN and mixed 4MV, intensity compensation, AC/DC prediction, bitplane skip/MV-type/direct planes, 8x8/8x4/4x8/4x4 inverse transforms, quarter-pel bilinear/bicubic MC, range reduction, coded vs display size, DQuant. Oracle: SMM0015 (WMV3 Main 720x576, I+P, 2 embedded access units) PIXEL-EXACT maxdiff 0; full 25-frame sample also maxdiff 0 offline; garbage never panics. SCOPE: Advanced profile (Annex G) is rejected with AVERROR_PATCHWELCOME (overlap not yet pixel-exact), B frames/interlaced/x8 intra/sprites/4:2:2/4:4:4 rejected with clean errors; in-loop deblocking not exercised. Traps: put_signed_pixels_clamped ignores destination and maps block+128; emulated_edge_mc callers pass an already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors (median with >=2); non-AC intra must write predicted AC into ac_val; NORM6 bitplane 2x3 only when height%3==0 && width%3!=0; 2D subpel source advanced by mspel*(1+linesize) and residual dest includes dest[dst_idx]."
   },
   {
    "c_file": "libavcodec/vc1dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vc1.rs + vc1_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: VC-1/WMV3 decoder, Simple/Main profile progressive 8-bit 4:2:0: sequence/entry-point headers, quant matrices, I/P frames, all 1MV MV modes incl. HPEL-BILIN and mixed 4MV, intensity compensation, AC/DC prediction, bitplane skip/MV-type/direct planes, 8x8/8x4/4x8/4x4 inverse transforms, quarter-pel bilinear/bicubic MC, range reduction, coded vs display size, DQuant. Oracle: SMM0015 (WMV3 Main 720x576, I+P, 2 embedded access units) PIXEL-EXACT maxdiff 0; full 25-frame sample also maxdiff 0 offline; garbage never panics. SCOPE: Advanced profile (Annex G) is rejected with AVERROR_PATCHWELCOME (overlap not yet pixel-exact), B frames/interlaced/x8 intra/sprites/4:2:2/4:4:4 rejected with clean errors; in-loop deblocking not exercised. Traps: put_signed_pixels_clamped ignores destination and maps block+128; emulated_edge_mc callers pass an already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors (median with >=2); non-AC intra must write predicted AC into ac_val; NORM6 bitplane 2x3 only when height%3==0 && width%3!=0; 2D subpel source advanced by mspel*(1+linesize) and residual dest includes dest[dst_idx]."
   },
   {
    "c_file": "libavcodec/vc1dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vc1.rs + vc1_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: VC-1/WMV3 decoder, Simple/Main profile progressive 8-bit 4:2:0: sequence/entry-point headers, quant matrices, I/P frames, all 1MV MV modes incl. HPEL-BILIN and mixed 4MV, intensity compensation, AC/DC prediction, bitplane skip/MV-type/direct planes, 8x8/8x4/4x8/4x4 inverse transforms, quarter-pel bilinear/bicubic MC, range reduction, coded vs display size, DQuant. Oracle: SMM0015 (WMV3 Main 720x576, I+P, 2 embedded access units) PIXEL-EXACT maxdiff 0; full 25-frame sample also maxdiff 0 offline; garbage never panics. SCOPE: Advanced profile (Annex G) is rejected with AVERROR_PATCHWELCOME (overlap not yet pixel-exact), B frames/interlaced/x8 intra/sprites/4:2:2/4:4:4 rejected with clean errors; in-loop deblocking not exercised. Traps: put_signed_pixels_clamped ignores destination and maps block+128; emulated_edge_mc callers pass an already-advanced source; block ring wraps at mb_width+2; num_samefield counts valid predictors (median with >=2); non-AC intra must write predicted AC into ac_val; NORM6 bitplane 2x3 only when height%3==0 && width%3!=0; 2D subpel source advanced by mspel*(1+linesize) and residual dest includes dest[dst_idx]."
   },
   {
    "c_file": "libavcodec/vc2enc.c",
