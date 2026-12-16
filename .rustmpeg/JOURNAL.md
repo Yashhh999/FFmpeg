@@ -2314,3 +2314,8 @@
 - Oracle: real FATE samples (downloaded from fate-suite.ffmpeg.org; no local sample existed) - 2ch maxerr 9.3e-9, 5.1 3.0e-8; offline full samples 5.96e-8 / 5.22e-8.
 - Traps: decode callback returns consumed bytes (many frames per packet); save_bits advances in both branches; put_bits_count != num_saved_bits; run-level wrap mask; scale-factor pointer before swap; first frame dropped; av_float2int unsigned on vec1 escape.
 
+
+## wave-56f - OpenEXR (2026-12-16)
+- [DONE] libavcodec/exr.c + exrdsp.c + half2float.c + float2half.c -> exr.rs. Full EXR decoder: header attrs, scanline + tiled blocks, offset-table recreation, NONE/RLE/ZIPS/ZIP/PIZ/PXR24/B44/B44A/DWAA/DWAB, HALF/FLOAT/UINT -> GBRP/GBRAP/GRAY/YA F16/F32 + RGB48/RGBA64/GRAY16/YA16, display-window crop.
+- Oracle: 6 tests / 24 embedded images byte-exact; extra dev-time checks vs real OpenEXR images (PIZ/PXR24/tiled/multipart/lineOrder) byte-exact except 17/790k DWA half samples at 1 ulp (native float16 rounding vs portable table).
+

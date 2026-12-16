@@ -5027,19 +5027,19 @@
    "c_file": "libavcodec/exr.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/exr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: full OpenEXR decoder (ExrDecoder + decode_exr): header attributes as read by exr.c (channels, data/display window, lineOrder, pixelAspectRatio, compression, tiles, writer, fps, chunkCount, type, preview, unknown skipped, multipart part/layer selection), scanline + tiled blocks, offset-table recreation, NONE/RLE/ZIPS/ZIP/PIZ/PXR24/B44/B44A/DWAA/DWAB, HALF/FLOAT/UINT with upstream's exact pixfmt selection and channel->plane remap, display-window crop/zero-fill. Oracle: 6 tests / 24 embedded images byte-exact (all compressions x gbrpf32/gbrapf32/grayf32/half variants, odd 45x31, PIZ, UINT and synthetic window cases); PIZ/PXR24/tiled/multipart/lineOrder variants also checked against real OpenEXR images. Proper rejection of version!=2, deep data, unknown compression, subsampling!=1x1, uncommon channel combos. Not represented: frame metadata/SAR/color_trc/skip_frame (no AVFrame fields)."
   },
   {
    "c_file": "libavcodec/exrdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/exr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: predictor_scalar + reorder_pixels ported; validated byte-exact through the EXR oracle (ZIP/RLE/PIZ/DWA)."
   },
   {
    "c_file": "libavcodec/exrenc.c",
@@ -5378,10 +5378,10 @@
    "c_file": "libavcodec/float2half.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/exr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: float->half table init ported (upstream truncating table; HAVE_FAST_FLOAT16 builds round natively, so DWA half output can differ by 1 ulp)."
   },
   {
    "c_file": "libavcodec/float_scalarproduct.c",
@@ -6134,10 +6134,10 @@
    "c_file": "libavcodec/half2float.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/exr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: half->float table init ported; verified bit-exact against IEEE for all 65536 inputs."
   },
   {
    "c_file": "libavcodec/hap.c",
