@@ -1517,10 +1517,10 @@
    "c_file": "libavcodec/adpcmenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/adpcm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: non-trellis ADPCM encoders: IMA WAV/QT/SSI/ALP/APM/WS/AMV, MS, Yamaha, ARGO (block_size AVOption, frame_size/block_align per adpcm_encode_init, predictor/step state carried across frames). Not ported: ADPCM_SWF, trellis search (documented). Oracle: 17 tests - IMA WAV/QT/MS/Yamaha mono+stereo packets byte-identical to ffmpeg 9.1; SSI/ALP/APM/WS/AMV/ARGO SHA-256 packet hashes; multi-frame continuity; decoder roundtrip."
   },
   {
    "c_file": "libavcodec/adts_header.c",
@@ -5504,10 +5504,10 @@
    "c_file": "libavcodec/g722enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/g722.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: G.722 encoder: QMF split (verified apply_qmf), 6-bit high / 2-bit low sub-band ADPCM with low_quant table, predictor updates via the existing G.722 helpers, 16 kHz mono s16 -> 64 kbps, odd-frame tail duplication. Trellis path not ported. Oracle: 4 tests - byte-identical to ffmpeg 9.1 for 320- and 321-sample frames, multi-frame continuity, decode roundtrip correlation > 0.95."
   },
   {
    "c_file": "libavcodec/g723_1.c",

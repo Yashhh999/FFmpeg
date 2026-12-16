@@ -1,12 +1,13 @@
-//! G.722 ADPCM decoder — port of `libavcodec/g722dec.c` + `g722.c`
-//! predictor/tables + `g722dsp.c` QMF (C path). Bits per codeword
-//! 6/7/8 (64/56/48 kbps at 16 kHz). Output packed S16 at 16 kHz,
-//! 2 samples per input byte.
+//! G.722 ADPCM codec — decoder `g722dec.c` and encoder `g722enc.c` over
+//! the shared `g722.c` predictor/tables and `g722dsp.c` QMF (C path).
+//! Decoder: bits per codeword 6/7/8 (64/56/48 kbps at 16 kHz), output
+//! packed S16 at 16 kHz, 2 samples per input byte. Encoder: 16 kHz mono
+//! S16 in, 64 kbit/s out (one byte per sample pair).
 
 use rustmpeg_bitstream::reader::GetBitContext;
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVRational, AVERROR_EOF, AVERROR_INVALIDDATA};
 
 const PREV_SAMPLES_BUF_SIZE: usize = 1024;
@@ -328,5 +329,194 @@ impl G722Decoder {
         if (6..=8).contains(&v) {
             self.bits_per_codeword = v;
         }
+    }
+}
+
+/// `low_quant` from `g722enc.c` (only the first 29 entries are ever read;
+/// the C array is `[33]` with the tail zero-initialized).
+const LOW_QUANT: [i32; 29] = [
+    35, 72, 110, 150, 190, 233, 276, 323, 370, 422, 473, 530, 587, 650, 714, 786, 858, 940, 1023,
+    1121, 1219, 1339, 1458, 1612, 1765, 1980, 2195, 2557, 2919,
+];
+
+/// `encode_high` from `g722enc.c`.
+fn encode_high(state: &Band, xhigh: i32) -> u32 {
+    let diff = clip_int16(xhigh - state.s_predictor as i32);
+    let pred = 141 * state.scale_factor as i32 >> 8;
+    u32::from((diff ^ (diff >> 31)) < pred) + 2 * u32::from(diff >= 0)
+}
+
+/// `encode_low` from `g722enc.c`.
+fn encode_low(state: &Band, xlow: i32) -> u32 {
+    let diff = clip_int16(xlow - state.s_predictor as i32);
+    let mut limit = diff ^ (diff >> 31);
+    let mut i = 0usize;
+    limit = (limit + 1) << 10;
+    if limit > LOW_QUANT[8] * state.scale_factor as i32 {
+        i = 9;
+    }
+    while i < 29 && limit > LOW_QUANT[i] * state.scale_factor as i32 {
+        i += 1;
+    }
+    let base = if diff < 0 {
+        if i < 2 {
+            63
+        } else {
+            33
+        }
+    } else {
+        61
+    };
+    (base - i as i32) as u32
+}
+
+#[inline]
+fn clip_int16(v: i32) -> i32 {
+    v.clamp(i16::MIN as i32, i16::MAX as i32)
+}
+
+/// G.722 ADPCM encoder (`g722enc.c` + shared `g722.c` helpers): 16 kHz
+/// mono s16 in, one byte per input sample pair (64 kbit/s out).
+pub struct G722Encoder {
+    queue: std::collections::VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    band: [Band; 2],
+    prev_samples: [i16; PREV_SAMPLES_BUF_SIZE],
+    prev_samples_pos: usize,
+    sample_rate: i32,
+}
+
+impl Default for G722Encoder {
+    fn default() -> Self {
+        Self {
+            queue: std::collections::VecDeque::new(),
+            flushed: false,
+            opened: false,
+            band: [Band::default(), Band::default()],
+            prev_samples: [0; PREV_SAMPLES_BUF_SIZE],
+            prev_samples_pos: 22,
+            sample_rate: 16000,
+        }
+    }
+}
+
+impl G722Encoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn reset(&mut self) {
+        self.band = [Band::default(), Band::default()];
+        self.band[0].scale_factor = 8;
+        self.band[1].scale_factor = 2;
+        self.prev_samples = [0; PREV_SAMPLES_BUF_SIZE];
+        self.prev_samples_pos = 22;
+    }
+
+    /// `filter_samples`: QMF split of one input sample pair.
+    fn filter_samples(&mut self, s0: i16, s1: i16) -> (i32, i32) {
+        self.prev_samples[self.prev_samples_pos] = s0;
+        self.prev_samples_pos += 1;
+        self.prev_samples[self.prev_samples_pos] = s1;
+        self.prev_samples_pos += 1;
+        let start = self.prev_samples_pos - 24;
+        let xout = apply_qmf(&self.prev_samples[start..start + 24]);
+        let xlow = (xout[0] + xout[1]) >> 14;
+        let xhigh = (xout[0] - xout[1]) >> 14;
+        if self.prev_samples_pos >= PREV_SAMPLES_BUF_SIZE {
+            let tail = self.prev_samples_pos - 22;
+            self.prev_samples.copy_within(tail..tail + 22, 0);
+            self.prev_samples_pos = 22;
+        }
+        (xlow, xhigh)
+    }
+
+    /// `encode_byte`: one 8-bit G.722 codeword from a sample pair.
+    fn encode_byte(&mut self, s0: i16, s1: i16) -> u8 {
+        let (xlow, xhigh) = self.filter_samples(s0, s1);
+        let ihigh = encode_high(&self.band[1], xhigh);
+        let ilow = encode_low(&self.band[0], xlow);
+        let dhigh = self.band[1].scale_factor as i32 * HIGH_INV_QUANT[ihigh as usize] >> 10;
+        self.band[1].update_high(dhigh, ihigh as usize);
+        self.band[0].update_low((ilow >> 2) as usize);
+        ((ihigh << 6) | ilow) as u8
+    }
+
+    fn encode_frame(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let n = frame.nb_samples.max(0) as usize;
+        let plane = frame.plane(0);
+        let sample = |i: usize| -> i16 {
+            if plane.len() >= (i + 1) * 2 {
+                i16::from_le_bytes([plane[i * 2], plane[i * 2 + 1]])
+            } else {
+                0
+            }
+        };
+        let mut out = Vec::with_capacity((n + 1) / 2);
+        let nb_samples = n - (n & 1);
+        let mut i = 0usize;
+        while i < nb_samples {
+            out.push(self.encode_byte(sample(i), sample(i + 1)));
+            i += 2;
+        }
+        if nb_samples < n {
+            let last = sample(nb_samples);
+            out.push(self.encode_byte(last, last));
+        }
+        out
+    }
+}
+
+impl Encoder for G722Encoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        self.sample_rate = if par.sample_rate != 0 { par.sample_rate } else { 16000 };
+        self.reset();
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode_frame(f);
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.nb_samples as i64 / 2;
+                pkt.time_base = AVRational::new(1, self.sample_rate.max(1));
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_ADPCM_G722
+    }
+
+    fn name(&self) -> &'static str {
+        "g722"
     }
 }

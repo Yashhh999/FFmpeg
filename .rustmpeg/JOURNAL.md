@@ -2297,3 +2297,9 @@
 - [DONE] libavformat/ogg/muxer.c + muxer/{vorbis,opus,flac,theora}.c + vorbis/comment/writer.c -> rustmpeg-formats-ogg/src/mux.rs + vorbiscomment.rs. Page writer with CRC, granule-ordered queue, serials, EOS, Theora granule packing, Opus pre-skip.
 - Oracle: 19 tests total (12 unit + 3 mux oracle + 4 demux oracle). Our remux is BYTE-IDENTICAL (MD5) to ffmpeg 9.1 ogg muxer for all 11 fixtures incl. multi-stream and chained.
 
+
+## wave-56c - ADPCM + G.722 encoders (2026-12-16)
+- [DONE] libavcodec/adpcmenc.c -> adpcm.rs (IMA WAV/QT/SSI/ALP/APM/WS/AMV, MS, Yamaha, ARGO; block_size option, cross-frame state) and libavcodec/g722enc.c -> g722.rs (QMF + 6/2-bit sub-band ADPCM, 64 kbps).
+- Oracle: 17 + 4 tests - encoder packets byte-identical to ffmpeg 9.1 for IMA WAV/QT/MS/Yamaha mono+stereo and G.722 320/321-sample frames; SHA-256 hashes for the other ADPCM variants; multi-frame continuity; decode roundtrips.
+- Not ported: ADPCM_SWF, trellis search (documented).
+

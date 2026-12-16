@@ -1,7 +1,9 @@
 //! ADPCM decoders/encoders — ports of `libavcodec/adpcm.c` core paths:
-//! IMA WAV/QT (4-bit), MS ADPCM, Yamaha (OKI), plus encoders for IMA WAV
-//! and MS. Tables verbatim from `adpcm_data.c` / `adpcm.c`.
+//! IMA WAV/QT (4-bit), MS ADPCM, Yamaha (OKI), plus the non-trellis
+//! `adpcmenc.c` encoders (IMA WAV/QT/SSI/ALP/APM/WS/AMV, MS, Yamaha, Argo).
+//! Tables verbatim from `adpcm_data.c` / `adpcm.c`.
 
+use rustmpeg_bitstream::writer::PutBitContext;
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
 use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
@@ -28,11 +30,22 @@ pub const OKI_STEP: [i16; 49] = [
     143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796,
     876, 963, 1060, 1166, 1282, 1411, 1552,
 ];
+/// `ff_adpcm_yamaha_difflookup`.
+pub const YAMAHA_DIFFLOOKUP: [i8; 16] =
+    [1, 3, 5, 7, 9, 11, 13, 15, -1, -3, -5, -7, -9, -11, -13, -15];
+/// `ff_adpcm_yamaha_indexscale`.
+pub const YAMAHA_INDEXSCALE: [i16; 16] = [
+    230, 230, 230, 230, 307, 409, 512, 614, 230, 230, 230, 230, 307, 409, 512, 614,
+];
 
 #[derive(Debug, Clone, Copy)]
 pub struct ChanStatus {
     pub predictor: i32,
     pub step_index: i32,
+    /// Encoder Yamaha step (`ADPCMChannelStatus.step`).
+    pub step: i32,
+    /// Encoder previous sample (`ADPCMChannelStatus.prev_sample`).
+    pub prev_sample: i32,
     pub coeff1: i32,
     pub coeff2: i32,
     pub idelta: i32,
@@ -45,6 +58,8 @@ impl Default for ChanStatus {
         Self {
             predictor: 0,
             step_index: 0,
+            step: 0,
+            prev_sample: 0,
             coeff1: 256,
             coeff2: 0,
             idelta: 16,
@@ -399,8 +414,198 @@ impl Decoder for AdpcmDecoder {
     }
 }
 
-/// IMA WAV encoder (per upstream adpcmenc.c `adpcm_encode_frame_ima_wav` logic):
-/// choose nibble minimizing |predictor_next - target| by trying all 16 (greedy, C uses step-relative search).
+/// `av_clip_int16`.
+#[inline]
+fn clip_int16(v: i32) -> i32 {
+    v.clamp(i16::MIN as i32, i16::MAX as i32)
+}
+
+/// `av_clip_intp2` (clip to `[-2^p, 2^p - 1]`).
+#[inline]
+fn clip_intp2(v: i32, p: u32) -> i32 {
+    if ((v as u32).wrapping_add(1u32 << p)) & !((2u32 << p) - 1) != 0 {
+        (v >> 31) ^ ((1i32 << p) - 1)
+    } else {
+        v
+    }
+}
+
+/// `adpcm_ima_compress_sample` (IMA WAV/WS/SWF/AMV).
+pub fn ima_compress_sample(cs: &mut ChanStatus, sample: i16) -> u8 {
+    let step = STEP_TABLE[cs.step_index.clamp(0, 88) as usize] as i32;
+    let delta = sample as i32 - cs.prev_sample;
+    let nibble = (delta.abs() * 4 / step).min(7) + if delta < 0 { 8 } else { 0 };
+    cs.prev_sample += step * YAMAHA_DIFFLOOKUP[nibble as usize] as i32 / 8;
+    cs.prev_sample = clip_int16(cs.prev_sample);
+    cs.step_index = (cs.step_index + INDEX_TABLE[nibble as usize] as i32).clamp(0, 88);
+    nibble as u8
+}
+
+/// `adpcm_ima_qt_compress_sample`.
+pub fn ima_qt_compress_sample(cs: &mut ChanStatus, sample: i16) -> u8 {
+    let mut delta = sample as i32 - cs.prev_sample;
+    let mut step = STEP_TABLE[cs.step_index.clamp(0, 88) as usize] as i32;
+    let mut nibble = if delta < 0 { 8 } else { 0 };
+    delta = delta.abs();
+    let mut diff = delta + (step >> 3);
+    if delta >= step {
+        nibble |= 4;
+        delta -= step;
+    }
+    step >>= 1;
+    if delta >= step {
+        nibble |= 2;
+        delta -= step;
+    }
+    step >>= 1;
+    if delta >= step {
+        nibble |= 1;
+        delta -= step;
+    }
+    diff -= delta;
+    if nibble & 8 != 0 {
+        cs.prev_sample -= diff;
+    } else {
+        cs.prev_sample += diff;
+    }
+    cs.prev_sample = clip_int16(cs.prev_sample);
+    cs.step_index = (cs.step_index + INDEX_TABLE[nibble as usize] as i32).clamp(0, 88);
+    nibble as u8
+}
+
+/// `adpcm_ima_alp_compress_sample`.
+pub fn ima_alp_compress_sample(cs: &mut ChanStatus, sample: i16) -> u8 {
+    let delta = sample as i32 - cs.prev_sample;
+    let step = STEP_TABLE[cs.step_index.clamp(0, 88) as usize] as i32;
+    let sign = if delta < 0 { 8 } else { 0 };
+    let mut nibble = (delta.abs() * 4 / step).min(7);
+    let mut diff = (step * nibble) >> 2;
+    if sign != 0 {
+        diff = -diff;
+    }
+    nibble |= sign;
+    cs.prev_sample += diff;
+    cs.prev_sample = clip_int16(cs.prev_sample);
+    cs.step_index = (cs.step_index + INDEX_TABLE[nibble as usize] as i32).clamp(0, 88);
+    nibble as u8
+}
+
+/// `adpcm_ms_compress_sample`.
+pub fn ms_compress_sample(cs: &mut ChanStatus, sample: i16) -> u8 {
+    let predictor = (cs.sample1 * cs.coeff1 + cs.sample2 * cs.coeff2) / 64;
+    let mut nibble = sample as i32 - predictor;
+    let bias = if nibble >= 0 { cs.idelta / 2 } else { -cs.idelta / 2 };
+    nibble = (nibble + bias) / cs.idelta;
+    nibble = clip_intp2(nibble, 3) & 0x0F;
+    let predictor = predictor + (if nibble & 8 != 0 { nibble - 16 } else { nibble }) * cs.idelta;
+    cs.sample2 = cs.sample1;
+    cs.sample1 = clip_int16(predictor);
+    cs.idelta = (MS_ADAPTATION[nibble as usize] as i32 * cs.idelta) >> 8;
+    if cs.idelta < 16 {
+        cs.idelta = 16;
+    }
+    nibble as u8
+}
+
+/// `adpcm_yamaha_compress_sample`.
+pub fn yamaha_compress_sample(cs: &mut ChanStatus, sample: i16) -> u8 {
+    if cs.step == 0 {
+        cs.predictor = 0;
+        cs.step = 127;
+    }
+    let delta = sample as i32 - cs.predictor;
+    let nibble = (delta.abs() * 4 / cs.step).min(7) + if delta < 0 { 8 } else { 0 };
+    cs.predictor += cs.step * YAMAHA_DIFFLOOKUP[nibble as usize] as i32 / 8;
+    cs.predictor = clip_int16(cs.predictor);
+    cs.step = (cs.step * YAMAHA_INDEXSCALE[nibble as usize] as i32) >> 8;
+    cs.step = cs.step.clamp(127, 24576);
+    nibble as u8
+}
+
+/// Sign-extend the low `bits` of `v` (C `sign_extend`).
+#[inline]
+fn sign_extend(v: i32, bits: u32) -> i32 {
+    (v << (32 - bits)) >> (32 - bits)
+}
+
+/// `ff_adpcm_argo_expand_nibble` (adpcm.c).
+pub fn argo_expand_nibble(cs: &mut ChanStatus, nibble: i32, shift: i32, flag: bool) -> i16 {
+    let mut sample = sign_extend(nibble, 4) * (1 << shift);
+    if flag {
+        sample += 8 * cs.sample1 - 4 * cs.sample2;
+    } else {
+        sample += 4 * cs.sample1;
+    }
+    sample = clip_int16(sample >> 2);
+    cs.sample2 = cs.sample1;
+    cs.sample1 = sample;
+    sample as i16
+}
+
+/// `adpcm_argo_compress_nibble`.
+fn argo_compress_nibble(cs: &ChanStatus, s: i16, shift: i32, flag: bool) -> i32 {
+    let nibble = if flag {
+        4 * s as i32 - 8 * cs.sample1 + 4 * cs.sample2
+    } else {
+        4 * s as i32 - 4 * cs.sample1
+    };
+    (nibble >> shift) & 0x0F
+}
+
+/// `adpcm_argo_compress_block` (writes the 1-byte block header when `pb` is
+/// set, then one nibble per sample; returns the accumulated absolute error).
+fn argo_compress_block(
+    cs: &mut ChanStatus,
+    mut pb: Option<&mut PutBitContext>,
+    samples: &[i16],
+    shift: i32,
+    flag: bool,
+) -> i64 {
+    let mut error = 0i64;
+    if let Some(pb) = pb.as_deref_mut() {
+        pb.put_bits(4, (shift - 2) as u64);
+        pb.put_bits(1, 0);
+        pb.put_bits(1, u64::from(flag));
+        pb.put_bits(2, 0);
+    }
+    for &s in samples {
+        let nibble = argo_compress_nibble(cs, s, shift, flag);
+        let out = argo_expand_nibble(cs, nibble, shift, flag);
+        error += (s as i32 - out as i32).abs() as i64;
+        if let Some(pb) = pb.as_deref_mut() {
+            pb.put_bits(4, nibble as u64);
+        }
+    }
+    error
+}
+
+/// Read a sample from planar S16 input (plane `ch`).
+#[inline]
+fn sample_p(frame: &AVFrame, ch: usize, i: usize) -> i16 {
+    let plane = frame.plane(ch);
+    if plane.len() >= (i + 1) * 2 {
+        i16::from_le_bytes([plane[i * 2], plane[i * 2 + 1]])
+    } else {
+        0
+    }
+}
+
+/// Read a sample from interleaved S16 input (plane 0).
+#[inline]
+fn sample_i(frame: &AVFrame, i: usize) -> i16 {
+    let plane = frame.plane(0);
+    if plane.len() >= (i + 1) * 2 {
+        i16::from_le_bytes([plane[i * 2], plane[i * 2 + 1]])
+    } else {
+        0
+    }
+}
+
+/// ADPCM encoder (non-trellis paths of `adpcmenc.c`): IMA WAV/QT/SSI/ALP/
+/// APM/WS/AMV, MS, Yamaha and Argonaut Games. `ADPCM_SWF` and the trellis
+/// search (`avctx->trellis`) are not ported. Input layouts follow upstream
+/// `sample_fmts`: S16P for IMA WAV/QT and ARGO (one plane per channel),
+/// interleaved S16 for the rest (plane 0).
 #[derive(Debug)]
 pub struct AdpcmEncoder {
     codec_id: i32,
@@ -408,6 +613,7 @@ pub struct AdpcmEncoder {
     par: Option<AVCodecParameters>,
     queue: VecDeque<AVPacket>,
     flushed: bool,
+    block_size: usize,
 }
 
 impl AdpcmEncoder {
@@ -418,90 +624,313 @@ impl AdpcmEncoder {
             par: None,
             queue: VecDeque::new(),
             flushed: false,
+            block_size: 1024,
         }
     }
 
-    fn encode_ima_wav(&mut self, frame: &AVFrame) -> Result<Vec<u8>, i32> {
+    /// `block_size` AVOption (min 32, max 8192; must be a power of 2).
+    pub fn set_block_size(&mut self, v: i32) {
+        if (32..=8192).contains(&v) {
+            self.block_size = v as usize;
+        }
+    }
+
+    /// Encoder frame size in samples per channel for the configured codec
+    /// (`adpcm_encode_init`) with the current `block_size`.
+    pub fn frame_size(&self, channels: usize) -> usize {
+        let ch = channels.max(1) as i64;
+        let bs = self.block_size as i64;
+        (match self.codec_id {
+            AV_CODEC_ID_ADPCM_IMA_WAV => (bs - 4 * ch) * 8 / (4 * ch) + 1,
+            AV_CODEC_ID_ADPCM_IMA_QT => 64,
+            AV_CODEC_ID_ADPCM_MS => (bs - 7 * ch) * 2 / ch + 2,
+            AV_CODEC_ID_ADPCM_YAMAHA => bs * 2 / ch,
+            AV_CODEC_ID_ADPCM_IMA_SSI
+            | AV_CODEC_ID_ADPCM_IMA_ALP
+            | AV_CODEC_ID_ADPCM_IMA_APM
+            | AV_CODEC_ID_ADPCM_IMA_WS => bs * 2 / ch,
+            AV_CODEC_ID_ADPCM_IMA_AMV => bs,
+            AV_CODEC_ID_ADPCM_ARGO => 32,
+            _ => 0,
+        }) as usize
+    }
+
+    /// `block_align` for the configured codec (`adpcm_encode_init`).
+    pub fn block_align(&self, channels: usize) -> usize {
+        let ch = channels.max(1) as i64;
+        match self.codec_id {
+            AV_CODEC_ID_ADPCM_IMA_WAV
+            | AV_CODEC_ID_ADPCM_MS
+            | AV_CODEC_ID_ADPCM_YAMAHA
+            | AV_CODEC_ID_ADPCM_IMA_SSI
+            | AV_CODEC_ID_ADPCM_IMA_ALP
+            | AV_CODEC_ID_ADPCM_IMA_APM
+            | AV_CODEC_ID_ADPCM_IMA_WS => self.block_size,
+            AV_CODEC_ID_ADPCM_IMA_QT => 34 * ch as usize,
+            AV_CODEC_ID_ADPCM_IMA_AMV => 8 + ((self.block_size + 1) & !1) / 2,
+            AV_CODEC_ID_ADPCM_ARGO => 17 * ch as usize,
+            _ => 0,
+        }
+    }
+
+    fn encode_ima_wav(&mut self, frame: &AVFrame) -> Vec<u8> {
         let channels = frame.channels.max(1) as usize;
         let n = frame.nb_samples.max(0) as usize;
-        if n == 0 {
-            return Ok(Vec::new());
-        }
-        let get = |ch: usize, i: usize| -> i32 {
-            let plane = frame.plane(ch);
-            if plane.len() >= (i + 1) * 2 {
-                i16::from_le_bytes([plane[i * 2], plane[i * 2 + 1]]) as i32
-            } else {
-                0
-            }
-        };
-        let mut out = Vec::new();
-        // headers: first sample per channel is predictor directly
+        let blocks = if n > 0 { (n - 1) / 8 } else { 0 };
+        let mut out = Vec::with_capacity(4 * channels + blocks * 4 * channels);
         for ch in 0..channels {
-            let cs = &mut self.status[ch];
-            cs.predictor = get(ch, 0);
-            cs.step_index = 0;
-            out.extend_from_slice(&(cs.predictor as i16).to_le_bytes());
-            out.push(0);
+            let st = &mut self.status[ch];
+            st.prev_sample = sample_p(frame, ch, 0) as i32;
+            out.extend_from_slice(&(st.prev_sample as i16).to_le_bytes());
+            out.push(st.step_index as u8);
             out.push(0);
         }
-        // C layout: per block of 8 samples, channels sequential (4 bytes each).
-        // Sample indices are per-channel (each channel has its own predictor chain).
-        let mut pos = 1usize; // next per-channel sample index
-        while pos < n {
+        for i in 0..blocks {
             for ch in 0..channels {
-                for _ in 0..4 {
-                    let mut byte = 0u8;
-                    for part in 0..2 {
-                        let target = if pos < n { get(ch, pos) } else { self.status[ch].predictor };
-                        let mut best_nib = 0i32;
-                        let mut best_err = i32::MAX;
-                        for nib in 0..16i32 {
-                            let mut trial = self.status[ch];
-                            let p = ima_qt_expand_nibble(&mut trial, nib) as i32;
-                            let err = (p - target).abs();
-                            if err < best_err {
-                                best_err = err;
-                                best_nib = nib;
-                            }
-                        }
-                        let cs = &mut self.status[ch];
-                        let _ = ima_qt_expand_nibble(cs, best_nib);
-                        if part == 0 {
-                            byte |= (best_nib & 0xF) as u8;
-                        } else {
-                            byte |= ((best_nib & 0xF) as u8) << 4;
-                        }
-                        pos += 1;
-                        if pos >= n && part == 0 {
-                            break;
-                        }
-                    }
-                    out.push(byte);
-                    if pos >= n {
-                        // finish remaining channels' partial bytes for this block before exiting
-                        // (decoder reads full blocks; pad remaining channels with hold nibbles)
-                        // handled by outer loop condition per channel below via ch loop - break inner bytes only
-                        // continue to next channel by breaking byte loop:
+                let st = &mut self.status[ch];
+                for j in (0..8).step_by(2) {
+                    let mut v = ima_compress_sample(st, sample_p(frame, ch, 1 + i * 8 + j));
+                    v |= ima_compress_sample(st, sample_p(frame, ch, 1 + i * 8 + j + 1)) << 4;
+                    out.push(v);
+                }
+            }
+        }
+        out
+    }
+
+    fn encode_ima_qt(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let channels = frame.channels.max(1) as usize;
+        let mut pb = PutBitContext::with_capacity(34 * channels);
+        for ch in 0..channels {
+            let st = &mut self.status[ch];
+            pb.put_bits(9, ((st.prev_sample as u32) & 0xFFFF) as u64 >> 7);
+            pb.put_bits(7, st.step_index as u64);
+            for i in (0..64).step_by(2) {
+                let t1 = ima_qt_compress_sample(st, sample_p(frame, ch, i));
+                let t2 = ima_qt_compress_sample(st, sample_p(frame, ch, i + 1));
+                pb.put_bits(4, t2 as u64);
+                pb.put_bits(4, t1 as u64);
+            }
+        }
+        pb.flush_put_bits();
+        pb.output().to_vec()
+    }
+
+    fn encode_ms(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let channels = frame.channels.max(1) as usize;
+        let mut out = Vec::with_capacity(self.block_size);
+        let mut pos = 0usize;
+        for i in 0..channels {
+            out.push(0u8); // predictor index 0
+            self.status[i].coeff1 = MS_COEFF1[0] as i32;
+            self.status[i].coeff2 = MS_COEFF2[0] as i32;
+        }
+        for i in 0..channels {
+            if self.status[i].idelta < 16 {
+                self.status[i].idelta = 16;
+            }
+            out.extend_from_slice(&(self.status[i].idelta as u16).to_le_bytes());
+        }
+        for i in 0..channels {
+            self.status[i].sample2 = sample_i(frame, pos) as i32;
+            pos += 1;
+        }
+        for i in 0..channels {
+            self.status[i].sample1 = sample_i(frame, pos) as i32;
+            pos += 1;
+            out.extend_from_slice(&(self.status[i].sample1 as u16).to_le_bytes());
+        }
+        for i in 0..channels {
+            out.extend_from_slice(&(self.status[i].sample2 as u16).to_le_bytes());
+        }
+        let st = usize::from(channels == 2);
+        for _ in 7 * channels..self.block_size {
+            let hi = ms_compress_sample(&mut self.status[0], sample_i(frame, pos));
+            pos += 1;
+            let lo = ms_compress_sample(&mut self.status[st], sample_i(frame, pos));
+            pos += 1;
+            out.push((hi << 4) | lo);
+        }
+        out
+    }
+
+    fn encode_yamaha(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let channels = frame.channels.max(1) as usize;
+        let n = frame.nb_samples.max(0) as usize / 2;
+        let st = usize::from(channels == 2);
+        let mut pos = 0usize;
+        let mut out = Vec::with_capacity(n * channels);
+        for _ in 0..n * channels {
+            let hi = yamaha_compress_sample(&mut self.status[0], sample_i(frame, pos));
+            pos += 1;
+            let lo = yamaha_compress_sample(&mut self.status[st], sample_i(frame, pos));
+            pos += 1;
+            out.push(hi | (lo << 4));
+        }
+        out
+    }
+
+    /// IMA nibble stream packed 4 bits per sample, channels interleaved
+    /// (`ADPCM_IMA_SSI`).
+    fn encode_ima_ssi(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let channels = frame.channels.max(1) as usize;
+        let n = frame.nb_samples.max(0) as usize;
+        let mut pb = PutBitContext::with_capacity((n * channels + 1) / 2);
+        let mut pos = 0usize;
+        for _ in 0..n {
+            for ch in 0..channels {
+                let v = ima_qt_compress_sample(&mut self.status[ch], sample_i(frame, pos));
+                pb.put_bits(4, v as u64);
+                pos += 1;
+            }
+        }
+        pb.flush_put_bits();
+        pb.output().to_vec()
+    }
+
+    /// `ADPCM_IMA_ALP`: pairs of samples per channel, byte-packed.
+    fn encode_ima_alp(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let channels = frame.channels.max(1) as usize;
+        let n = frame.nb_samples.max(0) as usize;
+        let st = usize::from(channels == 2);
+        let mut pb = PutBitContext::with_capacity((n * channels + 1) / 2);
+        let mut pos = 0usize;
+        for _ in 0..n / 2 {
+            for ch in 0..channels {
+                let a = ima_alp_compress_sample(&mut self.status[ch], sample_i(frame, pos));
+                pb.put_bits(4, a as u64);
+                pos += 1;
+                let b = ima_alp_compress_sample(&mut self.status[ch], sample_i(frame, pos + st));
+                pb.put_bits(4, b as u64);
+            }
+            pos += channels;
+        }
+        pb.flush_put_bits();
+        pb.output().to_vec()
+    }
+
+    /// `ADPCM_IMA_APM`: IMA QT nibbles, pairs of samples per channel.
+    fn encode_ima_apm(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let channels = frame.channels.max(1) as usize;
+        let n = frame.nb_samples.max(0) as usize;
+        let st = usize::from(channels == 2);
+        let mut pb = PutBitContext::with_capacity((n * channels + 1) / 2);
+        let mut pos = 0usize;
+        for _ in 0..n / 2 {
+            for ch in 0..channels {
+                let a = ima_qt_compress_sample(&mut self.status[ch], sample_i(frame, pos));
+                pb.put_bits(4, a as u64);
+                pos += 1;
+                let b = ima_qt_compress_sample(&mut self.status[ch], sample_i(frame, pos + st));
+                pb.put_bits(4, b as u64);
+            }
+            pos += channels;
+        }
+        pb.flush_put_bits();
+        pb.output().to_vec()
+    }
+
+    /// `ADPCM_IMA_WS`: like WAV but the two nibbles are emitted high-first.
+    fn encode_ima_ws(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let channels = frame.channels.max(1) as usize;
+        let n = frame.nb_samples.max(0) as usize;
+        let st = usize::from(channels == 2);
+        let mut pb = PutBitContext::with_capacity((n * channels + 1) / 2);
+        let mut pos = 0usize;
+        for _ in 0..n / 2 {
+            for ch in 0..channels {
+                let t1 = ima_compress_sample(&mut self.status[ch], sample_i(frame, pos));
+                pos += 1;
+                let t2 = ima_compress_sample(&mut self.status[ch], sample_i(frame, pos + st));
+                pb.put_bits(4, t2 as u64);
+                pb.put_bits(4, t1 as u64);
+            }
+            pos += channels;
+        }
+        pb.flush_put_bits();
+        pb.output().to_vec()
+    }
+
+    /// `ADPCM_IMA_AMV`: 8-byte header (prev sample, step, 0, frame size)
+    /// followed by high-nibble-first IMA nibbles.
+    fn encode_ima_amv(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let n = frame.nb_samples.max(0) as usize;
+        let mut out = Vec::with_capacity(8 + (n + 1) / 2);
+        let st = &mut self.status[0];
+        st.prev_sample = sample_i(frame, 0) as i32;
+        out.extend_from_slice(&(st.prev_sample as i16).to_le_bytes());
+        out.push(st.step_index as u8);
+        out.push(0);
+        out.extend_from_slice(&(self.block_size as u32).to_le_bytes());
+        let mut pos = 0usize;
+        for _ in 0..(n >> 1) {
+            let mut nibble = ima_compress_sample(st, sample_i(frame, pos)) << 4;
+            pos += 1;
+            nibble |= ima_compress_sample(st, sample_i(frame, pos)) & 0x0F;
+            pos += 1;
+            out.push(nibble);
+        }
+        if self.block_size & 1 != 0 {
+            let nibble = ima_compress_sample(st, sample_i(frame, pos)) << 4;
+            out.push(nibble);
+        }
+        out
+    }
+
+    /// `ADPCM_ARGO`: per channel, brute-force the (shift, flag) pair that
+    /// minimizes the reconstruction error, then emit that block.
+    fn encode_argo(&mut self, frame: &AVFrame) -> Vec<u8> {
+        let channels = frame.channels.max(1) as usize;
+        let n = frame.nb_samples.max(0) as usize;
+        let mut pb = PutBitContext::with_capacity(17 * channels);
+        for ch in 0..channels {
+            let samples: Vec<i16> = (0..n).map(|i| sample_p(frame, ch, i)).collect();
+            let mut error = i64::MAX;
+            let mut shift = 2i32;
+            let mut flag = false;
+            let saved1 = self.status[ch].sample1;
+            let saved2 = self.status[ch].sample2;
+            for s in 2..18 {
+                for f in 0..2 {
+                    if error == 0 {
                         break;
                     }
-                }
-                if pos >= n && ch + 1 < channels {
-                    // pad remaining channels in this block with predictor-hold bytes so decoder block alignment holds
-                    // (each remaining channel gets its 4 block bytes - but decoder stops at packet end; emitting pads keeps roundtrip sample counts exact only for full blocks. For simplicity emit hold bytes for remaining channels in this block.)
-                    for ch2 in (ch + 1)..channels {
-                        for _ in 0..4 {
-                            out.push(0);
-                            let cs = &mut self.status[ch2];
-                            let _ = ima_qt_expand_nibble(cs, 0);
-                            let _ = ima_qt_expand_nibble(cs, 0);
-                        }
+                    self.status[ch].sample1 = saved1;
+                    self.status[ch].sample2 = saved2;
+                    let tmperr =
+                        argo_compress_block(&mut self.status[ch], None, &samples, s, f == 1);
+                    if tmperr < error {
+                        shift = s;
+                        flag = f == 1;
+                        error = tmperr;
                     }
+                }
+                if error == 0 {
                     break;
                 }
             }
+            self.status[ch].sample1 = saved1;
+            self.status[ch].sample2 = saved2;
+            argo_compress_block(&mut self.status[ch], Some(&mut pb), &samples, shift, flag);
         }
-        Ok(out)
+        pb.flush_put_bits();
+        pb.output().to_vec()
+    }
+
+    fn encode_frame(&mut self, frame: &AVFrame) -> Result<Vec<u8>, i32> {
+        match self.codec_id {
+            AV_CODEC_ID_ADPCM_IMA_WAV => Ok(self.encode_ima_wav(frame)),
+            AV_CODEC_ID_ADPCM_IMA_QT => Ok(self.encode_ima_qt(frame)),
+            AV_CODEC_ID_ADPCM_MS => Ok(self.encode_ms(frame)),
+            AV_CODEC_ID_ADPCM_YAMAHA => Ok(self.encode_yamaha(frame)),
+            AV_CODEC_ID_ADPCM_IMA_SSI => Ok(self.encode_ima_ssi(frame)),
+            AV_CODEC_ID_ADPCM_IMA_ALP => Ok(self.encode_ima_alp(frame)),
+            AV_CODEC_ID_ADPCM_IMA_APM => Ok(self.encode_ima_apm(frame)),
+            AV_CODEC_ID_ADPCM_IMA_WS => Ok(self.encode_ima_ws(frame)),
+            AV_CODEC_ID_ADPCM_IMA_AMV => Ok(self.encode_ima_amv(frame)),
+            AV_CODEC_ID_ADPCM_ARGO => Ok(self.encode_argo(frame)),
+            _ => Err(-22),
+        }
     }
 }
 
@@ -518,10 +947,7 @@ impl Encoder for AdpcmEncoder {
                 Ok(())
             }
             Some(f) => {
-                if self.codec_id != AV_CODEC_ID_ADPCM_IMA_WAV {
-                    return Err(-22);
-                }
-                let data = self.encode_ima_wav(f)?;
+                let data = self.encode_frame(f)?;
                 let mut pkt = AVPacket::new(&data);
                 pkt.pts = f.pts;
                 pkt.dts = f.pts;
@@ -552,7 +978,19 @@ impl Encoder for AdpcmEncoder {
     }
 
     fn name(&self) -> &'static str {
-        "adpcm_ima_wav"
+        match self.codec_id {
+            AV_CODEC_ID_ADPCM_IMA_WAV => "adpcm_ima_wav",
+            AV_CODEC_ID_ADPCM_IMA_QT => "adpcm_ima_qt",
+            AV_CODEC_ID_ADPCM_MS => "adpcm_ms",
+            AV_CODEC_ID_ADPCM_YAMAHA => "adpcm_yamaha",
+            AV_CODEC_ID_ADPCM_IMA_SSI => "adpcm_ima_ssi",
+            AV_CODEC_ID_ADPCM_IMA_ALP => "adpcm_ima_alp",
+            AV_CODEC_ID_ADPCM_IMA_APM => "adpcm_ima_apm",
+            AV_CODEC_ID_ADPCM_IMA_WS => "adpcm_ima_ws",
+            AV_CODEC_ID_ADPCM_IMA_AMV => "adpcm_ima_amv",
+            AV_CODEC_ID_ADPCM_ARGO => "adpcm_argo",
+            _ => "adpcm",
+        }
     }
 }
 
@@ -577,7 +1015,7 @@ mod tests {
 
     #[test]
     fn ms_expand_silence_holds() {
-        let mut cs = ChanStatus { sample1: 1000, sample2: 1000, coeff1: 256, coeff2: 0, idelta: 16, predictor: 0, step_index: 0 };
+        let mut cs = ChanStatus { sample1: 1000, sample2: 1000, coeff1: 256, coeff2: 0, idelta: 16, predictor: 0, step_index: 0, step: 0, prev_sample: 0 };
         // predictor = (1000*256)>>6=4000; nibble 0 -> +0 => 4000
         assert_eq!(ms_expand_nibble(&mut cs, 0), 4000);
     }
@@ -619,3 +1057,4 @@ mod tests {
         assert!(maxerr < 2500, "maxerr {}", maxerr);
     }
 }
+
