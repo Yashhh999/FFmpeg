@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod aliaspix;
 pub mod dpx;
 pub mod pcx;
 pub mod png;
@@ -26,6 +27,7 @@ pub mod xbm;
 pub use bmp::{decode_bmp, encode_bmp, BmpDecoder, BmpEncoder};
 pub use gif::{decode_gif, GifDecoder};
 pub use sgi::SgiDecoder;
+pub use aliaspix::AliasPixEncoder;
 pub use dpx::DpxDecoder;
 pub use pcx::PcxDecoder;
 pub use pnm::PnmDecoder;

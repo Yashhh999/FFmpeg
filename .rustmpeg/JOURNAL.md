@@ -2536,3 +2536,7 @@
 - Speex traps: multicomb discards the first interp_pitch return; stereo multi-frame expansion overlaps the next frame's decode offset.
 - Y4M traps: C tag matched by prefix in table order; chroma_location only overwritten when specified; sscanf/strtol partial-update quirks; pts is position-derived; header limits 127/79.
 - H.264 deblock: the C skips edges with tc_orig == -1 (bS == 0), so a wrong tc0[0] only shows on inter edges.
+
+## wave-61 - Alias PIX encoder (2026-12-16)
+- [DONE] aliaspixenc.c -> codecs-image/src/aliaspix.rs. 9 byte-identical fixtures + reject/validate tests (18).
+- Traps: header has no magic (be16 w, be16 h, be32 offset, be16 bits); count byte is always a run (0x80 is a run of 128); bgr24/gray8 only, no palette trailer; rows re-scanned independently, runs capped 255.

@@ -1652,10 +1652,10 @@
    "c_file": "libavcodec/aliaspixenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/aliaspix.rs (AliasPixEncoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-61: Alias PIX encoder: bgr24/gray8 only (CODEC_PIXFMTS), 10-byte header (be16 w, be16 h, be32 0 offset, be16 bits), per-row RLE runs capped at 255, count byte is always a run (0x80 included), no palette trailer. 9 oracle fixtures byte-identical + validate/reject tests (18 tests). Traps: no magic, no literal escape; C int overflow replicated with wrapping_mul; KEY set by the generic encode layer."
   },
   {
    "c_file": "libavcodec/allcodecs.c",

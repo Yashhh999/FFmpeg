@@ -1,0 +1,12 @@
+# oracle fixture: system ffmpeg 9.1
+cmd ffmpeg -f rawvideo -pix_fmt gray -s 128x1 -framerate 1 -i aliaspix_128x1_gray8_count80.raw -c:v alias_pix -f image2pipe aliaspix_128x1_gray8_count80.pix
+codec alias_pix
+w 128
+h 1
+pix gray
+frames 1
+pts 7
+tb 1/25
+flags 1
+in 4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c
+pkt 00800001000000000008804c

@@ -1,0 +1,12 @@
+# oracle fixture: system ffmpeg 9.1
+cmd ffmpeg -f rawvideo -pix_fmt bgr24 -s 1x1 -framerate 1 -i aliaspix_1x1_bgr24.raw -c:v alias_pix -f image2pipe aliaspix_1x1_bgr24.pix
+codec alias_pix
+w 1
+h 1
+pix bgr24
+frames 1
+pts 7
+tb 1/25
+flags 1
+in 0000fe
+pkt 00010001000000000018010000fe
