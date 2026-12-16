@@ -2417,28 +2417,28 @@
    "c_file": "libavcodec/atrac3plus.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/atrac3plus.rs + atrac3plus_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: ATRAC3+ channel-unit parse (word length, scale factors, code tables, spectrum), gain control (npoints/levels/loc), GHA tone parse, VLC construction, 48-wave limit. Oracle: 5 tests - stereo 44.1k maxerr 9.3e-9, mono crafted 1.9e-9, rich prefix (39 packets of a real .aa3, frames 37-38 after state build-up) 7.5e-8; bad-start-bit rejection and garbage no-panic. Offline: 7 real samples (~3600 frames) worst maxerr 1.8e-7 vs the Gyan 9.1 binary."
   },
   {
    "c_file": "libavcodec/atrac3plusdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/atrac3plus.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: Atrac3PlusDecoder (Decoder trait): codecpar-driven init (block_align/channels/rate; extradata intentionally unused like upstream), channel block maps (mono/stereo + 3/4/6/7/8ch layouts), FLTP frame assembly, joint-stereo swap/negate. Not supported (documented): AL lossless residual (core layer only), channel-unit extension (PATCHWELCOME as upstream), GHA amplitude mode 0 (upstream rejects too). Oracle-covered. Caveat: a GHA tone frame in 0111019293.aa3 (packet 870) hits upstream's Too many tones check in this port and a from-source reference build while the shipped Gyan binary decodes it - unresolved build/UB-dependent upstream behaviour; all non-tone content is oracle-exact."
   },
   {
    "c_file": "libavcodec/atrac3plusdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/atrac3plus.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-55: IMDCT (128->256 full + windowing), IPQF, power compensation, tone synthesis, gain compensation. Traps: IPQF ring is mod 24 advancing by 2 per FIR tap; odd subbands reverse their spectrum; full IMDCT is built by mirroring around len/2. Oracle-covered."
   },
   {
    "c_file": "libavcodec/atrac9dec.c",

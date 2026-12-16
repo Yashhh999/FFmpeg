@@ -2281,3 +2281,9 @@
 - Oracle: 7 tests - roundtrip via our AC-3 decoder gain 1.0 rel RMS 4e-5..2e-3, CRC property, golden hash; system ffmpeg 9.1 decodes all fixtures at unity gain. 48/44.1/32k, mono..5.1, 32-640kbps. Limits: AC-3 only, no dynrange/delta bit alloc, long blocks only.
 - Traps: 9.1 av_clip_uintp2 saturates negatives; 44.1k 834/836 frame alternation; ceil((n+256)/1536) delay frames.
 
+
+## wave-55h - ATRAC3+ (2026-12-16)
+- [DONE] libavcodec/atrac3plus.c + atrac3plusdec.c + atrac3plusdsp.c -> atrac3plus.rs + atrac3plus_tables.rs. Channel units, word lengths, scale factors, code tables, spectrum, gain control, GHA tones, power compensation, IMDCT, IPQF, joint stereo, multichannel maps, FLTP.
+- Oracle: 5 tests - stereo 44.1k 9.3e-9, mono 1.9e-9, rich prefix 7.5e-8; offline ~3600 frames of 7 real samples worst 1.8e-7. Limits: no AL lossless residual, no channel-unit extension, GHA amplitude mode 0 (upstream rejects).
+- Caveat: one GHA tone frame (0111019293.aa3 pkt 870) hits Too many tones in this port and a from-source reference while the Gyan binary decodes it; tables identical - likely upstream build/UB-dependent behaviour.
+
