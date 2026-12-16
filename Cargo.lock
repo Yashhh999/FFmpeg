@@ -107,6 +107,7 @@ name = "rustmpeg-formats-ape"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
+ "rustmpeg-codecs-audio",
  "rustmpeg-format-core",
  "rustmpeg-util",
 ]
@@ -180,6 +181,15 @@ dependencies = [
 
 [[package]]
 name = "rustmpeg-formats-mpegts"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-ogg"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",

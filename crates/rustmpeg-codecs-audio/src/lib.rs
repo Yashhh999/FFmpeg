@@ -61,6 +61,7 @@ pub mod dca;
 pub mod atrac3plus;
 pub mod ac3enc;
 pub mod alac;
+pub mod wmapro;
 pub mod ilbcdec;
 pub mod gsm;
 pub mod gsm_tables;
