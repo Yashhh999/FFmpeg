@@ -2508,3 +2508,8 @@
 ## wave-57c - subtitle encoders (2026-12-16)
 - [DONE] assenc.c, srtenc.c, webvttenc.c, movtextenc.c, dvdsubenc.c, xsubenc.c, ass_split.c -> subtitle_enc.rs. 16/16 isolated oracle tests.
 - Traps: SRT numeric payload line cached/dropped; duration fill after sorting; WebVTT pos after consumed chunk; ASS extradata includes the post-Format trailer.
+
+## wave-59 - H.264 baseline, WMV1/2 + MS-MPEG4 decoders (2026-12-16)
+- [DONE] msmpeg4dec.c (v2/v3/WMV1 pixel-exact; v1 unverified), wmv2dec.c (7 fixtures exact), h264_cavlc.c. [PARTIAL] h264dec.c/h264_slice.c/h264_loopfilter.c stay PENDING: baseline CAVLC exact except inter-MB deblocking maxdiff 2; CABAC/B-slices/PAFF/8x8-inter/4:2:2+ not implemented.
+- WMV traps: WMV2 has its own IDCT; no-round xy2 adds 1; AVI extradata is strf[40:]; V3 DC scaling depends on workaround_bugs autodetect.
+- H.264 traps: scan8 is 8x8-group interleaved; left_block_options entries are expressions; `if (mb_skip_run--)` post-decrements at 0; ref_cache rows duplicate [a,a,b,b]; get_ue_golomb_31 skips lz+1 then reads lz; h_loop_filter_luma filters a vertical edge; chroma MC width depends on partition.

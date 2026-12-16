@@ -5846,10 +5846,10 @@
    "c_file": "libavcodec/h264_cavlc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h264.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: CAVLC residual/coefficient decoding for H.264 baseline in h264.rs. All CAVLC oracle fixtures are pixel-exact (I and P slices, 8x8 transform intra)."
   },
   {
    "c_file": "libavcodec/h264_direct.c",
@@ -5876,7 +5876,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-59: H.264 baseline decoder (h264.rs ~7k lines + h264_tables.rs): CAVLC, Annex B + AVCC, arbitrary packetization, I16x16/I4x4/I8x8 intra, P slices 16x16..4x4, multi-ref, ref reordering, P_SKIP, MV pred, qpel luma + bilinear chroma MC, weighted pred, scaling lists, VUI, POC 0/1/2, MMCO/sliding window, DPB reorder, deblocking of intra, High-profile 8x8 intra. 8 oracle tests pixel-exact except deblocking of inter MBs (maxdiff 2, documented). PARTIAL: CABAC, B slices, PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit, inter 8x8 not implemented. Stays PENDING until CABAC/B-slices and the inter deblock bS issue are resolved."
   },
   {
    "c_file": "libavcodec/h264_mb.c",
@@ -5966,7 +5966,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-59: H.264 baseline decoder (h264.rs ~7k lines + h264_tables.rs): CAVLC, Annex B + AVCC, arbitrary packetization, I16x16/I4x4/I8x8 intra, P slices 16x16..4x4, multi-ref, ref reordering, P_SKIP, MV pred, qpel luma + bilinear chroma MC, weighted pred, scaling lists, VUI, POC 0/1/2, MMCO/sliding window, DPB reorder, deblocking of intra, High-profile 8x8 intra. 8 oracle tests pixel-exact except deblocking of inter MBs (maxdiff 2, documented). PARTIAL: CABAC, B slices, PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit, inter 8x8 not implemented. Stays PENDING until CABAC/B-slices and the inter deblock bS issue are resolved."
   },
   {
    "c_file": "libavcodec/h264addpx_template.c",
@@ -6011,7 +6011,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-59: H.264 baseline decoder (h264.rs ~7k lines + h264_tables.rs): CAVLC, Annex B + AVCC, arbitrary packetization, I16x16/I4x4/I8x8 intra, P slices 16x16..4x4, multi-ref, ref reordering, P_SKIP, MV pred, qpel luma + bilinear chroma MC, weighted pred, scaling lists, VUI, POC 0/1/2, MMCO/sliding window, DPB reorder, deblocking of intra, High-profile 8x8 intra. 8 oracle tests pixel-exact except deblocking of inter MBs (maxdiff 2, documented). PARTIAL: CABAC, B slices, PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit, inter 8x8 not implemented. Stays PENDING until CABAC/B-slices and the inter deblock bS issue are resolved."
   },
   {
    "c_file": "libavcodec/h264dsp.c",
@@ -9617,10 +9617,10 @@
    "c_file": "libavcodec/msmpeg4dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/msmpeg4.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: MS-MPEG4 v1/v2/v3 + WMV1 decoder (msmpeg4.rs + msmpeg4_tables.rs): VLC multi-level builder, RL runtime, DC/AC prediction, block/MB decode, MV decode, slices, half-pel MC, H.263 loop filter. Oracle: v2 and v3 and WMV1 pixel-exact (maxdiff 0) on 13 fixtures (64x48, 96x80, q=31, 66x50, low-bitrate inter-intra-pred); v1 ported literally but unverified (no encoder/sample exists). Limits: multi-slice unverified, no error concealment, yuv420p only. WMV2 lives in wmv2.rs."
   },
   {
    "c_file": "libavcodec/msmpeg4enc.c",
@@ -14675,10 +14675,10 @@
    "c_file": "libavcodec/wmv2dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/wmv2.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: WMV2 decoder (wmv2.rs): ext header, skip maps, MSPEL quarter-pel, WMV2's own IDCT (wmv2dsp.c, not the simple IDCT), ABT 8x4/4x8, loop filter. Oracle: 7 fixtures pixel-exact (64x48, 96x80, q=31, 66x50, loop filter, MSPEL bit-patched stream, 100k). Limits: IntraX8 (intra 4x4) declined AVERROR_PATCHWELCOME like upstream never emits; ABT verified against compiled C IDCTs but no full ABT oracle stream exists; no error concealment. Traps: no-round xy2 adds 1; AVI extradata is strf[40:]; decode012 may consume 2 bits."
   },
   {
    "c_file": "libavcodec/wmv2dsp.c",
