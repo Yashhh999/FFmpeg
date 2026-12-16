@@ -9734,19 +9734,19 @@
    "c_file": "libavcodec/msvideo1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/msvideo1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: MS Video 1 codec (msvideo1.rs decoder + msvideo1_enc.rs encoder): pal8, skip/2-color/4-color/8-color block modes, RGB555 palette conversion, encoder mode heuristics, KEY flags, never-panic truncation. Oracle: 23 tests - encoder packets byte-identical, decoder pixel-exact vs ffmpeg 9.1 (the agent died after finishing; verified independently)."
   },
   {
    "c_file": "libavcodec/msvideo1enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/msvideo1_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: MS Video 1 codec (msvideo1.rs decoder + msvideo1_enc.rs encoder): pal8, skip/2-color/4-color/8-color block modes, RGB555 palette conversion, encoder mode heuristics, KEY flags, never-panic truncation. Oracle: 23 tests - encoder packets byte-identical, decoder pixel-exact vs ffmpeg 9.1 (the agent died after finishing; verified independently)."
   },
   {
    "c_file": "libavcodec/mv30.c",

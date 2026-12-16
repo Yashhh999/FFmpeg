@@ -2607,3 +2607,6 @@
 
 ## wave-63 - filter batch 13: colorlevels/deblock/dedot/deflicker/dejudder (2026-12-17)
 - [DONE] 5 filters -> filters13.rs. 28 byte-exact oracle tests (the agent died after finishing; verified independently).
+
+## wave-63 - MS Video 1 decoder + encoder (2026-12-17)
+- [DONE] msvideo1.c, msvideo1enc.c -> codecs-video. 23 oracle tests (encoder byte-identical, decoder pixel-exact). The agent died after finishing; verified independently.
