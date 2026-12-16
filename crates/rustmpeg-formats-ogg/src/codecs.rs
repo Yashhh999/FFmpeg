@@ -14,6 +14,7 @@ pub enum CodecKind {
     Opus,
     Flac,
     Theora,
+    Vp8,
 }
 
 impl CodecKind {
@@ -30,6 +31,7 @@ impl CodecKind {
             CodecKind::Vorbis | CodecKind::Theora => 3,
             CodecKind::Opus => 1,
             CodecKind::Flac => 2,
+            CodecKind::Vp8 => 1,
         }
     }
 
@@ -40,6 +42,7 @@ impl CodecKind {
             CodecKind::Opus => "Opus",
             CodecKind::Flac => "FLAC",
             CodecKind::Theora => "Theora",
+            CodecKind::Vp8 => "VP8",
         }
     }
 
@@ -78,6 +81,10 @@ pub const CODECS: &[CodecDef] = &[
         kind: CodecKind::Opus,
         magic: b"OpusHead",
     },
+    CodecDef {
+        kind: CodecKind::Vp8,
+        magic: b"OVP80",
+    },
 ];
 
 /// `ogg_find_codec`.
@@ -101,6 +108,7 @@ pub fn header(
         CodecKind::Opus => crate::opus::opus_header(d, ctx, idx),
         CodecKind::Flac => crate::flac::flac_header(d, ctx, idx),
         CodecKind::Theora => crate::theora::theora_header(d, ctx, idx),
+        CodecKind::Vp8 => crate::vp8::vp8_header(d, ctx, idx),
     }
 }
 
@@ -116,6 +124,7 @@ pub fn packet(
         CodecKind::Opus => crate::opus::opus_packet(d, ctx, idx),
         CodecKind::Flac => crate::flac::flac_packet(d, ctx, idx),
         CodecKind::Theora => crate::theora::theora_packet(d, ctx, idx),
+        CodecKind::Vp8 => crate::vp8::vp8_packet(d, ctx, idx),
     }
 }
 
@@ -130,6 +139,7 @@ pub fn gptopts(
 ) -> u64 {
     match kind {
         CodecKind::Theora => crate::theora::theora_gptopts(d, ctx, idx, gp, dts),
+        CodecKind::Vp8 => crate::vp8::vp8_gptopts(d, idx, gp, dts),
         _ => {
             if let Some(d) = dts {
                 *d = gp as i64;

@@ -14,13 +14,14 @@
 //!   granule LE64, serial, page sequence, CRC-32 (poly `0x04C11DB7`) over the
 //!   header with a zeroed CRC field plus the payload;
 //! - codec header builders for Vorbis (identification/comment/setup), Opus
-//!   (`OpusHead`/`OpusTags`), FLAC (`\177FLAC` mapping + VorbisComment) and
-//!   Theora (three headers, granule shift/keyframe granule logic).
+//!   (`OpusHead`/`OpusTags`), FLAC (`\177FLAC` mapping + VorbisComment),
+//!   Theora (three headers, granule shift/keyframe granule logic) and VP8
+//!   (`OggVP8` identification/comment headers, granule packing).
 //!
-//! Not ported (documented scope): the Speex and VP8 mappings (the demuxer
-//! does not support them either; `write_header` rejects them), chapters in
-//! Vorbis comments (the core context has no `AVChapter`), and seeking (Ogg
-//! output is sequential).
+//! Not ported (documented scope): the Speex mapping (the demuxer does not
+//! support it either; `write_header` rejects it), chapters in Vorbis
+//! comments (the core context has no `AVChapter`), and seeking (Ogg output
+//! is sequential).
 use rustmpeg_codec_core::codec_id::{
     AV_CODEC_ID_FLAC, AV_CODEC_ID_OPUS, AV_CODEC_ID_THEORA, AV_CODEC_ID_VORBIS,
     AV_CODEC_ID_VP8, AVMEDIA_TYPE_AUDIO,
@@ -116,7 +117,7 @@ pub struct OggStreamContext {
 }
 
 impl OggStreamContext {
-    fn new(stream_index: i32) -> Self {
+    pub(crate) fn new(stream_index: i32) -> Self {
         Self {
             page_counter: 0,
             header: [None, None, None],
@@ -186,7 +187,7 @@ fn bitexact_serial(oggstream: &OggStreamContext, seed: u32) -> u32 {
 
 /// `ogg_write_vorbiscomment`: `offset` reserved bytes (for the codec magic),
 /// the comment body, then an optional framing bit.
-fn write_vorbiscomment(
+pub(crate) fn write_vorbiscomment(
     offset: usize,
     bitexact: bool,
     meta: &[(String, String)],
@@ -395,13 +396,19 @@ impl OggMuxer {
 
             if !matches!(
                 st.codecpar.codec_id,
-                AV_CODEC_ID_VORBIS | AV_CODEC_ID_THEORA | AV_CODEC_ID_FLAC | AV_CODEC_ID_OPUS
+                AV_CODEC_ID_VORBIS
+                    | AV_CODEC_ID_THEORA
+                    | AV_CODEC_ID_FLAC
+                    | AV_CODEC_ID_OPUS
+                    | AV_CODEC_ID_VP8
             ) {
-                // EINVAL, like upstream for unsupported codecs (Speex and
-                // VP8 mappings are not ported here).
+                // EINVAL, like upstream for unsupported codecs (the Speex
+                // mapping is not ported here).
                 return Err(-22);
             }
-            if st.codecpar.extradata.is_empty() {
+            // VP8 is the only mapping that does not need extradata: its
+            // headers are built from the codec parameters.
+            if st.codecpar.extradata.is_empty() && st.codecpar.codec_id != AV_CODEC_ID_VP8 {
                 return Err(AVERROR_INVALIDDATA);
             }
 
@@ -413,6 +420,9 @@ impl OggMuxer {
                 }
                 AV_CODEC_ID_OPUS => {
                     build_opus_headers(&st.codecpar, &mut oggstream, bitexact, &st.metadata)?;
+                }
+                AV_CODEC_ID_VP8 => {
+                    crate::vp8::build_vp8_headers(st, &mut oggstream, bitexact)?;
                 }
                 _ => build_xiph_headers(st, &mut oggstream, bitexact)?,
             }
@@ -775,6 +785,8 @@ impl OggMuxer {
                 st.time_base,
             );
             pkt.pts.wrapping_add(pkt.duration).wrapping_add(pad)
+        } else if codec_id == AV_CODEC_ID_VP8 {
+            crate::vp8::vp8_granule(&self.streams[si], pkt)
         } else {
             pkt.pts.wrapping_add(pkt.duration)
         };

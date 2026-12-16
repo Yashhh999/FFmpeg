@@ -2409,3 +2409,9 @@
 - Limits: 5.3k G.723.1 not implemented upstream (PATCHWELCOME reproduced); 9.1 registers only dsd_msbf encoder; DSD libavcodec/dsd.c (dsd2pcm) remains PENDING (raw passthrough only).
 - Traps: encoder dither tables are not the invert-factor copies in aptx_tables; G.723.1 has two FIR/IIR memory pairs and av_clipl_int32(temp*2) needs an i64 product; partial frames zero-extended; out-of-range pitch lags zero-filled.
 
+
+## wave-57d - Ogg VP8 mapping demux + mux (2026-12-16)
+- [DONE] libavformat/ogg/demuxer/vp8.c + ogg/muxer/vp8.c -> rustmpeg-formats-ogg/src/vp8.rs (+ codecs/demux/mux dispatch). OVP80 ident (26B) + comment headers, keyframe tag, granule->pts with invcnt/dist, page-completion pos, VP8 granule packing, keyframe page flush.
+- Oracle: 5 libvpx fixtures (10/25 fps, two resolutions, metadata, 20 frames/2 keyframes): probe/codecpar/time_base/packets match ffprobe; keyframe seek; corrupt never panics; all 5 remux BYTE-IDENTICAL with -fflags +bitexact.
+- Traps: pos is sync_pos (shared per page); granule is page end, invisible frames subtract 1; granule 0 wraps u64 -> NOPTS; muxer reads AVStream SAR not codecpar; VP8 is the only mapping that bypasses ogg_init extradata; comment prefix 0x4f VP80 02 20.
+

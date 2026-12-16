@@ -24809,10 +24809,10 @@
    "c_file": "libavformat/ogg/demuxer/vp8.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/vp8.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: Ogg VP8 demux mapping: OVP80 identification header (26 bytes, width/height/SAR/framerate->time_base den/num via av_reduce), comment header, 1 header packet, packet framing with keyframe tag bit, page granule -> pts (unsigned wrap guard, invcnt subtraction), dist==0 keyframe marking, keyframe validation, packet pos = page completion offset. Oracle: 4 tests over 5 libvpx/ogg fixtures (64x48/96x80 10fps, 25fps time base, metadata, 20-frame second keyframe): probe 100, codecpar, time_base, start_pts/duration_ts, packet bytes/pts/dts/size/duration/key/pos all match ffprobe; keyframe seek lands on next VP8 keyframe; corrupt input never panics. Limit: need_parsing not modelled; binary-search seek not implemented in crate (pre-existing); extradata empty by design. Traps: pos is sync_pos (packets sharing a page share pos), granule is page-end and invisible frames subtract 1, granule 0 wraps u64 -> NOPTS via >INT64_MAX."
   },
   {
    "c_file": "libavformat/ogg/muxer.c",
@@ -24872,10 +24872,10 @@
    "c_file": "libavformat/ogg/muxer/vp8.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/vp8.rs + mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: Ogg VP8 mux mapping: OVP80 headers (26-byte ident + comment), granule packing with show_frame/invcnt/dist and previous granule, page flush on VP8 keyframes/VFR before buffering, no extradata requirement in ogg_init, comment header prefix 0x4f 'VP80' 02 20. Oracle: all 5 fixtures remux BYTE-IDENTICAL to `ffmpeg -c copy -fflags +bitexact -f ogg` (MD5s match; 64x48 fixture compared byte-for-byte), one embedded full remux. Traps: muxer header reads AVStream.sample_aspect_ratio not codecpar; bitexact needed for deterministic serial/vendor; remux harness must copy stream SAR."
   },
   {
    "c_file": "libavformat/oma.c",

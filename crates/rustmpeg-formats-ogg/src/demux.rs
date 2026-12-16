@@ -690,7 +690,7 @@ impl OggDemuxer {
         pts
     }
 
-    /// `ogg_validate_keyframe` (Theora/VP8 only; VP8 is unsupported here).
+    /// `ogg_validate_keyframe` (Theora/VP8 only).
     fn validate_keyframe(
         &mut self,
         ctx: &AVFormatContext,
@@ -705,6 +705,11 @@ impl OggDemuxer {
             AV_CODEC_ID_THEORA => {
                 let os = &self.streams[idx];
                 (os.pflags & pkt_flag::KEY != 0) != (os.buf[pstart] & 0x40 == 0)
+            }
+            AV_CODEC_ID_VP8 => {
+                let os = &self.streams[idx];
+                // VP8 key frames have bit 0 of the frame tag clear.
+                (os.pflags & pkt_flag::KEY != 0) != (os.buf[pstart] & 1 == 0)
             }
             _ => false,
         };
