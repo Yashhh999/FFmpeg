@@ -2584,3 +2584,7 @@
 ## wave-62 - AVUI/bitpacked/MSRLE encoders (2026-12-16)
 - [DONE] avuienc.c, bitpacked_enc.c, msrleenc.c -> codecs-video. 19 oracle tests, all packets byte-identical.
 - Traps: AVUI init condition is width!=720 || (h!=486 && h!=576); interlaced AVUI uses bottom-field-first and leaves the last 4 bytes untouched; bitpacked packet size uses bits_per_coded_sample; MSRLE write_yskip rewinds the buffer and KEY comes from got_keyframe.
+
+## wave-62 - PNM/PAM/QOI/LJPEG encoders (2026-12-17)
+- [DONE] pnmenc.c, pamenc.c, qoienc.c, ljpegenc.c -> codecs-image. 70 oracle tests, 56 fixtures byte-identical.
+- Traps: JPEG APP0 length includes its own 2 bytes (SAR at 14..17); -aspect sets DAR so 64x48 gives SAR 3/4; YA8 is 56; PFM is bottom-up R,G,B=planes 2,0,1 native-endian; PHM uses the truncating half table; pred is a real option (record it in fixtures); testsrc2 rounds odd sizes (crop from rgb24).

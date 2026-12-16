@@ -4,9 +4,11 @@
 
 pub mod aliaspix;
 pub mod dpx;
+pub mod ljpeg;
 pub mod pcx;
 pub mod png;
 pub mod pnm;
+pub mod qoi;
 pub mod vbn;
 pub mod xface;
 pub mod xface_tables;
@@ -30,7 +32,9 @@ pub use sgi::SgiDecoder;
 pub use aliaspix::AliasPixEncoder;
 pub use dpx::DpxDecoder;
 pub use pcx::PcxDecoder;
-pub use pnm::PnmDecoder;
+pub use pnm::{PamEncoder, PnmDecoder, PnmEncoder};
+pub use qoi::QoiEncoder;
+pub use ljpeg::LjpegEncoder;
 pub use vbn::VbnDecoder;
 pub use wbmp::WbmpDecoder;
 pub use xface::XfaceDecoder;

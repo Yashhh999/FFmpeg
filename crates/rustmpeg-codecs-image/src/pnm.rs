@@ -6,7 +6,7 @@ use rustmpeg_codec_core::codec_id::{
     AV_CODEC_ID_PHM, AV_CODEC_ID_PPM,
 };
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
 use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 use std::collections::VecDeque;
@@ -580,3 +580,508 @@ impl Decoder for PnmDecoder {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Encoders (pnmenc.c / pamenc.c)
+// ---------------------------------------------------------------------------
+
+/// `AVERROR(EINVAL)` (POSIX errno 22).
+const AVERROR_EINVAL: i32 = -22;
+
+// Formats not exported as constants by rustmpeg-util::pixfmt.
+const AV_PIX_FMT_GBRPF32BE: i32 = 174;
+const AV_PIX_FMT_GBRPF32LE: i32 = 175;
+const AV_PIX_FMT_GRAYF32BE: i32 = 182;
+const AV_PIX_FMT_GRAYF32LE: i32 = 183;
+const AV_PIX_FMT_YUV420P16BE: i32 = 46;
+
+#[cfg(target_endian = "big")]
+const AV_PIX_FMT_GBRPF32_NATIVE: i32 = AV_PIX_FMT_GBRPF32BE;
+#[cfg(target_endian = "little")]
+const AV_PIX_FMT_GBRPF32_NATIVE: i32 = AV_PIX_FMT_GBRPF32LE;
+#[cfg(target_endian = "big")]
+const AV_PIX_FMT_GRAYF32_NATIVE: i32 = AV_PIX_FMT_GRAYF32BE;
+#[cfg(target_endian = "little")]
+const AV_PIX_FMT_GRAYF32_NATIVE: i32 = AV_PIX_FMT_GRAYF32LE;
+
+/// Row slice `[y*linesize, +len)` of a plane; negative linesizes are not
+/// representable in the safe frame model and are rejected like other
+/// out-of-range accesses (upstream would read the flipped row).
+fn frame_row(frame: &AVFrame, plane: usize, y: usize, len: usize) -> Result<&[u8], i32> {
+    let ls = frame.linesize[plane];
+    if ls < 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let off = y
+        .checked_mul(ls as usize)
+        .ok_or(AVERROR_INVALIDDATA)?;
+    let end = off.checked_add(len).ok_or(AVERROR_INVALIDDATA)?;
+    frame.plane(plane).get(off..end).ok_or(AVERROR_INVALIDDATA)
+}
+
+/// `float2half()` from libavutil/float2half.h. The oracle build has
+/// `HAVE_FAST_FLOAT16 == 0` (verified byte-exactly against PHM packets), so
+/// the table lookup path is the one ported here.
+fn float2half(f: u32) -> u16 {
+    f32_to_f16_table(f)
+}
+
+/// Bit-exact port of the `Float2HalfTables` lookup (truncating).
+fn f32_to_f16_table(f: u32) -> u16 {
+    let idx = ((f >> 23) & 0x1ff) as usize;
+    let i = (idx & 0xff) as i32;
+    let sign = (idx & 0x100) as u32;
+    let e = i - 127;
+    let (base, shift) = if e < -24 {
+        (0x0000u32, 24u32)
+    } else if e < -14 {
+        (0x0400u32 >> (-e - 14), (-e - 1) as u32)
+    } else if e <= 15 {
+        (((e + 15) as u32) << 10, 13)
+    } else if e < 128 {
+        (0x7c00u32, 24)
+    } else {
+        (0x7c00u32, 13)
+    };
+    let base = if sign != 0 { base | 0x8000 } else { base };
+    (base + ((f & 0x007f_ffff) >> shift)) as u16
+}
+
+/// Row slice of a float plane following the C pointer arithmetic
+/// (`ptr += linesize/4` in float units), so a non-multiple-of-4 linesize
+/// truncates exactly like upstream.
+fn float_row(
+    frame: &AVFrame,
+    plane: usize,
+    row: usize,
+    h: usize,
+    bottom_up: bool,
+) -> Result<&[u8], i32> {
+    let ls = frame.linesize[plane];
+    if ls < 0 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let step = (ls / 4) as usize * 4;
+    let off = if bottom_up {
+        let base = (ls as usize)
+            .checked_mul(h - 1)
+            .ok_or(AVERROR_INVALIDDATA)?;
+        let sub = row.checked_mul(step).ok_or(AVERROR_INVALIDDATA)?;
+        base.checked_sub(sub).ok_or(AVERROR_INVALIDDATA)?
+    } else {
+        row.checked_mul(step).ok_or(AVERROR_INVALIDDATA)?
+    };
+    frame.plane(plane).get(off..).ok_or(AVERROR_INVALIDDATA)
+}
+
+fn pnm_fmt_accepted(codec_id: i32, fmt: i32) -> bool {
+    if codec_id == AV_CODEC_ID_PGM {
+        fmt == AV_PIX_FMT_GRAY8 || fmt == AV_PIX_FMT_GRAY16BE
+    } else if codec_id == AV_CODEC_ID_PGMYUV {
+        fmt == AV_PIX_FMT_YUV420P || fmt == AV_PIX_FMT_YUV420P16BE
+    } else if codec_id == AV_CODEC_ID_PPM {
+        fmt == AV_PIX_FMT_RGB24 || fmt == AV_PIX_FMT_RGB48BE
+    } else if codec_id == AV_CODEC_ID_PBM {
+        fmt == AV_PIX_FMT_MONOWHITE
+    } else if codec_id == AV_CODEC_ID_PFM {
+        fmt == AV_PIX_FMT_GBRPF32LE
+            || fmt == AV_PIX_FMT_GBRPF32BE
+            || fmt == AV_PIX_FMT_GRAYF32LE
+            || fmt == AV_PIX_FMT_GRAYF32BE
+    } else if codec_id == AV_CODEC_ID_PHM {
+        fmt == AV_PIX_FMT_GBRPF32_NATIVE || fmt == AV_PIX_FMT_GRAYF32_NATIVE
+    } else {
+        false
+    }
+}
+
+/// PNM encoder (`libavcodec/pnmenc.c`): one implementation behind the
+/// pgm / pgmyuv / ppm / pbm / pfm / phm registrations.
+#[derive(Debug)]
+pub struct PnmEncoder {
+    codec_id: i32,
+    pix_fmt: i32,
+    width: i32,
+    height: i32,
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+}
+
+impl PnmEncoder {
+    #[must_use]
+    #[allow(clippy::new_without_default)]
+    pub fn new(codec_id: i32) -> Self {
+        Self {
+            codec_id,
+            pix_fmt: -1,
+            width: 0,
+            height: 0,
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+        }
+    }
+
+    /// `pnm_encode_frame`.
+    fn encode_frame(&mut self, frame: &AVFrame) -> Result<Vec<u8>, i32> {
+        let w = self.width;
+        let h = self.height;
+        let pf = self.pix_fmt;
+        let c: u8;
+        let n: i32;
+        let mut h1 = h;
+        if pf == AV_PIX_FMT_MONOWHITE {
+            c = b'4';
+            n = (w + 7) >> 3;
+        } else if pf == AV_PIX_FMT_GRAY8 {
+            c = b'5';
+            n = w;
+        } else if pf == AV_PIX_FMT_GRAY16BE {
+            c = b'5';
+            n = w * 2;
+        } else if pf == AV_PIX_FMT_RGB24 {
+            c = b'6';
+            n = w * 3;
+        } else if pf == AV_PIX_FMT_RGB48BE {
+            c = b'6';
+            n = w * 6;
+        } else if pf == AV_PIX_FMT_YUV420P {
+            if w & 1 != 0 || h & 1 != 0 {
+                return Err(AVERROR_EINVAL);
+            }
+            c = b'5';
+            n = w;
+            h1 = (h * 3) / 2;
+        } else if pf == AV_PIX_FMT_YUV420P16BE {
+            c = b'5';
+            n = w * 2;
+            h1 = (h * 3) / 2;
+        } else if pf == AV_PIX_FMT_GBRPF32BE || pf == AV_PIX_FMT_GBRPF32LE {
+            if self.codec_id == AV_CODEC_ID_PFM {
+                c = b'F';
+                n = w * 4;
+            } else {
+                c = b'H';
+                n = w * 2;
+            }
+        } else if pf == AV_PIX_FMT_GRAYF32BE || pf == AV_PIX_FMT_GRAYF32LE {
+            if self.codec_id == AV_CODEC_ID_PFM {
+                c = b'f';
+                n = w * 4;
+            } else {
+                c = b'h';
+                n = w * 2;
+            }
+        } else {
+            return Err(-1);
+        }
+
+        let is_float = pf == AV_PIX_FMT_GBRPF32BE
+            || pf == AV_PIX_FMT_GBRPF32LE
+            || pf == AV_PIX_FMT_GRAYF32BE
+            || pf == AV_PIX_FMT_GRAYF32LE;
+
+        let mut out: Vec<u8> = Vec::new();
+        out.extend_from_slice(format!("P{}\n{} {}\n", c as char, w, h1).as_bytes());
+        if is_float {
+            let be = pf == AV_PIX_FMT_GBRPF32BE || pf == AV_PIX_FMT_GRAYF32BE;
+            let scale = if be { 1.0f32 } else { -1.0f32 };
+            out.extend_from_slice(format!("{scale:.6}\n").as_bytes());
+        }
+        if pf != AV_PIX_FMT_MONOWHITE && !is_float {
+            let maxdepth = if pf == AV_PIX_FMT_GRAY8
+                || pf == AV_PIX_FMT_RGB24
+                || pf == AV_PIX_FMT_YUV420P
+            {
+                255
+            } else if pf == AV_PIX_FMT_GRAY16BE
+                || pf == AV_PIX_FMT_RGB48BE
+                || pf == AV_PIX_FMT_YUV420P16BE
+            {
+                65535
+            } else {
+                return Err(-1);
+            };
+            out.extend_from_slice(format!("{maxdepth}\n").as_bytes());
+        }
+
+        let wu = w as usize;
+        let hu = h as usize;
+        if (pf == AV_PIX_FMT_GBRPF32LE || pf == AV_PIX_FMT_GBRPF32BE) && c == b'F' {
+            // PFM is encoded from bottom to top; plane order R,G,B.
+            for i in 0..hu {
+                for j in 0..wu {
+                    for plane in [2usize, 0, 1] {
+                        let row = float_row(frame, plane, i, hu, true)?;
+                        let s = row.get(j * 4..j * 4 + 4).ok_or(AVERROR_INVALIDDATA)?;
+                        out.extend_from_slice(s);
+                    }
+                }
+            }
+        } else if (pf == AV_PIX_FMT_GRAYF32LE || pf == AV_PIX_FMT_GRAYF32BE) && c == b'f' {
+            for i in 0..hu {
+                let row = float_row(frame, 0, i, hu, true)?;
+                let s = row.get(..wu * 4).ok_or(AVERROR_INVALIDDATA)?;
+                out.extend_from_slice(s);
+            }
+        } else if pf == AV_PIX_FMT_GBRPF32_NATIVE && c == b'H' {
+            for i in 0..hu {
+                for j in 0..wu {
+                    for plane in [2usize, 0, 1] {
+                        let row = float_row(frame, plane, i, hu, false)?;
+                        let s = row.get(j * 4..j * 4 + 4).ok_or(AVERROR_INVALIDDATA)?;
+                        let f = u32::from_ne_bytes(s.try_into().unwrap());
+                        out.extend_from_slice(&float2half(f).to_ne_bytes());
+                    }
+                }
+            }
+        } else if pf == AV_PIX_FMT_GRAYF32_NATIVE && c == b'h' {
+            for i in 0..hu {
+                let row = float_row(frame, 0, i, hu, false)?;
+                for j in 0..wu {
+                    let s = row.get(j * 4..j * 4 + 4).ok_or(AVERROR_INVALIDDATA)?;
+                    let f = u32::from_ne_bytes(s.try_into().unwrap());
+                    out.extend_from_slice(&float2half(f).to_ne_bytes());
+                }
+            }
+        } else {
+            for i in 0..hu {
+                let row = frame_row(frame, 0, i, n as usize)?;
+                out.extend_from_slice(row);
+            }
+        }
+
+        if pf == AV_PIX_FMT_YUV420P || pf == AV_PIX_FMT_YUV420P16BE {
+            let hh = hu >> 1;
+            let nn = (n >> 1) as usize;
+            for i in 0..hh {
+                out.extend_from_slice(frame_row(frame, 1, i, nn)?);
+                out.extend_from_slice(frame_row(frame, 2, i, nn)?);
+            }
+        }
+
+        Ok(out)
+    }
+}
+
+impl Encoder for PnmEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        if par.width <= 0 || par.height <= 0 || !pnm_fmt_accepted(self.codec_id, par.format) {
+            return Err(AVERROR_EINVAL);
+        }
+        self.width = par.width;
+        self.height = par.height;
+        self.pix_fmt = par.format;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                if f.format != self.pix_fmt || f.width != self.width || f.height != self.height {
+                    return Err(AVERROR_EINVAL);
+                }
+                let data = self.encode_frame(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        self.codec_id
+    }
+
+    fn name(&self) -> &'static str {
+        match self.codec_id {
+            x if x == AV_CODEC_ID_PPM => "ppm",
+            x if x == AV_CODEC_ID_PGM => "pgm",
+            x if x == AV_CODEC_ID_PGMYUV => "pgmyuv",
+            x if x == AV_CODEC_ID_PBM => "pbm",
+            x if x == AV_CODEC_ID_PFM => "pfm",
+            x if x == AV_CODEC_ID_PHM => "phm",
+            _ => "pnm",
+        }
+    }
+}
+
+/// PAM encoder (`libavcodec/pamenc.c`).
+#[derive(Debug)]
+pub struct PamEncoder {
+    pix_fmt: i32,
+    width: i32,
+    height: i32,
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+}
+
+impl Default for PamEncoder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl PamEncoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            pix_fmt: -1,
+            width: 0,
+            height: 0,
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+        }
+    }
+
+    /// `pam_encode_frame`.
+    fn encode_frame(&mut self, frame: &AVFrame) -> Result<Vec<u8>, i32> {
+        let h = self.height as usize;
+        let w = self.width as usize;
+        let pf = self.pix_fmt;
+        let (n, depth, maxval, tuple_type) = if pf == AV_PIX_FMT_MONOBLACK {
+            (w, 1, 1, "BLACKANDWHITE")
+        } else if pf == AV_PIX_FMT_GRAY8 {
+            (w, 1, 255, "GRAYSCALE")
+        } else if pf == AV_PIX_FMT_GRAY16BE {
+            (w * 2, 1, 0xffff, "GRAYSCALE")
+        } else if pf == 56 {
+            // GRAY8A / YA8
+            (w * 2, 2, 255, "GRAYSCALE_ALPHA")
+        } else if pf == 109 {
+            // YA16BE
+            (w * 4, 2, 0xffff, "GRAYSCALE_ALPHA")
+        } else if pf == AV_PIX_FMT_RGB24 {
+            (w * 3, 3, 255, "RGB")
+        } else if pf == AV_PIX_FMT_RGBA {
+            (w * 4, 4, 255, "RGB_ALPHA")
+        } else if pf == AV_PIX_FMT_RGB48BE {
+            (w * 6, 3, 0xffff, "RGB")
+        } else if pf == 104 {
+            // RGBA64BE
+            (w * 8, 4, 0xffff, "RGB_ALPHA")
+        } else {
+            return Err(-1);
+        };
+
+        let header = format!(
+            "P7\nWIDTH {w}\nHEIGHT {h}\nDEPTH {depth}\nMAXVAL {maxval}\nTUPLTYPE {tuple_type}\nENDHDR\n"
+        );
+        if header.len() >= 100 {
+            return Err(rustmpeg_util::AVERROR_BUG);
+        }
+
+        let mut out = header.into_bytes();
+        if pf == AV_PIX_FMT_MONOBLACK {
+            for i in 0..h {
+                let row = frame_row(frame, 0, i, (w + 7) / 8)?;
+                for j in 0..w {
+                    out.push(row[j >> 3] >> (7 - (j & 7)) & 1);
+                }
+            }
+        } else {
+            for i in 0..h {
+                out.extend_from_slice(frame_row(frame, 0, i, n)?);
+            }
+        }
+        Ok(out)
+    }
+}
+
+impl Encoder for PamEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        let ok = matches!(
+            par.format,
+            10 | 8 | 29 | 56 | 109 | 2 | 26 | 34 | 104
+        );
+        if par.width <= 0 || par.height <= 0 || !ok {
+            return Err(AVERROR_EINVAL);
+        }
+        self.width = par.width;
+        self.height = par.height;
+        self.pix_fmt = par.format;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                if f.format != self.pix_fmt || f.width != self.width || f.height != self.height {
+                    return Err(AVERROR_EINVAL);
+                }
+                let data = self.encode_frame(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_PAM
+    }
+
+    fn name(&self) -> &'static str {
+        "pam"
+    }
+}
+
