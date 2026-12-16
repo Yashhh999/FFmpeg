@@ -2415,3 +2415,9 @@
 - Oracle: 5 libvpx fixtures (10/25 fps, two resolutions, metadata, 20 frames/2 keyframes): probe/codecpar/time_base/packets match ffprobe; keyframe seek; corrupt never panics; all 5 remux BYTE-IDENTICAL with -fflags +bitexact.
 - Traps: pos is sync_pos (shared per page); granule is page end, invisible frames subtract 1; granule 0 wraps u64 -> NOPTS; muxer reads AVStream SAR not codecpar; VP8 is the only mapping that bypasses ogg_init extradata; comment prefix 0x4f VP80 02 20.
 
+
+## wave-57d - audio filter batch 7: adelay, apad, areverse, atrim, asetrate (2026-12-16)
+- [DONE] af_adelay.c, af_apad.c, af_asetrate.c -> filters7.rs. [PARTIAL] f_reverse.c and trim.c: audio areverse/atrim ported and oracle-verified; video reverse/trim still pending.
+- Oracle: 41 byte-exact cases (ffmpeg 9.1 -cpuflags 0, asetnsamples framing, ashowinfo frame sizes/pts): adelay per-channel/all/suffixes/fractional ms + 4 sample formats; apad pad/whole/packet sizes/zero cases; areverse order+pts juggling; atrim start/end/duration/pts/samples/positional/partial frames; asetrate tb-vs-rescale branches.
+- Traps: adelay reduces by min delay, pads in 2048 chunks from status pts, EOF tail adds offset twice, U8 silence 0x80; apad pad_dur overrides pad_len, packet_size=0 ends immediately, padded frames keep pts without duration; areverse assigns pts/durations from original-order arrays; atrim increments nb_samples twice on post-end drop; asetrate only switches tb when tb==1/in_rate, else av_rescale NEAR_INF (NOPTS -> NOPTS+1).
+

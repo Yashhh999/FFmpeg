@@ -16313,10 +16313,10 @@
    "c_file": "libavfilter/af_adelay.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters7.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: adelay filter: per-channel delays list with | separators, all=0/1 (last delay repeated), ms default / s seconds / S samples suffixes, %lf parsing (stops at junk), double->i64 truncation, min-delay reduction emitted first as 2048-sample chunks, silence u8=0x80, EOF tail pts offset added twice (upstream quirk). Oracle: 9 byte-exact cases (s16/u8/fltp/dblp, mono/stereo, per-channel/all/suffixes/fractional ms, frames 512/777/1024) vs ffmpeg 9.1 -cpuflags 0, frame sizes/pts from ashowinfo. Limit: no runtime delays command."
   },
   {
    "c_file": "libavfilter/af_adenorm.c",
@@ -16547,10 +16547,10 @@
    "c_file": "libavfilter/af_apad.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters7.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: apad filter: pad_len/pad_dur/whole_len/whole_dur/packet_size; pad_dur overrides pad_len at config; pad_len+whole_len init rejection only; whole_len_left clamped at 0; packet_size=0 ends padding immediately; padded frames continue pts but have no duration; bare apad pads forever (flush takes a frame limit). Oracle: 10 byte-exact cases (s16/u8/flt/fltp, durations, whole_*, packet sizes, zero cases)."
   },
   {
    "c_file": "libavfilter/af_aphaser.c",
@@ -16628,10 +16628,10 @@
    "c_file": "libavfilter/af_asetrate.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters7.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-57d: asetrate filter: sample_rate/r alias, output time_base becomes 1/new_rate only when input tb is exactly 1/in_rate (pts untouched), else tb kept and pts rescaled via av_rescale NEAR_INF; samples never resampled. Oracle: 6 byte-exact cases (r= alias, sample_rate=, same rate, rescale branch with asettb=1/1000, fltp). Note: av_rescale_q(NOPTS) yields NOPTS+1 like C."
   },
   {
    "c_file": "libavfilter/af_ashowinfo.c",
@@ -17756,7 +17756,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "Partial (wave-57d): the AUDIO half areverse is ported in rustmpeg-filter/src/filters7.rs and oracle-verified with 7 byte-exact cases (mono/stereo odd frames, fltp/dblp, single frame, big frames, pts offset): full-stream buffering, reversed frame order with pts/duration from the original-order arrays and the pts[i]-pts[i-1]-nb_samples correction. The VIDEO reverse filter in the same C file is NOT implemented, so this file stays PENDING."
   },
   {
    "c_file": "libavfilter/f_segment.c",
@@ -18233,7 +18233,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "Partial (wave-57d): the AUDIO half atrim is ported in rustmpeg-filter/src/filters7.rs and oracle-verified with 9 byte-exact cases (start/end/start+end/duration/start_pts+end_pts/start_sample+end_sample/ms suffix/positional/fltp/777-sample partial frames): NEAR_INF rescale to 1/sample_rate, explicit pts merged by min/max, duration from first_pts, double nb_samples increment on the post-end drop path (C quirk), first partial frame rebased. The VIDEO trim filter in the same C file is NOT implemented, so this file stays PENDING."
   },
   {
    "c_file": "libavfilter/vaapi_vpp.c",
