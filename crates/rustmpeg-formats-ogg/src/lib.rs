@@ -20,16 +20,19 @@
 //! - `libavformat/oggparsevp8.c`: the `OVP80` VP8 mapping (identification
 //!   header width/height/SAR/framerate, comment header, granule unpacking
 //!   and packet durations).
+//! - `libavformat/oggparsespeex.c`: the `Speex   ` mapping (identification
+//!   header rate/channels/frame size, Vorbis comment header, packet
+//!   durations and the granule-based first/final packet timestamp fixes).
 //! - `libavformat/oggparsetheora.c`: Theora headers, extradata chain,
 //!   granule→PTS and packet durations.
 //! - `libavformat/oggenc.c`: the Ogg page writer ("OggS" capture pattern,
 //!   lacing values and continued pages, CRC-32 0x04C11DB7, granule-ordered
 //!   page queue with stream interleaving, EOS pages) and the
-//!   Vorbis/Opus/FLAC/Theora/VP8 header builders.
+//!   Vorbis/Opus/FLAC/Theora/VP8/Speex header builders.
 //! - `libavformat/vorbiscomment.c` (write path): vendor string and
 //!   `key=value` comment serialization used by the header builders.
 //!
-//! Unsupported codecs (Skeleton, Dirac, Speex, OGM, old FLAC) are not
+//! Unsupported codecs (Skeleton, Dirac, OGM, old FLAC) are not
 //! registered; their streams are skipped exactly like an unknown codec. The
 //! muxer does not implement seeking (Ogg output is sequential).
 
@@ -40,6 +43,7 @@ pub mod demux;
 pub mod flac;
 pub mod mux;
 pub mod opus;
+pub mod speex;
 pub mod theora;
 pub mod vorbis;
 pub mod vorbiscomment;

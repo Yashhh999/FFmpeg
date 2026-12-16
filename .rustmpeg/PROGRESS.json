@@ -24782,10 +24782,10 @@
    "c_file": "libavformat/ogg/demuxer/speex.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/speex.rs (SpeexPrivate)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: Ogg Speex mapping demuxer: speex_header/speex_packet in oggparse-speex.c; nb_header=2, magic 'Speex   '; header size check is 68 bytes (reads only through frames_per_packet at offset 64), extra_headers read only when present; extradata = whole ident packet; negative start pts reconstructed backwards from the page granule; final packet duration trimmed on the EOS page in uint64 then truncated to int; ogg_page_packets counts the whole page. Oracle: 5 fixtures (16k mono, 8k stereo, VBR, 2s long, metadata) match ffprobe 9.1 packets/sizes/pts/durations."
   },
   {
    "c_file": "libavformat/ogg/demuxer/theora.c",
@@ -24845,10 +24845,10 @@
    "c_file": "libavformat/ogg/muxer/speex.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-ogg/src/speex.rs (build_speex_headers)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-59: Ogg Speex muxer header builder (build_speex_headers) in the shared OggMuxer; remux byte-identical to ffmpeg 9.1 for all 5 fixtures with -fflags +bitexact (serial = CRC-32 of header packets, granulepos, comment packet with the ffmpeg vendor string)."
   },
   {
    "c_file": "libavformat/ogg/muxer/theora.c",

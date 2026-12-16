@@ -2470,3 +2470,8 @@
 
 ## wave-59 - bitstream filter crate (2026-12-16)
 - [DONE] 8 BSFs in crates/rustmpeg-bsf: null, noise, chomp, dump_extra, mjpeg2jpeg, h264_mp4toannexb, hevc_mp4toannexb, aac_adtstoasc. 24 oracle tests byte-identical against ffmpeg 9.1.
+
+## wave-59 - Ogg Speex mapping (2026-12-16)
+- [DONE] oggparse-speex.c demux + oggenc speex header builder -> formats-ogg/src/speex.rs. 6 oracle tests; remux byte-identical for 5 fixtures.
+- Traps: header size check is 68 not 80; negative start pts from granule; EOS-page final packet trimming; -fflags +bitexact required; CLI timestamp shift models -ic->start_time.
+

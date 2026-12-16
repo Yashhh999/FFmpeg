@@ -4,12 +4,14 @@ use rustmpeg_format_core::context::AVFormatContext;
 
 use crate::demux::OggDemuxer;
 use crate::opus::OpusPrivate;
+use crate::speex::SpeexPrivate;
 use crate::theora::TheoraParams;
 use crate::vorbis::VorbisPrivate;
 
 /// Identifies one of the codecs mapped by the Ogg demuxer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodecKind {
+    Speex,
     Vorbis,
     Opus,
     Flac,
@@ -28,6 +30,7 @@ impl CodecKind {
     #[must_use]
     pub fn nb_header(self) -> i32 {
         match self {
+            CodecKind::Speex => 2,
             CodecKind::Vorbis | CodecKind::Theora => 3,
             CodecKind::Opus => 1,
             CodecKind::Flac => 2,
@@ -38,6 +41,7 @@ impl CodecKind {
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
+            CodecKind::Speex => "Speex",
             CodecKind::Vorbis => "Vorbis",
             CodecKind::Opus => "Opus",
             CodecKind::Flac => "FLAC",
@@ -51,6 +55,7 @@ impl CodecKind {
 /// Codec private data (`void *private` in `struct ogg_stream`).
 #[derive(Debug, Clone)]
 pub enum CodecPrivate {
+    Speex(SpeexPrivate),
     Vorbis(VorbisPrivate),
     Opus(OpusPrivate),
     Theora(TheoraParams),
@@ -63,8 +68,13 @@ pub struct CodecDef {
 }
 
 /// `ogg_codecs[]` restricted to the codecs this crate implements, in the
-/// upstream matching order.
+/// upstream matching order (Skeleton, Dirac and the OGM/old codecs are not
+/// registered).
 pub const CODECS: &[CodecDef] = &[
+    CodecDef {
+        kind: CodecKind::Speex,
+        magic: b"Speex   ",
+    },
     CodecDef {
         kind: CodecKind::Vorbis,
         magic: b"\x01vorbis",
@@ -104,6 +114,7 @@ pub fn header(
     idx: usize,
 ) -> Result<i32, i32> {
     match kind {
+        CodecKind::Speex => crate::speex::speex_header(d, ctx, idx),
         CodecKind::Vorbis => crate::vorbis::vorbis_header(d, ctx, idx),
         CodecKind::Opus => crate::opus::opus_header(d, ctx, idx),
         CodecKind::Flac => crate::flac::flac_header(d, ctx, idx),
@@ -120,6 +131,7 @@ pub fn packet(
     idx: usize,
 ) -> Result<i32, i32> {
     match kind {
+        CodecKind::Speex => crate::speex::speex_packet(d, ctx, idx),
         CodecKind::Vorbis => crate::vorbis::vorbis_packet(d, ctx, idx),
         CodecKind::Opus => crate::opus::opus_packet(d, ctx, idx),
         CodecKind::Flac => crate::flac::flac_packet(d, ctx, idx),

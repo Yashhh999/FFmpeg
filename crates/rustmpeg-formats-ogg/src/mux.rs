@@ -15,15 +15,14 @@
 //!   header with a zeroed CRC field plus the payload;
 //! - codec header builders for Vorbis (identification/comment/setup), Opus
 //!   (`OpusHead`/`OpusTags`), FLAC (`\177FLAC` mapping + VorbisComment),
-//!   Theora (three headers, granule shift/keyframe granule logic) and VP8
-//!   (`OggVP8` identification/comment headers, granule packing).
+//!   Theora (three headers, granule shift/keyframe granule logic), VP8
+//!   (`OggVP8` identification/comment headers, granule packing) and Speex
+//!   (identification header with `extra_headers` zeroed + VorbisComment).
 //!
-//! Not ported (documented scope): the Speex mapping (the demuxer does not
-//! support it either; `write_header` rejects it), chapters in Vorbis
-//! comments (the core context has no `AVChapter`), and seeking (Ogg output
-//! is sequential).
+//! Not ported (documented scope): chapters in Vorbis comments (the core
+//! context has no `AVChapter`), and seeking (Ogg output is sequential).
 use rustmpeg_codec_core::codec_id::{
-    AV_CODEC_ID_FLAC, AV_CODEC_ID_OPUS, AV_CODEC_ID_THEORA, AV_CODEC_ID_VORBIS,
+    AV_CODEC_ID_FLAC, AV_CODEC_ID_OPUS, AV_CODEC_ID_SPEEX, AV_CODEC_ID_THEORA, AV_CODEC_ID_VORBIS,
     AV_CODEC_ID_VP8, AVMEDIA_TYPE_AUDIO,
 };
 use rustmpeg_format_core::avio::AvioWrite;
@@ -399,11 +398,11 @@ impl OggMuxer {
                 AV_CODEC_ID_VORBIS
                     | AV_CODEC_ID_THEORA
                     | AV_CODEC_ID_FLAC
+                    | AV_CODEC_ID_SPEEX
                     | AV_CODEC_ID_OPUS
                     | AV_CODEC_ID_VP8
             ) {
-                // EINVAL, like upstream for unsupported codecs (the Speex
-                // mapping is not ported here).
+                // EINVAL, like upstream for unsupported codecs.
                 return Err(-22);
             }
             // VP8 is the only mapping that does not need extradata: its
@@ -417,6 +416,14 @@ impl OggMuxer {
             match st.codecpar.codec_id {
                 AV_CODEC_ID_FLAC => {
                     build_flac_headers(&st.codecpar, &mut oggstream, bitexact, &st.metadata)?;
+                }
+                AV_CODEC_ID_SPEEX => {
+                    crate::speex::build_speex_headers(
+                        &st.codecpar,
+                        &mut oggstream,
+                        bitexact,
+                        &st.metadata,
+                    )?;
                 }
                 AV_CODEC_ID_OPUS => {
                     build_opus_headers(&st.codecpar, &mut oggstream, bitexact, &st.metadata)?;

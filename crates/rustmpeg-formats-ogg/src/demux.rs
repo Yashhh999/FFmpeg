@@ -1053,9 +1053,9 @@ mod tests {
 
     #[test]
     fn unsupported_codec_ends_at_eof() {
-        // An Ogg Speex stream is not registered: the scan must move on and
+        // A Skeleton stream is not registered: the scan must move on and
         // terminate at EOF instead of spinning on the unknown stream.
-        let page = build_page(0, OGG_FLAG_BOS, 0, 9, 0, &[8], b"Speex   ");
+        let page = build_page(0, OGG_FLAG_BOS, 0, 9, 0, &[8], b"fishead\0");
         let mut io = rustmpeg_format_core::avio::MemoryIo::from_slice(&page);
         let mut ctx = AVFormatContext::new("t.ogg");
         let mut d = OggDemuxer::new();
