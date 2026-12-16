@@ -2324,3 +2324,9 @@
 - [DONE] libavcodec/mpeg12dec.c + mpeg12.c -> mpeg12.rs (mpeg12_tables.rs extended with MPEG-2 RL/MB/MV tables). MPEG-1/2 I/P/B, 4:2:0/4:2:2/4:4:4, frame + field pictures, frame/field/16x8/dual-prime MC, interlaced DCT, alternate scan, intra VLC, non-linear qscale, parser packetizer.
 - Oracle: 12 tests, every frame pixel-exact (maxdiff 0). Extras: 37-byte/4096-byte feeding, never-panic, flush; older TS/PS fixtures exact offline. Not ported: error concealment, CC/AFD/stereo3d side data, gray/lowres/skip_frame, IPU (documented).
 
+
+## wave-56h - MPEG-4 Part 2 (2026-12-16)
+- [DONE] libavcodec/mpeg4videodec.c + mpeg4video.c -> mpeg4.rs (+ mpeg4_tables.rs from mpeg4data.h). VOL/VOP/GOP/user data, I/P/B/S MB parse incl. 4MV and direct mode, DC/AC prediction, block decode with 3 escapes, MPEG-4/H.263/MPEG-2 dequant, half-pel MC, B reorder, video packets, partitions A/B/C.
+- Oracle: 4 tests pixel-exact (maxdiff 0): simple, B-frames, mpeg_quant+4MV+B, video packets; offline matrix exact too. Declined: GMC, interlaced, qpel, studio, non-rect, scalability, RVLC, packed B, concealment. Known limit: one data-partitioned >64x48 case has a single-coefficient deviation.
+- Traps: MB_TYPE_BIDIR_MV is FORWARD|BACKWARD; SLICE_END reconstructs once; get_xbits is the MPEG signed code; DC VLC built from only the first 10 of 13 codes.
+

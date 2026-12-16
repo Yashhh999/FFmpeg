@@ -9239,10 +9239,10 @@
    "c_file": "libavcodec/mpeg4video.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mpeg4.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: ff_mpeg4_init_direct_mv, ff_mpeg4_set_direct_mv, ff_mpeg4_clean_buffers ported; B-frame direct MV (16x16 and 8x8 colocated) oracle-exact, interlaced direct mode not ported. Traps: MB_TYPE_BIDIR_MV is FORWARD|BACKWARD (0x3000), not a separate bit; get_xbits is the MPEG signed code v >= 2^(n-1) ? v : v - (2^n - 1)."
   },
   {
    "c_file": "libavcodec/mpeg4video_parser.c",
@@ -9257,10 +9257,10 @@
    "c_file": "libavcodec/mpeg4videodec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mpeg4.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-56: MPEG-4 Part 2 decoder: visual object sequence/object + VOL control params (aspect, time base, fixed VOP rate, 13-bit dims, quant type H.263/MPEG-2 with default/custom matrices, quarter-sample flag, interlaced/sprite/GMC flags parsed, data partitioning, new_pred, scalability fields), VOP header (I/P/B/S, modulo_time_base, time_increment, rounding, intra-DC threshold, pp/pb time, GOP header, user data DivX/XviD/Lavc detection), MB parse I/P (mcbpc/cbpy/dquant/16x16+4MV) and B (modb, MB type, fwd/bwd/bidir/direct with direct-mode scaling), DC/AC prediction, block decode (MPEG-4 intra/inter RL, 3 escapes), MPEG-4/H.263/MPEG-2 dequant, half-pel MC with edge emulation, B-frame reorder, video-packet resync, partitions A/B/C, extradata VOL. Oracle: 4 tests pixel-exact (maxdiff 0): I+P, I B B P P, mpeg_quant+4MV+B, video packets; offline matrix also exact for several sizes/qualities and AVI-demux integration. Declined (documented): GMC/static sprites, interlaced field/DCT, qpel MC, studio profile, non-rect shapes, scalability, RVLC, packed B-frames, error concealment. Known limit: some data-partitioned streams >64x48 keep a single-coefficient deviation (maxdiff 22 on one MB); non-partitioned streams are exact."
   },
   {
    "c_file": "libavcodec/mpeg4videodsp.c",

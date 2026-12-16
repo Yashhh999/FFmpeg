@@ -105,6 +105,7 @@ pub mod magicyuv;
 pub mod mdec;
 pub mod mpeg12_tables;
 pub mod mpeg12;
+pub mod mpeg4;
 pub mod nuv;
 pub mod roq;
 pub mod smacker;
