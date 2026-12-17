@@ -2785,3 +2785,7 @@
 - [DONE] hscale.c, hscale_fast_bilinear.c, swscale_unscaled.c, utils.c (initFilter) -> rustmpeg-swscale. 19 fixtures BYTE-EXACT (YUV<->RGB, full-chroma, gray, rgb24toyv12, 16-bit input, bilinear scales).
 - [PARTIAL] input.c/output.c/vscale.c/rgb2rgb.c: multi-tap vertical output differs +-1 on ~1-2% of samples; many template paths unported. Documented, left PENDING.
 - Traps: initFilter reads filter2[i*filter2Size] without +j; normalized rows can sum to 16385/4097; SWS_SCALE_AREA == SWS_BICUBIC; RGB32 mask naming is inverted and the shift is logical; only horizontal chroma subsampling is forced for RGB output; gray is full range.
+
+## wave-72 - filter batch 20: spp/stereo3d/swapuv/telecine/thumbnail (2026-12-18)
+- [DONE] vf_spp.c, vf_stereo3d.c, vf_swapuv.c, vf_telecine.c, vf_thumbnail.c -> filters20.rs. 7 oracle tests byte-exact. vf_subtitles.c skipped (libass-only frame work, no deterministic pixel path).
+- Traps: av_frame_clone aliasing matters (out == oleft == oright as the same object); spp's exact DCT pair is jpeg fdct + simple idct int16 with unsigned wrapping; rawvideo fixtures silently convert unsupported formats (nv12); -fps_mode passthrough required.

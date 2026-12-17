@@ -20507,10 +20507,10 @@
    "c_file": "libavfilter/vf_spp.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters20.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: spp (filters20.rs): quality 0..6, qp 0..63, mode hard/soft, use_bframe_qp; 8-bit formats only (store_slice16 not ported); exact DCT pair (ff_jpeg_fdct_islow_8 + ff_simple_idct_int16_8bit FF_IDCT_PERM_NONE with unsigned wrapping and the LE DC fast path). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_sr.c",
@@ -20579,10 +20579,10 @@
    "c_file": "libavfilter/vf_stereo3d.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters20.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: stereo3d (filters20.rs): in 16..32 (18 constants) / out 0..32 (36 constants), full anaglyph coefficient table and SBS/AB/half/rows/cols/checker/mono/alternating/HDMI logic; link fields modelled as public fields. Oracle byte-exact (HDMI packing untested - needs 720/1080 height)."
   },
   {
    "c_file": "libavfilter/vf_subtitles.c",
@@ -20615,19 +20615,19 @@
    "c_file": "libavfilter/vf_swapuv.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters20.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: swapuv (filters20.rs): no options, accepts exactly is_planar_yuv() formats (includes yuvj/yuva/9-16-bit, rejects packed/gbrp/gray/nv12). get_video_buffer hook not modelled. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_telecine.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters20.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: telecine (filters20.rs): first_field top/bottom, pattern digits; frame_rate from a public field; zero pattern guarded instead of dividing by zero; partial field pair dropped at EOF. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_threshold.c",
@@ -20642,10 +20642,10 @@
    "c_file": "libavfilter/vf_thumbnail.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters20.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: thumbnail (filters20.rs): n 2..INT_MAX, log level; packed-RGB histogram branches + generic 8/16-bit per-plane path, batch selection by sum-square error, EOF drain. Oracle byte-exact (rawvideo auto-conversion means nv12 cannot be tested - thumbnail rejects it)."
   },
   {
    "c_file": "libavfilter/vf_thumbnail_cuda.c",
