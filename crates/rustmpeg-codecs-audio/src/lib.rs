@@ -141,6 +141,8 @@ pub use speex::SpeexDecoder;
 
 pub use aac::AacDecoder;
 
+pub use dca::{DcaDecoder, DcaParser};
+
 pub use als::AlsDecoder;
 
 pub use ac3::Ac3Decoder;

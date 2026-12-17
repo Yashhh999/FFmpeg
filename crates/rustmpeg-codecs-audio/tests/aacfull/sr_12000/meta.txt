@@ -1,0 +1,5 @@
+channels=2
+mode=adts
+frames=13
+frame_size=1024
+raw_frames=13

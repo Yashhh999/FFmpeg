@@ -1,0 +1,5 @@
+channels=6
+mode=adts
+frames=780
+frame_size=1024
+raw_frames=16

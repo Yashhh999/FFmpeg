@@ -707,10 +707,10 @@
    "c_file": "libavcodec/aac/aacdec_float.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: full AAC decoder float path (codecs-audio aac.rs rewritten, aacsbr.rs, aacps.rs, aac_tables.rs): AAC-LC core (ICS, TNS applied, PNS, MS/intensity, pulse, coupling, channel mapping, PCE, ADTS + ASC), exact AV_TX IMDCT/windows, SBR (grid/envelope/noise, HF generation/adjustment, limiter, QMF), PS (hybrid, decorrelation, ipd/opd). Oracle: 23 fixtures (mono/stereo/3ch/5.1/8ch-PCE, 44.1/48/88.2/96 kHz, all 12 sample-rate indices, HE-AAC, HE-AACv2 PS, ADTS and raw ASC) - every frame bit-exact vs ffmpeg 9.1 -cpuflags 0 (per-channel hash) and the first 16 frames sample-by-sample max error 0. Limits: 960-sample frames and USAC/LPD rejected PATCHWELCOME; AAC Main prediction and LTP decode but are not bit-exact; fixed-point path not ported. Traps: vendored source is post-9.1 master (master holds a frame for SBR; release outputs immediately); vector_fmul_window advances the window by len; GET_GAIN is powf(scale, -gain); ff_tns_max_bands_128 differs from long windows."
   },
   {
    "c_file": "libavcodec/aac/aacdec_lpd.c",
@@ -734,10 +734,10 @@
    "c_file": "libavcodec/aac/aacdec_tab.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aac_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: full AAC decoder float path (codecs-audio aac.rs rewritten, aacsbr.rs, aacps.rs, aac_tables.rs): AAC-LC core (ICS, TNS applied, PNS, MS/intensity, pulse, coupling, channel mapping, PCE, ADTS + ASC), exact AV_TX IMDCT/windows, SBR (grid/envelope/noise, HF generation/adjustment, limiter, QMF), PS (hybrid, decorrelation, ipd/opd). Oracle: 23 fixtures (mono/stereo/3ch/5.1/8ch-PCE, 44.1/48/88.2/96 kHz, all 12 sample-rate indices, HE-AAC, HE-AACv2 PS, ADTS and raw ASC) - every frame bit-exact vs ffmpeg 9.1 -cpuflags 0 (per-channel hash) and the first 16 frames sample-by-sample max error 0. Limits: 960-sample frames and USAC/LPD rejected PATCHWELCOME; AAC Main prediction and LTP decode but are not bit-exact; fixed-point path not ported. Traps: vendored source is post-9.1 master (master holds a frame for SBR; release outputs immediately); vector_fmul_window advances the window by len; GET_GAIN is powf(scale, -gain); ff_tns_max_bands_128 differs from long windows."
   },
   {
    "c_file": "libavcodec/aac/aacdec_usac.c",
@@ -833,19 +833,19 @@
    "c_file": "libavcodec/aacps.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacps.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: full AAC decoder float path (codecs-audio aac.rs rewritten, aacsbr.rs, aacps.rs, aac_tables.rs): AAC-LC core (ICS, TNS applied, PNS, MS/intensity, pulse, coupling, channel mapping, PCE, ADTS + ASC), exact AV_TX IMDCT/windows, SBR (grid/envelope/noise, HF generation/adjustment, limiter, QMF), PS (hybrid, decorrelation, ipd/opd). Oracle: 23 fixtures (mono/stereo/3ch/5.1/8ch-PCE, 44.1/48/88.2/96 kHz, all 12 sample-rate indices, HE-AAC, HE-AACv2 PS, ADTS and raw ASC) - every frame bit-exact vs ffmpeg 9.1 -cpuflags 0 (per-channel hash) and the first 16 frames sample-by-sample max error 0. Limits: 960-sample frames and USAC/LPD rejected PATCHWELCOME; AAC Main prediction and LTP decode but are not bit-exact; fixed-point path not ported. Traps: vendored source is post-9.1 master (master holds a frame for SBR; release outputs immediately); vector_fmul_window advances the window by len; GET_GAIN is powf(scale, -gain); ff_tns_max_bands_128 differs from long windows."
   },
   {
    "c_file": "libavcodec/aacps_common.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacps.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: full AAC decoder float path (codecs-audio aac.rs rewritten, aacsbr.rs, aacps.rs, aac_tables.rs): AAC-LC core (ICS, TNS applied, PNS, MS/intensity, pulse, coupling, channel mapping, PCE, ADTS + ASC), exact AV_TX IMDCT/windows, SBR (grid/envelope/noise, HF generation/adjustment, limiter, QMF), PS (hybrid, decorrelation, ipd/opd). Oracle: 23 fixtures (mono/stereo/3ch/5.1/8ch-PCE, 44.1/48/88.2/96 kHz, all 12 sample-rate indices, HE-AAC, HE-AACv2 PS, ADTS and raw ASC) - every frame bit-exact vs ffmpeg 9.1 -cpuflags 0 (per-channel hash) and the first 16 frames sample-by-sample max error 0. Limits: 960-sample frames and USAC/LPD rejected PATCHWELCOME; AAC Main prediction and LTP decode but are not bit-exact; fixed-point path not ported. Traps: vendored source is post-9.1 master (master holds a frame for SBR; release outputs immediately); vector_fmul_window advances the window by len; GET_GAIN is powf(scale, -gain); ff_tns_max_bands_128 differs from long windows."
   },
   {
    "c_file": "libavcodec/aacps_fixed.c",
@@ -869,10 +869,10 @@
    "c_file": "libavcodec/aacps_float.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacps.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: full AAC decoder float path (codecs-audio aac.rs rewritten, aacsbr.rs, aacps.rs, aac_tables.rs): AAC-LC core (ICS, TNS applied, PNS, MS/intensity, pulse, coupling, channel mapping, PCE, ADTS + ASC), exact AV_TX IMDCT/windows, SBR (grid/envelope/noise, HF generation/adjustment, limiter, QMF), PS (hybrid, decorrelation, ipd/opd). Oracle: 23 fixtures (mono/stereo/3ch/5.1/8ch-PCE, 44.1/48/88.2/96 kHz, all 12 sample-rate indices, HE-AAC, HE-AACv2 PS, ADTS and raw ASC) - every frame bit-exact vs ffmpeg 9.1 -cpuflags 0 (per-channel hash) and the first 16 frames sample-by-sample max error 0. Limits: 960-sample frames and USAC/LPD rejected PATCHWELCOME; AAC Main prediction and LTP decode but are not bit-exact; fixed-point path not ported. Traps: vendored source is post-9.1 master (master holds a frame for SBR; release outputs immediately); vector_fmul_window advances the window by len; GET_GAIN is powf(scale, -gain); ff_tns_max_bands_128 differs from long windows."
   },
   {
    "c_file": "libavcodec/aacps_tablegen.c",
@@ -896,10 +896,10 @@
    "c_file": "libavcodec/aacpsdata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacps.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: full AAC decoder float path (codecs-audio aac.rs rewritten, aacsbr.rs, aacps.rs, aac_tables.rs): AAC-LC core (ICS, TNS applied, PNS, MS/intensity, pulse, coupling, channel mapping, PCE, ADTS + ASC), exact AV_TX IMDCT/windows, SBR (grid/envelope/noise, HF generation/adjustment, limiter, QMF), PS (hybrid, decorrelation, ipd/opd). Oracle: 23 fixtures (mono/stereo/3ch/5.1/8ch-PCE, 44.1/48/88.2/96 kHz, all 12 sample-rate indices, HE-AAC, HE-AACv2 PS, ADTS and raw ASC) - every frame bit-exact vs ffmpeg 9.1 -cpuflags 0 (per-channel hash) and the first 16 frames sample-by-sample max error 0. Limits: 960-sample frames and USAC/LPD rejected PATCHWELCOME; AAC Main prediction and LTP decode but are not bit-exact; fixed-point path not ported. Traps: vendored source is post-9.1 master (master holds a frame for SBR; release outputs immediately); vector_fmul_window advances the window by len; GET_GAIN is powf(scale, -gain); ff_tns_max_bands_128 differs from long windows."
   },
   {
    "c_file": "libavcodec/aacpsdsp_fixed.c",
@@ -914,10 +914,10 @@
    "c_file": "libavcodec/aacpsdsp_float.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacps.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: full AAC decoder float path (codecs-audio aac.rs rewritten, aacsbr.rs, aacps.rs, aac_tables.rs): AAC-LC core (ICS, TNS applied, PNS, MS/intensity, pulse, coupling, channel mapping, PCE, ADTS + ASC), exact AV_TX IMDCT/windows, SBR (grid/envelope/noise, HF generation/adjustment, limiter, QMF), PS (hybrid, decorrelation, ipd/opd). Oracle: 23 fixtures (mono/stereo/3ch/5.1/8ch-PCE, 44.1/48/88.2/96 kHz, all 12 sample-rate indices, HE-AAC, HE-AACv2 PS, ADTS and raw ASC) - every frame bit-exact vs ffmpeg 9.1 -cpuflags 0 (per-channel hash) and the first 16 frames sample-by-sample max error 0. Limits: 960-sample frames and USAC/LPD rejected PATCHWELCOME; AAC Main prediction and LTP decode but are not bit-exact; fixed-point path not ported. Traps: vendored source is post-9.1 master (master holds a frame for SBR; release outputs immediately); vector_fmul_window advances the window by len; GET_GAIN is powf(scale, -gain); ff_tns_max_bands_128 differs from long windows."
   },
   {
    "c_file": "libavcodec/aacpsdsp_template.c",
@@ -941,19 +941,19 @@
    "c_file": "libavcodec/aacsbr.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacsbr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: full AAC decoder float path (codecs-audio aac.rs rewritten, aacsbr.rs, aacps.rs, aac_tables.rs): AAC-LC core (ICS, TNS applied, PNS, MS/intensity, pulse, coupling, channel mapping, PCE, ADTS + ASC), exact AV_TX IMDCT/windows, SBR (grid/envelope/noise, HF generation/adjustment, limiter, QMF), PS (hybrid, decorrelation, ipd/opd). Oracle: 23 fixtures (mono/stereo/3ch/5.1/8ch-PCE, 44.1/48/88.2/96 kHz, all 12 sample-rate indices, HE-AAC, HE-AACv2 PS, ADTS and raw ASC) - every frame bit-exact vs ffmpeg 9.1 -cpuflags 0 (per-channel hash) and the first 16 frames sample-by-sample max error 0. Limits: 960-sample frames and USAC/LPD rejected PATCHWELCOME; AAC Main prediction and LTP decode but are not bit-exact; fixed-point path not ported. Traps: vendored source is post-9.1 master (master holds a frame for SBR; release outputs immediately); vector_fmul_window advances the window by len; GET_GAIN is powf(scale, -gain); ff_tns_max_bands_128 differs from long windows."
   },
   {
    "c_file": "libavcodec/aacsbr_common.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacsbr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: full AAC decoder float path (codecs-audio aac.rs rewritten, aacsbr.rs, aacps.rs, aac_tables.rs): AAC-LC core (ICS, TNS applied, PNS, MS/intensity, pulse, coupling, channel mapping, PCE, ADTS + ASC), exact AV_TX IMDCT/windows, SBR (grid/envelope/noise, HF generation/adjustment, limiter, QMF), PS (hybrid, decorrelation, ipd/opd). Oracle: 23 fixtures (mono/stereo/3ch/5.1/8ch-PCE, 44.1/48/88.2/96 kHz, all 12 sample-rate indices, HE-AAC, HE-AACv2 PS, ADTS and raw ASC) - every frame bit-exact vs ffmpeg 9.1 -cpuflags 0 (per-channel hash) and the first 16 frames sample-by-sample max error 0. Limits: 960-sample frames and USAC/LPD rejected PATCHWELCOME; AAC Main prediction and LTP decode but are not bit-exact; fixed-point path not ported. Traps: vendored source is post-9.1 master (master holds a frame for SBR; release outputs immediately); vector_fmul_window advances the window by len; GET_GAIN is powf(scale, -gain); ff_tns_max_bands_128 differs from long windows."
   },
   {
    "c_file": "libavcodec/aacsbr_fixed.c",

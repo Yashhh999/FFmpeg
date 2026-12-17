@@ -2789,3 +2789,8 @@
 ## wave-72 - filter batch 20: spp/stereo3d/swapuv/telecine/thumbnail (2026-12-18)
 - [DONE] vf_spp.c, vf_stereo3d.c, vf_swapuv.c, vf_telecine.c, vf_thumbnail.c -> filters20.rs. 7 oracle tests byte-exact. vf_subtitles.c skipped (libass-only frame work, no deterministic pixel path).
 - Traps: av_frame_clone aliasing matters (out == oleft == oright as the same object); spp's exact DCT pair is jpeg fdct + simple idct int16 with unsigned wrapping; rawvideo fixtures silently convert unsupported formats (nv12); -fps_mode passthrough required.
+
+## wave-72 - full AAC decoder (SBR + PS + TNS) (2026-12-18)
+- [DONE] aacdec_float.c, aacdec_tab.c, aacsbr.c, aacsbr_common.c, aacps.c, aacps_common.c, aacps_float.c, aacpsdata.c, aacpsdsp_float.c -> codecs-audio. 23 fixtures (LC mono..8ch PCE, 12 rate indices, HE-AAC, HE-AACv2 PS, ADTS/ASC) every frame bit-exact, first 16 frames max error 0.
+- Traps: the vendored tree is post-9.1 master (it holds a frame for SBR; release outputs each AU immediately - ported release behavior); memset of s_indexmapped[1] clears 7 ROWS; vector_fmul_window advances the window by len; VMUL4S sign from the raw cache MSB; GET_GAIN is powf(scale,-gain); ff_tns_max_bands_128 is not a long-window copy.
+- Limits: 960-sample frames and USAC/LPD PATCHWELCOME; Main prediction and LTP not bit-exact; fixed-point path not ported.
