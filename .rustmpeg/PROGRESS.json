@@ -4307,28 +4307,28 @@
    "c_file": "libavcodec/dirac_arith.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dirac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: Dirac/VC-2 decoder (codecs-video/src/dirac.rs + dirac_tables.rs): arithmetic decoder, wavelet transform incl. Deslauriers-Dubuc, OBMC motion compensation, reference reordering/delay, slices, 8/10/12-bit 4:2:0/4:2:2/4:4:4. Oracle: every frame pixel-exact on FATE vts.profile-main (30/30), vts.profile-vc2-low-delay (30/30), and 4 VC-2 encoder streams (8/10/12-bit, HQ Golomb). Traps: unsigned-macro precedence in Daub9/7, arith byte base relative to the subband slice, IDWT top-padding buf_off, av_clip_uintp2 final mask, Golomb LUT flush byte, int16 truncation everywhere."
   },
   {
    "c_file": "libavcodec/dirac_dwt.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dirac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: Dirac/VC-2 decoder (codecs-video/src/dirac.rs + dirac_tables.rs): arithmetic decoder, wavelet transform incl. Deslauriers-Dubuc, OBMC motion compensation, reference reordering/delay, slices, 8/10/12-bit 4:2:0/4:2:2/4:4:4. Oracle: every frame pixel-exact on FATE vts.profile-main (30/30), vts.profile-vc2-low-delay (30/30), and 4 VC-2 encoder streams (8/10/12-bit, HQ Golomb). Traps: unsigned-macro precedence in Daub9/7, arith byte base relative to the subband slice, IDWT top-padding buf_off, av_clip_uintp2 final mask, Golomb LUT flush byte, int16 truncation everywhere."
   },
   {
    "c_file": "libavcodec/dirac_dwt_template.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dirac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: Dirac/VC-2 decoder (codecs-video/src/dirac.rs + dirac_tables.rs): arithmetic decoder, wavelet transform incl. Deslauriers-Dubuc, OBMC motion compensation, reference reordering/delay, slices, 8/10/12-bit 4:2:0/4:2:2/4:4:4. Oracle: every frame pixel-exact on FATE vts.profile-main (30/30), vts.profile-vc2-low-delay (30/30), and 4 VC-2 encoder streams (8/10/12-bit, HQ Golomb). Traps: unsigned-macro precedence in Daub9/7, arith byte base relative to the subband slice, IDWT top-padding buf_off, av_clip_uintp2 final mask, Golomb LUT flush byte, int16 truncation everywhere."
   },
   {
    "c_file": "libavcodec/dirac_parser.c",
@@ -4343,37 +4343,37 @@
    "c_file": "libavcodec/dirac_vlc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dirac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: Dirac/VC-2 decoder (codecs-video/src/dirac.rs + dirac_tables.rs): arithmetic decoder, wavelet transform incl. Deslauriers-Dubuc, OBMC motion compensation, reference reordering/delay, slices, 8/10/12-bit 4:2:0/4:2:2/4:4:4. Oracle: every frame pixel-exact on FATE vts.profile-main (30/30), vts.profile-vc2-low-delay (30/30), and 4 VC-2 encoder streams (8/10/12-bit, HQ Golomb). Traps: unsigned-macro precedence in Daub9/7, arith byte base relative to the subband slice, IDWT top-padding buf_off, av_clip_uintp2 final mask, Golomb LUT flush byte, int16 truncation everywhere."
   },
   {
    "c_file": "libavcodec/diracdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dirac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: Dirac/VC-2 decoder (codecs-video/src/dirac.rs + dirac_tables.rs): arithmetic decoder, wavelet transform incl. Deslauriers-Dubuc, OBMC motion compensation, reference reordering/delay, slices, 8/10/12-bit 4:2:0/4:2:2/4:4:4. Oracle: every frame pixel-exact on FATE vts.profile-main (30/30), vts.profile-vc2-low-delay (30/30), and 4 VC-2 encoder streams (8/10/12-bit, HQ Golomb). Traps: unsigned-macro precedence in Daub9/7, arith byte base relative to the subband slice, IDWT top-padding buf_off, av_clip_uintp2 final mask, Golomb LUT flush byte, int16 truncation everywhere."
   },
   {
    "c_file": "libavcodec/diracdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dirac.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: Dirac/VC-2 decoder (codecs-video/src/dirac.rs + dirac_tables.rs): arithmetic decoder, wavelet transform incl. Deslauriers-Dubuc, OBMC motion compensation, reference reordering/delay, slices, 8/10/12-bit 4:2:0/4:2:2/4:4:4. Oracle: every frame pixel-exact on FATE vts.profile-main (30/30), vts.profile-vc2-low-delay (30/30), and 4 VC-2 encoder streams (8/10/12-bit, HQ Golomb). Traps: unsigned-macro precedence in Daub9/7, arith byte base relative to the subband slice, IDWT top-padding buf_off, av_clip_uintp2 final mask, Golomb LUT flush byte, int16 truncation everywhere."
   },
   {
    "c_file": "libavcodec/diractab.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dirac_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: Dirac/VC-2 decoder (codecs-video/src/dirac.rs + dirac_tables.rs): arithmetic decoder, wavelet transform incl. Deslauriers-Dubuc, OBMC motion compensation, reference reordering/delay, slices, 8/10/12-bit 4:2:0/4:2:2/4:4:4. Oracle: every frame pixel-exact on FATE vts.profile-main (30/30), vts.profile-vc2-low-delay (30/30), and 4 VC-2 encoder streams (8/10/12-bit, HQ Golomb). Traps: unsigned-macro precedence in Daub9/7, arith byte base relative to the subband slice, IDWT top-padding buf_off, av_clip_uintp2 final mask, Golomb LUT flush byte, int16 truncation everywhere."
   },
   {
    "c_file": "libavcodec/dnxhd_parser.c",

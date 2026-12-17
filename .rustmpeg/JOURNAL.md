@@ -2697,3 +2697,7 @@
 ## wave-66 - CAVS decoder (2026-12-17)
 - [DONE] cavsdec.c/cavs.c/cavsdata.c/cavs_parser.c/cavsdsp.c -> codecs-video/src/cavs.rs + cavs_tables.rs. FATE sample 170/170 frames pixel-exact (I/P/B, B-direct, B-symmetric, DPB reorder).
 - Traps: table generators must evaluate enums/macros; luma_scan[1]=8 is set in init; mv[7]/mv[19] init to un_mv; prediction uses un-deblocked borders saved before filtering; DPB swap order; set_mvs relies on C fallthrough.
+
+## wave-67 - Dirac/VC-2 decoder (2026-12-17)
+- [DONE] diracdec.c + dirac_arith/vlc/dwt/dsp/tab -> codecs-video/src/dirac.rs + dirac_tables.rs. 8 oracle tests; every frame pixel-exact (FATE main profile 30/30, VC-2 low-delay 30/30, VC-2 420/422/444 8/10/12-bit).
+- Traps: C macro precedence with unsigned shifts; arith byte base is the subband slice; IDWT top padding; av_clip_uintp2 final mask; Golomb flush LUT byte; int16 truncation in DWT/MV/DC/dequant. Note the x86 SIMD build differs from its own C by up to 12 - we follow the C.
