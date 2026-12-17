@@ -2853,3 +2853,7 @@
 ## wave-75 - BSF batch 4: AV1 frame merge/split/metadata, E-AC-3/TrueHD core, MPEG-2/Opus metadata, DV error marker (2026-12-18)
 - [DONE] 8 BSFs (+ AV1 CBS, AC-3 header, MLP parse helpers) -> rustmpeg-bsf. 9 oracle tests / 26 cases byte-identical (payloads, timestamps, flags, par_out extradata where applicable).
 - Traps: avpriv_find_start_code returns after the identifier (cbs does start--); the CLI rewrites NOPTS so use showinfo for split pts; av1_frame_merge double-buffer role swap and `!idx` on usize; truehd hdr persists without a major sync.
+
+## wave-75 - filter batch 23: cropdetect/fieldhint/freezedetect/greyedge/il (2026-12-18)
+- [DONE] vf_cropdetect.c, vf_fieldhint.c, vf_freezedetect.c, vf_colorconstancy.c, vf_il.c -> filters23.rs. 7 oracle tests (46 fixtures) exact.
+- Traps: greyedge INDEX_DST == INDEX_NORM aliasing; freezedetect updates its reference from the LOCAL frozen; fieldhint counter asymmetry and EOF drain; cropdetect negative crop arithmetic; duration bare numbers are seconds while the default is microseconds.

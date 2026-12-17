@@ -18599,10 +18599,10 @@
    "c_file": "libavfilter/vf_colorconstancy.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters23.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: greyedge (filters23.rs): difford 0..2, minknorm 0..20 (0 = max), sigma 0..1024; gbrp only; INDEX_DST == INDEX_NORM aliasing (dst[jobnr]=0 clobbers norm[0]) reproduced for byte-exactness. 7 oracle cases exact."
   },
   {
    "c_file": "libavfilter/vf_colorcontrast.c",
@@ -18779,10 +18779,10 @@
    "c_file": "libavfilter/vf_cropdetect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters23.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: cropdetect (filters23.rs): limit/round/reset/reset_count/skip/max_outliers/mode black|mvedges/high/low/mv_threshold; FIND leaves dst unchanged on natural loop end and descending loops start at w-1/h-1; negative arithmetic keeps C % and & ~1 semantics; mvedges double_threshold is in-place. 8-bit paths. 10 metadata oracle cases exact."
   },
   {
    "c_file": "libavfilter/vf_curves.c",
@@ -19139,10 +19139,10 @@
    "c_file": "libavfilter/vf_fieldhint.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters23.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: fieldhint (filters23.rs): hint + mode absolute/relative/pattern; frame_count_out/in quirks, absolute hints valid in [k-2,k], EOF drain processes one extra frame; # comments only at byte 0. 5 oracle cases exact."
   },
   {
    "c_file": "libavfilter/vf_fieldmatch.c",
@@ -19256,10 +19256,10 @@
    "c_file": "libavfilter/vf_freezedetect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters23.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: freezedetect (filters23.rs + scene_sad.c): n/noise, d/duration (bare number = seconds, default 2000000 us assigned directly); the reference update uses the LOCAL frozen, not s->frozen. 8-bit. 7 metadata oracle cases exact."
   },
   {
    "c_file": "libavfilter/vf_freezeframes.c",
@@ -19544,10 +19544,10 @@
    "c_file": "libavfilter/vf_il.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters23.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: il (filters23.rs): luma/chroma/alpha modes none|interleave|deinterleave (+short aliases i/d) and swap flags; bytewise/depth-generic. 10 oracle cases exact."
   },
   {
    "c_file": "libavfilter/vf_interlace_vulkan.c",
