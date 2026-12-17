@@ -31,6 +31,10 @@ pub mod sgi;
 pub mod sunrast;
 pub mod xbm;
 pub mod pixlet;
+pub mod brenderpix;
+pub mod vble;
+pub mod yuv4;
+pub mod fits;
 
 // Image parsers (split arbitrary byte streams into complete image packets).
 pub mod parse_context;
@@ -57,6 +61,10 @@ pub use xface::XfaceDecoder;
 pub use xwd::XwdDecoder;
 pub use sunrast::SunrastDecoder;
 pub use xbm::XbmDecoder;
+pub use brenderpix::BrenderPixDecoder;
+pub use vble::VbleDecoder;
+pub use yuv4::Yuv4Encoder;
+pub use fits::FitsEncoder;
 
 pub use parse_context::{CombineResult, ParseContext, END_NOT_FOUND};
 pub use pnm_parser::{pnm_decode_header, PnmHeaderCtx, PnmParser};

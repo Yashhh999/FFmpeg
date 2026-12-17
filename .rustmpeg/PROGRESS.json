@@ -2804,10 +2804,10 @@
    "c_file": "libavcodec/brenderpix.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/brenderpix.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: BrenderPIX decoder (brenderpix.rs): FATE gears/maximafront/sbwheel/rivrock1/testtex + crafted rgb555be/rgb24/0rgb/argb/ya8/pal8 - 12/12 images byte-exact. Rawvideo PAL8 output is indices then the 1024-byte palette; palette words are native-endian 0xFFRRGGBB while the file stores big-endian 0RGB; header length includes its own 4-byte field (min 11)."
   },
   {
    "c_file": "libavcodec/bsf.c",
@@ -5252,10 +5252,10 @@
    "c_file": "libavcodec/fitsenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/fitsenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: FITS encoder (fits.rs): 6 upstream pixel formats, pixel data only (the muxer writes the 2880-byte header), rows bottom-up, GBRA->RGBA plane map, 16-bit BE sign flip, 2880-multiple zero padding. 5/5 cases byte-identical."
   },
   {
    "c_file": "libavcodec/flac.c",
@@ -13496,10 +13496,10 @@
    "c_file": "libavcodec/vble.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/vble.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: VBLE decoder (vble.rs): LE bitstream reader (BITSTREAM_READER_LE), median predictor truncating l to u8, val[] mutated across rows. 2 embedded 1280x720 yuv420p frames byte-exact. Limits: yuv420p 8-bit only, GRAY flag not modelled."
   },
   {
    "c_file": "libavcodec/vbndec.c",
@@ -15674,10 +15674,10 @@
    "c_file": "libavcodec/yuv4enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/yuv4enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: yuv4 encoder (yuv4.rs): yuv420p only, 4/4 cases byte-identical (64x48, 37x23, 2x3, 1x1). Odd-width overread reproduced for the contiguous single-buffer layout."
   },
   {
    "c_file": "libavcodec/zerocodec.c",

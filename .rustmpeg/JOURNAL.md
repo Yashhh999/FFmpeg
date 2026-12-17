@@ -2823,3 +2823,7 @@
 - [DONE] h264dec/h264_slice/h264_cabac -> h264.rs: 22/22 oracle tests pixel-exact (8-bit 4:2:0 full CAVLC/CABAC I/P/B/High8x8, temporal direct, multi-ref B 320x192, 10-bit High10 via a 16-bit pipeline). 9/12/14-bit accepted by the generic path (no fixture); mono/4:2:2/4:4:4 PATCHWELCOME.
 - Fixes: fill_colmap indexes ref_count/ref_poc by LIST not field parity; B_8x8 stores ref_cache for every non-direct sub-block (-1 unused); hv_lowpass starts at src-2*rows; bi-pred averages exactly the partition; slice context presets PART_NOT_AVAILABLE; weighted luma width by partition.
 - Remaining: PAFF/MBAFF, FMO/ASO, data partitioning, separate planes, 4:2:2/4:4:4/mono, SEI side data.
+
+## wave-74 - image codecs batch: brenderpix/vble/yuv4enc/fitsenc (2026-12-18)
+- [DONE] 4 image codecs -> codecs-image. 8 oracle tests: brenderpix 12/12 images exact, vble 2/2 frames exact, yuv4 4/4 and fits 5/5 encoder cases byte-identical.
+- Traps: PAL8 rawvideo is indices + palette and palette words are native-endian; VBLE is a LE bitstream with a u8-truncating median predictor; FITS writes pixel data only (the muxer owns the 2880-byte header).

@@ -1,0 +1,6 @@
+# cmd: ffmpeg -f rawvideo -pix_fmt yuv420p -s 1x1 -i in.raw -c:v yuv4 -f data out.bin
+w 1
+h 1
+pix yuv420p
+in 02070c
+pkt 878c02070207
