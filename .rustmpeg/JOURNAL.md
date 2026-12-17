@@ -2725,3 +2725,7 @@
 ## wave-67 - h264_metadata BSF (2026-12-17)
 - [DONE] h264_metadata.c -> rustmpeg-bsf + local h264_cbs.rs. 25 oracle cases byte-identical (packets and extradata).
 - Traps: byte_alignment returns the modulo; SEI written twice (size from pass 1); (uint16_t)rint rounds-to-even then wraps; -f h264 for payload capture (data muxer refuses), NUT for par_out.
+
+## wave-69 - QDM2 decoder (2026-12-17)
+- [DONE] qdm2.c + qdm2_tablegen.c -> codecs-audio/src/qdm2.rs + qdm2_tables.rs. FATE subpacket12 sample: 8/8 frames sample-exact (max error 0).
+- Traps: LE reader + VLC_INIT_LE cancel into MSB-first codes (local two-level LE VLC needed); C bugs preserved; FFT tone ring uses a snapshot of fft_tone_end; mixed float/double promotion; the FATE pcm reference is stale.

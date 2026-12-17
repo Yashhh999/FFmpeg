@@ -11066,19 +11066,19 @@
    "c_file": "libavcodec/qdm2.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/qdm2.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: QDM2 decoder (qdm2.rs): extradata parse, subpacket lists 9-12, LE VLC/Huffman (local two-level builder - the crate VlcTable has no LE subtables), FFT tones, inverse RDFT, MPEG synthesis, stereo/joined, noise, softclip. Oracle: FATE qdm2/subpacket12.mov - all 8 frames / 16384 samples sample-exact (max error 0), incl. -cpuflags 0. C quirks preserved (length-0 reader init, memset past a row, two noise samples per iteration). Limits: stereo has no FATE sample; superblock types 4-7 with subpacket 11 and subpacket 8/15 are PATCHWELCOME like upstream."
   },
   {
    "c_file": "libavcodec/qdm2_tablegen.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/qdm2_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: QDM2 tables (qdm2_tables.rs) from qdm2data.h + qdm2_tablegen.h; 31/31 static tables machine-compared to the C and generated tables bit-identical to compiled C tablegen."
   },
   {
    "c_file": "libavcodec/qdmc.c",
