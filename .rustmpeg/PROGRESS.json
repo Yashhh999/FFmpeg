@@ -2786,10 +2786,10 @@
    "c_file": "libavcodec/bmvvideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/bmvvideo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: BMV video decoder (bmvvideo.rs): FATE SURFING-partial.BMV - 3-frame committed prefix pixel+palette exact (all 21 complete frames exact in dev). BMV_SCROLL/BMV_COMMAND ported but absent from the sample. Trap: the BMV demuxer yields the same chunk as audio then video - the decoder needs [type][payload]."
   },
   {
    "c_file": "libavcodec/bonk.c",
@@ -6647,10 +6647,10 @@
    "c_file": "libavcodec/intelh263dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/intelh263dec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: Intel H.263 decoder (intelh263dec.rs H263iDecoder + h263_impl decode_picture_header_intel): real i263.avi sample (352x240, PB frames) - 12-packet prefix byte-exact (all 100 frames exact in dev), 8-byte dummy frames skipped by real packet size. No h263i sample exists in FATE. Limits: SAR parsed but not attached; asserts map to INVALIDDATA."
   },
   {
    "c_file": "libavcodec/interplayacm.c",

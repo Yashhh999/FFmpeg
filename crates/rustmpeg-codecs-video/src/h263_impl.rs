@@ -286,7 +286,10 @@ impl RlVlc {
         let l = self.len[idx] as i32;
         let level = self.level[idx] as i32;
         let run = self.run[idx] as i32;
-        debug_assert!(l > 0, "invalid RL VLC code");
+        // len == 0 marks an illegal code. The table stores level = MAX_LEVEL,
+        // run = 66 for it, which decode_block() reports as an error; C's
+        // GET_RL_VLC skips 0 bits and reads the same fields. Never panic on
+        // malformed input (the previous debug_assert aborted fuzz input).
         gb.skip_bits(l);
         (level, run)
     }
@@ -602,6 +605,9 @@ struct State {
     pb_frame: i32,
     custom_pcf: i32,
     gob_index: i32,
+    /// `AV_CODEC_ID_H263I`: use `ff_intel_h263_decode_picture_header`
+    /// (intelh263dec.c) instead of the ITU-T H.263 header parser.
+    intel_h263: bool,
     picture_number: i32,
     time: i32,
     pp_time: i32,
@@ -695,6 +701,7 @@ impl State {
             pb_frame: 0,
             custom_pcf: 0,
             gob_index: 0,
+            intel_h263: false,
             picture_number: 0,
             time: 0,
             pp_time: 0,
@@ -844,6 +851,9 @@ impl State {
 
 impl State {
     fn decode_picture_header(&mut self, gb: &mut Gd) -> Result<(), i32> {
+        if self.intel_h263 {
+            return self.decode_picture_header_intel(gb);
+        }
         gb.align_get_bits();
 
         let mut startcode = gb.get_bits(22 - 8);
@@ -1057,6 +1067,91 @@ impl State {
             self.c_dc_scale_table = &MPEG1_DC_SCALE_TABLE;
         }
         self.picture_number_seen = true;
+        Ok(())
+    }
+
+    /// `ff_intel_h263_decode_picture_header` (intelh263dec.c).
+    ///
+    /// The 64-bit dummy-frame skip (`FRAME_SKIPPED`) is handled by the
+    /// caller in `decode_frame_input`, matching ff_h263_decode_frame.
+    fn decode_picture_header_intel(&mut self, gb: &mut Gd) -> Result<(), i32> {
+        // picture header
+        if gb.get_bits(22) != 0x20 {
+            return Err(-1); // Bad picture start code
+        }
+        self.picture_number = gb.get_bits(8) as i32; // picture timestamp
+
+        if check_marker(gb) != 1 {
+            return Err(-1); // marker
+        }
+        if gb.get_bits1() != 0 {
+            return Err(-1); // Bad H.263 id
+        }
+        gb.skip_bits1(); // split screen off
+        gb.skip_bits1(); // camera off
+        gb.skip_bits1(); // freeze picture release off
+
+        let mut format = gb.get_bits(3) as i32;
+        if format == 0 || format == 6 {
+            return Err(-1); // Intel H.263 free format not supported
+        }
+
+        self.pict_type = AV_PICTURE_TYPE_I + gb.get_bits1() as i32;
+        self.h263_long_vectors = gb.get_bits1() != 0;
+
+        if gb.get_bits1() != 0 {
+            return Err(-1); // SAC not supported
+        }
+        self.obmc = gb.get_bits1() != 0;
+        self.pb_frame = gb.get_bits1() as i32;
+
+        if format < 6 {
+            self.width = H263_FORMAT[format as usize][0] as i32;
+            self.height = H263_FORMAT[format as usize][1] as i32;
+            // Upstream sets sample_aspect_ratio 12/11; AVFrame carries no SAR.
+        } else {
+            format = gb.get_bits(3) as i32;
+            if format == 0 || format == 7 {
+                return Err(-1); // Wrong Intel H.263 format
+            }
+            let _ = gb.get_bits(2); // reserved (logged upstream)
+            self.loop_filter = gb.get_bits1() != 0; // * !lowres
+            let _ = gb.get_bits1(); // reserved (logged upstream)
+            if gb.get_bits1() != 0 {
+                self.pb_frame = 2;
+            }
+            let _ = gb.get_bits(5); // reserved (logged upstream)
+            let _ = gb.get_bits(5); // marker (logged upstream when != 1)
+        }
+        if format == 6 {
+            let ar = gb.get_bits(4) as i32;
+            gb.skip_bits(9); // display width
+            let _ = check_marker(gb); // in dimensions
+            gb.skip_bits(9); // display height
+            if ar == 15 {
+                let _ = gb.get_bits(8); // aspect ratio - width
+                let _ = gb.get_bits(8); // aspect ratio - height
+            } else {
+                // Upstream uses ff_h263_pixel_aspect[ar]; no SAR on AVFrame.
+                let _ = &H263_PIXEL_ASPECT;
+            }
+        }
+
+        self.chroma_qscale = gb.get_bits(5) as i32;
+        self.qscale = self.chroma_qscale;
+        gb.skip_bits1(); // Continuous Presence Multipoint mode: off
+
+        if self.pb_frame != 0 {
+            gb.skip_bits(3); // temporal reference for B-frame
+            gb.skip_bits(2); // dbquant
+        }
+
+        // PEI
+        if skip_1stop_8data_bits(gb) < 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+
+        self.gob_index = gob_height(self.height);
         Ok(())
     }
 
@@ -2817,6 +2912,14 @@ impl State {
         buf.resize(data.len() + 64, 0);
         let mut gb = Gd::new(&buf);
 
+        // intelh263dec.c: `if (get_bits_left(&h->gb) == 64) return
+        // FRAME_SKIPPED;` (special dummy frames). ff_h263_decode_frame then
+        // returns without producing a frame. `buf` is padded for overread,
+        // so compare against the real packet size (index is 0 here).
+        if self.intel_h263 && data.len() * 8 == 64 {
+            return Ok(None);
+        }
+
         let bak_width = self.width;
         let bak_height = self.height;
         if let Err(e) = self.decode_picture_header(&mut gb) {
@@ -2946,6 +3049,15 @@ impl H263Decoder {
             par: None,
         }
     }
+
+    /// Intel H.263 variant (`AV_CODEC_ID_H263I`): same frame decoder, but
+    /// `ff_intel_h263_decode_picture_header` parses the picture header.
+    #[must_use]
+    pub fn new_intel() -> Self {
+        let mut d = Self::new();
+        d.s.intel_h263 = true;
+        d
+    }
 }
 
 impl Decoder for H263Decoder {
@@ -2954,6 +3066,12 @@ impl Decoder for H263Decoder {
         if par.width > 0 && par.height > 0 {
             self.s.coded_width = par.width;
             self.s.coded_height = par.height;
+            if self.s.intel_h263 {
+                // intelh263dec.c does not set width/height for the extended
+                // (format >= 6) header path; they stay at avctx's values.
+                self.s.width = par.width;
+                self.s.height = par.height;
+            }
         }
         Ok(())
     }
