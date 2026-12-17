@@ -10373,10 +10373,10 @@
    "c_file": "libavcodec/pixlet.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/pixlet.rs (PixletDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: Pixlet decoder (pixlet.c): FATE sample pixlet_rgb.mov (13x9 yuv420p16le, depth 15, levels 4) - all output bytes pixel-exact vs ffmpeg 9.1 (framecrc adler32 0x93f1ba6d matches the FATE ref); 315 differential depth/corruption variants and 13 dimension variants matched in scratch. Traps: levels must be stored before band geometry; memcpy(low,dest,size) copies hsize i16 samples; read_low_coeffs returns a cumulative bit position; 32-aligned buffers vs real width/height."
   },
   {
    "c_file": "libavcodec/png.c",

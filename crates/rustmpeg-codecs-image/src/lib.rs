@@ -30,8 +30,10 @@ pub mod exr;
 pub mod sgi;
 pub mod sunrast;
 pub mod xbm;
+pub mod pixlet;
 
 pub use bmp::{decode_bmp, encode_bmp, BmpDecoder, BmpEncoder};
+pub use pixlet::{decode_pixlet, PixletDecoder};
 pub use gif::{decode_gif, GifDecoder};
 pub use sgi::SgiDecoder;
 pub use aliaspix::AliasPixEncoder;

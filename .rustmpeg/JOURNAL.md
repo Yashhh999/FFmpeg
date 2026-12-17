@@ -2647,3 +2647,7 @@
 ## wave-64 - filter batch 15: floodfill/gradfun/histeq/hqdn3d/hysteresis (2026-12-17)
 - [DONE] vf_floodfill.c, vf_gradfun.c (substituted for vf_gate.c, which does not exist in 9.1), vf_histeq.c, vf_hqdn3d.c, vf_hysteresis.c -> filters15.rs. 21 byte-exact oracle tests.
 - Traps: histeq RGB math wraps as u32 and writes one byte past the pixel for packed formats; hqdn3d AVOption order differs from the strength[] header order; floodfill s defaults are 0 (negative picks the seed); gradfun dc aliases the first blur row; hysteresis zeroes and grows processed planes.
+
+## wave-64 - Pixlet decoder (2026-12-17)
+- [DONE] pixlet.c -> codecs-image/src/pixlet.rs. FATE pixlet_rgb sample pixel-exact (framecrc matches the official ref).
+- Traps: levels stored before band geometry; memcpy(low,dest,size) is hsize i16 samples; read_low_coeffs is cumulative; filter-extension loop is order-sensitive; frame buffers are 32-aligned.
