@@ -27482,10 +27482,10 @@
    "c_file": "libavutil/avstring.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/avstring.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: avstring.rs - strstart/istart/istr/nstr, strlcpy/lcat/lcatf, asprintf, strtok, strireplace, basename/dirname, append_path_component, escape, utf8_decode, match_list, isspace. Traps: utf8_decode top==0 underflow needs wrapping_sub; strtok skips delimiter runs."
   },
   {
    "c_file": "libavutil/base64.c",
@@ -28094,10 +28094,10 @@
    "c_file": "libavutil/mem.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/mem.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: mem.rs - av_malloc/realloc/calloc/free/strdup/strndup/memdup, av_size_mult, av_dynarray_add(_nofree)/2_add, av_memcpy_backptr (+fill16/24/32), av_fast_realloc/malloc(z), av_max_alloc. Oracle: CLI-derived sizes plus unit tests (19). Traps: av_memcpy_backptr overlaps (copy_within equivalent); FF_DYNARRAY_ADD failure frees and resets in add but not in nofree."
   },
   {
    "c_file": "libavutil/mips/cpu.c",
@@ -28148,10 +28148,10 @@
    "c_file": "libavutil/parseutils.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/parseutils.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: parseutils.rs - av_get_known_color_name (reuses the opt.rs color table), small_strptime, timegm, av_parse_time (duration + absolute), find_info_tag. Limits: non-UTC dates fall back to UTC (no localtime_r); timegm has no 32-bit time_t saturation. Traps: %Y does not skip leading whitespace; %J caps at 4 digits."
   },
   {
    "c_file": "libavutil/pca.c",
@@ -29129,10 +29129,10 @@
    "c_file": "libavutil/timecode.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/timecode.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: timecode.rs - AVTimecode, adjust_ntsc_framenum2, get_smpte(_from_framenum), make_string/smpte_tc_string(2)/mpeg_tc_string, check_frame_rate, init(_from_components/_from_string) + ff_timecode_set_smpte. Traps: NTSC adjust mixes unsigned 9U with int; ff/ss use unsigned division while mm/hh use signed 64-bit."
   },
   {
    "c_file": "libavutil/timecode_internal.c",

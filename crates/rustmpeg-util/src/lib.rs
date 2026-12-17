@@ -22,6 +22,11 @@ pub mod pixfmt;
 pub mod rational;
 pub mod samplefmt;
 
+pub mod avstring;
+pub mod mem;
+pub mod parseutils;
+pub mod timecode;
+
 // Convenience re-exports (flat, C-header-style access).
 pub use char::{
     av_clip, av_clip64, av_clip_int8, av_clip_int16, av_clip_uint8, av_clip_uint16, av_log2,
@@ -116,4 +121,33 @@ pub use hashes::{
     av_md5_final, av_md5_init, av_md5_sum, av_md5_update, av_sha1_digest, av_sha256_digest,
     av_sha_alloc, av_sha_final, av_sha_init, av_sha_update, AvAdler, AvMd5, AvSha, AV_MD5_SIZE,
     AV_SHA_SIZE, AVMD5, AVSHA,
+};
+
+pub use avstring::{
+    av_append_path_component, av_asprintf, av_basename, av_dirname, av_escape,
+    av_get_token, av_match_list, av_match_name, av_strcasecmp, av_stristart, av_stristr,
+    av_strlcat, av_strlcatf, av_strlcpy, av_strncasecmp, av_strnstr, av_strstart, av_strireplace,
+    av_strtok, av_utf8_decode, AVEscapeMode, AV_ESCAPE_FLAG_STRICT, AV_ESCAPE_FLAG_WHITESPACE,
+    AV_ESCAPE_FLAG_XML_DOUBLE_QUOTES, AV_ESCAPE_FLAG_XML_SINGLE_QUOTES,
+    AV_UTF8_FLAG_ACCEPT_ALL, AV_UTF8_FLAG_ACCEPT_INVALID_BIG_CODES,
+    AV_UTF8_FLAG_ACCEPT_NON_CHARACTERS, AV_UTF8_FLAG_ACCEPT_SURROGATES,
+    AV_UTF8_FLAG_EXCLUDE_XML_INVALID_CONTROL_CODES,
+};
+pub use mem::{
+    av_calloc, av_dynarray2_add, av_dynarray_add, av_dynarray_add_nofree, av_fast_malloc,
+    av_fast_mallocz, av_fast_realloc, av_free, av_freep, av_malloc, av_malloc_array, av_mallocz,
+    av_max_alloc, av_max_alloc_get, av_memcpy_backptr, av_memdup, av_realloc, av_realloc_array,
+    av_realloc_f, av_reallocp, av_reallocp_array, av_size_mult, av_strdup, av_strndup,
+};
+pub use parseutils::{
+    av_find_info_tag, av_get_known_color_name, av_parse_color, av_parse_ratio,
+    av_parse_time, av_parse_video_rate, av_parse_video_size, av_small_strptime, av_timegm, Tm,
+};
+pub use timecode::{
+    av_timecode_adjust_ntsc_framenum2, av_timecode_check_frame_rate, av_timecode_get_smpte,
+    av_timecode_get_smpte_from_framenum, av_timecode_init, av_timecode_init_from_components,
+    av_timecode_init_from_string, av_timecode_make_mpeg_tc_string, av_timecode_make_smpte_tc_string,
+    av_timecode_make_smpte_tc_string2, av_timecode_make_string, ff_timecode_set_smpte,
+    AVTimecode, AV_TIMECODE_FLAG_24HOURSMAX, AV_TIMECODE_FLAG_ALLOWNEGATIVE,
+    AV_TIMECODE_FLAG_DROPFRAME, AV_TIMECODE_STR_SIZE,
 };

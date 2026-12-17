@@ -2899,3 +2899,7 @@
 ## wave-78 - filter batch 26: scroll/vibrance/guided/edgedetect/morpho (2026-12-18)
 - [DONE] 5 filters -> filters26.rs. 5 oracle tests byte-exact.
 - Traps: vibrance gbrp map is R->2 G->0 B->1; edgedetect DIRECTION_45UP compares the anti-diagonal; morpho LUT indexes are chord lengths and min_out_place b is base+d.
+
+## wave-78 - util core batch: mem/avstring/parseutils/timecode (2026-12-18)
+- [DONE] mem.c, avstring.c, parseutils.c, timecode.c -> rustmpeg-util. 19 CLI-derived oracle tests + units.
+- Traps: NTSC timecode adjust mixes unsigned/int; av_utf8_decode top==0 underflows; av_memcpy_backptr overlaps; %Y does not skip whitespace and %J caps at 4 digits; strtok skips delimiter runs.

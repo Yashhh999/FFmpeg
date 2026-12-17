@@ -1252,7 +1252,7 @@ fn scan_i64(s: &str) -> (i64, usize, bool) {
 // ------------------------------------------------------------ av_parse_color
 
 /// `ColorEntry color_table[]` from parseutils.c (140 CSS/X11 names).
-const COLOR_TABLE: &[(&str, [u8; 3])] = &[
+pub(crate) const COLOR_TABLE: &[(&str, [u8; 3])] = &[
     ("AliceBlue", [0xF0, 0xF8, 0xFF]),
     ("AntiqueWhite", [0xFA, 0xEB, 0xD7]),
     ("Aqua", [0x00, 0xFF, 0xFF]),
