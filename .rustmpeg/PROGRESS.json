@@ -27752,10 +27752,10 @@
    "c_file": "libavutil/frame.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/frame.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-71: full frame.c port (rustmpeg-util/src/frame.rs) + AVChannelLayout helpers: alloc/ref/unref/clone, get_buffer alignment/padding (single allocation, width growth until linesize is aligned; audio align 0 rounds to 32), props/side data, extended AVFrame model. 19 frame tests. Trap: av_frame_ref on an empty frame fails EINVAL (it calls av_frame_get_buffer)."
   },
   {
    "c_file": "libavutil/framepool.c",
@@ -28139,10 +28139,10 @@
    "c_file": "libavutil/opt.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/opt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-71: full opt.c port (rustmpeg-util/src/opt.rs): every av_opt_* function and type, AVDictionary subset, range/array/serialize APIs. Oracle: 258/258 option groups parsed from real ffmpeg -h full text, defaults applied and av_opt_show2 compared byte-for-byte; parse results (-video_size ntsc/pal, -ch_layout FL+FR etc.) cross-checked against the CLI. Traps: offset-0 refusal in av_opt_get but not av_opt_get_int, llrint ties-to-even, unreduced rational fast path, flags range independent of min/max, VIDEO_RATE missing from read_number, any-bit vs all-bit flag filtering, array freed before size_min check."
   },
   {
    "c_file": "libavutil/parseutils.c",

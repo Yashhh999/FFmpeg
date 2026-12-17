@@ -1,7 +1,8 @@
 //! `rustmpeg-util` — libavutil core: error codes, rationals, rescaling,
-//! CRC, CPU flags, unaligned IO, and the `AVFrame`/`AVPacket` ownership
-//! model. Every function is a bit-exact port of its upstream C counterpart;
-//! see module docs for the exact source file each one tracks.
+//! CRC, CPU flags, unaligned IO, the `AVFrame`/`AVPacket` ownership model and
+//! the `AVOption`/`AVClass` option system. Every function is a bit-exact port
+//! of its upstream C counterpart; see module docs for the exact source file
+//! each one tracks.
 
 #![forbid(unsafe_code)]
 
@@ -16,6 +17,7 @@ pub mod pixdesc_data;
 pub mod pixscore;
 pub mod intreadwrite;
 pub mod mathematics;
+pub mod opt;
 pub mod pixfmt;
 pub mod rational;
 pub mod samplefmt;
@@ -42,7 +44,32 @@ pub use eval::{
     av_expr_count_func, av_expr_count_vars, av_expr_eval, av_expr_free, av_expr_parse,
     av_expr_parse_and_eval, av_strtod, AVExpr, ExprFunc1, ExprFunc2,
 };
-pub use frame::{plane_stride, pkt_flag, AVBuffer, AVFrame, AVPacket};
+pub use frame::{
+    av_frame_alloc, av_frame_apply_cropping, av_frame_clone, av_frame_copy, av_frame_copy_props,
+    av_frame_free, av_frame_get_buffer, av_frame_get_plane_buffer, av_frame_get_side_data,
+    av_frame_is_writable, av_frame_make_writable, av_frame_move_ref, av_frame_new_side_data,
+    av_frame_new_side_data_from_buf, av_frame_ref, av_frame_remove_side_data, av_frame_replace,
+    av_frame_unref, frame_crop, frame_flag, frame_side_data, plane_stride, pkt_flag, AVBuffer,
+    AVChannelCustom, AVChannelLayout, AVFrame, AVFrameSideData, AVPacket, AV_NUM_DATA_POINTERS,
+};
+pub use opt::{
+    av_dict_copy, av_dict_count, av_dict_free, av_dict_get, av_dict_get_string, av_dict_iterate,
+    av_dict_parse_string, av_dict_set, av_dict_set_int, av_opt_child_class_iterate,
+    av_opt_child_next, av_opt_copy, av_opt_eval_double, av_opt_eval_flags, av_opt_eval_float,
+    av_opt_eval_int, av_opt_eval_int64, av_opt_eval_q, av_opt_eval_uint, av_opt_find, av_opt_find2,
+    av_opt_flag_is_set, av_opt_free, av_opt_get, av_opt_get_array, av_opt_get_array_size,
+    av_opt_get_chlayout, av_opt_get_dict_val, av_opt_get_double, av_opt_get_image_size,
+    av_opt_get_int, av_opt_get_key_value, av_opt_get_pixel_fmt, av_opt_get_q, av_opt_get_sample_fmt,
+    av_opt_get_video_rate, av_opt_is_set_to_default, av_opt_is_set_to_default_by_name,
+    av_opt_next, av_opt_query_ranges, av_opt_query_ranges_default, av_opt_serialize, av_opt_set,
+    av_opt_set_array, av_opt_set_bin, av_opt_set_chlayout, av_opt_set_defaults,
+    av_opt_set_defaults2, av_opt_set_dict, av_opt_set_dict2, av_opt_set_dict_val,
+    av_opt_set_double, av_opt_set_from_string, av_opt_set_image_size, av_opt_set_int,
+    av_opt_set_pixel_fmt, av_opt_set_q, av_opt_set_sample_fmt, av_opt_set_video_rate, av_opt_show2,
+    av_set_options_string, ArrayIn, ArrayOut, AVClass, AVOption, AVOptionArrayDef,
+    AVOptionRange, AVOptionRanges, AVOptionType, AVDictionary, AVDictionaryEntry, OptDefaultValue,
+    OptElem, OptObject,
+};
 pub use mathematics::{
     av_add_stable, av_bessel_i0, av_compare_mod, av_compare_ts, av_gcd, av_rescale,
     av_rescale_delta, av_rescale_q, av_rescale_q_rnd, av_rescale_rnd, av_rescale_rnd_raw,

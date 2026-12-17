@@ -2776,3 +2776,7 @@
 ## wave-71 - H.264 CABAC + B slices (2026-12-17)
 - CABAC entropy coding, B slices (direct temporal/spatial, weighted bi), High-profile inter 8x8DCT. 19 oracle tests pixel-exact; residuals: temporal-direct chroma (2 frames) and one multi-ref B stream. Registered PENDING.
 - Traps: luma-DC CBF context truncates left_cbp to u8 (0x100 -> 0); 8x8 blocks in 4:2:0 have no CBF bin; write_back_motion_list MVD offset by scan8[0]; inter 8x8 IDCT needs luma_origin(); QPEL full buffer destination 0; ref2frm[ref+2] signed; bi-pred scratchpad layout; CABAC uses the transposed zigzag.
+
+## wave-71 - full AVOption + AVFrame (2026-12-17)
+- [DONE] opt.c -> util/src/opt.rs, frame.c -> util/src/frame.rs. 258/258 option groups from real ffmpeg help text match byte-for-byte; 108 lib tests.
+- Traps: av_opt_get refuses offset 0 (av_opt_get_int does not); llrint ties-to-even; rational fast path stores unreduced pairs; flags have their own range; VIDEO_RATE missing from read_number; opt_list filters any-bit vs defaults all-bit; array freed before the size_min check; av_frame_ref on an empty frame is EINVAL.
