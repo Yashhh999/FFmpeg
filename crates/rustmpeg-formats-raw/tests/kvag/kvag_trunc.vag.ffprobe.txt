@@ -1,0 +1,3 @@
+[stderr]
+kvag_trunc.vag: Invalid data found when processing input
+[rc=1]

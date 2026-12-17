@@ -1,0 +1,12 @@
+[stderr]
+[svag @ 0000020ecfe423c0] Failed to open codec in avformat_find_stream_info
+[adpcm_psx @ 0000020ecff00680] Decoder requires channel layout to be set
+    Last message repeated 1 times
+[svag @ 0000020ecfe423c0] Failed to open codec in avformat_find_stream_info
+[svag @ 0000020ecfe423c0] Could not find codec parameters for stream 0 (Audio: adpcm_psx, 8000 Hz, 0 channels): unspecified number of channels
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, svag, from 'svag_ch8.svag':
+  Duration: 00:00:00.01, bitrate: 2413 kb/s
+  Stream #0:0: Audio: adpcm_psx, 8000 Hz, 8 channels
+Could not open codec for input stream 0
+[rc=1]

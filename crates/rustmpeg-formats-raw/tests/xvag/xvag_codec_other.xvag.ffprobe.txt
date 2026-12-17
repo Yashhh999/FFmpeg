@@ -1,0 +1,5 @@
+[stderr]
+[xvag @ 000001315a783300] codec 1D is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[xvag @ 000001315a783300] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+xvag_codec_other.xvag: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

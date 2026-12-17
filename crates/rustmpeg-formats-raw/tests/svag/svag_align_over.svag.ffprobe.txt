@@ -1,0 +1,3 @@
+[stderr]
+svag_align_over.svag: Invalid data found when processing input
+[rc=1]

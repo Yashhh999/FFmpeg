@@ -1,0 +1,3 @@
+[stderr]
+kvag_rate0.vag: Invalid data found when processing input
+[rc=1]

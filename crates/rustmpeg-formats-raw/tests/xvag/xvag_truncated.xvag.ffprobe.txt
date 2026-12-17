@@ -1,0 +1,3 @@
+[stderr]
+xvag_truncated.xvag: Invalid data found when processing input
+[rc=1]

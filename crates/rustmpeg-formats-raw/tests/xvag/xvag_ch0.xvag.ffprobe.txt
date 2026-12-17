@@ -1,0 +1,3 @@
+[stderr]
+xvag_ch0.xvag: Invalid data found when processing input
+[rc=1]

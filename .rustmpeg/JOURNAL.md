@@ -2709,3 +2709,7 @@
 ## wave-67 - HEVC decoder (partial) (2026-12-17)
 - [PARTIAL] hevc/hevcdec.c -> codecs-video/src/hevc.rs + hevc_tables.rs. I and P slices 8-bit 4:2:0 pixel-exact (64x48 P, 66x50 P with WPP/crop, 320x192 intra); B slices, tiles, 10-bit, 4:2:2/4:4:4 rejected. 320x192 P deblocking can differ by a few levels. Registered PENDING.
 - Traps: min_tb_addr_zs border offset; SET_SAO suppresses CABAC reads; MODE_INTER = 0; conformance-window offsets are in chroma units; qp_y_tab +1 allocation with unextended stride; TR_4 vs TR_4x4_LUMA kernels.
+
+## wave-67 - VAG family demuxers: SVAG/XVAG/KVAG (2026-12-17)
+- [DONE] svag.c, xvag.c, kvag.c (demuxer) -> formats-raw. 7 oracle tests; 37 fixtures vs ffprobe 9.1 (KVAG includes 2 real FATE samples).
+- Traps: XVAG endianness flip heuristic misfires at 0x10000 and a marker EOF leaves a phantom 2-byte packet; KVAG magic is never re-validated and duration wraps in u32; SVAG align is unsigned.

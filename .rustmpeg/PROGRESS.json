@@ -23846,10 +23846,10 @@
    "c_file": "libavformat/kvag.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/kvag.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: KVAG demuxer (formats-raw/src/kvag.rs): 14-byte header via ffio_read_size (short = INVALIDDATA), magic never re-validated, wrapping u32 duration, CORRUPT cleared + duration from the short read, seek only to pts 0. 12 fixtures incl. 2 real FATE samples match ffprobe 9.1 (muxer half not ported)."
   },
   {
    "c_file": "libavformat/lafdec.c",
@@ -26330,10 +26330,10 @@
    "c_file": "libavformat/svag.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/svag.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: SVAG demuxer (formats-raw/src/svag.rs): align is unsigned (only 0 rejected) with INT_MAX/channels bound, duration in widened u32. 12 crafted fixtures match ffprobe 9.1 (no real sample exists)."
   },
   {
    "c_file": "libavformat/svs.c",
@@ -27293,10 +27293,10 @@
    "c_file": "libavformat/xvag.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/xvag.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: XVAG demuxer (formats-raw/src/xvag.rs): endianness flip heuristic (offset > bswap(offset), misfires at 0x10000), phantom 2-byte packet after a marker EOF, offset 0 => packets at 0, unknown codec PATCHWELCOME, ch 512 accepted / 513 rejected. 13 crafted fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/xwma.c",

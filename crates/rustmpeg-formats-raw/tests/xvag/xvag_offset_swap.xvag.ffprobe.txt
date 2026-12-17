@@ -1,0 +1,3 @@
+[stderr]
+xvag_offset_swap.xvag: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,15 @@
+[stderr]
+[adpcm_psx @ 00000267ef933e80] Invalid number of channels
+[xvag @ 00000267ef8748c0] Failed to open codec in avformat_find_stream_info
+[xvag @ 00000267ef8748c0] Packet corrupt (stream = 0, dts = NOPTS).
+[adpcm_psx @ 00000267ef933e80] Decoder requires channel layout to be set
+    Last message repeated 1 times
+[xvag @ 00000267ef8748c0] Failed to open codec in avformat_find_stream_info
+[xvag @ 00000267ef8748c0] Could not find codec parameters for stream 0 (Audio: adpcm_psx, 48000 Hz, 0 channels): unspecified number of channels
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, xvag, from 'xvag_ch512.xvag':
+  Duration: 00:00:00.10, bitrate: 5 kb/s
+  Stream #0:0: Audio: adpcm_psx, 48000 Hz, 512 channels
+[adpcm_psx @ 00000267ef934240] Invalid number of channels
+Could not open codec for input stream 0
+[rc=1]
