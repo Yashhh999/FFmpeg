@@ -2809,3 +2809,7 @@
 - [DONE] vorbisenc.c -> codecs-audio/src/vorbisenc.rs + tables. 8 stereo fixtures (48k/44.1k/8k, q -1/3/5/8/10) - all headers and audio packets byte-identical.
 - Traps: the Ogg muxer rewrites the comment header (extradata from Matroska CodecPrivate); -q:a -1 uses the default quality 8; the final frame is padded with discard side data; the 1024-sample delay adds a flush packet.
 - Limits: 2 channels only (like the C encoder), long-block/floor1 only.
+
+## wave-73 - filter batch 21: tinterlace/interlace/untile/w3fdif/xbr/yaepblur (2026-12-18)
+- [DONE] vf_tinterlace.c, vf_untile.c, vf_w3fdif.c, vf_xbr.c, vf_yaepblur.c -> filters21.rs. 7 oracle tests / 53 fixtures byte-exact.
+- Traps: tinterlace drops the first frame and never drains the last; frame_count_out is 0-based inside filter_frame; pad fill depends on color_range; signed byte offsets for mref/pref; 0RGB32 is bgr0 on x86 and xbr keeps the 4th byte; untile keeps the input linesize; w3fdif drains two extra field outputs; yaepblur reuses uncleared SAT buffers and truncates without clipping.

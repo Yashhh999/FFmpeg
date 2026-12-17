@@ -20678,10 +20678,10 @@
    "c_file": "libavfilter/vf_tinterlace.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters21.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: tinterlace + interlace alias (filters21.rs): mode 0..7, flags (vlpf/cvlpf/exact_tb/bypass_il with +/- composition and uint32 validation); interlace scan/lowpass maps to mode+4. Drops the first frame and never drains the last; frame_count_out is 0-based inside filter_frame. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_tmidequalizer.c",
@@ -20804,10 +20804,10 @@
    "c_file": "libavfilter/vf_untile.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters21.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: untile (filters21.rs): layout via av_parse_video_size grammar; outputs are pointer-shifted clones keeping the input linesize. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_uspp.c",
@@ -20966,10 +20966,10 @@
    "c_file": "libavfilter/vf_w3fdif.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters21.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: w3fdif (filters21.rs): filter simple/complex, mode frame/field, parity tff/bff/auto, deint all/interlaced; EOF request_frame drains by cloning next with pts = next*2-cur (two extra field outputs). 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_waveform.c",
@@ -20993,10 +20993,10 @@
    "c_file": "libavfilter/vf_xbr.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters21.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: xbr (filters21.rs): n 2..4; only 0RGB32 accepted, which on little-endian is bgr0 (not 0rgb), and the 4th byte survives the blends; the E pointer advances by n per pixel. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_xfade.c",
@@ -21065,10 +21065,10 @@
    "c_file": "libavfilter/vf_yaepblur.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters21.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: yaepblur (filters21.rs): radius 0..INT_MAX, planes 0..0xF, sigma 1..INT_MAX (1.5 rounds to 2); reuses SAT buffers without clearing, mutates radius per frame, truncates the final u8 without clipping. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_zoompan.c",
