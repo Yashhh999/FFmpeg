@@ -1,0 +1,16 @@
+[STREAM]
+codec_name=mp3
+DISPOSITION:attached_pic=0
+TAG:encoder=Lavc63.24
+[/STREAM]
+[STREAM]
+codec_name=png
+width=16
+height=16
+DISPOSITION:attached_pic=1
+TAG:title=front
+TAG:comment=Cover (front)
+[/STREAM]
+[FORMAT]
+TAG:title=Pic22
+[/FORMAT]

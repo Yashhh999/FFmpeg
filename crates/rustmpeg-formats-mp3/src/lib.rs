@@ -12,6 +12,9 @@ use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
 use rustmpeg_format_core::context::{InputFormat, OutputFormat, AVFormatContext};
 use rustmpeg_util::{pkt_flag, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 
+pub mod id3v2;
+pub mod id3v2enc;
+
 const BITRATE_TAB: [[[u16; 15]; 3]; 2] = [
     [
         [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],

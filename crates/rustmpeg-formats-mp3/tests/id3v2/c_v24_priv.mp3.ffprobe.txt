@@ -1,0 +1,9 @@
+[STREAM]
+codec_name=mp3
+DISPOSITION:attached_pic=0
+TAG:encoder=Lavc63.24
+[/STREAM]
+[FORMAT]
+TAG:id3v2_priv.own.er=\x00\x01\x1f \x5c~\x7f\xff
+TAG:id3v2_priv.empty=
+[/FORMAT]

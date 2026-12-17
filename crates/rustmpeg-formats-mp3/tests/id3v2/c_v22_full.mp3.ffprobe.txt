@@ -1,0 +1,23 @@
+[STREAM]
+codec_name=mp3
+DISPOSITION:attached_pic=0
+TAG:encoder=Lavc63.24
+[/STREAM]
+[STREAM]
+codec_name=png
+width=16
+height=16
+DISPOSITION:attached_pic=1
+TAG:title=front
+TAG:comment=Other
+[/STREAM]
+[FORMAT]
+TAG:title=Title 22
+TAG:artist=Artist 22
+TAG:album=Album 22
+TAG:track=3/9
+TAG:genre=Rock
+TAG:mykey=myval
+TAG:comment-eng=v22 comment
+TAG:date=1987-31-12 10:11
+[/FORMAT]

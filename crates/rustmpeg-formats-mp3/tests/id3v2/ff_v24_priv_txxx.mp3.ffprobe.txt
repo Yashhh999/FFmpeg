@@ -1,0 +1,10 @@
+[STREAM]
+codec_name=mp3
+DISPOSITION:attached_pic=0
+TAG:encoder=Lavc63.24
+[/STREAM]
+[FORMAT]
+TAG:custom_key=custom value
+TAG:id3v2_priv.foo=bar baz
+TAG:id3v2_priv.owner2=plain
+[/FORMAT]

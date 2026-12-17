@@ -1,0 +1,14 @@
+[STREAM]
+codec_name=mp3
+DISPOSITION:attached_pic=0
+TAG:encoder=Lavc63.24
+[/STREAM]
+[FORMAT]
+TAG:title=Title One
+TAG:artist=Artist One
+TAG:album=Album One
+TAG:date=1999
+TAG:comment=Comment One
+TAG:track=7
+TAG:genre=Rock
+[/FORMAT]

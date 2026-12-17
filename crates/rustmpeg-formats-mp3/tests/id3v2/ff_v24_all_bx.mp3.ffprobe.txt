@@ -1,0 +1,14 @@
+[STREAM]
+codec_name=mp3
+DISPOSITION:attached_pic=0
+TAG:encoder=Lavc63.24
+[/STREAM]
+[FORMAT]
+TAG:genre=Rock
+TAG:title=Hello World
+TAG:artist=Alice
+TAG:album=Album X
+TAG:date=2004-05-06
+TAG:comment=Nice track
+TAG:track=7
+[/FORMAT]

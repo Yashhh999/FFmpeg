@@ -23477,19 +23477,19 @@
    "c_file": "libavformat/id3v2/reader.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp3/src/id3v2.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: ID3v2 core in formats-mp3/src/id3v2.rs + id3v2enc.rs: v2.2/2.3/2.4 parse (syncsafe/plain size heuristic, unsync, footer, extended headers, compressed/encrypted skip, UTF-16 incl. surrogates, TCON sscanf quirks, APIC pictures, CHAP/CTOC, PRIV/TXXX/GEOB, multiple concatenated tags, ID3v1 conversion) and the writer (v2.3/v2.4 frames, padding min 10 bytes, ID3v1 trailer). Oracle: 42 parse fixtures vs ffprobe 9.1 and the writer byte-identical for 11 reference tags. Limits: zlib-compressed frames skipped (reference build decodes them), strings are lossy UTF-8, no stream/chapter objects (plain structs). Traps: av_dict_set swap-remove changes frame order; v2.3 date split does not round-trip; -fflags +bitexact deletes encoder via swap-remove."
   },
   {
    "c_file": "libavformat/id3v2/writer.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp3/src/id3v2enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: ID3v2 core in formats-mp3/src/id3v2.rs + id3v2enc.rs: v2.2/2.3/2.4 parse (syncsafe/plain size heuristic, unsync, footer, extended headers, compressed/encrypted skip, UTF-16 incl. surrogates, TCON sscanf quirks, APIC pictures, CHAP/CTOC, PRIV/TXXX/GEOB, multiple concatenated tags, ID3v1 conversion) and the writer (v2.3/v2.4 frames, padding min 10 bytes, ID3v1 trailer). Oracle: 42 parse fixtures vs ffprobe 9.1 and the writer byte-identical for 11 reference tags. Limits: zlib-compressed frames skipped (reference build decodes them), strings are lossy UTF-8, no stream/chapter objects (plain structs). Traps: av_dict_set swap-remove changes frame order; v2.3 date split does not round-trip; -fflags +bitexact deletes encoder via swap-remove."
   },
   {
    "c_file": "libavformat/idcin.c",

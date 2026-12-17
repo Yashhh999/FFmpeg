@@ -1,0 +1,15 @@
+[STREAM]
+codec_name=mp3
+DISPOSITION:attached_pic=0
+[/STREAM]
+[STREAM]
+codec_name=png
+width=0
+height=0
+DISPOSITION:attached_pic=1
+TAG:title=d
+TAG:comment=Cover (front)
+[/STREAM]
+[FORMAT]
+TAG:title=Unsync Title
+[/FORMAT]

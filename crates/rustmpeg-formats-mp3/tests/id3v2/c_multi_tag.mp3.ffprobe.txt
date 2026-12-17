@@ -1,0 +1,10 @@
+[STREAM]
+codec_name=mp3
+DISPOSITION:attached_pic=0
+TAG:encoder=Lavc63.24
+[/STREAM]
+[FORMAT]
+TAG:title=First
+TAG:artist=Second
+TAG:album=Third
+[/FORMAT]
