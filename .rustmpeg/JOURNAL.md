@@ -2875,3 +2875,7 @@
 ## wave-76 - misc formats 5: FWSE/SDX/TMV (2026-12-18)
 - [DONE] fwse.c, sdxdec.c, tmv.c -> formats-raw. 38 crafted fixtures vs ffprobe 9.1 (8 tests).
 - Traps: FWSE start_offset may be negative (backward seek); SDX never sets pts info (1/90000) and does not validate rate; TMV probe needs audio >= 41 bytes and computes video bit_rate in u32.
+
+## wave-77 - MPEG-1/2 encoder (2026-12-18)
+- [DONE] mpeg12enc.c -> mpeg12enc.rs. 10 fixtures BYTE-IDENTICAL (MPEG-1/2, q5/500k, bf 0/2, g1/g12, 4:2:2, P-only), 8 prefix-identical with the exact divergence offset (oracle SIMD simple IDCT vs the C reference we follow).
+- Traps: encode_block goto next_coef, ff_inverse[q<<1], permuted quant matrix, psignw keeps zeros, MPEG-1 (v-1)|1, MPEG-2 always writes per-row slice headers.

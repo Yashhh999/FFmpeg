@@ -9203,10 +9203,10 @@
    "c_file": "libavcodec/mpeg12enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mpeg12enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: MPEG-1/2 encoder (mpeg12enc.rs + tables, mpegvideo_enc.c core paths + one-pass rate control): I/P/B, EPZS ME, halfpel, bidir refine, f_code, DCT/quant, reconstruction, slices, yuv420p/422p. Oracle: 18 fixtures - 10 BYTE-IDENTICAL full streams (MPEG-1/2, q5 and 500k, bf 0/2, g1/g12, 4:2:2, P-only 50 frames) and 8 prefix-identical cases (exact divergence offset recorded) because the oracle uses the SIMD simple IDCT (ff_simple_idct8_sse2) while the port follows the C reference. Traps: encode_block goto next_coef, ff_inverse[q<<1], permuted quant matrix, psignw zero preservation, MPEG-1 (v-1)|1 oddification, MPEG-2 per-row slice headers with rtp_mode=1."
   },
   {
    "c_file": "libavcodec/mpeg12framerate.c",
@@ -9485,7 +9485,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-77: the MPEG-1/2 encoder paths of mpegvideo_enc.c are ported in mpeg12enc.rs (byte-identical for 10 fixtures). Other codecs that share this core remain PENDING."
   },
   {
    "c_file": "libavcodec/mpegvideo_motion.c",

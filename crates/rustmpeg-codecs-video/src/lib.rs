@@ -119,6 +119,8 @@ pub mod mimic;
 pub mod mobiclip;
 pub mod mpeg12_tables;
 pub mod mpeg12;
+pub mod mpeg12enc;
+pub mod mpeg12enc_tables;
 pub mod mpeg4;
 pub mod vp8;
 pub mod vp9;
