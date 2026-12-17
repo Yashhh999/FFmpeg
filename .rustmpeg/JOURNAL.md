@@ -2738,3 +2738,7 @@
 - B slices (L0/L1 lists, temporal MVP, bi-pred avg/weighted, combined/scaled merge) all pixel-exact; 320x192 P deblock now exact; B-pyramid and odd-size B exact. 10 oracle tests.
 - Root cause of the deblock mismatch: boundary strength is computed in three places (transform tree, skip CU, rqt_root_cbf == 0). Also fixed dependent-slice inheritance, CABAC init, scaling-list parser.
 - Still PENDING: 10-bit (PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, multilayer, multi-slice edge residuals.
+
+## wave-69 - NUT demuxer + muxer (2026-12-17)
+- [DONE] nutdec.c/nutenc.c/nut.c -> new crate rustmpeg-formats-nut. 21 oracle tests; 4 remux fixtures BYTE-IDENTICAL (av, audio, long, 3-stream multi).
+- Traps: the N frame-code placeholder iterates twice; header run state persists across runs (header_idx inherited); ID_STRING has an explicit NUL; put_packet resets the dyn buffer; field widths uint8/uint16/int16; back_ptr is >>4 approximate; index max_pts is put_tt-encoded; ff_wrap_timestamp 64-bit UB masks on x86.

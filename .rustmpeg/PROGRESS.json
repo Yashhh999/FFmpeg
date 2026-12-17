@@ -24692,28 +24692,28 @@
    "c_file": "libavformat/nut.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-nut/src/nut.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: NUT demuxer+muxer (new crate rustmpeg-formats-nut): main/stream headers, info packets, sync points, elision headers, frame codes, CRC, index (with 8-byte tail size), seek via syncpoint/index, chapters/metadata on the demuxer/muxer structs. Oracle: 4 fixtures (av, audio, long, multi-stream) - demux matches ffprobe and remux is BYTE-IDENTICAL to ffmpeg 9.1 for all four (21 tests). Traps: N placeholder double iteration; persistent run state across header runs; ID_STRING explicit NUL; put_packet resets the dynamic buffer; uint8/uint16/int16 field widths; approximate back_ptr (>>4); keyframes after the last syncpoint dropped from the index; ff_wrap_timestamp 64-bit UB masked on x86."
   },
   {
    "c_file": "libavformat/nutdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-nut/src/nutdec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: NUT demuxer+muxer (new crate rustmpeg-formats-nut): main/stream headers, info packets, sync points, elision headers, frame codes, CRC, index (with 8-byte tail size), seek via syncpoint/index, chapters/metadata on the demuxer/muxer structs. Oracle: 4 fixtures (av, audio, long, multi-stream) - demux matches ffprobe and remux is BYTE-IDENTICAL to ffmpeg 9.1 for all four (21 tests). Traps: N placeholder double iteration; persistent run state across header runs; ID_STRING explicit NUL; put_packet resets the dynamic buffer; uint8/uint16/int16 field widths; approximate back_ptr (>>4); keyframes after the last syncpoint dropped from the index; ff_wrap_timestamp 64-bit UB masked on x86."
   },
   {
    "c_file": "libavformat/nutenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-nut/src/nutenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: NUT demuxer+muxer (new crate rustmpeg-formats-nut): main/stream headers, info packets, sync points, elision headers, frame codes, CRC, index (with 8-byte tail size), seek via syncpoint/index, chapters/metadata on the demuxer/muxer structs. Oracle: 4 fixtures (av, audio, long, multi-stream) - demux matches ffprobe and remux is BYTE-IDENTICAL to ffmpeg 9.1 for all four (21 tests). Traps: N placeholder double iteration; persistent run state across header runs; ID_STRING explicit NUL; put_packet resets the dynamic buffer; uint8/uint16/int16 field widths; approximate back_ptr (>>4); keyframes after the last syncpoint dropped from the index; ff_wrap_timestamp 64-bit UB masked on x86."
   },
   {
    "c_file": "libavformat/nuv.c",
