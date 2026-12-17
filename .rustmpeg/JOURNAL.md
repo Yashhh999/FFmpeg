@@ -2631,3 +2631,7 @@
 ## wave-63 - BSF batch 3b: pcm_rechunk/filter_units/mpeg4_unpack_bframes/eia608 pair (2026-12-17)
 - [DONE] 5 BSFs -> rustmpeg-bsf (oracle_bsf4: 11 tests / 21 fixtures, all packet fields byte-identical).
 - Fixes in the finishing pass: pcm_rechunk int64 min_samples + receive-loop sentinel; filter_units stored nal_length_size, 16-bit avcC SPS/PPS lengths, get_nalsize bounds, slice-header offset after the NAL header byte, resync clamp, passthrough extradata.
+
+## wave-63 - WavArc demuxer (2026-12-17)
+- [DONE] wavarc.c -> formats-raw/src/wavarc.rs. No real sample; 34 crafted files vs ffprobe 9.1, all packet fields and payload MD5 match.
+- Traps: data chunk size is never honored (data_end from the block header), avio_r8 returns 0 at EOF so the separator check can pass on truncation, short seek past EOF leaves sticky eof, fmt_len u32->int overflow rejection.

@@ -27068,10 +27068,10 @@
    "c_file": "libavformat/wavarc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/wavarc.rs (WavArcDemuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-63: WavArc demuxer (wavarc.c): RIFF/WAVE with a 16-byte opaque prefix, extradata fmt body at +36, channels +38, rate +40, data_end = tell_after_tag + 16 + RL32(block+4) (the data chunk size is skipped); probe requires len+6 < buf_size; AVIO short-seek past EOF semantics and sticky eof modeled; CORRUPT only on short reads; no timestamps (AVFMT_NOTIMESTAMPS). No real sample exists; 34 crafted files, 20 full ffprobe oracles (packet size/pos/CORRUPT/payload MD5 all match) + 10 header errors + 4 decoder-limited cases."
   },
   {
    "c_file": "libavformat/wavdec.c",
