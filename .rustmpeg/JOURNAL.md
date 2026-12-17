@@ -2689,3 +2689,7 @@
 ## wave-66 - ID3v2 reader/writer (2026-12-17)
 - [DONE] id3v2/reader.c + writer.c (id3v2.c + id3v2enc.c) -> formats-mp3. 42 parse fixtures vs ffprobe 9.1, writer byte-identical for 11 reference tags + ID3v1 trailers.
 - Traps: av_dict_set swap-remove changes written frame order; v2.3 date split does not round-trip; TCON uses sscanf semantics; UTF-16 maxread accounting; v2.4 plain-vs-syncsafe heuristic can drop frames; zlib-compressed frames skipped (documented).
+
+## wave-66 - MP2 encoder + MACE + IMC (2026-12-17)
+- [DONE] mpegaudioenc.c -> mp2enc.rs (7/7 byte-identical), mace.c -> mace.rs (4/4 sample-exact), imc.c -> imc.rs (full FATE sample bit-exact f32).
+- Traps: ff_vector_fmul_window_c advances win/src by len and writes the second half reversed; MP2 padding is a fractional accumulator with a padded final frame; mixed f32/f64 C expressions; MACE wraps in i16.

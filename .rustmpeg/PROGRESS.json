@@ -6557,10 +6557,10 @@
    "c_file": "libavcodec/imc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/imc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: IMC/IAC decoder (imc.rs + imcdata tables): stream_format_code 0/2/4/6, raw path and IAC variant implemented, forced mono for IMC. Oracle: full FATE imc.avi (1311 packets) BIT-EXACT f32 vs ffmpeg -cpuflags 0 (AVX2 tx differs ~2e-7). Trap: ff_vector_fmul_window_c is not the textbook layout (win advances by len, second output reversed)."
   },
   {
    "c_file": "libavcodec/imgconvert.c",
@@ -8015,10 +8015,10 @@
    "c_file": "libavcodec/mace.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mace.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: MACE 3:1/6:1 decoder (mace.rs): i16 state wrapping, index clamped at 0, the asymmetric mace_broken_clip_int16 (-32767 lower bound). Oracle: 4/4 SAMPLE-EXACT (FATE qt-surge-suite MOVs, 64-packet prefixes; full files exact in dev). 1-2 channels only."
   },
   {
    "c_file": "libavcodec/magicyuv.c",
@@ -9428,10 +9428,10 @@
    "c_file": "libavcodec/mpegaudioenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mp2enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: MP2 encoder (mp2enc.rs), float AND fixed paths: 44.1/48/32/22.05 kHz, mono/stereo, 192k/64k/48k, all 5 L2 allocation tables, MPEG-1 + LSF, padding as a fractional accumulator (final partial frame padded with silence). Oracle: 7/7 BYTE-IDENTICAL vs ffmpeg 9.1 mp2/mp2fixed. Limits: 1-2 channels, table rates only, layer-2 only. Traps: mixed f32/f64 C expressions; padding rounding."
   },
   {
    "c_file": "libavcodec/mpegaudiotabs.c",
