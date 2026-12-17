@@ -2804,3 +2804,8 @@
 - [DONE] dca_core.c + dcadec.c + dca_parser.c -> codecs-audio/src/dca.rs. 9 fixture tests ALL SAMPLE-EXACT (FATE core 5.1 float+fixed, x96/xch/xxch/xbr core_only, encoder matrix, downmix, bit-flip variants, LE/14-bit).
 - Traps: float exactness needs the exact av_tx MDCT codelet; subband_samples points after the ADPCM history; ff_combine_frame writes at index, not append; the DTS demuxer trims 2 frames without -flags2 skip_manual; av_fast_mallocz only zeroes on realloc.
 - Limits: EXSS/XLL/LBR not decoded; XCH/XXCH/X96 extensions ignored (core_only semantics).
+
+## wave-73 - native Vorbis encoder (2026-12-18)
+- [DONE] vorbisenc.c -> codecs-audio/src/vorbisenc.rs + tables. 8 stereo fixtures (48k/44.1k/8k, q -1/3/5/8/10) - all headers and audio packets byte-identical.
+- Traps: the Ogg muxer rewrites the comment header (extradata from Matroska CodecPrivate); -q:a -1 uses the default quality 8; the final frame is padded with discard side data; the 1024-sample delay adds a flush packet.
+- Limits: 2 channels only (like the C encoder), long-block/floor1 only.

@@ -1,0 +1,7 @@
+sample_rate=8000
+channels=2
+quality=3
+input_samples=2400
+audio_packets=4
+extradata_size=3296
+packet_bytes=742

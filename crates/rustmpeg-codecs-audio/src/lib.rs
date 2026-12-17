@@ -65,6 +65,8 @@ pub mod g728_tables;
 pub mod ilbc_tables;
 pub mod apedec;
 pub mod vorbis;
+pub mod vorbisenc;
+pub mod vorbisenc_tables;
 pub mod wma;
 pub mod dca;
 pub mod atrac3plus;

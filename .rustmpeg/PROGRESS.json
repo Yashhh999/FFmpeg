@@ -13865,10 +13865,10 @@
    "c_file": "libavcodec/vorbisenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/vorbisenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: native Vorbis encoder (vorbisenc.rs + tables): floor1/residue/mapping/modes, MDCT (reuses the bit-exact AV_TX port), psy model, quantization, codebooks, 3 header packets + audio packets. Oracle: 8 stereo fixtures (48k/44.1k/8k, q -1/3/5/8/10, L/R distinct tones) - headers and every audio packet BYTE-IDENTICAL to ffmpeg 9.1. Limits: 2 channels only (C encoder), long-block/floor1 only. Traps: the Ogg muxer rewrites the comment header (use Matroska CodecPrivate); -q:a -1 means default; the last frame is padded with discard side data; 1024-sample delay adds a flush packet."
   },
   {
    "c_file": "libavcodec/vp3.c",
