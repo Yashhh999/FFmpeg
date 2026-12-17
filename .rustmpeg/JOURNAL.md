@@ -2813,3 +2813,8 @@
 ## wave-73 - filter batch 21: tinterlace/interlace/untile/w3fdif/xbr/yaepblur (2026-12-18)
 - [DONE] vf_tinterlace.c, vf_untile.c, vf_w3fdif.c, vf_xbr.c, vf_yaepblur.c -> filters21.rs. 7 oracle tests / 53 fixtures byte-exact.
 - Traps: tinterlace drops the first frame and never drains the last; frame_count_out is 0-based inside filter_frame; pad fill depends on color_range; signed byte offsets for mref/pref; 0RGB32 is bgr0 on x86 and xbr keeps the 4th byte; untile keeps the input linesize; w3fdif drains two extra field outputs; yaepblur reuses uncleared SAT buffers and truncates without clipping.
+
+## wave-73 - HEVC multi-slice/tiles/transform-skip/9-bit (2026-12-18)
+- [DONE] hevc/*.c -> hevc.rs: 23/23 oracle tests pixel-exact (8/9/10/12-bit I/P/B, WPP, tiles, dependent slices, multiple slices, tskip, SAO edge restore, per-CTB RPL deblocking).
+- Root causes: missing per-CTB rpl_tab (cross-slice bS + temporal MVP + same_rpl shortcut); SAO edge restore at slice/tile borders; Pps::log2_max_transform_skip_block_size defaulted to 0 via derive(Default) instead of 2 (CABAC desync); end_of_tiles_x seeding; boundary flag constants.
+- Remaining: 4:2:2/4:4:4, separate planes, PCM, interlace, constrained intra, 11/14/16-bit PATCHWELCOME; persistent rice not ported.

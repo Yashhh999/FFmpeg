@@ -6224,19 +6224,19 @@
    "c_file": "libavcodec/hevc/cabac.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
+   "rust_module": "rustmpeg-codecs-video/src/hevc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: HEVC decoder (hevc.rs) now pixel-exact for the full Main/Main10 profile 4:2:0 feature set: 8/9/10/12-bit I/P/B, WPP, tiles (incl. dependent slices), multiple slices, transform-skip/RDPCM, SAO with edge restore, deblocking with per-CTB RPL. 23 oracle tests, every frame maxdiff 0. Limits: 4:2:2/4:4:4, separate colour planes, PCM, interlace, constrained intra, 11/14/16-bit return PATCHWELCOME; persistent rice not ported; tiles single-threaded. Traps: rpl_tab per CTB is needed for cross-slice bS and temporal MVP; SAO edge restore at slice/tile borders; Pps::log2_max_transform_skip_block_size defaults to 2 (derive(Default) gave 0 and desynced CABAC); end_of_tiles_x seeding; boundary flag constants LEFT_SLICE=1 LEFT_TILE=2 UPPER_SLICE=4 UPPER_TILE=8."
   },
   {
    "c_file": "libavcodec/hevc/data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
+   "rust_module": "rustmpeg-codecs-video/src/hevc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: HEVC decoder (hevc.rs) now pixel-exact for the full Main/Main10 profile 4:2:0 feature set: 8/9/10/12-bit I/P/B, WPP, tiles (incl. dependent slices), multiple slices, transform-skip/RDPCM, SAO with edge restore, deblocking with per-CTB RPL. 23 oracle tests, every frame maxdiff 0. Limits: 4:2:2/4:4:4, separate colour planes, PCM, interlace, constrained intra, 11/14/16-bit return PATCHWELCOME; persistent rice not ported; tiles single-threaded. Traps: rpl_tab per CTB is needed for cross-slice bS and temporal MVP; SAO edge restore at slice/tile borders; Pps::log2_max_transform_skip_block_size defaults to 2 (derive(Default) gave 0 and desynced CABAC); end_of_tiles_x seeding; boundary flag constants LEFT_SLICE=1 LEFT_TILE=2 UPPER_SLICE=4 UPPER_TILE=8."
   },
   {
    "c_file": "libavcodec/hevc/dsp.c",
@@ -6260,28 +6260,28 @@
    "c_file": "libavcodec/hevc/filter.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
+   "rust_module": "rustmpeg-codecs-video/src/hevc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: HEVC decoder (hevc.rs) now pixel-exact for the full Main/Main10 profile 4:2:0 feature set: 8/9/10/12-bit I/P/B, WPP, tiles (incl. dependent slices), multiple slices, transform-skip/RDPCM, SAO with edge restore, deblocking with per-CTB RPL. 23 oracle tests, every frame maxdiff 0. Limits: 4:2:2/4:4:4, separate colour planes, PCM, interlace, constrained intra, 11/14/16-bit return PATCHWELCOME; persistent rice not ported; tiles single-threaded. Traps: rpl_tab per CTB is needed for cross-slice bS and temporal MVP; SAO edge restore at slice/tile borders; Pps::log2_max_transform_skip_block_size defaults to 2 (derive(Default) gave 0 and desynced CABAC); end_of_tiles_x seeding; boundary flag constants LEFT_SLICE=1 LEFT_TILE=2 UPPER_SLICE=4 UPPER_TILE=8."
   },
   {
    "c_file": "libavcodec/hevc/hevcdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
+   "rust_module": "rustmpeg-codecs-video/src/hevc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: HEVC decoder (hevc.rs) now pixel-exact for the full Main/Main10 profile 4:2:0 feature set: 8/9/10/12-bit I/P/B, WPP, tiles (incl. dependent slices), multiple slices, transform-skip/RDPCM, SAO with edge restore, deblocking with per-CTB RPL. 23 oracle tests, every frame maxdiff 0. Limits: 4:2:2/4:4:4, separate colour planes, PCM, interlace, constrained intra, 11/14/16-bit return PATCHWELCOME; persistent rice not ported; tiles single-threaded. Traps: rpl_tab per CTB is needed for cross-slice bS and temporal MVP; SAO edge restore at slice/tile borders; Pps::log2_max_transform_skip_block_size defaults to 2 (derive(Default) gave 0 and desynced CABAC); end_of_tiles_x seeding; boundary flag constants LEFT_SLICE=1 LEFT_TILE=2 UPPER_SLICE=4 UPPER_TILE=8."
   },
   {
    "c_file": "libavcodec/hevc/mvs.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
+   "rust_module": "rustmpeg-codecs-video/src/hevc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: HEVC decoder (hevc.rs) now pixel-exact for the full Main/Main10 profile 4:2:0 feature set: 8/9/10/12-bit I/P/B, WPP, tiles (incl. dependent slices), multiple slices, transform-skip/RDPCM, SAO with edge restore, deblocking with per-CTB RPL. 23 oracle tests, every frame maxdiff 0. Limits: 4:2:2/4:4:4, separate colour planes, PCM, interlace, constrained intra, 11/14/16-bit return PATCHWELCOME; persistent rice not ported; tiles single-threaded. Traps: rpl_tab per CTB is needed for cross-slice bS and temporal MVP; SAO edge restore at slice/tile borders; Pps::log2_max_transform_skip_block_size defaults to 2 (derive(Default) gave 0 and desynced CABAC); end_of_tiles_x seeding; boundary flag constants LEFT_SLICE=1 LEFT_TILE=2 UPPER_SLICE=4 UPPER_TILE=8."
   },
   {
    "c_file": "libavcodec/hevc/parse.c",
@@ -6323,10 +6323,10 @@
    "c_file": "libavcodec/hevc/ps.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
+   "rust_module": "rustmpeg-codecs-video/src/hevc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: HEVC decoder (hevc.rs) now pixel-exact for the full Main/Main10 profile 4:2:0 feature set: 8/9/10/12-bit I/P/B, WPP, tiles (incl. dependent slices), multiple slices, transform-skip/RDPCM, SAO with edge restore, deblocking with per-CTB RPL. 23 oracle tests, every frame maxdiff 0. Limits: 4:2:2/4:4:4, separate colour planes, PCM, interlace, constrained intra, 11/14/16-bit return PATCHWELCOME; persistent rice not ported; tiles single-threaded. Traps: rpl_tab per CTB is needed for cross-slice bS and temporal MVP; SAO edge restore at slice/tile borders; Pps::log2_max_transform_skip_block_size defaults to 2 (derive(Default) gave 0 and desynced CABAC); end_of_tiles_x seeding; boundary flag constants LEFT_SLICE=1 LEFT_TILE=2 UPPER_SLICE=4 UPPER_TILE=8."
   },
   {
    "c_file": "libavcodec/hevc/ps_enc.c",
@@ -6341,19 +6341,19 @@
    "c_file": "libavcodec/hevc/refs.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
+   "rust_module": "rustmpeg-codecs-video/src/hevc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: HEVC decoder (hevc.rs) now pixel-exact for the full Main/Main10 profile 4:2:0 feature set: 8/9/10/12-bit I/P/B, WPP, tiles (incl. dependent slices), multiple slices, transform-skip/RDPCM, SAO with edge restore, deblocking with per-CTB RPL. 23 oracle tests, every frame maxdiff 0. Limits: 4:2:2/4:4:4, separate colour planes, PCM, interlace, constrained intra, 11/14/16-bit return PATCHWELCOME; persistent rice not ported; tiles single-threaded. Traps: rpl_tab per CTB is needed for cross-slice bS and temporal MVP; SAO edge restore at slice/tile borders; Pps::log2_max_transform_skip_block_size defaults to 2 (derive(Default) gave 0 and desynced CABAC); end_of_tiles_x seeding; boundary flag constants LEFT_SLICE=1 LEFT_TILE=2 UPPER_SLICE=4 UPPER_TILE=8."
   },
   {
    "c_file": "libavcodec/hevc/sei.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
+   "rust_module": "rustmpeg-codecs-video/src/hevc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-73: HEVC decoder (hevc.rs) now pixel-exact for the full Main/Main10 profile 4:2:0 feature set: 8/9/10/12-bit I/P/B, WPP, tiles (incl. dependent slices), multiple slices, transform-skip/RDPCM, SAO with edge restore, deblocking with per-CTB RPL. 23 oracle tests, every frame maxdiff 0. Limits: 4:2:2/4:4:4, separate colour planes, PCM, interlace, constrained intra, 11/14/16-bit return PATCHWELCOME; persistent rice not ported; tiles single-threaded. Traps: rpl_tab per CTB is needed for cross-slice bS and temporal MVP; SAO edge restore at slice/tile borders; Pps::log2_max_transform_skip_block_size defaults to 2 (derive(Default) gave 0 and desynced CABAC); end_of_tiles_x seeding; boundary flag constants LEFT_SLICE=1 LEFT_TILE=2 UPPER_SLICE=4 UPPER_TILE=8."
   },
   {
    "c_file": "libavcodec/hnm4video.c",

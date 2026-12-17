@@ -7,7 +7,7 @@
 //!
 //! # Supported
 //!
-//! - Main / Main10 / Main12 profile depths: 8-, 10- and 12-bit 4:2:0,
+//! - Main / Main10 / Main12 profile depths: 8-, 9-, 10- and 12-bit 4:2:0,
 //!   progressive, frame pictures, arbitrary picture sizes with
 //!   conformance-window cropping, POC-ordered output. Pixel storage is
 //!   `u16` throughout (C's `pixel` templating) and every stage -- prediction,
@@ -22,21 +22,20 @@
 //!   collocated reference and temporal MVP, AMVP for both lists,
 //!   bi-prediction (averaged and weighted), merge with combined bi-pred
 //!   and scaled candidates, `mvd_l1_zero_flag`.
+//! - Multiple slices per picture (including dependent slice segments) and
+//!   tiles: per-CTB reference picture list table (`rpl_tab`), tile scan
+//!   order, CABAC substream re-initialization at tile boundaries, tile-aware
+//!   neighbour availability and boundary strengths.
+//! - Transform skip blocks.
 //! - Annex B and length-prefixed (hvcC) input, arbitrary packetization.
 //!
 //! # Rejected (AVERROR_PATCHWELCOME, never a panic)
 //!
-//! - Bit depths other than 8/10/12, chroma formats other than 4:2:0,
-//!   separate colour planes, interlace/field coding.
-//! - Tiles, PCM blocks, constrained intra prediction,
-//!   range-extension tools (persistent rice, RDPCM, cross-component
-//!   prediction), multilayer.
-//!
-//! # Known limitations
-//!
-//! Multiple slices per picture (WPP entry points) can differ from the oracle
-//! by a few levels on some edges; all embedded oracle fixtures are
-//! pixel-exact.
+//! - Chroma formats other than 4:2:0, separate colour planes,
+//!   interlace/field coding, bit depths outside 8/9/10/12.
+//! - PCM blocks, constrained intra prediction,
+//!   range-extension tools (persistent rice, cross-component prediction),
+//!   multilayer.
 
 #[path = "hevc_tables.rs"]
 mod tables;
@@ -50,7 +49,9 @@ use rustmpeg_util::{
     AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME,
 };
 
-// AV_PIX_FMT_YUV420P12LE (not exported by rustmpeg-util yet).
+// AV_PIX_FMT_YUV420P9LE / AV_PIX_FMT_YUV420P12LE (not exported by
+// rustmpeg-util yet).
+const AV_PIX_FMT_YUV420P9LE: i32 = 60;
 const AV_PIX_FMT_YUV420P12LE: i32 = 123;
 
 use std::collections::VecDeque;
@@ -129,6 +130,12 @@ const SAO_NOT_APPLIED: u8 = 0;
 const SAO_BAND: u8 = 1;
 const SAO_EDGE: u8 = 2;
 
+// Deblocking boundary flags (hevc/hevcdec.h).
+const BOUNDARY_LEFT_SLICE: u32 = 1 << 0;
+const BOUNDARY_LEFT_TILE: u32 = 1 << 1;
+const BOUNDARY_UPPER_SLICE: u32 = 1 << 2;
+const BOUNDARY_UPPER_TILE: u32 = 1 << 3;
+
 // QPEL/EPEL margin (hevcdsp.h)
 const QPEL_EXTRA_BEFORE: i32 = 3;
 const QPEL_EXTRA_AFTER: i32 = 4;
@@ -161,6 +168,8 @@ const SPLIT_TRANSFORM_FLAG_OFFSET: usize = 37;
 const CBF_LUMA_OFFSET: usize = 40;
 const CBF_CB_CR_OFFSET: usize = 42;
 const TRANSFORM_SKIP_FLAG_OFFSET: usize = 47;
+const EXPLICIT_RDPCM_FLAG_OFFSET: usize = 49;
+const EXPLICIT_RDPCM_DIR_FLAG_OFFSET: usize = 51;
 const LAST_SIGNIFICANT_COEFF_X_PREFIX_OFFSET: usize = 53;
 const LAST_SIGNIFICANT_COEFF_Y_PREFIX_OFFSET: usize = 71;
 const SIGNIFICANT_COEFF_GROUP_FLAG_OFFSET: usize = 89;
@@ -1088,9 +1097,9 @@ fn decode_sps(data: &[u8]) -> HevcResult<Sps> {
     if sps.chroma_format_idc != 1 || sps.separate_colour_plane {
         return Err(AVERROR_PATCHWELCOME);
     }
-    // Main10/Main12: 4:2:0 at 8, 10 or 12 bits (map_pixel_format's set). Other
-    // depths (9, 11, 14, 16) stay PATCHWELCOME.
-    if !matches!(sps.bit_depth, 8 | 10 | 12) {
+    // Main10/Main12: 4:2:0 at 8, 9, 10 or 12 bits (map_pixel_format's set).
+    // Other depths (11, 14, 16) stay PATCHWELCOME.
+    if !matches!(sps.bit_depth, 8 | 9 | 10 | 12) {
         return Err(AVERROR_PATCHWELCOME);
     }
     Ok(sps)
@@ -1099,6 +1108,9 @@ fn decode_sps(data: &[u8]) -> HevcResult<Sps> {
 fn decode_pps(data: &[u8], sps_list: &[Option<Sps>]) -> HevcResult<Pps> {
     let mut gb = BitReader::new_bytes(data);
     let mut pps = Pps::default();
+    // hevc/ps.c initializes this before parsing; it stays 2 when the PPS
+    // range extension is absent.
+    pps.log2_max_transform_skip_block_size = 2;
     gb.ue(); // pps id
     pps.sps_id = gb.ue();
     let sps = sps_list
@@ -1678,7 +1690,12 @@ struct Frame {
     height: i32,
     poc: i32,
     tab_mvf: Vec<MvField>,
-    ref_pic_list: [RefPicList; 2],
+    /// Per-slice reference picture lists (`HEVCFrame.rpl`).
+    rpl: Vec<[RefPicList; 2]>,
+    /// CTB (in tile-scan order) -> index into `rpl` (`HEVCFrame.rpl_tab`).
+    rpl_tab: Vec<u32>,
+    /// CTB raster address -> tile-scan address of the picture's PPS.
+    ctb_rs_to_ts: Vec<i32>,
     long_term: bool,
     output: bool,
 }
@@ -1698,10 +1715,28 @@ impl Frame {
             height,
             poc: 0,
             tab_mvf: vec![MvField::default(); (min_pu_width * min_pu_height) as usize],
-            ref_pic_list: [RefPicList::default(), RefPicList::default()],
+            rpl: vec![[RefPicList::default(), RefPicList::default()]],
+            rpl_tab: Vec::new(),
+            ctb_rs_to_ts: Vec::new(),
             long_term: false,
             output: true,
         }
+    }
+
+    /// `ff_hevc_get_ref_list`: reference picture lists of the CTB containing
+    /// (x, y), used for temporal MV prediction and deblocking across slices.
+    fn get_ref_list(&self, x: i32, y: i32, log2_ctb_size: i32, ctb_width: i32) -> &[RefPicList; 2] {
+        let x_cb = x >> log2_ctb_size;
+        let y_cb = y >> log2_ctb_size;
+        let rs = (y_cb * ctb_width + x_cb).max(0) as usize;
+        let ts = self
+            .ctb_rs_to_ts
+            .get(rs)
+            .copied()
+            .unwrap_or(rs as i32)
+            .max(0) as usize;
+        let idx = self.rpl_tab.get(ts).copied().unwrap_or(0) as usize;
+        &self.rpl[idx.min(self.rpl.len().saturating_sub(1))]
     }
 
     fn plane(&self, c: usize) -> &[Pixel] {
@@ -1723,6 +1758,7 @@ impl Frame {
         frame.height = h;
         frame.format = match bit_depth {
             8 => AV_PIX_FMT_YUV420P,
+            9 => AV_PIX_FMT_YUV420P9LE,
             10 => AV_PIX_FMT_YUV420P10LE,
             _ => AV_PIX_FMT_YUV420P12LE,
         };
@@ -1782,6 +1818,10 @@ struct CurPic {
     sao: Vec<SaoParams>,
     deblock: Vec<DeblockParams>,
     ref_pic_list: [RefPicList; 2],
+    /// Per-slice reference picture lists of the current picture.
+    rpl: Vec<[RefPicList; 2]>,
+    /// CTB (tile-scan order) -> index into `rpl`.
+    rpl_tab: Vec<u32>,
     slice_start: bool,
     skip_width: i32,
     collocated_ref: Option<usize>,
@@ -1816,6 +1856,8 @@ impl CurPic {
             sao: vec![SaoParams::default(); ctb_count],
             deblock: vec![DeblockParams::default(); ctb_count],
             ref_pic_list: [RefPicList::default(), RefPicList::default()],
+            rpl: vec![[RefPicList::default(), RefPicList::default()]],
+            rpl_tab: vec![0; ctb_count],
             slice_start: true,
             skip_width: sps.min_cb_width.max(1),
             collocated_ref: None,
@@ -2472,6 +2514,14 @@ impl DecodeState {
     fn transform_skip_flag_decode(&mut self, c_idx: usize) -> bool {
         self.get_cabac(TRANSFORM_SKIP_FLAG_OFFSET + (c_idx != 0) as usize) != 0
     }
+
+    fn explicit_rdpcm_flag_decode(&mut self, c_idx: usize) -> bool {
+        self.get_cabac(EXPLICIT_RDPCM_FLAG_OFFSET + (c_idx != 0) as usize) != 0
+    }
+
+    fn explicit_rdpcm_dir_flag_decode(&mut self, c_idx: usize) -> i32 {
+        self.get_cabac(EXPLICIT_RDPCM_DIR_FLAG_OFFSET + (c_idx != 0) as usize) as i32
+    }
 }
 
 // ===========================================================================
@@ -2599,8 +2649,8 @@ fn hls_residual_coding(
     c_idx: usize,
 ) -> HevcResult<()> {
     let mut transform_skip_flag = false;
-    let explicit_rdpcm_flag = false;
-    let _explicit_rdpcm_dir_flag = 0i32;
+    let mut explicit_rdpcm_flag = false;
+    let mut explicit_rdpcm_dir_flag = 0i32;
 
     let mut last_significant_coeff_x: i32;
     let mut last_significant_coeff_y: i32;
@@ -2641,6 +2691,7 @@ fn hls_residual_coding(
     let mut scale_m = 16i32;
     let mut dc_scale = 16i32;
     let mut scale_matrix: Option<&[u8; 64]> = None;
+
 
     if !lc.cu.cu_transquant_bypass_flag {
         let qp_y = lc.qp_y;
@@ -2696,6 +2747,16 @@ fn hls_residual_coding(
         add = 0;
         scale = 0;
         dc_scale = 0;
+    }
+
+    if lc.cu.pred_mode == MODE_INTER
+        && sps.explicit_rdpcm_enabled
+        && (transform_skip_flag || lc.cu.cu_transquant_bypass_flag)
+    {
+        explicit_rdpcm_flag = lc.explicit_rdpcm_flag_decode(c_idx);
+        if explicit_rdpcm_flag {
+            explicit_rdpcm_dir_flag = lc.explicit_rdpcm_dir_flag_decode(c_idx);
+        }
     }
 
     {
@@ -3108,16 +3169,45 @@ fn hls_residual_coding(
         i -= 1;
     }
 
-    if !lc.cu.cu_transquant_bypass_flag {
-        if transform_skip_flag {
-            dequant(&mut coeffs, log2_trafo_size, sps.bit_depth);
-        } else if lc.cu.pred_mode == MODE_INTRA && c_idx == 0 && log2_trafo_size == 2 {
-            transform_4x4_luma(&mut coeffs, sps.bit_depth);
-        } else if max_xy == 0 {
-            idct_dc(&mut coeffs, log2_trafo_size, sps.bit_depth);
-        } else {
-            idct(&mut coeffs, log2_trafo_size, col_limit, sps.bit_depth);
+    if lc.cu.cu_transquant_bypass_flag {
+        if explicit_rdpcm_flag
+            || (sps.implicit_rdpcm_enabled && (pred_mode_intra == 10 || pred_mode_intra == 26))
+        {
+            let mode = if sps.implicit_rdpcm_enabled {
+                (pred_mode_intra == 26) as i32
+            } else {
+                explicit_rdpcm_dir_flag
+            };
+            transform_rdpcm(&mut coeffs, log2_trafo_size, mode);
         }
+    } else if transform_skip_flag {
+        if sps.transform_skip_rotation_enabled
+            && log2_trafo_size == 2
+            && lc.cu.pred_mode == MODE_INTRA
+        {
+            for i in 0..8 {
+                coeffs.swap(i, 16 - i - 1);
+            }
+        }
+        dequant(&mut coeffs, log2_trafo_size, sps.bit_depth);
+        if explicit_rdpcm_flag
+            || (sps.implicit_rdpcm_enabled
+                && lc.cu.pred_mode == MODE_INTRA
+                && (pred_mode_intra == 10 || pred_mode_intra == 26))
+        {
+            let mode = if explicit_rdpcm_flag {
+                explicit_rdpcm_dir_flag
+            } else {
+                (pred_mode_intra == 26) as i32
+            };
+            transform_rdpcm(&mut coeffs, log2_trafo_size, mode);
+        }
+    } else if lc.cu.pred_mode == MODE_INTRA && c_idx == 0 && log2_trafo_size == 2 {
+        transform_4x4_luma(&mut coeffs, sps.bit_depth);
+    } else if max_xy == 0 {
+        idct_dc(&mut coeffs, log2_trafo_size, sps.bit_depth);
+    } else {
+        idct(&mut coeffs, log2_trafo_size, col_limit, sps.bit_depth);
     }
 
     add_residual(
@@ -3362,6 +3452,32 @@ fn dequant(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32, bit_de
             for x in 0..size {
                 let idx = y * size + x;
                 coeffs[idx] = (((coeffs[idx] as u16) as i32) << (-shift)) as i16;
+            }
+        }
+    }
+}
+
+/// `transform_rdpcm` (hevc/dsp_template.c): residual DPCM, in place.
+fn transform_rdpcm(
+    coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE],
+    log2_size: i32,
+    mode: i32,
+) {
+    let size = 1usize << log2_size;
+    if mode != 0 {
+        // Vertical: each row accumulates the row above it.
+        for y in 1..size {
+            for x in 0..size {
+                let v = coeffs[y * size + x].wrapping_add(coeffs[(y - 1) * size + x]);
+                coeffs[y * size + x] = v;
+            }
+        }
+    } else {
+        // Horizontal: each row accumulates left to right.
+        for y in 0..size {
+            for x in 1..size {
+                let v = coeffs[y * size + x].wrapping_add(coeffs[y * size + x - 1]);
+                coeffs[y * size + x] = v;
             }
         }
     }
@@ -4110,6 +4226,13 @@ fn deblocking_boundary_strengths(
     let min_pu_width = sps.min_pu_width;
     let min_tu_width = sps.min_tb_width;
     let bs_width = ((sps.width >> 2) + 1) as usize;
+    let ctb_rs = (y0 >> sps.log2_ctb_size) * sps.ctb_width + (x0 >> sps.log2_ctb_size);
+    let ctb_ts = pps
+        .ctb_addr_rs_to_ts
+        .get(ctb_rs.max(0) as usize)
+        .copied()
+        .unwrap_or(ctb_rs)
+        .max(0) as usize;
     let mvf_idx = ((y0 >> log2_min_pu_size) * min_pu_width + (x0 >> log2_min_pu_size)) as usize;
     let is_intra = cur
         .frame
@@ -4121,15 +4244,26 @@ fn deblocking_boundary_strengths(
     let mut boundary_upper = y0 > 0 && (y0 & 7) == 0;
     if boundary_upper
         && ((!lc.sh.slice_loop_filter_across_slices_enabled_flag
-            && lc.boundary_flags & 2 != 0
+            && lc.boundary_flags & BOUNDARY_UPPER_SLICE != 0
             && (y0 % (1 << sps.log2_ctb_size)) == 0)
             || (!pps.loop_filter_across_tiles_enabled_flag
-                && lc.boundary_flags & 4 != 0
+                && lc.boundary_flags & BOUNDARY_UPPER_TILE != 0
                 && (y0 % (1 << sps.log2_ctb_size)) == 0))
     {
         boundary_upper = false;
     }
     if boundary_upper {
+        let cur_rpl_idx = cur.rpl_tab.get(ctb_ts).copied().unwrap_or(0) as usize;
+        let neigh_rpl_idx = if lc.boundary_flags & BOUNDARY_UPPER_SLICE != 0 {
+            let x_cb = x0 >> sps.log2_ctb_size;
+            let y_cb = (y0 - 1) >> sps.log2_ctb_size;
+            let rs = (y_cb * sps.ctb_width + x_cb).max(0) as usize;
+            let ts = pps.ctb_addr_rs_to_ts.get(rs).copied().unwrap_or(rs as i32);
+            cur.rpl_tab.get(ts.max(0) as usize).copied().unwrap_or(0) as usize
+        } else {
+            cur_rpl_idx
+        };
+        let same_rpl = neigh_rpl_idx == cur_rpl_idx;
         let yp_pu = (y0 - 1) >> log2_min_pu_size;
         let yq_pu = y0 >> log2_min_pu_size;
         let yp_tu = (y0 - 1) >> log2_min_tu_size;
@@ -4146,10 +4280,15 @@ fn deblocking_boundary_strengths(
                 2
             } else if curr_cbf != 0 || top_cbf != 0 {
                 1
-            } else if mvf_equal(&curr, &top) {
+            } else if same_rpl && mvf_equal(&curr, &top) {
                 0
             } else {
-                boundary_strength(&curr, &top, &cur.ref_pic_list, &cur.ref_pic_list)
+                boundary_strength(
+                    &curr,
+                    &top,
+                    &cur.rpl[cur_rpl_idx.min(cur.rpl.len() - 1)],
+                    &cur.rpl[neigh_rpl_idx.min(cur.rpl.len() - 1)],
+                )
             };
             cur.horizontal_bs[(((x0 + i) + y0 * bs_width as i32) >> 2) as usize] = bs;
             i += 4;
@@ -4159,15 +4298,26 @@ fn deblocking_boundary_strengths(
     let mut boundary_left = x0 > 0 && (x0 & 7) == 0;
     if boundary_left
         && ((!lc.sh.slice_loop_filter_across_slices_enabled_flag
-            && lc.boundary_flags & 1 != 0
+            && lc.boundary_flags & BOUNDARY_LEFT_SLICE != 0
             && (x0 % (1 << sps.log2_ctb_size)) == 0)
             || (!pps.loop_filter_across_tiles_enabled_flag
-                && lc.boundary_flags & 8 != 0
+                && lc.boundary_flags & BOUNDARY_LEFT_TILE != 0
                 && (x0 % (1 << sps.log2_ctb_size)) == 0))
     {
         boundary_left = false;
     }
     if boundary_left {
+        let cur_rpl_idx = cur.rpl_tab.get(ctb_ts).copied().unwrap_or(0) as usize;
+        let neigh_rpl_idx = if lc.boundary_flags & BOUNDARY_LEFT_SLICE != 0 {
+            let x_cb = (x0 - 1) >> sps.log2_ctb_size;
+            let y_cb = y0 >> sps.log2_ctb_size;
+            let rs = (y_cb * sps.ctb_width + x_cb).max(0) as usize;
+            let ts = pps.ctb_addr_rs_to_ts.get(rs).copied().unwrap_or(rs as i32);
+            cur.rpl_tab.get(ts.max(0) as usize).copied().unwrap_or(0) as usize
+        } else {
+            cur_rpl_idx
+        };
+        let same_rpl = neigh_rpl_idx == cur_rpl_idx;
         let xp_pu = (x0 - 1) >> log2_min_pu_size;
         let xq_pu = x0 >> log2_min_pu_size;
         let xp_tu = (x0 - 1) >> log2_min_tu_size;
@@ -4184,10 +4334,15 @@ fn deblocking_boundary_strengths(
                 2
             } else if curr_cbf != 0 || left_cbf != 0 {
                 1
-            } else if mvf_equal(&curr, &left) {
+            } else if same_rpl && mvf_equal(&curr, &left) {
                 0
             } else {
-                boundary_strength(&curr, &left, &cur.ref_pic_list, &cur.ref_pic_list)
+                boundary_strength(
+                    &curr,
+                    &left,
+                    &cur.rpl[cur_rpl_idx.min(cur.rpl.len() - 1)],
+                    &cur.rpl[neigh_rpl_idx.min(cur.rpl.len() - 1)],
+                )
             };
             cur.vertical_bs[((x0 + (y0 + i) * bs_width as i32) >> 2) as usize] = bs;
             i += 4;
@@ -4285,7 +4440,7 @@ fn hls_filters(
 // SAO (hevc/filter.c sao_filter_CTB + h26x/h2656_sao_template.c)
 // ===========================================================================
 
-fn sao_filter_frame(cur: &mut CurPic, sps: &Sps) {
+fn sao_filter_frame(cur: &mut CurPic, sps: &Sps, pps: Option<&Pps>) {
     if !sps.sao_enabled {
         return;
     }
@@ -4363,6 +4518,166 @@ fn sao_filter_frame(cur: &mut CurPic, sps: &Sps) {
                     }
                 }
                 _ => {}
+            }
+        }
+    }
+    if let Some(pps) = pps {
+        sao_restore_boundaries(cur, sps, pps, &src);
+    }
+}
+
+/// Port of `sao_edge_restore_1` (h26x/h2656_sao_template.c) for the
+/// whole-frame SAO: pixels on the frame side of a slice or tile edge that is
+/// not filtered across are restored to their pre-SAO values.
+fn sao_restore_boundaries(cur: &mut CurPic, sps: &Sps, pps: &Pps, src: &[Vec<Pixel>; 3]) {
+    let ctb_size = 1usize << sps.log2_ctb_size;
+    let ctb_w = sps.ctb_width as usize;
+    let ctb_h = sps.ctb_height as usize;
+    let no_tile_filter = pps.tiles_enabled_flag && !pps.loop_filter_across_tiles_enabled_flag;
+    for ctb_rs in 0..(ctb_w * ctb_h) {
+        let lfase = cur.filter_slice_edges[ctb_rs] != 0;
+        if !(no_tile_filter || !lfase) {
+            continue;
+        }
+        let x_ctb = ctb_rs % ctb_w;
+        let y_ctb = ctb_rs / ctb_w;
+        let ctb_ts = pps.ctb_addr_rs_to_ts.get(ctb_rs).copied().unwrap_or(0).max(0) as usize;
+        let sao = cur.sao[ctb_rs];
+
+        // Flags indicating unfilterable edges.
+        let edges = [
+            x_ctb == 0,
+            y_ctb == 0,
+            x_ctb == ctb_w - 1,
+            y_ctb == ctb_h - 1,
+        ];
+        let mut vert_edge = [false; 2];
+        let mut horiz_edge = [false; 2];
+        let mut diag_edge = [false; 4];
+        let mut left_tile_edge = false;
+        let mut right_tile_edge = false;
+        let mut up_tile_edge = false;
+        let mut bottom_tile_edge = false;
+        let tile_id = |rs: usize| -> i32 {
+            let ts = pps.ctb_addr_rs_to_ts.get(rs).copied().unwrap_or(0).max(0) as usize;
+            pps.tile_id.get(ts).copied().unwrap_or(0)
+        };
+        let cur_tile = pps.tile_id.get(ctb_ts).copied().unwrap_or(0);
+        let slice_addr = |rs: usize| cur.tab_slice_address.get(rs).copied().unwrap_or(-1);
+        if !edges[0] {
+            left_tile_edge = no_tile_filter && cur_tile != tile_id(ctb_rs - 1);
+            vert_edge[0] =
+                (!lfase && slice_addr(ctb_rs) != slice_addr(ctb_rs - 1)) || left_tile_edge;
+        }
+        if !edges[2] {
+            right_tile_edge = no_tile_filter && cur_tile != tile_id(ctb_rs + 1);
+            vert_edge[1] =
+                (!lfase && slice_addr(ctb_rs) != slice_addr(ctb_rs + 1)) || right_tile_edge;
+        }
+        if !edges[1] {
+            up_tile_edge = no_tile_filter && cur_tile != tile_id(ctb_rs - ctb_w);
+            horiz_edge[0] =
+                (!lfase && slice_addr(ctb_rs) != slice_addr(ctb_rs - ctb_w)) || up_tile_edge;
+        }
+        if !edges[3] {
+            bottom_tile_edge = no_tile_filter && cur_tile != tile_id(ctb_rs + ctb_w);
+            horiz_edge[1] =
+                (!lfase && slice_addr(ctb_rs) != slice_addr(ctb_rs + ctb_w)) || bottom_tile_edge;
+        }
+        if !edges[0] && !edges[1] {
+            diag_edge[0] = (!lfase && slice_addr(ctb_rs) != slice_addr(ctb_rs - 1 - ctb_w))
+                || left_tile_edge
+                || up_tile_edge;
+        }
+        if !edges[1] && !edges[2] {
+            diag_edge[1] = (!lfase && slice_addr(ctb_rs) != slice_addr(ctb_rs + 1 - ctb_w))
+                || right_tile_edge
+                || up_tile_edge;
+        }
+        if !edges[2] && !edges[3] {
+            diag_edge[2] = (!lfase && slice_addr(ctb_rs) != slice_addr(ctb_rs + 1 + ctb_w))
+                || right_tile_edge
+                || bottom_tile_edge;
+        }
+        if !edges[0] && !edges[3] {
+            diag_edge[3] = (!lfase && slice_addr(ctb_rs) != slice_addr(ctb_rs - 1 + ctb_w))
+                || left_tile_edge
+                || bottom_tile_edge;
+        }
+
+        for c_idx in 0..3usize {
+            if sao.type_idx[c_idx] != SAO_EDGE {
+                continue;
+            }
+            let eo = sao.eo_class[c_idx] as usize;
+            let x0 = (x_ctb * (ctb_size >> sps.hshift[c_idx])) as i32;
+            let y0 = (y_ctb * (ctb_size >> sps.vshift[c_idx])) as i32;
+            let pw = (sps.width >> sps.hshift[c_idx]) as i32;
+            let ph = (sps.height >> sps.vshift[c_idx]) as i32;
+            let mut width = ((ctb_size >> sps.hshift[c_idx]) as i32).min(pw - x0);
+            let mut height = ((ctb_size >> sps.vshift[c_idx]) as i32).min(ph - y0);
+            let mut init_x = 0;
+            let mut init_y = 0;
+            if eo != 1 {
+                // SAO_EO_VERT
+                if edges[0] {
+                    init_x = 1;
+                }
+                if edges[2] {
+                    width -= 1;
+                }
+            }
+            if eo != 0 {
+                // SAO_EO_HORIZ
+                if edges[1] {
+                    init_y = 1;
+                }
+                if edges[3] {
+                    height -= 1;
+                }
+            }
+            let save_upper_left = !diag_edge[0] && eo == 2 && !edges[0] && !edges[1];
+            let save_upper_right = !diag_edge[1] && eo == 3 && !edges[1] && !edges[2];
+            let save_lower_right = !diag_edge[2] && eo == 2 && !edges[2] && !edges[3];
+            let save_lower_left = !diag_edge[3] && eo == 3 && !edges[0] && !edges[3];
+            let stride = cur.frame.linesize[c_idx];
+            let mut restore = |cur: &mut CurPic, px: i32, py: i32| {
+                if px >= 0 && py >= 0 && px < pw && py < ph {
+                    let p = py as usize * stride + px as usize;
+                    cur.frame.data[c_idx][p] = src[c_idx][p];
+                }
+            };
+            if vert_edge[0] && eo != 1 {
+                for y in (init_y + save_upper_left as i32)..(height - save_lower_left as i32) {
+                    restore(cur, x0, y0 + y);
+                }
+            }
+            if vert_edge[1] && eo != 1 {
+                for y in (init_y + save_upper_right as i32)..(height - save_lower_right as i32) {
+                    restore(cur, x0 + width - 1, y0 + y);
+                }
+            }
+            if horiz_edge[0] && eo != 0 {
+                for x in (init_x + save_upper_left as i32)..(width - save_upper_right as i32) {
+                    restore(cur, x0 + x, y0);
+                }
+            }
+            if horiz_edge[1] && eo != 0 {
+                for x in (init_x + save_lower_left as i32)..(width - save_lower_right as i32) {
+                    restore(cur, x0 + x, y0 + height - 1);
+                }
+            }
+            if diag_edge[0] && eo == 2 {
+                restore(cur, x0, y0);
+            }
+            if diag_edge[1] && eo == 3 {
+                restore(cur, x0 + width - 1, y0);
+            }
+            if diag_edge[2] && eo == 2 {
+                restore(cur, x0 + width - 1, y0 + height - 1);
+            }
+            if diag_edge[3] && eo == 3 {
+                restore(cur, x0, y0 + height - 1);
             }
         }
     }
@@ -5944,29 +6259,65 @@ fn hls_decode_neighbour(
         if x_ctb == 0 && (y_ctb & (ctb_size - 1)) == 0 {
             lc.first_qp_group = true;
         }
+        lc.end_of_tiles_x = sps.width;
+    } else if pps.tiles_enabled_flag {
+        if ctb_addr_ts != 0 && pps.tile_id[ctb_addr_ts as usize] != pps.tile_id[ctb_addr_ts as usize - 1]
+        {
+            let idx_x = pps.col_idx_x[(x_ctb >> sps.log2_ctb_size) as usize];
+            lc.end_of_tiles_x =
+                x_ctb + (pps.column_width[idx_x as usize] << sps.log2_ctb_size);
+            lc.first_qp_group = true;
+        }
+    } else {
+        lc.end_of_tiles_x = sps.width;
     }
-    lc.end_of_tiles_x = sps.width;
     lc.end_of_tiles_y = (y_ctb + ctb_size).min(sps.height);
 
     lc.boundary_flags = 0;
-    if ctb_addr_in_slice <= 0 {
-        lc.boundary_flags |= 1; // left slice
-    }
-    if ctb_addr_in_slice < sps.ctb_width {
-        lc.boundary_flags |= 2; // upper slice
+    let rs = ctb_addr_rs as usize;
+    let tile_ts = |rs: usize| pps.ctb_addr_rs_to_ts[rs] as usize;
+    if pps.tiles_enabled_flag {
+        if x_ctb > 0 && pps.tile_id[ctb_addr_ts as usize] != pps.tile_id[tile_ts(rs - 1)] {
+            lc.boundary_flags |= BOUNDARY_LEFT_TILE;
+        }
+        if x_ctb > 0 && cur.tab_slice_address[rs] != cur.tab_slice_address[rs - 1] {
+            lc.boundary_flags |= BOUNDARY_LEFT_SLICE;
+        }
+        if y_ctb > 0
+            && pps.tile_id[ctb_addr_ts as usize]
+                != pps.tile_id[tile_ts(rs - sps.ctb_width as usize)]
+        {
+            lc.boundary_flags |= BOUNDARY_UPPER_TILE;
+        }
+        if y_ctb > 0
+            && cur.tab_slice_address[rs] != cur.tab_slice_address[rs - sps.ctb_width as usize]
+        {
+            lc.boundary_flags |= BOUNDARY_UPPER_SLICE;
+        }
+    } else {
+        if ctb_addr_in_slice <= 0 {
+            lc.boundary_flags |= BOUNDARY_LEFT_SLICE;
+        }
+        if ctb_addr_in_slice < sps.ctb_width {
+            lc.boundary_flags |= BOUNDARY_UPPER_SLICE;
+        }
     }
 
-    lc.ctb_left_flag = x_ctb > 0 && ctb_addr_in_slice > 0;
-    lc.ctb_up_flag = y_ctb > 0 && ctb_addr_in_slice >= sps.ctb_width;
+    lc.ctb_left_flag = x_ctb > 0
+        && ctb_addr_in_slice > 0
+        && lc.boundary_flags & BOUNDARY_LEFT_TILE == 0;
+    lc.ctb_up_flag = y_ctb > 0
+        && ctb_addr_in_slice >= sps.ctb_width
+        && lc.boundary_flags & BOUNDARY_UPPER_TILE == 0;
     let row = (ctb_addr_rs + 1 - sps.ctb_width).max(0) as usize;
     lc.ctb_up_right_flag = y_ctb > 0
         && ctb_addr_in_slice + 1 >= sps.ctb_width
-        && pps.tile_id[ctb_addr_ts as usize] == pps.tile_id[pps.ctb_addr_rs_to_ts[row] as usize];
+        && pps.tile_id[ctb_addr_ts as usize] == pps.tile_id[tile_ts(row)];
     let row2 = (ctb_addr_rs - 1 - sps.ctb_width).max(0) as usize;
     lc.ctb_up_left_flag = x_ctb > 0
         && y_ctb > 0
         && ctb_addr_in_slice - 1 >= sps.ctb_width
-        && pps.tile_id[ctb_addr_ts as usize] == pps.tile_id[pps.ctb_addr_rs_to_ts[row2] as usize];
+        && pps.tile_id[ctb_addr_ts as usize] == pps.tile_id[tile_ts(row2)];
 }
 
 fn hls_prediction_unit(
@@ -6713,6 +7064,8 @@ pub struct HevcDecoder {
     cur_params: Option<AVCodecParameters>,
     nal_type: u32,
     slice_finished: bool,
+    /// Number of the current (non-dependent) slice inside the picture.
+    slice_idx: usize,
 }
 
 impl HevcDecoder {
@@ -6735,6 +7088,7 @@ impl HevcDecoder {
             cur_params: None,
             nal_type: 0,
             slice_finished: false,
+            slice_idx: 0,
         }
     }
 
@@ -6767,105 +7121,126 @@ impl HevcDecoder {
         let mut cur = CurPic::new(sps);
         cur.frame.poc = sh.poc;
         cur.frame.output = sh.pic_output_flag;
-        cur.sh_collocated_list_is_l1 = sh.collocated_list == L1;
         if is_idr(self.nal_type) {
             self.drain_output(true, sh.no_output_of_prior_pics_flag);
             self.dpb.clear();
         }
-        // Reference picture lists from the slice RPS (hevc/refs.c
-        // ff_hevc_frame_rps + ff_hevc_slice_rpl).
-        for list in 0..2 {
-            cur.ref_pic_list[list] = RefPicList::default();
-        }
-        if sh.slice_type != HEVC_SLICE_I {
-            // Split the RPS into the candidate lists used by refs.c.
-            let mut st_bef: Vec<(i32, bool, bool)> = Vec::new(); // poc, is_lt, use_msb
-            let mut st_aft: Vec<(i32, bool, bool)> = Vec::new();
-            let mut lt_curr: Vec<(i32, bool, bool)> = Vec::new();
-            for i in 0..sh.short_term_rps.num_delta_pocs.max(0) as usize {
-                if (sh.short_term_rps.used >> i) & 1 == 0 {
-                    continue;
-                }
-                let poc = sh.poc + sh.short_term_rps.delta_poc[i];
-                if (i as i32) < sh.short_term_rps.num_negative_pics {
-                    st_bef.push((poc, false, true));
-                } else {
-                    st_aft.push((poc, false, true));
-                }
-            }
-            for i in 0..sh.lt_rps.nb_refs {
-                if sh.lt_rps.used[i] {
-                    lt_curr.push((sh.lt_rps.poc[i], true, sh.lt_rps.poc_msb_present[i]));
-                }
-            }
-            let nb_lists = if sh.slice_type == HEVC_SLICE_B { 2 } else { 1 };
-            for list_idx in 0..nb_lists {
-                // The order of the elements is
-                // ST_CURR_BEF - ST_CURR_AFT - LT_CURR for L0 and
-                // ST_CURR_AFT - ST_CURR_BEF - LT_CURR for L1.
-                let cand_lists: [&Vec<(i32, bool, bool)>; 3] = if list_idx == 0 {
-                    [&st_bef, &st_aft, &lt_curr]
-                } else {
-                    [&st_aft, &st_bef, &lt_curr]
-                };
-                let mask = (1i32 << sps.log2_max_poc_lsb) - 1;
-                let find_ref = |poc: i32, use_msb: bool| -> Option<usize> {
-                    self.dpb.iter().position(|f| {
-                        let poc_match = if use_msb {
-                            f.poc == poc
-                        } else {
-                            (f.poc & mask) == poc
-                        };
-                        poc_match && (use_msb || f.poc != sh.poc)
-                    })
-                };
-                let mut tmp: Vec<(usize, i32, bool)> = Vec::new();
-                while tmp.len() < sh.nb_refs[list_idx] {
-                    let before = tmp.len();
-                    for cand in cand_lists.iter() {
-                        for &(poc, is_lt, use_msb) in cand.iter() {
-                            if tmp.len() >= MAX_REFS {
-                                break;
-                            }
-                            if let Some(idx) = find_ref(poc, use_msb) {
-                                tmp.push((idx, self.dpb[idx].poc, is_lt));
-                            }
-                        }
-                    }
-                    if tmp.len() == before {
-                        break;
-                    }
-                }
-                let mut list = RefPicList::default();
-                if sh.rpl_modification_flag[list_idx] {
-                    for i in 0..sh.nb_refs[list_idx] {
-                        let e = sh.list_entry_lx[list_idx][i] as usize;
-                        if e >= tmp.len() {
-                            return Err(AVERROR_INVALIDDATA);
-                        }
-                        list.refs.push(tmp[e].0);
-                        list.pocs.push(tmp[e].1);
-                        list.is_long_term.push(tmp[e].2);
-                    }
-                } else {
-                    let n = tmp.len().min(sh.nb_refs[list_idx]);
-                    for &(idx, poc, is_lt) in tmp.iter().take(n) {
-                        list.refs.push(idx);
-                        list.pocs.push(poc);
-                        list.is_long_term.push(is_lt);
-                    }
-                }
-                cur.ref_pic_list[list_idx] = list;
-            }
-            if sh.collocated_list < 2 {
-                let list = &cur.ref_pic_list[sh.collocated_list];
-                if (sh.collocated_ref_idx as usize) < list.refs.len() {
-                    cur.collocated_ref = Some(list.refs[sh.collocated_ref_idx as usize]);
-                }
-            }
-        }
         self.dec.cur = Some(cur);
         self.dec.slice_initialized = false;
+        self.slice_idx = 0;
+        Ok(())
+    }
+
+    /// `ff_hevc_slice_rpl` (hevc/refs.c): build the reference picture lists of
+    /// one slice and point every CTB from the slice start onwards at them.
+    fn slice_rpl(
+        &mut self,
+        cur: &mut CurPic,
+        sh: &SliceHeader,
+        sps: &Sps,
+        pps: &Pps,
+    ) -> HevcResult<()> {
+        // init_slice_rpl: the whole tail of the picture uses this slice's RPL
+        // until a later slice overwrites it.
+        let idx = self.slice_idx;
+        while cur.rpl.len() <= idx {
+            cur.rpl.push([RefPicList::default(), RefPicList::default()]);
+        }
+        let start_ts = pps.ctb_addr_rs_to_ts[sh.slice_segment_addr as usize].max(0) as usize;
+        for e in cur.rpl_tab.iter_mut().skip(start_ts) {
+            *e = idx as u32;
+        }
+
+        // Split the RPS into the candidate lists used by refs.c.
+        let mut st_bef: Vec<(i32, bool, bool)> = Vec::new(); // poc, is_lt, use_msb
+        let mut st_aft: Vec<(i32, bool, bool)> = Vec::new();
+        let mut lt_curr: Vec<(i32, bool, bool)> = Vec::new();
+        for i in 0..sh.short_term_rps.num_delta_pocs.max(0) as usize {
+            if (sh.short_term_rps.used >> i) & 1 == 0 {
+                continue;
+            }
+            let poc = sh.poc + sh.short_term_rps.delta_poc[i];
+            if (i as i32) < sh.short_term_rps.num_negative_pics {
+                st_bef.push((poc, false, true));
+            } else {
+                st_aft.push((poc, false, true));
+            }
+        }
+        for i in 0..sh.lt_rps.nb_refs {
+            if sh.lt_rps.used[i] {
+                lt_curr.push((sh.lt_rps.poc[i], true, sh.lt_rps.poc_msb_present[i]));
+            }
+        }
+        let nb_lists = if sh.slice_type == HEVC_SLICE_B { 2 } else { 1 };
+        let mut new_rpl = [RefPicList::default(), RefPicList::default()];
+        for list_idx in 0..nb_lists {
+            // The order of the elements is
+            // ST_CURR_BEF - ST_CURR_AFT - LT_CURR for L0 and
+            // ST_CURR_AFT - ST_CURR_BEF - LT_CURR for L1.
+            let cand_lists: [&Vec<(i32, bool, bool)>; 3] = if list_idx == 0 {
+                [&st_bef, &st_aft, &lt_curr]
+            } else {
+                [&st_aft, &st_bef, &lt_curr]
+            };
+            let mask = (1i32 << sps.log2_max_poc_lsb) - 1;
+            let find_ref = |dpb: &[Frame], poc: i32, use_msb: bool| -> Option<usize> {
+                dpb.iter().position(|f| {
+                    let poc_match = if use_msb {
+                        f.poc == poc
+                    } else {
+                        (f.poc & mask) == poc
+                    };
+                    poc_match && (use_msb || f.poc != sh.poc)
+                })
+            };
+            let mut tmp: Vec<(usize, i32, bool)> = Vec::new();
+            while tmp.len() < sh.nb_refs[list_idx] {
+                let before = tmp.len();
+                for cand in cand_lists.iter() {
+                    for &(poc, is_lt, use_msb) in cand.iter() {
+                        if tmp.len() >= MAX_REFS {
+                            break;
+                        }
+                        if let Some(dpb_idx) = find_ref(&self.dpb, poc, use_msb) {
+                            tmp.push((dpb_idx, self.dpb[dpb_idx].poc, is_lt));
+                        }
+                    }
+                }
+                if tmp.len() == before {
+                    break;
+                }
+            }
+            let mut list = RefPicList::default();
+            if sh.rpl_modification_flag[list_idx] {
+                for i in 0..sh.nb_refs[list_idx] {
+                    let e = sh.list_entry_lx[list_idx][i] as usize;
+                    if e >= tmp.len() {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
+                    list.refs.push(tmp[e].0);
+                    list.pocs.push(tmp[e].1);
+                    list.is_long_term.push(tmp[e].2);
+                }
+            } else {
+                let n = tmp.len().min(sh.nb_refs[list_idx]);
+                for &(dpb_idx, poc, is_lt) in tmp.iter().take(n) {
+                    list.refs.push(dpb_idx);
+                    list.pocs.push(poc);
+                    list.is_long_term.push(is_lt);
+                }
+            }
+            new_rpl[list_idx] = list;
+        }
+        cur.rpl[idx] = new_rpl.clone();
+        cur.ref_pic_list = new_rpl;
+        cur.sh_collocated_list_is_l1 = sh.collocated_list == L1;
+        cur.collocated_ref = None;
+        if sh.collocated_list < 2 {
+            let list = &cur.ref_pic_list[sh.collocated_list];
+            if (sh.collocated_ref_idx as usize) < list.refs.len() {
+                cur.collocated_ref = Some(list.refs[sh.collocated_ref_idx as usize]);
+            }
+        }
         Ok(())
     }
 
@@ -6880,16 +7255,19 @@ impl HevcDecoder {
     fn finish_picture(&mut self) {
         if let Some(mut cur) = self.dec.cur.take() {
             if let Some(sps) = self.sps.as_ref() {
-                sao_filter_frame(&mut cur, sps);
+                let pps = self.pps.clone();
+                sao_filter_frame(&mut cur, sps, pps.as_ref());
                 let av = cur.frame.to_avframe(sps.output_window, sps);
                 if cur.frame.output {
                     self.pending_output.push((cur.frame.poc, av));
                 }
             }
-            self.dpb.push(cur.frame);
-            if let Some(last) = self.dpb.last_mut() {
-                last.ref_pic_list = cur.ref_pic_list;
+            cur.frame.rpl = std::mem::take(&mut cur.rpl);
+            cur.frame.rpl_tab = std::mem::take(&mut cur.rpl_tab);
+            if let Some(pps) = self.pps.as_ref() {
+                cur.frame.ctb_rs_to_ts = pps.ctb_addr_rs_to_ts.clone();
             }
+            self.dpb.push(cur.frame);
             if self.dpb.len() > 16 {
                 self.dpb.remove(0);
             }
@@ -6926,32 +7304,54 @@ impl HevcDecoder {
         self.nal_type = nal.nal_unit_type;
         let mut gb = BitReader::new_bytes(&nal.data);
         let sh = self.hls_slice_header(&mut gb, nal.nal_unit_type)?;
+        let sps = self.sps.clone().ok_or(AVERROR_INVALIDDATA)?;
+        let pps = self.pps.clone().ok_or(AVERROR_INVALIDDATA)?;
         if sh.first_slice_in_pic_flag {
             self.finish_picture();
         } else if self.dec.cur.is_none() {
             return Err(AVERROR_INVALIDDATA);
         }
         if sh.first_slice_in_pic_flag {
-            let sps = self.sps.clone().ok_or(AVERROR_INVALIDDATA)?;
             self.start_picture(&sh, &sps)?;
+            // hls_slice_header seeds the first tile column's end.
+            if pps.tiles_enabled_flag && !pps.column_width.is_empty() {
+                self.dec.end_of_tiles_x = pps.column_width[0] << sps.log2_ctb_size;
+            }
             // 8.3.1: poc_tid0 tracks temporal sub-layer access pictures only.
             if nal.nuh_temporal_id == 0
                 && !matches!(nal.nal_unit_type, 0 | 2 | 4 | 6 | 8)
             {
                 self.poc_tid0 = sh.poc;
             }
+        } else if !sh.dependent_slice_segment_flag {
+            self.slice_idx += 1;
         }
-        self.dec.sh = sh;
         self.dec.slice_initialized = true;
-        let sps = self.sps.clone().ok_or(AVERROR_INVALIDDATA)?;
-        let pps = self.pps.clone().ok_or(AVERROR_INVALIDDATA)?;
 
-        if pps.tiles_enabled_flag {
-            return Err(AVERROR_PATCHWELCOME);
-        }
         if pps.constrained_intra_pred_flag {
             return Err(AVERROR_PATCHWELCOME);
         }
+
+        // ff_hevc_slice_rpl: only separate slices with inter content build a
+        // new reference list; dependent segments inherit the previous one.
+        if !sh.dependent_slice_segment_flag && sh.slice_type != HEVC_SLICE_I {
+            let mut cur = self.dec.cur.take().ok_or(AVERROR_INVALIDDATA)?;
+            let res = self.slice_rpl(&mut cur, &sh, &sps, &pps);
+            self.dec.cur = Some(cur);
+            res?;
+        }
+        if sh.dependent_slice_segment_flag {
+            let ctb_addr_ts = pps.ctb_addr_rs_to_ts[sh.slice_ctb_addr_rs as usize];
+            if ctb_addr_ts <= 0 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let prev_rs = pps.ctb_addr_ts_to_rs[(ctb_addr_ts - 1) as usize];
+            let cur = self.dec.cur.as_ref().ok_or(AVERROR_INVALIDDATA)?;
+            if cur.tab_slice_address[prev_rs as usize] != sh.slice_addr as i32 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+        }
+        self.dec.sh = sh;
 
         self.dec.first_qp_group = !self.dec.sh.dependent_slice_segment_flag;
         if !pps.cu_qp_delta_enabled_flag {
@@ -6991,7 +7391,10 @@ impl HevcDecoder {
         let wpp = pps.entropy_coding_sync_enabled_flag;
         // ff_hevc_cabac_init for the first CTB of the slice.
         self.dec.cabac_init(data)?;
-        if !self.dec.sh.dependent_slice_segment_flag {
+        if !self.dec.sh.dependent_slice_segment_flag
+            || (pps.tiles_enabled_flag
+                && pps.tile_id[ctb_addr_ts as usize] != pps.tile_id[ctb_addr_ts as usize - 1])
+        {
             self.dec.cabac_init_state();
         }
         if !self.dec.sh.first_slice_in_pic_flag && wpp && ctb_addr_ts % ctb_width == 0 {
@@ -7005,6 +7408,13 @@ impl HevcDecoder {
         let mut x_ctb = 0;
         let mut y_ctb = 0;
         while more_data && ctb_addr_ts < sps.ctb_size {
+            if ctb_addr_ts != start_ts
+                && pps.tiles_enabled_flag
+                && pps.tile_id[ctb_addr_ts as usize] != pps.tile_id[ctb_addr_ts as usize - 1]
+            {
+                self.dec.cabac.as_mut().unwrap().reinit()?;
+                self.dec.cabac_init_state();
+            }
             if wpp && ctb_addr_ts != start_ts && ctb_addr_ts % ctb_width == 0 {
                 let _ = self.dec.terminate();
                 self.dec.cabac.as_mut().unwrap().reinit()?;
@@ -7256,7 +7666,7 @@ fn temporal_luma_motion_vector(
             &mut mvlx,
             list_x,
             col_pic,
-            &col.ref_pic_list,
+            col.get_ref_list(xx, yy, sps.log2_ctb_size, sps.ctb_width),
         );
     }
     if !available {
@@ -7270,7 +7680,7 @@ fn temporal_luma_motion_vector(
             &mut mvlx,
             list_x,
             col_pic,
-            &col.ref_pic_list,
+            col.get_ref_list(xx, yy, sps.log2_ctb_size, sps.ctb_width),
         );
     }
     (mvlx, available)

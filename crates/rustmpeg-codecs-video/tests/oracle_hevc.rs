@@ -25,6 +25,18 @@
 //! - 66x50 B frames: odd size with B slices.
 //! - Main10 64x48 (P and B), weighted-bipred B, 66x50 odd and 160x96 multi-CTB.
 //! - Main12 64x48 (P and B).
+//! - Multiple slices per picture (x265 `slices=2/3`, WPP on): 160x96 P,
+//!   160x96 B, 320x192 P (slices start mid-CTB-row).
+//! - Transform skip (x265 `tskip=1`) 160x96 P.
+//! - Tiles: `tiles_800x192` (uniform 3x2 tiles, several independent slices,
+//!   8-bit) and `tiles_dslice_768x256` (non-uniform 3x1 tiles, dependent slice
+//!   segments, 32x32 CTBs, Main10). Both come from the FFmpeg FATE suite
+//!   (`hevc/tile_row_order_multislice.hevc`, `hevc/tile_row_order_dslice.hevc`),
+//!   trimmed to the first frame; references decoded by system FFmpeg 9.1 with
+//!   `-cpuflags 0`.
+//! - 9-bit: `ninebit_64x48` is the Main10 fixture with the two SPS
+//!   bit_depth_minus8 ue codes rewritten from 2 to 1 (same code length), so
+//!   the native 9-bit paths are exercised against the reference decoder.
 
 use rustmpeg_codec_core::codec_id::{AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_HEVC};
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
@@ -66,6 +78,20 @@ const TWELVEBIT_PKT: &[u8] = include_bytes!("hevc/twelvebit_64x48.hevc");
 const TWELVEBIT_REF: &[u8] = include_bytes!("hevc/twelvebit_64x48.yuv");
 const TWELVEBIT_B_PKT: &[u8] = include_bytes!("hevc/twelvebit_b_64x48.hevc");
 const TWELVEBIT_B_REF: &[u8] = include_bytes!("hevc/twelvebit_b_64x48.yuv");
+const MULTISLICE_PKT: &[u8] = include_bytes!("hevc/multislice_160x96.hevc");
+const MULTISLICE_REF: &[u8] = include_bytes!("hevc/multislice_160x96.yuv");
+const MULTISLICE_B_PKT: &[u8] = include_bytes!("hevc/multislice_b_160x96.hevc");
+const MULTISLICE_B_REF: &[u8] = include_bytes!("hevc/multislice_b_160x96.yuv");
+const MULTISLICE_W_PKT: &[u8] = include_bytes!("hevc/multislice_320x192.hevc");
+const MULTISLICE_W_REF: &[u8] = include_bytes!("hevc/multislice_320x192.yuv");
+const TSKIP_PKT: &[u8] = include_bytes!("hevc/tskip_160x96.hevc");
+const TSKIP_REF: &[u8] = include_bytes!("hevc/tskip_160x96.yuv");
+const TILES_PKT: &[u8] = include_bytes!("hevc/tiles_800x192.hevc");
+const TILES_REF: &[u8] = include_bytes!("hevc/tiles_800x192.yuv");
+const TILES_DSLICE_PKT: &[u8] = include_bytes!("hevc/tiles_dslice_768x256.hevc");
+const TILES_DSLICE_REF: &[u8] = include_bytes!("hevc/tiles_dslice_768x256.yuv");
+const NINEBIT_PKT: &[u8] = include_bytes!("hevc/ninebit_64x48.hevc");
+const NINEBIT_REF: &[u8] = include_bytes!("hevc/ninebit_64x48.yuv");
 
 /// One decoded frame: visible width/height and packed planes (bytes exactly as
 /// stored: 8-bit samples or little-endian 16-bit samples).
@@ -209,6 +235,41 @@ fn twelve_bit_64x48_p_frames() {
 #[test]
 fn twelve_bit_b_64x48_b_frames() {
     check("twelvebit_b_64x48", TWELVEBIT_B_PKT, TWELVEBIT_B_REF);
+}
+
+#[test]
+fn multiple_slices_160x96_p_frames() {
+    check("multislice_160x96", MULTISLICE_PKT, MULTISLICE_REF);
+}
+
+#[test]
+fn multiple_slices_b_160x96() {
+    check("multislice_b_160x96", MULTISLICE_B_PKT, MULTISLICE_B_REF);
+}
+
+#[test]
+fn multiple_slices_320x192() {
+    check("multislice_320x192", MULTISLICE_W_PKT, MULTISLICE_W_REF);
+}
+
+#[test]
+fn transform_skip_160x96() {
+    check("tskip_160x96", TSKIP_PKT, TSKIP_REF);
+}
+
+#[test]
+fn tiles_800x192() {
+    check("tiles_800x192", TILES_PKT, TILES_REF);
+}
+
+#[test]
+fn tiles_dependent_slices_768x256_10bit() {
+    check("tiles_dslice_768x256", TILES_DSLICE_PKT, TILES_DSLICE_REF);
+}
+
+#[test]
+fn nine_bit_64x48() {
+    check("ninebit_64x48", NINEBIT_PKT, NINEBIT_REF);
 }
 
 /// Decode ignoring errors; a malformed stream must never panic.
