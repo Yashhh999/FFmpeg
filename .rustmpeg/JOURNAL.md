@@ -2635,3 +2635,7 @@
 ## wave-63 - WavArc demuxer (2026-12-17)
 - [DONE] wavarc.c -> formats-raw/src/wavarc.rs. No real sample; 34 crafted files vs ffprobe 9.1, all packet fields and payload MD5 match.
 - Traps: data chunk size is never honored (data_end from the block header), avio_r8 returns 0 at EOF so the separator check can pass on truncation, short seek past EOF leaves sticky eof, fmt_len u32->int overflow rejection.
+
+## wave-64 - MSCC/SRGC decoder + MSS1 completion (2026-12-17)
+- [DONE] mscc.c -> codecs-video/src/mscc.rs. 5 crafted AVI cases byte-identical vs ffmpeg 9.1. MSS1 FATE sample now 20/20 frames exact (mss1.rs subset completed: real inter path, mask plane, bottom-up PAL8).
+- Traps: mscc is Mandsoft Screen Capture, not MSS1; header start = data[2]^data[0]; packet < 3 emits no frame; RLE buffer/palette persist across frames.

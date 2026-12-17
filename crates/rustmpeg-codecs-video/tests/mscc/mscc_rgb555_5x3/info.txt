@@ -1,0 +1,5 @@
+codec=mscc
+width=5
+height=3
+bpcs=16
+frames=2

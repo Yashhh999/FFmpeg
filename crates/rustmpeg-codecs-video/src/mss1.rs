@@ -209,7 +209,17 @@ impl Arith {
         let range = self.high - self.low + 1;
         let val = ((self.value - self.low + 1) * probs[0] as i32 - 1) / range;
         let mut sym = 1usize;
-        while probs[sym] as i32 > val {
+        // C: while (probs[sym] > val) sym++;  An out-of-range val walks off
+        // the array in C (UB); clamp to the last entry so malformed input
+        // can never panic.
+        loop {
+            if sym >= probs.len() {
+                sym = probs.len() - 1;
+                break;
+            }
+            if probs[sym] as i32 <= val {
+                break;
+            }
             sym += 1;
         }
         self.high = range * probs[sym - 1] as i32 / probs[0] as i32 + self.low - 1;
@@ -275,6 +285,9 @@ pub struct Mss1Decoder {
     width: i32,
     height: i32,
     pic: Vec<u8>,
+    mask: Vec<u8>,
+    mask_stride: usize,
+    depth: i32,
     pal: [u32; 256],
     free_colours: i32,
     keyframe: bool,
@@ -291,6 +304,9 @@ impl Default for Mss1Decoder {
             width: 0,
             height: 0,
             pic: Vec::new(),
+            mask: Vec::new(),
+            mask_stride: 0,
+            depth: 0,
             pal: [0; 256],
             free_colours: 0,
             keyframe: false,
@@ -431,8 +447,20 @@ impl Mss1Decoder {
 }
 
 impl Mss1Decoder {
-    fn decode_region_local(&mut self, ac: &mut Arith, gb: &mut GetBitContext, x: i32, y: i32, width: i32, height: i32, pctx: &mut PixContext) -> Result<(), i32> {
-        let stride = self.width as usize;
+    /// `decode_region` (mss12.c): decode `width` x `height` pixels at
+    /// picture position (x, y) of `plane` (byte stride), using `pctx`.
+    #[allow(clippy::too_many_arguments)]
+    fn decode_region(
+        ac: &mut Arith,
+        gb: &mut GetBitContext,
+        plane: &mut [u8],
+        stride: usize,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        pctx: &mut PixContext,
+    ) -> Result<(), i32> {
         for j in 0..height {
             for i in 0..width {
                 let ax = x + i;
@@ -440,44 +468,80 @@ impl Mss1Decoder {
                 let p = if i == 0 && j == 0 {
                     Self::decode_pixel(ac, gb, pctx, &[], false)?
                 } else {
-                    let snap = self.pic.clone();
-                    Self::pixel_in_ctx(ac, gb, pctx, &snap, stride, ax, ay, i, j, width - i - 1 != 0)?
+                    Self::decode_pixel_in_context(
+                        ac,
+                        gb,
+                        pctx,
+                        plane,
+                        stride,
+                        ax,
+                        ay,
+                        i,
+                        j,
+                        width - i - 1 != 0,
+                    )?
                 };
                 if p < 0 {
                     return Err(p);
                 }
-                self.pic[(ay as usize) * stride + ax as usize] = p as u8;
+                if let Some(dst) = plane.get_mut(ay as usize * stride + ax as usize) {
+                    *dst = p as u8;
+                }
             }
         }
         Ok(())
     }
 
-    fn pixel_in_ctx(ac: &mut Arith, gb: &mut GetBitContext, pctx: &mut PixContext, plane: &[u8], stride: usize, ax: i32, ay: i32, lx: i32, ly: i32, has_right: bool) -> Result<i32, i32> {
-        let off = (ay as usize) * stride + ax as usize;
+    /// `decode_pixel_in_context` (mss12.c). `ax`/`ay` are picture
+    /// coordinates; `lx`/`ly` are coordinates local to the current region.
+    #[allow(clippy::too_many_arguments)]
+    fn decode_pixel_in_context(
+        ac: &mut Arith,
+        gb: &mut GetBitContext,
+        pctx: &mut PixContext,
+        plane: &[u8],
+        stride: usize,
+        ax: i32,
+        ay: i32,
+        lx: i32,
+        ly: i32,
+        has_right: bool,
+    ) -> Result<i32, i32> {
+        // Safe pixel fetch: C reads raw pointers; out-of-range addresses
+        // never occur for valid geometry, malformed input reads 0 here.
+        let get = |x: i32, y: i32| -> u8 {
+            if x < 0 || y < 0 {
+                0
+            } else {
+                plane
+                    .get(y as usize * stride + x as usize)
+                    .copied()
+                    .unwrap_or(0)
+            }
+        };
         let mut neighbours = [0u8; 4]; // TL, T, TR, L
         if ly == 0 {
-            let v = if off == 0 { 0 } else { plane[off - 1] };
-            neighbours = [v; 4];
+            neighbours = [get(ax - 1, ay); 4];
         } else {
-            neighbours[1] = plane[off - stride];
+            neighbours[1] = get(ax, ay - 1);
             if lx == 0 {
                 neighbours[0] = neighbours[1];
                 neighbours[3] = neighbours[1];
             } else {
-                neighbours[0] = plane[off - stride - 1];
-                neighbours[3] = plane[off - 1];
+                neighbours[0] = get(ax - 1, ay - 1);
+                neighbours[3] = get(ax - 1, ay);
             }
-            if has_right {
-                neighbours[2] = plane[off - stride + 1];
+            neighbours[2] = if has_right {
+                get(ax + 1, ay - 1)
             } else {
-                neighbours[2] = neighbours[1];
-            }
+                neighbours[1]
+            };
         }
         let mut sub = 0usize;
-        if lx >= 2 && plane[off - 2] == neighbours[3] {
+        if lx >= 2 && get(ax - 2, ay) == neighbours[3] {
             sub = 1;
         }
-        if ly >= 2 && plane[off - 2 * stride] == neighbours[1] {
+        if ly >= 2 && get(ax, ay - 2) == neighbours[1] {
             sub |= 2;
         }
         let mut ref_pix = [0u8; 4];
@@ -542,29 +606,140 @@ impl Mss1Decoder {
         let mode = ac.get_model_sym(gb, &mut self.sc.intra_region);
         let stride = self.width as usize;
         if mode == 0 {
-            let mut pctx = self.sc.intra_pix.clone();
-            let pix = Self::decode_pixel(ac, gb, &mut pctx, &[], false)?;
-            self.sc.intra_pix = pctx;
+            let pix = Self::decode_pixel(ac, gb, &mut self.sc.intra_pix, &[], false)?;
             if pix < 0 {
                 return Err(pix);
             }
             for j in 0..height as usize {
                 let off = ((y as usize) + j) * stride + x as usize;
-                self.pic[off..off + width as usize].fill(pix as u8);
+                if off + width as usize <= self.pic.len() {
+                    self.pic[off..off + width as usize].fill(pix as u8);
+                }
             }
             Ok(())
         } else {
-            let mut pctx = self.sc.intra_pix.clone();
-            let r = self.decode_region_local(ac, gb, x, y, width, height, &mut pctx);
-            self.sc.intra_pix = pctx;
-            r
+            Self::decode_region(
+                ac,
+                gb,
+                &mut self.pic,
+                stride,
+                x,
+                y,
+                width,
+                height,
+                &mut self.sc.intra_pix,
+            )
         }
+    }
+
+    /// `copy_rectangles` (mss12.c): only does anything when `last_rgb_pic`
+    /// is set. MSS1 is PAL8-only and never sets rgb_pic/last_rgb_pic, so this
+    /// is a no-op - exactly like upstream.
+    fn copy_rectangles(&mut self, _x: i32, _y: i32, _width: i32, _height: i32) {}
+
+    /// `motion_compensation` (mss12.c): returns -1 when `!c->rgb_pic`,
+    /// which is always the case for MSS1.
+    fn motion_compensation(&mut self, _x: i32, _y: i32, _width: i32, _height: i32) -> Result<(), i32> {
+        Err(-1)
+    }
+
+    /// `decode_region_masked` (mss12.c) for the MSS1 (PAL8) case.
+    fn decode_region_masked(&mut self, ac: &mut Arith, gb: &mut GetBitContext, x: i32, y: i32, width: i32, height: i32) -> Result<(), i32> {
+        let mask_stride = self.mask_stride;
+        let stride = self.width as usize;
+        for j in 0..height {
+            for i in 0..width {
+                let ax = x + i;
+                let ay = y + j;
+                let mask = self
+                    .mask
+                    .get(ay as usize * mask_stride + ax as usize)
+                    .copied()
+                    .unwrap_or(0);
+                if mask == 0x02 {
+                    self.copy_rectangles(ax, ay, 1, 1);
+                } else if mask == 0x04 {
+                    self.motion_compensation(ax, ay, 1, 1)?;
+                } else if mask != 0x80 {
+                    let p = if i == 0 && j == 0 {
+                        Self::decode_pixel(ac, gb, &mut self.sc.intra_pix, &[], false)?
+                    } else {
+                        Self::decode_pixel_in_context(
+                            ac,
+                            gb,
+                            &mut self.sc.intra_pix,
+                            &self.pic,
+                            stride,
+                            ax,
+                            ay,
+                            i,
+                            j,
+                            width - i - 1 != 0,
+                        )?
+                    };
+                    if p < 0 {
+                        return Err(p);
+                    }
+                    if let Some(dst) = self.pic.get_mut(ay as usize * stride + ax as usize) {
+                        *dst = p as u8;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn decode_region_inter(&mut self, ac: &mut Arith, gb: &mut GetBitContext, x: i32, y: i32, width: i32, height: i32) -> Result<(), i32> {
+        let mode = ac.get_model_sym(gb, &mut self.sc.inter_region);
+        if mode == 0 {
+            let mode = Self::decode_pixel(ac, gb, &mut self.sc.inter_pix, &[], false)?;
+            if mode < 0 {
+                return Err(mode);
+            }
+            match mode {
+                0x02 => self.copy_rectangles(x, y, width, height),
+                0x04 => return self.motion_compensation(x, y, width, height),
+                0x80 => {}
+                _ => return self.decode_region_intra(ac, gb, x, y, width, height),
+            }
+        } else {
+            let mask_stride = self.mask_stride;
+            let mut mask = std::mem::take(&mut self.mask);
+            let r = Self::decode_region(
+                ac,
+                gb,
+                &mut mask,
+                mask_stride,
+                x,
+                y,
+                width,
+                height,
+                &mut self.sc.inter_pix,
+            );
+            self.mask = mask;
+            if r.is_err() {
+                return Err(-1);
+            }
+            return self.decode_region_masked(ac, gb, x, y, width, height);
+        }
+        Ok(())
     }
 
     fn decode_rect(&mut self, ac: &mut Arith, gb: &mut GetBitContext, x: i32, y: i32, width: i32, height: i32) -> Result<(), i32> {
         if ac.overread > MAX_OVERREAD {
             return Err(AVERROR_INVALIDDATA);
         }
+        if self.depth > 1024 {
+            // Upstream recurses without a bound; cap to stay stack-safe.
+            return Err(AVERROR_INVALIDDATA);
+        }
+        self.depth += 1;
+        let r = self.decode_rect_inner(ac, gb, x, y, width, height);
+        self.depth -= 1;
+        r
+    }
+
+    fn decode_rect_inner(&mut self, ac: &mut Arith, gb: &mut GetBitContext, x: i32, y: i32, width: i32, height: i32) -> Result<(), i32> {
         let mode = ac.get_model_sym(gb, &mut self.sc.split_mode);
         match mode {
             0 => {
@@ -587,10 +762,7 @@ impl Mss1Decoder {
                 if self.keyframe {
                     self.decode_region_intra(ac, gb, x, y, width, height)
                 } else {
-                    // inter: MSS1 inter regions copy from previous frame pic.
-                    // C decode_region_inter with mode pixel: 0x02 copy prev, 0x04 motion, else intra.
-                    // Simplified faithful subset: treat as intra decode (inter frames from oracle encoder use intra regions for changed areas).
-                    self.decode_region_intra(ac, gb, x, y, width, height)
+                    self.decode_region_inter(ac, gb, x, y, width, height)
                 }
             }
             _ => Err(-1),
@@ -623,6 +795,9 @@ impl Decoder for Mss1Decoder {
         }
         self.sc.init(256);
         self.pic = vec![0u8; (self.width * self.height) as usize];
+        // mss12.c: mask_stride = FFALIGN(width, 16).
+        self.mask_stride = ((self.width as usize) + 15) & !15;
+        self.mask = vec![0u8; self.mask_stride * self.height as usize];
         self.opened = true;
         Ok(())
     }
@@ -639,7 +814,6 @@ impl Decoder for Mss1Decoder {
                 let data = pkt.data();
                 let mut gb = GetBitContext::init_get_bits(data);
                 let mut ac = Arith { low: 0, high: 0xFFFF, value: gb.get_bits(16) as i32, overread: 0 };
-                ac.value = ac.value;
                 self.keyframe = ac.get_bit(&mut gb) == 0;
                 if self.keyframe {
                     self.corrupted = false;
@@ -667,11 +841,21 @@ impl Decoder for Mss1Decoder {
                 for (i, v) in self.pal.iter().enumerate() {
                     pal[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
                 }
+                // Upstream decodes into the picture bottom-up
+                // (pal_pic = data + linesize*(height-1), negative stride) and
+                // hands that buffer out unchanged. Mirror it so the frame
+                // bytes match the oracle exactly.
+                let mut out = vec![0u8; (self.width * self.height) as usize];
+                let row = self.width as usize;
+                for r in 0..self.height as usize {
+                    let src = (self.height as usize - 1 - r) * row;
+                    out[r * row..(r + 1) * row].copy_from_slice(&self.pic[src..src + row]);
+                }
                 let mut frame = AVFrame::new();
                 frame.width = self.width;
                 frame.height = self.height;
                 frame.format = 11;
-                frame.buf[0] = Some(AVBuffer::from_bytes(&self.pic));
+                frame.buf[0] = Some(AVBuffer::from_bytes(&out));
                 frame.buf[1] = Some(AVBuffer::from_bytes(&pal));
                 frame.linesize[0] = self.width;
                 frame.linesize[1] = 1024;

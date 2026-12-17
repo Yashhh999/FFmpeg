@@ -9572,10 +9572,10 @@
    "c_file": "libavcodec/mscc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mscc.rs (MsccDecoder, SrgcDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: MSCC/SRGC decoder (mscc.c - Mandsoft Screen Capture, NOT MSS1): bpp/stride/decomp_size header (start = data[2]^data[0]), zlib inflate, RLE uncompress with persistent buffer/palette, PAL8/RGB555LE/BGR24/BGRA + palette side data, bottom-up->top-down copy. No FATE sample; crafted AVI decoded by ffmpeg 9.1 - all 5 cases byte-identical (16 tests). Traps: packet < 3 returns Ok with no frame; checked puts; clamped SEEK_SET; width*bpp seek vs stride. Also completed the committed mss1.rs subset - MSS1 FATE sample 20/20 frames pixel+palette exact (bottom-up PAL8)."
   },
   {
    "c_file": "libavcodec/msgsmdec.c",

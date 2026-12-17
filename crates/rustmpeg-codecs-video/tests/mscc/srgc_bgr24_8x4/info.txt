@@ -1,0 +1,5 @@
+codec=srgc
+width=8
+height=4
+bpcs=24
+frames=2
