@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+wsd_probe_ch0.wsd: Invalid data found when processing input

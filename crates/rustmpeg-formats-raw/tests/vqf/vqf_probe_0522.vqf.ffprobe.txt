@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[vqf @ 000001548fd92800] COMM tag not found!
+vqf_probe_0522.vqf: Operation not permitted

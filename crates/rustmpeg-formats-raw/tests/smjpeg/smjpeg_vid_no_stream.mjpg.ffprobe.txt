@@ -1,0 +1,14 @@
+[FORMAT]
+filename=C:\Users\gupta\AppData\Local\Temp\opencode\w74_fmt\refs\smjpeg_vid_no_stream.mjpg
+nb_streams=0
+nb_programs=0
+nb_stream_groups=0
+format_name=smjpeg
+format_long_name=Loki SDL MJPEG
+start_time=N/A
+duration=N/A
+size=42
+bit_rate=N/A
+probe_score=0
+[/FORMAT]
+[rc=0]

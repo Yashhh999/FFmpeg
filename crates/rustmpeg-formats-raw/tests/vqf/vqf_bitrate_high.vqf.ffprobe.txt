@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[vqf @ 0000016fb05d4a80] Invalid bitrate per channel 49
+vqf_bitrate_high.vqf: Invalid data found when processing input

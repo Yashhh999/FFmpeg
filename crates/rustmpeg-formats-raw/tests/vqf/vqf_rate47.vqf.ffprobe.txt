@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[vqf @ 000001de5da33d00] Invalid rate flag 47
+vqf_rate47.vqf: Invalid data found when processing input

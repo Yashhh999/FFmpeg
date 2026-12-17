@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[smjpeg @ 00000233eec53600] unknown header 41424344
+smjpeg_unknown_header.mjpg: Invalid data found when processing input

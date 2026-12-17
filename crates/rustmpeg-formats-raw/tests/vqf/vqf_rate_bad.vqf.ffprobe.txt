@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[vqf @ 0000022d98a64c80] Invalid rate flag 5
+vqf_rate_bad.vqf: Invalid data found when processing input

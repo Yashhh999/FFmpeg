@@ -4,8 +4,8 @@
 //! `rawenc.c` ff_rawvideo_muxer, `libavcodec/ppmenc.c` image2 P6 writer).
 //!
 //! Also hosts a batch of small audio containers ported 1:1 from
-//! FFmpeg release/9.1: MSF, PVF, RSO (demux + mux), SoX (demux + mux) and
-//! SIFF.
+//! FFmpeg release/9.1: MSF, PVF, RSO (demux + mux), SoX (demux + mux),
+//! SIFF, VQF (TwinVQ), WSD (DSD) and SMJPEG (demux + mux).
 
 #![forbid(unsafe_code)]
 
@@ -26,10 +26,13 @@ pub mod rso;
 pub mod sol;
 pub mod sox;
 pub mod siff;
+pub mod smjpeg;
 pub mod svag;
 pub mod vag;
+pub mod vqf;
 pub mod xvag;
 pub mod wavarc;
+pub mod wsd;
 pub mod yuv4mpeg;
 
 pub use aa3::Aa3Demuxer;
@@ -46,10 +49,13 @@ pub use rso::{RsoDemuxer, RsoMuxer};
 pub use sol::SolDemuxer;
 pub use sox::{SoxDemuxer, SoxMuxer};
 pub use siff::SiffDemuxer;
+pub use smjpeg::{SmjpegDemuxer, SmjpegMuxer};
 pub use svag::SvagDemuxer;
 pub use vag::VagDemuxer;
+pub use vqf::VqfDemuxer;
 pub use xvag::XvagDemuxer;
 pub use wavarc::WavArcDemuxer;
+pub use wsd::WsdDemuxer;
 pub use ppm::{ppm_mux_packet, ppm_parse_header, PpmHeader};
 pub use rawvideo::{RawvideoDemuxer, RawvideoMuxer};
 pub use yuv4mpeg::{Yuv4mpegDemuxer, Yuv4mpegHeader, Yuv4mpegMuxer};

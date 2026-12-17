@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[vqf @ 00000195074e29c0] Mode not supported: 32000 Hz, 32000 kb/s.
+vqf_rate32.vqf: Operation not permitted

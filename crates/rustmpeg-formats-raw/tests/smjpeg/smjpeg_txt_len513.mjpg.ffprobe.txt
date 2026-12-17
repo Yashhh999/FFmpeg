@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+smjpeg_txt_len513.mjpg: Invalid data found when processing input

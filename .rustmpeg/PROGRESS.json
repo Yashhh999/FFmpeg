@@ -26132,28 +26132,28 @@
    "c_file": "libavformat/smjpeg.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/smjpeg.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: SMJPEG common (formats-raw/src/smjpeg.rs): header/chunk parsing and codec tag tables; 10 new tests compare against ffprobe 9.1 and the muxer replay is byte-identical."
   },
   {
    "c_file": "libavformat/smjpegdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/smjpeg.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: SMJPEG demuxer (smjpeg.rs): TXT/SND/VID chunks, flattened comment key = value, zero-size packets, CORRUPT short packets; 29 fixtures (3 real ffmpeg files + crafted) vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/smjpegenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/smjpeg.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: SMJPEG muxer (smjpeg.rs): byte-identical replay of the three real files incl. the trailer duration patch and the Lavf encoder TXT chunk; creation_time standardization; write_trailer_seekable for the write-only IO."
   },
   {
    "c_file": "libavformat/smoothstreamingenc.c",
@@ -27023,10 +27023,10 @@
    "c_file": "libavformat/vqf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/vqf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: VQF/TwinVQ demuxer (formats-raw/src/vqf.rs): COMM/TWIN metadata, rate/bitrate flags, packet splitter with cross-packet bit carry (2-byte prefix, negative remaining_bits), header_size bookkeeping (subtracts 8, DATA not accounted, 0 still reads a chunk). 29 crafted fixtures vs ffprobe 9.1. Limit: seek always forward (no AVSEEK_FLAG_BACKWARD in the trait)."
   },
   {
    "c_file": "libavformat/vvc.c",
@@ -27194,10 +27194,10 @@
    "c_file": "libavformat/wsddec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/wsd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: WSD/DSD demuxer (formats-raw/src/wsd.rs): v1.0 and v0.9 headers, channel masks (EINVAL for mask 0 leaves the plain count), 1024-byte partial packets, stream time base 1/90000, huge data offset truncates the int return to a negative error. 20 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/wtv_common.c",

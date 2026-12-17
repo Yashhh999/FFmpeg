@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[smjpeg @ 000001a9efe326c0] error when reading comment
+smjpeg_txt_trunc.mjpg: Invalid data found when processing input

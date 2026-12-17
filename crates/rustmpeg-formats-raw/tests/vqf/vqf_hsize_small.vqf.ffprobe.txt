@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[vqf @ 0000022296360140] Malformed header
+vqf_hsize_small.vqf: Operation not permitted

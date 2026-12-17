@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[vqf @ 0000014df30e28c0] Invalid number of channels
+vqf_channels0.vqf: Invalid data found when processing input

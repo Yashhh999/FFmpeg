@@ -1,0 +1,5 @@
+[rc=1]
+[stderr]
+[smjpeg @ 0000021881d92700] Multiple audio streams is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[smjpeg @ 0000021881d92700] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+smjpeg_snd_dup.mjpg: Not yet implemented in FFmpeg, patches welcome

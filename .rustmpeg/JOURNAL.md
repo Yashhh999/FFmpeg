@@ -2835,3 +2835,7 @@
 ## wave-74 - SBC + ADX encoders (2026-12-18)
 - [DONE] sbcenc.c, adxenc.c -> codecs-audio. 13 fixtures byte-identical (SBC 10 incl. mSBC/delay/q2, ADX 4); round-trips through our decoders verified.
 - Traps: SBC trailing path writes x[-7]; mSBC table toggle is persistent; joint-stereo bitfield written with subbands bits but read with subbands-1; bitpool wraps as u8. ADX: prev state carried between passes, put_sbits of clipped rounded division, header only on the first data frame.
+
+## wave-74 - misc demuxers 4: VQF/WSD/SMJPEG (2026-12-18)
+- [DONE] vqf.c, wsddec.c, smjpeg.c+smjpegdec.c+smjpegenc.c -> formats-raw. 78 crafted/real fixtures vs ffprobe 9.1; SMJPEG muxer replay byte-identical.
+- Traps: WSD streams get time base 1/90000 and a channel mask 0 is EINVAL (count kept); WSD huge offsets truncate into a negative error; VQF carries bits across packets; ffio_read_size short reads are INVALIDDATA not EOF; SMJPEG flattens TXT chunks into key = value; the SMJPEG video header writes nb_frames = 0.

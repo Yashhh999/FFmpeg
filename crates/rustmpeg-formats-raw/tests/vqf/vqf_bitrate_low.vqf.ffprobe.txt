@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[vqf @ 00000230fee72600] Invalid bitrate per channel 7
+vqf_bitrate_low.vqf: Invalid data found when processing input

@@ -1,0 +1,10 @@
+[rc=1]
+[stderr]
+[dsd_msbf @ 00000212fdae9d00] Invalid sample rate: 0
+[wsd @ 00000212fda32680] Failed to open codec in avformat_find_stream_info
+[dsd_msbf @ 00000212fdae9d00] Invalid sample rate: 0
+[wsd @ 00000212fda32680] Failed to open codec in avformat_find_stream_info
+[wsd @ 00000212fda32680] Could not find codec parameters for stream 0 (Audio: dsd_msbf, 0 channels): unspecified sample format
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+[dsd_msbf @ 00000212fdaea0c0] Invalid sample rate: 0
+Could not open codec for input stream 0
