@@ -2759,3 +2759,7 @@
 - [DONE] resample/swresample/rematrix/audioconvert/dither/resample_dsp -> rustmpeg-swresample. 41 fixtures ALL SAMPLE-EXACT vs ffmpeg -cpuflags 0 (rates, filter sizes, phase shift, linear interp, cutoff, exact rational, formats, 5.1/7.1, dither families, odd lengths).
 - Traps: swri_realloc_audio doubles the count (dither LCG length), mix levels are float AVOptions promoted to double, C_30DB is the default, phase_count_compensation uses integer division, the 17-sample input produces zero output.
 - Limits: scalar kernels only; soxr engine not ported.
+
+## wave-70 - HEVC 10/12-bit (2026-12-17)
+- Bit-depth-generic pipeline: 10-bit P/B/weighted/odd/multi-CTB and 12-bit P/B all pixel-exact; 16 oracle tests. 9-bit still PATCHWELCOME.
+- Traps: MC applies >>(BIT_DEPTH-8) to the horizontal intermediate before vertical filtering (final >>6 fixed; uni rounding 1<<(13-bd); bi offset (off<<(bd-8))+1); AV_PIX_FMT_YUV420P12LE is not exported (local 123); QP can go negative at high depth; transform-skip shift 0 at 10-bit 32x32.

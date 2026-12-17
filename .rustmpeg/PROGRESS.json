@@ -6227,7 +6227,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
+   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
   },
   {
    "c_file": "libavcodec/hevc/data.c",
@@ -6236,7 +6236,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
+   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
   },
   {
    "c_file": "libavcodec/hevc/dsp.c",
@@ -6263,7 +6263,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
+   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
   },
   {
    "c_file": "libavcodec/hevc/hevcdec.c",
@@ -6272,7 +6272,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
+   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
   },
   {
    "c_file": "libavcodec/hevc/mvs.c",
@@ -6281,7 +6281,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
+   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
   },
   {
    "c_file": "libavcodec/hevc/parse.c",
@@ -6326,7 +6326,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
+   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
   },
   {
    "c_file": "libavcodec/hevc/ps_enc.c",
@@ -6344,7 +6344,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
+   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
   },
   {
    "c_file": "libavcodec/hevc/sei.c",
@@ -6353,7 +6353,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
+   "notes": "wave-70: HEVC decoder now bit-depth generic (u16 pipeline): 8/10/12-bit 4:2:0 I/P/B pixel-exact - 16 oracle tests (10-bit P/B/weighted-bipred/odd/multi-CTB, 12-bit P/B, plus all 8-bit). 9/11/14/16-bit still PATCHWELCOME. Still PENDING for: tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, multi-slice edge residuals, and transform-skip/RDPCM (pre-existing mismatch at 8-bit too)."
   },
   {
    "c_file": "libavcodec/hnm4video.c",

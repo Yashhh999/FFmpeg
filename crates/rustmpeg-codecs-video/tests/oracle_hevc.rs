@@ -5,6 +5,11 @@
 //! decoder). Packets and reference planes are embedded under `tests/hevc/`
 //! so the test is standalone.
 //!
+//! 10/12-bit fixtures: `ffmpeg -f lavfi -i testsrc2=size=WxH:rate=25 -t 0.2
+//! -c:v libx265 -pix_fmt yuv420p10le|yuv420p12le -x265-params
+//! keyint=5:bframes=N[:weightb=1]`, references `-cpuflags 0 -f rawvideo
+//! -pix_fmt yuv420p10le|yuv420p12le` (raw little-endian planes).
+//!
 //! Covered:
 //! - 64x48 `keyint=5`, P frames: 1..3 reference frames, temporal MVP,
 //!   weighted prediction, SAO + deblocking, WPP off.
@@ -18,12 +23,13 @@
 //!   temporal MVP, merge with combined bi-pred candidates, display-order output.
 //! - 64x48 B-pyramid (`bframes=4`, `b-pyramid=1`, `ref=4`, weighted bipred).
 //! - 66x50 B frames: odd size with B slices.
-//! - 10-bit 4:2:0 stream: rejected with AVERROR_PATCHWELCOME.
+//! - Main10 64x48 (P and B), weighted-bipred B, 66x50 odd and 160x96 multi-CTB.
+//! - Main12 64x48 (P and B).
 
 use rustmpeg_codec_core::codec_id::{AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_HEVC};
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
 use rustmpeg_codec_core::traits::Decoder;
-use rustmpeg_util::{AVPacket, AVERROR_PATCHWELCOME};
+use rustmpeg_util::AVPacket;
 
 #[path = "../src/hevc.rs"]
 mod hevc;
@@ -47,8 +53,22 @@ const B2_REF: &[u8] = include_bytes!("hevc/b2_64x48.yuv");
 const B_ODD_PKT: &[u8] = include_bytes!("hevc/b_odd_66x50.hevc");
 const B_ODD_REF: &[u8] = include_bytes!("hevc/b_odd_66x50.yuv");
 const TENBIT_PKT: &[u8] = include_bytes!("hevc/tenbit_64x48.hevc");
+const TENBIT_REF: &[u8] = include_bytes!("hevc/tenbit_64x48.yuv");
+const TENBIT_B_PKT: &[u8] = include_bytes!("hevc/tenbit_b_64x48.hevc");
+const TENBIT_B_REF: &[u8] = include_bytes!("hevc/tenbit_b_64x48.yuv");
+const TENBIT_BW_PKT: &[u8] = include_bytes!("hevc/tenbit_bw_64x48.hevc");
+const TENBIT_BW_REF: &[u8] = include_bytes!("hevc/tenbit_bw_64x48.yuv");
+const TENBIT_ODD_PKT: &[u8] = include_bytes!("hevc/tenbit_odd_66x50.hevc");
+const TENBIT_ODD_REF: &[u8] = include_bytes!("hevc/tenbit_odd_66x50.yuv");
+const TENBIT_W_PKT: &[u8] = include_bytes!("hevc/tenbit_w160x96.hevc");
+const TENBIT_W_REF: &[u8] = include_bytes!("hevc/tenbit_w160x96.yuv");
+const TWELVEBIT_PKT: &[u8] = include_bytes!("hevc/twelvebit_64x48.hevc");
+const TWELVEBIT_REF: &[u8] = include_bytes!("hevc/twelvebit_64x48.yuv");
+const TWELVEBIT_B_PKT: &[u8] = include_bytes!("hevc/twelvebit_b_64x48.hevc");
+const TWELVEBIT_B_REF: &[u8] = include_bytes!("hevc/twelvebit_b_64x48.yuv");
 
-/// One decoded frame: visible width/height and packed yuv420p planes.
+/// One decoded frame: visible width/height and packed planes (bytes exactly as
+/// stored: 8-bit samples or little-endian 16-bit samples).
 struct Frame {
     width: usize,
     height: usize,
@@ -68,12 +88,14 @@ fn decode(stream: &[u8]) -> Vec<Frame> {
         let h = f.height as usize;
         let cw = w.div_ceil(2);
         let ch = h.div_ceil(2);
+        // AV_PIX_FMT_YUV420P is 0; 10/12-bit are 16-bit little-endian.
+        let bytes_per_sample = if f.format == 0 { 1usize } else { 2 };
         let mut data = Vec::new();
         for (p, (pw, ph)) in [(0usize, (w, h)), (1, (cw, ch)), (2, (cw, ch))] {
             let ls = f.linesize[p] as usize;
             let plane = f.plane(p);
             for y in 0..ph {
-                data.extend_from_slice(&plane[y * ls..y * ls + pw]);
+                data.extend_from_slice(&plane[y * ls..y * ls + pw * bytes_per_sample]);
             }
         }
         out.push(Frame {
@@ -154,6 +176,41 @@ fn b_odd_66x50() {
     check("b_odd_66x50", B_ODD_PKT, B_ODD_REF);
 }
 
+#[test]
+fn ten_bit_64x48_p_frames() {
+    check("tenbit_64x48", TENBIT_PKT, TENBIT_REF);
+}
+
+#[test]
+fn ten_bit_b_64x48_b_frames() {
+    check("tenbit_b_64x48", TENBIT_B_PKT, TENBIT_B_REF);
+}
+
+#[test]
+fn ten_bit_weighted_bipred_64x48() {
+    check("tenbit_bw_64x48", TENBIT_BW_PKT, TENBIT_BW_REF);
+}
+
+#[test]
+fn ten_bit_odd_66x50() {
+    check("tenbit_odd_66x50", TENBIT_ODD_PKT, TENBIT_ODD_REF);
+}
+
+#[test]
+fn ten_bit_160x96_multi_ctb() {
+    check("tenbit_w160x96", TENBIT_W_PKT, TENBIT_W_REF);
+}
+
+#[test]
+fn twelve_bit_64x48_p_frames() {
+    check("twelvebit_64x48", TWELVEBIT_PKT, TWELVEBIT_REF);
+}
+
+#[test]
+fn twelve_bit_b_64x48_b_frames() {
+    check("twelvebit_b_64x48", TWELVEBIT_B_PKT, TWELVEBIT_B_REF);
+}
+
 /// Decode ignoring errors; a malformed stream must never panic.
 fn try_decode(stream: &[u8]) {
     let mut par = AVCodecParameters::new(AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_HEVC);
@@ -169,7 +226,7 @@ fn try_decode(stream: &[u8]) {
 
 #[test]
 fn corrupt_streams_do_not_panic() {
-    for stream in [BASE_PKT, B_PKT, W320_P_PKT] {
+    for stream in [BASE_PKT, B_PKT, W320_P_PKT, TENBIT_PKT, TWELVEBIT_B_PKT] {
         for frac in [1, 10, 50, 90] {
             let n = stream.len() * frac / 100;
             try_decode(&stream[..n]);
@@ -186,17 +243,4 @@ fn corrupt_streams_do_not_panic() {
             try_decode(&p);
         }
     }
-}
-
-#[test]
-fn ten_bit_rejected() {
-    let mut par = AVCodecParameters::new(AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_HEVC);
-    par.extradata = Vec::new();
-    let mut d = HevcDecoder::new();
-    d.open(&par).unwrap();
-    let err = d.send_packet(Some(&AVPacket::new(TENBIT_PKT))).unwrap_err();
-    assert_eq!(
-        err, AVERROR_PATCHWELCOME,
-        "10-bit must be rejected as unsupported"
-    );
 }

@@ -7,8 +7,12 @@
 //!
 //! # Supported
 //!
-//! - Main profile: 8-bit 4:2:0, progressive, frame pictures, arbitrary
-//!   picture sizes with conformance-window cropping, POC-ordered output.
+//! - Main / Main10 / Main12 profile depths: 8-, 10- and 12-bit 4:2:0,
+//!   progressive, frame pictures, arbitrary picture sizes with
+//!   conformance-window cropping, POC-ordered output. Pixel storage is
+//!   `u16` throughout (C's `pixel` templating) and every stage -- prediction,
+//!   residual/dequant/IDCT, SAO, deblocking, motion compensation, weighted
+//!   prediction -- is parameterised by the SPS bit depth.
 //! - I slices (keyframes): full CTU quadtree, all intra modes (planar, DC,
 //!   all 33 angular), 4x4..32x32 transforms including 4x4 DST, deblocking,
 //!   SAO, PCM rejected.
@@ -22,7 +26,7 @@
 //!
 //! # Rejected (AVERROR_PATCHWELCOME, never a panic)
 //!
-//! - Bit depths other than 8, chroma formats other than 4:2:0,
+//! - Bit depths other than 8/10/12, chroma formats other than 4:2:0,
 //!   separate colour planes, interlace/field coding.
 //! - Tiles, PCM blocks, constrained intra prediction,
 //!   range-extension tools (persistent rice, RDPCM, cross-component
@@ -41,10 +45,13 @@ use tables::*;
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_HEVC;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
 use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
-use rustmpeg_util::pixfmt::AV_PIX_FMT_YUV420P;
+use rustmpeg_util::pixfmt::{AV_PIX_FMT_YUV420P, AV_PIX_FMT_YUV420P10LE};
 use rustmpeg_util::{
     AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME,
 };
+
+// AV_PIX_FMT_YUV420P12LE (not exported by rustmpeg-util yet).
+const AV_PIX_FMT_YUV420P12LE: i32 = 123;
 
 use std::collections::VecDeque;
 
@@ -955,6 +962,12 @@ fn decode_sps(data: &[u8]) -> HevcResult<Sps> {
     }
     let bd_luma = gb.ue() as i32 + 8;
     let bd_chroma = gb.ue() as i32 + 8;
+    if bd_luma > 16 || bd_chroma > 16 {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    if sps.chroma_format_idc != 0 && bd_chroma != bd_luma {
+        return Err(AVERROR_INVALIDDATA);
+    }
     sps.bit_depth = bd_luma;
     sps.bit_depth_chroma = bd_chroma;
     sps.log2_max_poc_lsb = gb.ue().wrapping_add(4);
@@ -1075,7 +1088,9 @@ fn decode_sps(data: &[u8]) -> HevcResult<Sps> {
     if sps.chroma_format_idc != 1 || sps.separate_colour_plane {
         return Err(AVERROR_PATCHWELCOME);
     }
-    if sps.bit_depth != 8 || sps.bit_depth_chroma != 8 {
+    // Main10/Main12: 4:2:0 at 8, 10 or 12 bits (map_pixel_format's set). Other
+    // depths (9, 11, 14, 16) stay PATCHWELCOME.
+    if !matches!(sps.bit_depth, 8 | 10 | 12) {
         return Err(AVERROR_PATCHWELCOME);
     }
     Ok(sps)
@@ -1657,7 +1672,7 @@ fn compute_poc(log2_max_poc_lsb: u32, poc_tid0: i32, poc_lsb: i32, nal_type: u32
 
 #[derive(Clone)]
 struct Frame {
-    data: [Vec<u8>; 3],
+    data: [Vec<Pixel>; 3],
     linesize: [usize; 3],
     width: i32,
     height: i32,
@@ -1689,22 +1704,28 @@ impl Frame {
         }
     }
 
-    fn plane(&self, c: usize) -> &[u8] {
+    fn plane(&self, c: usize) -> &[Pixel] {
         &self.data[c]
     }
 
-    fn plane_mut(&mut self, c: usize) -> &mut [u8] {
+    fn plane_mut(&mut self, c: usize) -> &mut [Pixel] {
         &mut self.data[c]
     }
 
-    fn to_avframe(&self, window: [i32; 4]) -> AVFrame {
+    fn to_avframe(&self, window: [i32; 4], sps: &Sps) -> AVFrame {
         let [l, r, t, b] = window;
         let w = (self.width - l - r).max(0);
         let h = (self.height - t - b).max(0);
+        let bit_depth = sps.bit_depth;
+        let bytes_per_sample = if bit_depth > 8 { 2usize } else { 1 };
         let mut frame = AVFrame::new();
         frame.width = w;
         frame.height = h;
-        frame.format = AV_PIX_FMT_YUV420P;
+        frame.format = match bit_depth {
+            8 => AV_PIX_FMT_YUV420P,
+            10 => AV_PIX_FMT_YUV420P10LE,
+            _ => AV_PIX_FMT_YUV420P12LE,
+        };
         frame.pts = rustmpeg_util::AV_NOPTS_VALUE;
         let cw = (w + 1) / 2;
         let ch = (h + 1) / 2;
@@ -1714,17 +1735,25 @@ impl Frame {
             let vs = if c == 0 { 0 } else { 1 };
             let pw = (w >> hs) as usize;
             let ph = (h >> vs) as usize;
-            let mut out = vec![0u8; sizes[c] as usize];
+            let mut out = vec![0u8; sizes[c] as usize * bytes_per_sample];
             let ls = self.linesize[c];
             let src = &self.data[c];
             for y in 0..ph {
                 let sy = ((t >> vs) as usize) + y;
                 let sx = (l >> hs) as usize;
                 if sy * ls + sx + pw <= src.len() {
-                    out[y * pw..y * pw + pw].copy_from_slice(&src[sy * ls + sx..sy * ls + sx + pw]);
+                    for x in 0..pw {
+                        let v = src[sy * ls + sx + x];
+                        if bytes_per_sample == 1 {
+                            out[y * pw + x] = v as u8;
+                        } else {
+                            out[(y * pw + x) * 2] = v as u8;
+                            out[(y * pw + x) * 2 + 1] = (v >> 8) as u8;
+                        }
+                    }
                 }
             }
-            frame.linesize[c] = pw as i32;
+            frame.linesize[c] = (pw * bytes_per_sample) as i32;
             frame.buf[c] = Some(AVBuffer::from_bytes(&out));
         }
         frame
@@ -1934,9 +1963,30 @@ fn clip3(a: i32, b: i32, c: i32) -> i32 {
     }
 }
 
+/// Bit-depth-generic sample storage (C's `pixel` type templating: uint8_t for
+/// 8-bit, uint16_t otherwise; the H.265 arithmetic only uses the low bits).
+type Pixel = u16;
+
 #[inline]
-fn clip_pixel(x: i32) -> u8 {
-    x.clamp(0, 255) as u8
+fn pixel_max(bit_depth: i32) -> i32 {
+    (1 << bit_depth) - 1
+}
+
+/// `av_clip_pixel` from bit_depth_template.c.
+#[inline]
+fn clip_pixel_bd(x: i32, bit_depth: i32) -> Pixel {
+    x.clamp(0, pixel_max(bit_depth)) as Pixel
+}
+
+/// Assignment of a prediction value to a `pixel` without clipping -- C relies
+/// on the implicit conversion to uint8_t/uint16_t (truncation, not clamping).
+#[inline]
+fn pixel_trunc(v: i32, bit_depth: i32) -> Pixel {
+    if bit_depth <= 8 {
+        (v as u8) as Pixel
+    } else {
+        v as Pixel
+    }
 }
 
 #[inline]
@@ -3060,13 +3110,13 @@ fn hls_residual_coding(
 
     if !lc.cu.cu_transquant_bypass_flag {
         if transform_skip_flag {
-            dequant(&mut coeffs, log2_trafo_size);
+            dequant(&mut coeffs, log2_trafo_size, sps.bit_depth);
         } else if lc.cu.pred_mode == MODE_INTRA && c_idx == 0 && log2_trafo_size == 2 {
-            transform_4x4_luma(&mut coeffs);
+            transform_4x4_luma(&mut coeffs, sps.bit_depth);
         } else if max_xy == 0 {
-            idct_dc(&mut coeffs, log2_trafo_size);
+            idct_dc(&mut coeffs, log2_trafo_size, sps.bit_depth);
         } else {
-            idct(&mut coeffs, log2_trafo_size, col_limit);
+            idct(&mut coeffs, log2_trafo_size, col_limit, sps.bit_depth);
         }
     }
 
@@ -3076,6 +3126,7 @@ fn hls_residual_coding(
         stride,
         &coeffs,
         trafo_size,
+        sps.bit_depth,
     );
     Ok(())
 }
@@ -3196,7 +3247,12 @@ fn tr32_raw(src: &[i16], base: usize, sstep: usize, end: usize) -> [i32; 32] {
     out
 }
 
-fn idct(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32, col_limit: i32) {
+fn idct(
+    coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE],
+    log2_size: i32,
+    col_limit: i32,
+    bit_depth: i32,
+) {
     let h = 1usize << log2_size;
     let mut shift: u32 = 7;
     let mut add: i32 = 1 << (shift - 1);
@@ -3219,7 +3275,7 @@ fn idct(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32, col_limit
             limit2 -= 4;
         }
     }
-    shift = 20 - 8;
+    shift = (20 - bit_depth) as u32;
     add = 1 << (shift - 1);
     for i in 0..h {
         let base = i * h;
@@ -3235,9 +3291,9 @@ fn idct(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32, col_limit
     }
 }
 
-fn idct_dc(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32) {
+fn idct_dc(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32, bit_depth: i32) {
     let h = 1usize << log2_size;
-    let shift: u32 = 14 - 8;
+    let shift: u32 = (14 - bit_depth) as u32;
     let add = 1 << (shift - 1);
     let coeff = ((((coeffs[0] as i32) + 1) >> 1) + add) >> shift;
     for j in 0..h {
@@ -3247,7 +3303,7 @@ fn idct_dc(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32) {
     }
 }
 
-fn transform_4x4_luma(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE]) {
+fn transform_4x4_luma(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], bit_depth: i32) {
     let mut shift: u32 = 7;
     let mut add = 1 << (shift - 1);
     for i in 0..4 {
@@ -3257,7 +3313,7 @@ fn transform_4x4_luma(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE]) {
             coeffs[i + k * 4] = scale_coeff(d[k], add, shift);
         }
     }
-    shift = 20 - 8;
+    shift = (20 - bit_depth) as u32;
     add = 1 << (shift - 1);
     for i in 0..4 {
         let s = [
@@ -3290,10 +3346,10 @@ fn tr4x4_luma_raw(s: &[i16; 4]) -> [i32; 4] {
     ]
 }
 
-fn dequant(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32) {
-    let shift = 15 - 8 - log2_size;
+fn dequant(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32, bit_depth: i32) {
+    let shift = 15 - bit_depth - log2_size;
     let size = 1usize << log2_size;
-    if shift > 0 {
+    if bit_depth <= 9 || shift > 0 {
         let offset = 1 << (shift - 1);
         for y in 0..size {
             for x in 0..size {
@@ -3301,21 +3357,32 @@ fn dequant(coeffs: &mut [i16; MAX_TB_SIZE * MAX_TB_SIZE], log2_size: i32) {
                 coeffs[idx] = (((coeffs[idx] as i32) + offset) >> shift) as i16;
             }
         }
+    } else if bit_depth > 10 && shift < 0 {
+        for y in 0..size {
+            for x in 0..size {
+                let idx = y * size + x;
+                coeffs[idx] = (((coeffs[idx] as u16) as i32) << (-shift)) as i16;
+            }
+        }
     }
 }
 
 fn add_residual(
-    plane: &mut [u8],
+    plane: &mut [Pixel],
     off: usize,
     stride: usize,
     coeffs: &[i16; MAX_TB_SIZE * MAX_TB_SIZE],
     size: usize,
+    bit_depth: i32,
 ) {
     for y in 0..size {
         for x in 0..size {
             let p = off + y * stride + x;
             if p < plane.len() {
-                plane[p] = clip_pixel(plane[p] as i32 + coeffs[y * size + x] as i32);
+                plane[p] = clip_pixel_bd(
+                    plane[p] as i32 + coeffs[y * size + x] as i32,
+                    bit_depth,
+                );
             }
         }
     }
@@ -3326,7 +3393,7 @@ fn add_residual(
 pub fn debug_idct(coeffs: &[i16], log2_size: i32, col_limit: i32) -> Vec<i16> {
     let mut c = [0i16; MAX_TB_SIZE * MAX_TB_SIZE];
     c[..coeffs.len()].copy_from_slice(coeffs);
-    idct(&mut c, log2_size, col_limit);
+    idct(&mut c, log2_size, col_limit, 8);
     c[..(1usize << log2_size) * (1usize << log2_size)].to_vec()
 }
 
@@ -3335,7 +3402,7 @@ pub fn debug_idct(coeffs: &[i16], log2_size: i32, col_limit: i32) -> Vec<i16> {
 pub fn debug_dst4(coeffs: &[i16; 16]) -> [i16; 16] {
     let mut c = [0i16; MAX_TB_SIZE * MAX_TB_SIZE];
     c[..16].copy_from_slice(coeffs);
-    transform_4x4_luma(&mut c);
+    transform_4x4_luma(&mut c, 8);
     let mut out = [0i16; 16];
     out.copy_from_slice(&c[..16]);
     out
@@ -3344,9 +3411,9 @@ pub fn debug_dst4(coeffs: &[i16; 16]) -> [i16; 16] {
 /// Test hook: one intra angular prediction block.
 #[doc(hidden)]
 pub fn debug_angular(size: usize, mode: u8, c_idx: usize, top: &[i32], left: &[i32]) -> Vec<u8> {
-    let mut plane = vec![0u8; size * size];
-    pred_angular(&mut plane, c_idx, 0, size, size, top, left, mode);
-    plane
+    let mut plane = vec![0u16; size * size];
+    pred_angular(&mut plane, c_idx, 0, size, size, top, left, mode, 8);
+    plane.iter().map(|&p| p as u8).collect()
 }
 
 /// Test hook: list parsed NAL units.
@@ -3435,7 +3502,7 @@ fn tc_calc(qp: i32, bs: i32, tc_offset: i32) -> i32 {
 
 #[allow(clippy::too_many_arguments)]
 fn lf_luma_strong(
-    plane: &mut [u8],
+    plane: &mut [Pixel],
     pos: isize,
     xs: isize,
     ys: isize,
@@ -3444,6 +3511,7 @@ fn lf_luma_strong(
     tc3: i32,
     no_p: bool,
     no_q: bool,
+    bit_depth: i32,
 ) {
     for d in 0..4isize {
         let idx = |k: isize| (pos + k * xs + d * ys) as usize;
@@ -3456,35 +3524,47 @@ fn lf_luma_strong(
         let q2 = plane[idx(2)] as i32;
         let q3 = plane[idx(3)] as i32;
         if !no_p {
-            plane[idx(-1)] = clip_pixel(
+            plane[idx(-1)] = clip_pixel_bd(
                 p0 + clip3(
                     -tc3,
                     tc3,
                     ((p2 + 2 * p1 + 2 * p0 + 2 * q0 + q1 + 4) >> 3) - p0,
                 ),
+                bit_depth,
             );
-            plane[idx(-2)] = clip_pixel(p1 + clip3(-tc2, tc2, ((p2 + p1 + p0 + q0 + 2) >> 2) - p1));
-            plane[idx(-3)] =
-                clip_pixel(p2 + clip3(-tc, tc, ((2 * p3 + 3 * p2 + p1 + p0 + q0 + 4) >> 3) - p2));
+            plane[idx(-2)] = clip_pixel_bd(
+                p1 + clip3(-tc2, tc2, ((p2 + p1 + p0 + q0 + 2) >> 2) - p1),
+                bit_depth,
+            );
+            plane[idx(-3)] = clip_pixel_bd(
+                p2 + clip3(-tc, tc, ((2 * p3 + 3 * p2 + p1 + p0 + q0 + 4) >> 3) - p2),
+                bit_depth,
+            );
         }
         if !no_q {
-            plane[idx(0)] = clip_pixel(
+            plane[idx(0)] = clip_pixel_bd(
                 q0 + clip3(
                     -tc3,
                     tc3,
                     ((p1 + 2 * p0 + 2 * q0 + 2 * q1 + q2 + 4) >> 3) - q0,
                 ),
+                bit_depth,
             );
-            plane[idx(1)] = clip_pixel(q1 + clip3(-tc2, tc2, ((p0 + q0 + q1 + q2 + 2) >> 2) - q1));
-            plane[idx(2)] =
-                clip_pixel(q2 + clip3(-tc, tc, ((2 * q3 + 3 * q2 + q1 + q0 + p0 + 4) >> 3) - q2));
+            plane[idx(1)] = clip_pixel_bd(
+                q1 + clip3(-tc2, tc2, ((p0 + q0 + q1 + q2 + 2) >> 2) - q1),
+                bit_depth,
+            );
+            plane[idx(2)] = clip_pixel_bd(
+                q2 + clip3(-tc, tc, ((2 * q3 + 3 * q2 + q1 + q0 + p0 + 4) >> 3) - q2),
+                bit_depth,
+            );
         }
     }
 }
 
 #[allow(clippy::too_many_arguments)]
 fn lf_luma_weak(
-    plane: &mut [u8],
+    plane: &mut [Pixel],
     pos: isize,
     xs: isize,
     ys: isize,
@@ -3494,6 +3574,7 @@ fn lf_luma_weak(
     no_q: bool,
     nd_p: i32,
     nd_q: i32,
+    bit_depth: i32,
 ) {
     let tc_2 = tc >> 1;
     for d in 0..4isize {
@@ -3508,25 +3589,25 @@ fn lf_luma_weak(
         if delta0.abs() < 10 * tc {
             delta0 = clip3(-tc, tc, delta0);
             if !no_p {
-                plane[idx(-1)] = clip_pixel(p0 + delta0);
+                plane[idx(-1)] = clip_pixel_bd(p0 + delta0, bit_depth);
             }
             if !no_q {
-                plane[idx(0)] = clip_pixel(q0 - delta0);
+                plane[idx(0)] = clip_pixel_bd(q0 - delta0, bit_depth);
             }
             if !no_p && nd_p > 1 {
                 let deltap1 = clip3(-tc_2, tc_2, (((p2 + p0 + 1) >> 1) - p1 + delta0) >> 1);
-                plane[idx(-2)] = clip_pixel(p1 + deltap1);
+                plane[idx(-2)] = clip_pixel_bd(p1 + deltap1, bit_depth);
             }
             if !no_q && nd_q > 1 {
                 let deltaq1 = clip3(-tc_2, tc_2, (((q2 + q0 + 1) >> 1) - q1 - delta0) >> 1);
-                plane[idx(1)] = clip_pixel(q1 + deltaq1);
+                plane[idx(1)] = clip_pixel_bd(q1 + deltaq1, bit_depth);
             }
         }
     }
 }
 
 fn lf_chroma_weak(
-    plane: &mut [u8],
+    plane: &mut [Pixel],
     pos: isize,
     xs: isize,
     ys: isize,
@@ -3534,6 +3615,7 @@ fn lf_chroma_weak(
     tc: i32,
     no_p: bool,
     no_q: bool,
+    bit_depth: i32,
 ) {
     for d in 0..size as isize {
         let idx = |k: isize| (pos + k * xs + d * ys) as usize;
@@ -3543,17 +3625,17 @@ fn lf_chroma_weak(
         let q1 = plane[idx(1)] as i32;
         let delta0 = clip3(-tc, tc, (((q0 - p0) * 4) + p1 - q1 + 4) >> 3);
         if !no_p {
-            plane[idx(-1)] = clip_pixel(p0 + delta0);
+            plane[idx(-1)] = clip_pixel_bd(p0 + delta0, bit_depth);
         }
         if !no_q {
-            plane[idx(0)] = clip_pixel(q0 - delta0);
+            plane[idx(0)] = clip_pixel_bd(q0 - delta0, bit_depth);
         }
     }
 }
 
 #[allow(clippy::too_many_arguments)]
 fn hevc_loop_filter_luma(
-    plane: &mut [u8],
+    plane: &mut [Pixel],
     pos: isize,
     xs: isize,
     ys: isize,
@@ -3561,8 +3643,9 @@ fn hevc_loop_filter_luma(
     tc_in: [i32; 2],
     no_p: [bool; 2],
     no_q: [bool; 2],
+    bit_depth: i32,
 ) {
-    let beta = beta_in;
+    let beta = beta_in << (bit_depth - 8);
     for j in 0..2isize {
         let off = j * 4 * ys;
         let g = |k: isize, d: isize| plane[(pos + off + k * xs + d * ys) as usize] as i32;
@@ -3572,7 +3655,7 @@ fn hevc_loop_filter_luma(
         let dq3 = (g(2, 3) - 2 * g(1, 3) + g(0, 3)).abs();
         let d0 = dp0 + dq0;
         let d3 = dp3 + dq3;
-        let tc = tc_in[j as usize];
+        let tc = tc_in[j as usize] << (bit_depth - 8);
         if d0 + d3 < beta {
             let beta_3 = beta >> 3;
             let beta_2 = beta >> 2;
@@ -3595,6 +3678,7 @@ fn hevc_loop_filter_luma(
                     tc2,
                     no_p[j as usize],
                     no_q[j as usize],
+                    bit_depth,
                 );
             } else {
                 let mut nd_p = 1;
@@ -3616,6 +3700,7 @@ fn hevc_loop_filter_luma(
                     no_q[j as usize],
                     nd_p,
                     nd_q,
+                    bit_depth,
                 );
             }
         }
@@ -3623,16 +3708,17 @@ fn hevc_loop_filter_luma(
 }
 
 fn hevc_loop_filter_chroma(
-    plane: &mut [u8],
+    plane: &mut [Pixel],
     pos: isize,
     xs: isize,
     ys: isize,
     tc_in: [i32; 2],
     no_p: [bool; 2],
     no_q: [bool; 2],
+    bit_depth: i32,
 ) {
     for j in 0..2isize {
-        let tc = tc_in[j as usize];
+        let tc = tc_in[j as usize] << (bit_depth - 8);
         if tc > 0 {
             lf_chroma_weak(
                 plane,
@@ -3643,6 +3729,7 @@ fn hevc_loop_filter_chroma(
                 tc,
                 no_p[j as usize],
                 no_q[j as usize],
+                bit_depth,
             );
         }
     }
@@ -3725,6 +3812,7 @@ fn deblocking_filter_ctb(cur: &mut CurPic, pps: &Pps, sps: &Sps, x0: i32, y0: i3
                     tc,
                     no_p,
                     no_q,
+                    sps.bit_depth,
                 );
             }
             x += 8;
@@ -3781,6 +3869,7 @@ fn deblocking_filter_ctb(cur: &mut CurPic, pps: &Pps, sps: &Sps, x0: i32, y0: i3
                     tc,
                     no_p,
                     no_q,
+                    sps.bit_depth,
                 );
             }
             x += 8;
@@ -3838,6 +3927,7 @@ fn deblocking_filter_ctb(cur: &mut CurPic, pps: &Pps, sps: &Sps, x0: i32, y0: i3
                             c_tc,
                             no_p,
                             no_q,
+                            sps.bit_depth,
                         );
                     }
                     x += 8 * h;
@@ -3908,6 +3998,7 @@ fn deblocking_filter_ctb(cur: &mut CurPic, pps: &Pps, sps: &Sps, x0: i32, y0: i3
                             c_tc,
                             no_p,
                             no_q,
+                            sps.bit_depth,
                         );
                     }
                     x += 8 * h;
@@ -4225,7 +4316,8 @@ fn sao_filter_frame(cur: &mut CurPic, sps: &Sps) {
                             let p = (y0 as usize + yy) * stride + x0 as usize + xx;
                             let v = src[c_idx][p] as i32;
                             let band = ((v >> shift) & 31) as usize;
-                            cur.frame.data[c_idx][p] = clip_pixel(v + offset_table[band]);
+                            cur.frame.data[c_idx][p] =
+                                clip_pixel_bd(v + offset_table[band], sps.bit_depth);
                         }
                     }
                 }
@@ -4266,7 +4358,7 @@ fn sao_filter_frame(cur: &mut CurPic, sps: &Sps) {
                             let diff1 = (v > vb) as i32 - (v < vb) as i32;
                             let offset = EDGE_IDX[(2 + diff0 + diff1) as usize];
                             cur.frame.data[c_idx][p] =
-                                clip_pixel(v + sao.offset_val[c_idx][offset]);
+                                clip_pixel_bd(v + sao.offset_val[c_idx][offset], sps.bit_depth);
                         }
                     }
                 }
@@ -4438,7 +4530,7 @@ fn intra_pred(
             cand_up = true;
             cand_left = true;
         } else {
-            let v = 128;
+            let v = 1 << (sps.bit_depth - 1);
             wr(&mut left, -1, v);
             extend_ref(&mut top, 0, 2 * size as isize, v);
             extend_ref(&mut left, 0, 2 * size as isize, v);
@@ -4525,6 +4617,7 @@ fn intra_pred(
     let use_left: &[i32] = &final_left;
 
     let width = size;
+    let bit_depth = sps.bit_depth;
     let mut dst = src_off;
     match mode {
         INTRA_PLANAR => {
@@ -4536,7 +4629,7 @@ fn intra_pred(
                         + (yy as i32 + 1) * rd(use_left, size as isize)
                         + size as i32)
                         >> (log2_size + 1);
-                    cur.frame.data[c_idx][dst + xx] = v as u8;
+                    cur.frame.data[c_idx][dst + xx] = pixel_trunc(v, bit_depth);
                 }
                 dst += stride;
             }
@@ -4549,20 +4642,20 @@ fn intra_pred(
             dc >>= log2_size + 1;
             for yy in 0..size {
                 for xx in 0..size {
-                    cur.frame.data[c_idx][dst + xx] = dc as u8;
+                    cur.frame.data[c_idx][dst + xx] = pixel_trunc(dc, bit_depth);
                 }
                 dst += stride;
             }
             if c_idx == 0 && size < 32 {
                 let p00 = (rd(use_left, 0) + 2 * dc + rd(use_top, 0) + 2) >> 2;
-                cur.frame.data[c_idx][src_off] = p00 as u8;
+                cur.frame.data[c_idx][src_off] = pixel_trunc(p00, bit_depth);
                 for xx in 1..size {
                     let v = (rd(use_top, xx as isize) + 3 * dc + 2) >> 2;
-                    cur.frame.data[c_idx][src_off + xx] = v as u8;
+                    cur.frame.data[c_idx][src_off + xx] = pixel_trunc(v, bit_depth);
                 }
                 for yy in 1..size {
                     let v = (rd(use_left, yy as isize) + 3 * dc + 2) >> 2;
-                    cur.frame.data[c_idx][src_off + yy * stride] = v as u8;
+                    cur.frame.data[c_idx][src_off + yy * stride] = pixel_trunc(v, bit_depth);
                 }
             }
         }
@@ -4576,6 +4669,7 @@ fn intra_pred(
                 use_top,
                 use_left,
                 mode,
+                bit_depth,
             );
         }
     }
@@ -4622,8 +4716,9 @@ const INV_ANGLE: [i32; 15] = [
     -4096, -1638, -910, -630, -482, -390, -315, -256, -315, -390, -482, -630, -910, -1638, -4096,
 ];
 
+#[allow(clippy::too_many_arguments)]
 fn pred_angular(
-    plane: &mut [u8],
+    plane: &mut [Pixel],
     c_idx: usize,
     dst: usize,
     stride: usize,
@@ -4631,6 +4726,7 @@ fn pred_angular(
     top: &[i32],
     left: &[i32],
     mode: u8,
+    bit_depth: i32,
 ) {
     let angle = INTRA_PRED_ANGLE[(mode - 2) as usize];
     let mut ref_tmp = [0i32; 3 * MAX_TB_SIZE + 8];
@@ -4672,7 +4768,7 @@ fn pred_angular(
                         rd(top, (xx as i32 + idx + 1) as isize)
                     };
                     let v = ((32 - fact) * a + fact * b + 16) >> 5;
-                    plane[dst + yy * stride + xx] = v as u8;
+                    plane[dst + yy * stride + xx] = pixel_trunc(v, bit_depth);
                 }
             } else {
                 for xx in 0..size {
@@ -4681,7 +4777,7 @@ fn pred_angular(
                     } else {
                         rd(top, (xx as i32 + idx) as isize)
                     };
-                    plane[dst + yy * stride + xx] = v as u8;
+                    plane[dst + yy * stride + xx] = pixel_trunc(v, bit_depth);
                 }
             }
         }
@@ -4689,7 +4785,7 @@ fn pred_angular(
             let t0 = rd(top, 0);
             let lmin1 = rd(left, -1);
             for yy in 0..size {
-                let v = clip_pixel(t0 + ((rd(left, yy as isize) - lmin1) >> 1));
+                let v = clip_pixel_bd(t0 + ((rd(left, yy as isize) - lmin1) >> 1), bit_depth);
                 plane[dst + yy * stride] = v;
             }
         }
@@ -4726,7 +4822,7 @@ fn pred_angular(
                         rd(left, (yy as i32 + idx + 1) as isize)
                     };
                     let v = ((32 - fact) * a + fact * b + 16) >> 5;
-                    plane[dst + yy * stride + xx] = v as u8;
+                    plane[dst + yy * stride + xx] = pixel_trunc(v, bit_depth);
                 }
             } else {
                 for yy in 0..size {
@@ -4735,7 +4831,7 @@ fn pred_angular(
                     } else {
                         rd(left, (yy as i32 + idx) as isize)
                     };
-                    plane[dst + yy * stride + xx] = v as u8;
+                    plane[dst + yy * stride + xx] = pixel_trunc(v, bit_depth);
                 }
             }
         }
@@ -4743,7 +4839,7 @@ fn pred_angular(
             let l0 = rd(left, 0);
             let tmin1 = rd(top, -1);
             for xx in 0..size {
-                let v = clip_pixel(l0 + ((rd(top, xx as isize) - tmin1) >> 1));
+                let v = clip_pixel_bd(l0 + ((rd(top, xx as isize) - tmin1) >> 1), bit_depth);
                 plane[dst + xx] = v;
             }
         }
@@ -6785,7 +6881,7 @@ impl HevcDecoder {
         if let Some(mut cur) = self.dec.cur.take() {
             if let Some(sps) = self.sps.as_ref() {
                 sao_filter_frame(&mut cur, sps);
-                let av = cur.frame.to_avframe(sps.output_window);
+                let av = cur.frame.to_avframe(sps.output_window, sps);
                 if cur.frame.output {
                     self.pending_output.push((cur.frame.poc, av));
                 }
@@ -8073,11 +8169,11 @@ fn hevc_luma_mv_mvp_mode(
 // ===========================================================================
 
 /// Unshifted 8-tap luma interpolation (`h2656_inter_template.c`), returning
-/// values in the same scale as the C intermediates: `src << (14 - 8)` for
-/// integer positions, the raw filter sum for single-direction prediction and
-/// the vertical result `>> 6` when both directions are filtered.
+/// values in the C intermediate scale (`x << (14 - bit_depth)` after the
+/// `>> (BIT_DEPTH - 8)` normalisation of the horizontal pass).
+#[allow(clippy::too_many_arguments)]
 fn qpel_block(
-    src: &[u8],
+    src: &[Pixel],
     sstride: usize,
     w: usize,
     h: usize,
@@ -8087,9 +8183,11 @@ fn qpel_block(
     my: usize,
     pic_w: i32,
     pic_h: i32,
+    bit_depth: i32,
 ) -> Vec<i32> {
     let hf = &QPEL_FILTERS[mx.min(3)];
     let vf = &QPEL_FILTERS[my.min(3)];
+    let shift = bit_depth - 8;
     let sample = |x: i32, y: i32| -> i32 {
         let xx = x.clamp(0, pic_w - 1) as usize;
         let yy = y.clamp(0, pic_h - 1) as usize;
@@ -8099,7 +8197,7 @@ fn qpel_block(
     if mx == 0 && my == 0 {
         for yy in 0..h {
             for xx in 0..w {
-                out[yy * w + xx] = sample(x0 + xx as i32, y0 + yy as i32) << 6;
+                out[yy * w + xx] = sample(x0 + xx as i32, y0 + yy as i32) << (14 - bit_depth);
             }
         }
     } else if my == 0 {
@@ -8109,7 +8207,7 @@ fn qpel_block(
                 for k in 0..8 {
                     acc += hf[k] as i32 * sample(x0 + xx as i32 - 3 + k as i32, y0 + yy as i32);
                 }
-                out[yy * w + xx] = acc;
+                out[yy * w + xx] = acc >> shift;
             }
         }
     } else if mx == 0 {
@@ -8119,7 +8217,7 @@ fn qpel_block(
                 for k in 0..8 {
                     acc += vf[k] as i32 * sample(x0 + xx as i32, y0 + yy as i32 - 3 + k as i32);
                 }
-                out[yy * w + xx] = acc;
+                out[yy * w + xx] = acc >> shift;
             }
         }
     } else {
@@ -8131,7 +8229,7 @@ fn qpel_block(
                 for k in 0..8 {
                     acc += hf[k] as i32 * sample(x0 + xx as i32 - 3 + k as i32, y0 - 3 + r as i32);
                 }
-                tmp[r * w + xx] = acc;
+                tmp[r * w + xx] = acc >> shift;
             }
         }
         for yy in 0..h {
@@ -8149,10 +8247,10 @@ fn qpel_block(
 
 #[allow(clippy::too_many_arguments)]
 fn qpel_uni(
-    dst: &mut [u8],
+    dst: &mut [Pixel],
     doff: usize,
     dstride: usize,
-    src: &[u8],
+    src: &[Pixel],
     sstride: usize,
     w: usize,
     h: usize,
@@ -8163,16 +8261,25 @@ fn qpel_uni(
     pic_w: i32,
     pic_h: i32,
     weight: Option<(i32, i32, i32)>,
+    bit_depth: i32,
 ) {
-    let v = qpel_block(src, sstride, w, h, x0, y0, mx, my, pic_w, pic_h);
+    let v = qpel_block(
+        src, sstride, w, h, x0, y0, mx, my, pic_w, pic_h, bit_depth,
+    );
+    let shift = match weight {
+        Some((d, _, _)) => d + 14 - bit_depth,
+        None => 14 - bit_depth,
+    };
+    let offset = 1 << (shift - 1);
     for yy in 0..h {
         for xx in 0..w {
             let val = v[yy * w + xx];
             dst[doff + yy * dstride + xx] = match weight {
-                Some((d, wx, ox)) => {
-                    clip_pixel(((val * wx + (1 << (d + 5))) >> (d + 6)) + ox)
-                }
-                None => clip_pixel((val + 32) >> 6),
+                Some((_, wx, ox)) => clip_pixel_bd(
+                    ((val * wx + offset) >> shift) + (ox << (bit_depth - 8)),
+                    bit_depth,
+                ),
+                None => clip_pixel_bd((val + offset) >> shift, bit_depth),
             };
         }
     }
@@ -8180,12 +8287,12 @@ fn qpel_uni(
 
 #[allow(clippy::too_many_arguments)]
 fn qpel_bi(
-    dst: &mut [u8],
+    dst: &mut [Pixel],
     doff: usize,
     dstride: usize,
-    src0: &[u8],
+    src0: &[Pixel],
     s0stride: usize,
-    src1: &[u8],
+    src1: &[Pixel],
     s1stride: usize,
     w: usize,
     h: usize,
@@ -8200,21 +8307,31 @@ fn qpel_bi(
     pic_w: i32,
     pic_h: i32,
     weight: Option<(i32, i32, i32, i32)>,
+    bit_depth: i32,
 ) {
-    let a = qpel_block(src0, s0stride, w, h, x0, y0, mx0, my0, pic_w, pic_h);
-    let b = qpel_block(src1, s1stride, w, h, x1, y1, mx1, my1, pic_w, pic_h);
+    let a = qpel_block(
+        src0, s0stride, w, h, x0, y0, mx0, my0, pic_w, pic_h, bit_depth,
+    );
+    let b = qpel_block(
+        src1, s1stride, w, h, x1, y1, mx1, my1, pic_w, pic_h, bit_depth,
+    );
     for yy in 0..h {
         for xx in 0..w {
             let va = a[yy * w + xx];
             let vb = b[yy * w + xx];
             dst[doff + yy * dstride + xx] = match weight {
                 Some((denom, w0, w1, off)) => {
-                    let log2wd = denom + 6;
-                    clip_pixel(
-                        (vb * w1 + va * w0 + (off + 1) * (1 << log2wd)) >> (log2wd + 1),
+                    let log2wd = denom + 14 - bit_depth;
+                    let ox = (off << (bit_depth - 8)) + 1;
+                    clip_pixel_bd(
+                        (vb * w1 + va * w0 + ox * (1 << log2wd)) >> (log2wd + 1),
+                        bit_depth,
                     )
                 }
-                None => clip_pixel((vb + va + 64) >> 7),
+                None => clip_pixel_bd(
+                    (vb + va + (1 << (14 - bit_depth))) >> (15 - bit_depth),
+                    bit_depth,
+                ),
             };
         }
     }
@@ -8222,8 +8339,9 @@ fn qpel_bi(
 
 /// Unshifted 4-tap chroma interpolation, same scale conventions as
 /// `qpel_block`.
+#[allow(clippy::too_many_arguments)]
 fn epel_block(
-    src: &[u8],
+    src: &[Pixel],
     sstride: usize,
     w: usize,
     h: usize,
@@ -8233,9 +8351,11 @@ fn epel_block(
     my: usize,
     pic_w: i32,
     pic_h: i32,
+    bit_depth: i32,
 ) -> Vec<i32> {
     let hf = &EPEL_FILTERS[mx.min(7)];
     let vf = &EPEL_FILTERS[my.min(7)];
+    let shift = bit_depth - 8;
     let sample = |x: i32, y: i32| -> i32 {
         let xx = x.clamp(0, pic_w - 1) as usize;
         let yy = y.clamp(0, pic_h - 1) as usize;
@@ -8245,7 +8365,7 @@ fn epel_block(
     if mx == 0 && my == 0 {
         for yy in 0..h {
             for xx in 0..w {
-                out[yy * w + xx] = sample(x0 + xx as i32, y0 + yy as i32) << 6;
+                out[yy * w + xx] = sample(x0 + xx as i32, y0 + yy as i32) << (14 - bit_depth);
             }
         }
     } else if my == 0 {
@@ -8255,7 +8375,7 @@ fn epel_block(
                 for k in 0..4 {
                     acc += hf[k] as i32 * sample(x0 + xx as i32 - 1 + k as i32, y0 + yy as i32);
                 }
-                out[yy * w + xx] = acc;
+                out[yy * w + xx] = acc >> shift;
             }
         }
     } else if mx == 0 {
@@ -8265,7 +8385,7 @@ fn epel_block(
                 for k in 0..4 {
                     acc += vf[k] as i32 * sample(x0 + xx as i32, y0 + yy as i32 - 1 + k as i32);
                 }
-                out[yy * w + xx] = acc;
+                out[yy * w + xx] = acc >> shift;
             }
         }
     } else {
@@ -8277,7 +8397,7 @@ fn epel_block(
                 for k in 0..4 {
                     acc += hf[k] as i32 * sample(x0 + xx as i32 - 1 + k as i32, y0 - 1 + r as i32);
                 }
-                tmp[r * w + xx] = acc;
+                tmp[r * w + xx] = acc >> shift;
             }
         }
         for yy in 0..h {
@@ -8295,10 +8415,10 @@ fn epel_block(
 
 #[allow(clippy::too_many_arguments)]
 fn epel_uni(
-    dst: &mut [u8],
+    dst: &mut [Pixel],
     doff: usize,
     dstride: usize,
-    src: &[u8],
+    src: &[Pixel],
     sstride: usize,
     w: usize,
     h: usize,
@@ -8309,16 +8429,25 @@ fn epel_uni(
     pic_w: i32,
     pic_h: i32,
     weight: Option<(i32, i32, i32)>,
+    bit_depth: i32,
 ) {
-    let v = epel_block(src, sstride, w, h, x0, y0, mx, my, pic_w, pic_h);
+    let v = epel_block(
+        src, sstride, w, h, x0, y0, mx, my, pic_w, pic_h, bit_depth,
+    );
+    let shift = match weight {
+        Some((d, _, _)) => d + 14 - bit_depth,
+        None => 14 - bit_depth,
+    };
+    let offset = 1 << (shift - 1);
     for yy in 0..h {
         for xx in 0..w {
             let val = v[yy * w + xx];
             dst[doff + yy * dstride + xx] = match weight {
-                Some((d, wx, ox)) => {
-                    clip_pixel(((val * wx + (1 << (d + 5))) >> (d + 6)) + ox)
-                }
-                None => clip_pixel((val + 32) >> 6),
+                Some((_, wx, ox)) => clip_pixel_bd(
+                    ((val * wx + offset) >> shift) + (ox << (bit_depth - 8)),
+                    bit_depth,
+                ),
+                None => clip_pixel_bd((val + offset) >> shift, bit_depth),
             };
         }
     }
@@ -8326,12 +8455,12 @@ fn epel_uni(
 
 #[allow(clippy::too_many_arguments)]
 fn epel_bi(
-    dst: &mut [u8],
+    dst: &mut [Pixel],
     doff: usize,
     dstride: usize,
-    src0: &[u8],
+    src0: &[Pixel],
     s0stride: usize,
-    src1: &[u8],
+    src1: &[Pixel],
     s1stride: usize,
     w: usize,
     h: usize,
@@ -8346,21 +8475,31 @@ fn epel_bi(
     pic_w: i32,
     pic_h: i32,
     weight: Option<(i32, i32, i32, i32)>,
+    bit_depth: i32,
 ) {
-    let a = epel_block(src0, s0stride, w, h, x0, y0, mx0, my0, pic_w, pic_h);
-    let b = epel_block(src1, s1stride, w, h, x1, y1, mx1, my1, pic_w, pic_h);
+    let a = epel_block(
+        src0, s0stride, w, h, x0, y0, mx0, my0, pic_w, pic_h, bit_depth,
+    );
+    let b = epel_block(
+        src1, s1stride, w, h, x1, y1, mx1, my1, pic_w, pic_h, bit_depth,
+    );
     for yy in 0..h {
         for xx in 0..w {
             let va = a[yy * w + xx];
             let vb = b[yy * w + xx];
             dst[doff + yy * dstride + xx] = match weight {
                 Some((denom, w0, w1, off)) => {
-                    let log2wd = denom + 6;
-                    clip_pixel(
-                        (vb * w1 + va * w0 + (off + 1) * (1 << log2wd)) >> (log2wd + 1),
+                    let log2wd = denom + 14 - bit_depth;
+                    let ox = (off << (bit_depth - 8)) + 1;
+                    clip_pixel_bd(
+                        (vb * w1 + va * w0 + ox * (1 << log2wd)) >> (log2wd + 1),
+                        bit_depth,
                     )
                 }
-                None => clip_pixel((vb + va + 64) >> 7),
+                None => clip_pixel_bd(
+                    (vb + va + (1 << (14 - bit_depth))) >> (15 - bit_depth),
+                    bit_depth,
+                ),
             };
         }
     }
@@ -8398,6 +8537,7 @@ fn luma_mc_uni(
         sps.width,
         sps.height,
         weight,
+        sps.bit_depth,
     );
 }
 
@@ -8437,6 +8577,7 @@ fn luma_mc_bi(
         sps.width,
         sps.height,
         weight,
+        sps.bit_depth,
     );
 }
 
@@ -8482,6 +8623,7 @@ fn chroma_mc_uni(
         pic_w,
         pic_h,
         weight,
+        sps.bit_depth,
     );
 }
 
@@ -8539,5 +8681,6 @@ fn chroma_mc_bi(
         pic_w,
         pic_h,
         weight,
+        sps.bit_depth,
     );
 }
