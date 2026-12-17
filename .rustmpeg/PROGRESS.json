@@ -13994,7 +13994,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-64: VP9 decoder PARTIAL (codecs-video/src/vp9.rs + vp9_tables.rs): keyframes/ intra-only profile 0 8-bit 4:2:0 pixel-exact (64x48, 66x50 odd, lossless, multi-tile, superframes); inter frames implemented (ref slots, compound, MV pred, segmentation, subpel MC, loop filter, coeff) but block-level divergence after frame 2 of the mixed stream. DSP verified 688/688 vectors against compiled C (predictors, transforms, loop filter, MC). PATCHWELCOME for profile 1/2, show_existing_frame, scaled refs. Stays PENDING until inter frames are exact."
   },
   {
    "c_file": "libavcodec/vp9_mc_template.c",
@@ -14012,7 +14012,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-64: partially covered by the VP9 decoder port (vp9.rs); not yet marked DONE."
   },
   {
    "c_file": "libavcodec/vp9block.c",
@@ -14030,7 +14030,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-64: partially covered by the VP9 decoder port (vp9.rs); not yet marked DONE."
   },
   {
    "c_file": "libavcodec/vp9dsp.c",
@@ -14039,7 +14039,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-64: partially covered by the VP9 decoder port (vp9.rs); not yet marked DONE."
   },
   {
    "c_file": "libavcodec/vp9dsp_10bpp.c",

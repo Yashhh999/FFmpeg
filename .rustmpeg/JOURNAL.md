@@ -2655,3 +2655,7 @@
 ## wave-64 - misc demuxers: MSF/PVF/RSO/SoX/SIFF (2026-12-17)
 - [DONE] msf.c, pvfdec.c, rso.c+rsodec.c+rsoenc.c, soxdec.c+soxenc.c, siff.c -> formats-raw. 15 oracle tests / 89 fixtures vs ffprobe 9.1; RSO and SoX muxers byte-exact.
 - Traps: avio_read(buf,0) at sticky EOF returns AVERROR_EOF; av_get_packet leaves CORRUPT on short reads (PCM clears it); PVF bps 8 is S8; MSF never validates its magic; SoX probe reads the channel word at offset 24.
+
+## wave-64 - VP9 decoder (partial) (2026-12-17)
+- [PARTIAL] vp9.c -> codecs-video/src/vp9.rs + vp9_tables.rs. Keyframes/intra-only pixel-exact (incl. odd size, lossless, multi-tile, superframes); inter frames diverge at block level after frame 2. DSP 688/688 verified against C. Registered PENDING.
+- Traps: 4x4 VERT_LEFT/HOR_UP indices transposed; DCT/ADST registration swapped vs enum names; loop-filter mask must be cleared per SB per frame; prob_ctx copy-back at frame end; fill_mv writes through td.b.
