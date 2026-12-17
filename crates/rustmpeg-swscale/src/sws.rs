@@ -267,19 +267,21 @@ impl Sws {
             return None;
         }
 
-        // yuv2bgr: YUV420P/YUV422P -> any RGB (even dst height, no accurate
-        // rounding, AUTO/BAYER dither).
-        if (src_fmt == AV_PIX_FMT_YUV420P || src_fmt == AV_PIX_FMT_YUV422P)
+        // yuv2bgr: YUV420P/YUV422P/YUVA420P -> any RGB (even dst height, no
+        // accurate rounding, AUTO/BAYER dither). With an alpha source the
+        // selected C converter is the `yuva2*` variant.
+        if (src_fmt == AV_PIX_FMT_YUV420P
+            || src_fmt == AV_PIX_FMT_YUV422P
+            || src_fmt == AV_PIX_FMT_YUVA420P)
             && fmt::is_any_rgb(dst_fmt)
             && flags & SWS_ACCURATE_RND == 0
             && matches!(self.dither, Dither::Bayer | Dither::Auto)
             && even(self.dst_h)
-            && !fmt::is_alpha(src_fmt)
         {
             if let Some(tables) = self.try_yuv2rgb_tables() {
                 return Some(Op::Yuv2Rgb {
                     tables,
-                    yuv420: src_fmt == AV_PIX_FMT_YUV420P,
+                    yuv420: src_fmt == AV_PIX_FMT_YUV420P || src_fmt == AV_PIX_FMT_YUVA420P,
                 });
             }
         }
@@ -418,9 +420,18 @@ impl Sws {
                 stride: src.linesize[2] as i64,
             },
         ];
+        let alpha = if src.buf[3].is_some() {
+            Some(yuv2rgb::PlaneRow {
+                data: src.plane(3),
+                stride: src.linesize[3] as i64,
+            })
+        } else {
+            None
+        };
         yuv2rgb::yuv2rgb_direct(
             tables,
             src_rows,
+            alpha,
             &mut dst.data[0],
             dst.stride[0] as usize,
             self.dst_w,

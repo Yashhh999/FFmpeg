@@ -227,6 +227,7 @@ fn table_get(t: &Yuv2RgbTables, off: i32, y: i32) -> u32 {
 pub fn yuv2rgb_direct(
     t: &Yuv2RgbTables,
     src: [PlaneRow<'_>; 3],
+    alpha: Option<PlaneRow<'_>>,
     dst: &mut [u8],
     dst_stride: usize,
     dst_w: i32,
@@ -289,12 +290,20 @@ pub fn yuv2rgb_direct(
                 }
             } else {
                 let base = i as usize * 8;
-                let p1 = table_get(t, r_off, y1) + table_get(t, g_off, y1) + table_get(t, b_off, y1);
+                let mut p1 =
+                    table_get(t, r_off, y1) + table_get(t, g_off, y1) + table_get(t, b_off, y1);
+                if let Some(a) = &alpha {
+                    // `PUTRGBA`: alpha sits at bit 24 for the 32-bit targets.
+                    p1 += (a.byte(py * a.stride + x1 as i64) as u32) << 24;
+                }
                 row[base..base + 4].copy_from_slice(&p1.to_le_bytes());
                 if x2 < dst_w {
-                    let p2 = table_get(t, r_off, y2)
+                    let mut p2 = table_get(t, r_off, y2)
                         + table_get(t, g_off, y2)
                         + table_get(t, b_off, y2);
+                    if let Some(a) = &alpha {
+                        p2 += (a.byte(py * a.stride + x2 as i64) as u32) << 24;
+                    }
                     row[base + 4..base + 8].copy_from_slice(&p2.to_le_bytes());
                 }
             }

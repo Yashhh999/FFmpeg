@@ -26,8 +26,14 @@ pub const RGB2YUV_SHIFT: i32 = 15;
 /// pure re-layout of the same numbers).
 pub type Rgb2YuvTable = [i32; 9];
 
+/// `ROUNDED_DIV(a, b)` (libavutil/common.h): negative values round away
+/// from zero because C division truncates toward zero.
 fn rounded_div(a: i64, b: i64) -> i64 {
-    (a + (b >> 1)) / b
+    if a >= 0 {
+        (a + (b >> 1)) / b
+    } else {
+        (a - (b >> 1)) / b
+    }
 }
 
 /// Literal port of `fill_rgb2yuv_table` (utils.c) for the default

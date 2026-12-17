@@ -19,7 +19,7 @@ use crate::unscaled::{
     BY_IDX,
 };
 use crate::yuv2rgb::{Yuv2RgbTables, YUVRGB_TABLE_HEADROOM};
-use rustmpeg_util::char::av_clip_int16;
+use rustmpeg_util::char::{av_clip_int16, av_clip_uint8};
 use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::AVFrame;
 
@@ -97,6 +97,10 @@ pub enum LumIn {
     Rgb24,
     Bgr24,
     Rgb32(Rgb32Params),
+    /// Packed YUYV422: Y at even bytes of plane 0.
+    Yuyv422,
+    /// Packed UYVY422: Y at odd bytes of plane 0.
+    Uyvy422,
 }
 
 /// Chroma input conversion functions.
@@ -111,6 +115,12 @@ pub enum ChrIn {
     /// No chroma source (gray): upstream's ring buffer stays filled with
     /// ones (`1 << 14`, or `1 << 18` for 19-bit intermediates).
     Ones,
+    /// Packed YUYV422: U at bytes 1,5,..., V at bytes 3,7,...
+    Yuyv422,
+    /// Packed UYVY422: U at bytes 0,4,..., V at bytes 2,6,...
+    Uyvy422,
+    /// Semi-planar NV12: interleaved UV in plane 1.
+    Nv12,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -227,6 +237,8 @@ pub struct GeneralCtx {
     pub chr_range: Option<RangeConv>,
     pub src_depth: i32,
     pub src_is_rgb: bool,
+    /// `needAlpha`: alpha source and alpha destination.
+    pub has_alpha: bool,
 }
 
 impl GeneralCtx {
@@ -242,6 +254,8 @@ impl GeneralCtx {
             AV_PIX_FMT_BGR24 => LumIn::Bgr24,
             AV_PIX_FMT_RGBA => LumIn::Rgb32(RGB32_PARAMS_RGBA),
             AV_PIX_FMT_BGRA => LumIn::Rgb32(RGB32_PARAMS_BGRA),
+            AV_PIX_FMT_YUYV422 => LumIn::Yuyv422,
+            AV_PIX_FMT_UYVY422 => LumIn::Uyvy422,
             _ if fmt::is_yuv(src_fmt) || fmt::is_gray(src_fmt) => LumIn::Passthrough,
             _ => return Err(SwsError(-22)),
         };
@@ -270,6 +284,9 @@ impl GeneralCtx {
                         ChrIn::Rgb32Full(RGB32_PARAMS_BGRA)
                     }
                 }
+                AV_PIX_FMT_YUYV422 => ChrIn::Yuyv422,
+                AV_PIX_FMT_UYVY422 => ChrIn::Uyvy422,
+                AV_PIX_FMT_NV12 => ChrIn::Nv12,
                 _ if fmt::is_yuv(src_fmt) => ChrIn::Passthrough,
                 _ => return Err(SwsError(-22)),
             }
@@ -409,6 +426,7 @@ impl GeneralCtx {
             chr_range,
             src_depth: fmt::depth(src_fmt),
             src_is_rgb: fmt::is_any_rgb(src_fmt),
+            has_alpha: sws.need_alpha,
         })
     }
 
@@ -633,10 +651,14 @@ impl GeneralCtx {
             LumIn::Passthrough => {
                 let data = self.src_row(src, 0, y);
                 if self.src_depth <= 8 {
-                    if self.flags & SWS_FAST_BILINEAR != 0 {
-                        hscale::hyscale_fast(&mut out, data, self.src_w, self.h_lum_x_inc);
+                    if self.dst_bpc <= 14 {
+                        if self.flags & SWS_FAST_BILINEAR != 0 {
+                            hscale::hyscale_fast(&mut out, data, self.src_w, self.h_lum_x_inc);
+                        } else {
+                            hscale::hscale8to15(&mut out, data, &self.h_lum);
+                        }
                     } else {
-                        hscale::hscale8to15(&mut out, data, &self.h_lum);
+                        hscale::hscale8to19(&mut out, data, &self.h_lum);
                     }
                 } else {
                     let u16s = self.planar_u16_row(src, 0, y, self.src_w);
@@ -674,6 +696,27 @@ impl GeneralCtx {
                 let conv = self.rgb32_to_y(data, self.src_w, p);
                 self.hscale_from_i16(&mut out, &conv);
             }
+            LumIn::Yuyv422 | LumIn::Uyvy422 => {
+                // `yuy2ToY_c` / `uyvyToY_c`: pick the luma byte of each
+                // packed pair, then the configured hscale kernel.
+                let data = self.src_row(src, 0, y);
+                let phase = if matches!(self.lum_in, LumIn::Yuyv422) { 0 } else { 1 };
+                let mut line: Vec<u8> = (0..self.src_w as usize)
+                    .map(|i| data[2 * i + phase])
+                    .collect();
+                if self.dst_bpc <= 14 {
+                    if self.flags & SWS_FAST_BILINEAR != 0 {
+                        // hyscale_fast reads src[xx + 1]; upstream's buffer has
+                        // padding, ours needs an explicit tail sample.
+                        line.push(*line.last().unwrap());
+                        hscale::hyscale_fast(&mut out, &line, self.src_w, self.h_lum_x_inc);
+                    } else {
+                        hscale::hscale8to15(&mut out, &line, &self.h_lum);
+                    }
+                } else {
+                    hscale::hscale8to19(&mut out, &line, &self.h_lum);
+                }
+            }
         }
         if let Some(rc) = &self.lum_range {
             if self.dst_bpc <= 14 {
@@ -681,6 +724,34 @@ impl GeneralCtx {
                     let y = ((*v as i64 * rc.coeff as i64) + rc.offset) >> 14;
                     *v = (y as i32).min((1 << 15) - 1);
                 }
+            } else {
+                // `lumRangeToJpeg16_c` / `lumRangeFromJpeg16_c`
+                for v in out.iter_mut() {
+                    let y = ((*v as i64 * rc.coeff as i64) + rc.offset) >> 18;
+                    *v = (y as i32).min((1 << 19) - 1);
+                }
+            }
+        }
+        out
+    }
+
+    /// Horizontally scaled alpha lines: plane 3 goes through the luma
+    /// filter (`hLumFilter`) exactly like plane 0.
+    fn hscale_alpha_line(&self, src: &AVFrame, y: i32) -> Vec<i32> {
+        let mut out = vec![0i32; self.dst_w as usize];
+        let data = self.src_row(src, 3, y);
+        if self.src_depth <= 8 {
+            if self.dst_bpc <= 14 {
+                hscale::hscale8to15(&mut out, data, &self.h_lum);
+            } else {
+                hscale::hscale8to19(&mut out, data, &self.h_lum);
+            }
+        } else {
+            let u16s = self.planar_u16_row(src, 3, y, self.src_w);
+            if self.dst_bpc <= 14 {
+                hscale::hscale16to15(&mut out, &u16s, &self.h_lum, self.src_depth, self.src_is_rgb);
+            } else {
+                hscale::hscale16to19(&mut out, &u16s, &self.h_lum, self.src_depth, self.src_is_rgb);
             }
         }
         out
@@ -702,26 +773,31 @@ impl GeneralCtx {
             match self.chr_in {
                 ChrIn::Passthrough => {
                     if self.src_depth <= 8 {
-                        if self.flags & SWS_FAST_BILINEAR != 0 {
-                            hscale::hcscale_fast(
-                                &mut u,
-                                &mut v,
-                                self.src_row(src, 1, row),
-                                self.src_row(src, 2, row),
-                                self.chr_src_w,
-                                self.h_chr_x_inc,
-                            );
+                        if self.dst_bpc <= 14 {
+                            if self.flags & SWS_FAST_BILINEAR != 0 {
+                                hscale::hcscale_fast(
+                                    &mut u,
+                                    &mut v,
+                                    self.src_row(src, 1, row),
+                                    self.src_row(src, 2, row),
+                                    self.chr_src_w,
+                                    self.h_chr_x_inc,
+                                );
+                            } else {
+                                hscale::hscale8to15(
+                                    &mut u,
+                                    self.src_row(src, 1, row),
+                                    &self.h_chr,
+                                );
+                                hscale::hscale8to15(
+                                    &mut v,
+                                    self.src_row(src, 2, row),
+                                    &self.h_chr,
+                                );
+                            }
                         } else {
-                            hscale::hscale8to15(
-                                &mut u,
-                                self.src_row(src, 1, row),
-                                &self.h_chr,
-                            );
-                            hscale::hscale8to15(
-                                &mut v,
-                                self.src_row(src, 2, row),
-                                &self.h_chr,
-                            );
+                            hscale::hscale8to19(&mut u, self.src_row(src, 1, row), &self.h_chr);
+                            hscale::hscale8to19(&mut v, self.src_row(src, 2, row), &self.h_chr);
                         }
                     } else {
                         let uu = self.planar_u16_row(src, 1, row, self.chr_src_w);
@@ -774,6 +850,57 @@ impl GeneralCtx {
                 ChrIn::Ones => {
                     // handled above
                 }
+                ChrIn::Yuyv422 | ChrIn::Uyvy422 | ChrIn::Nv12 => {
+                    // `yuy2ToUV_c` / `uyvyToUV_c` / `nv12ToUV_c`.
+                    let data = match self.chr_in {
+                        ChrIn::Nv12 => self.src_row(src, 1, row),
+                        _ => self.src_row(src, 0, row),
+                    };
+                    let mut cu = vec![0u8; self.chr_src_w as usize];
+                    let mut cv = vec![0u8; self.chr_src_w as usize];
+                    match self.chr_in {
+                        ChrIn::Yuyv422 => {
+                            for i in 0..self.chr_src_w as usize {
+                                cu[i] = data[4 * i + 1];
+                                cv[i] = data[4 * i + 3];
+                            }
+                        }
+                        ChrIn::Uyvy422 => {
+                            for i in 0..self.chr_src_w as usize {
+                                cu[i] = data[4 * i];
+                                cv[i] = data[4 * i + 2];
+                            }
+                        }
+                        ChrIn::Nv12 => {
+                            for i in 0..self.chr_src_w as usize {
+                                cu[i] = data[2 * i];
+                                cv[i] = data[2 * i + 1];
+                            }
+                        }
+                        _ => {}
+                    }
+                    if self.dst_bpc <= 14 {
+                        if self.flags & SWS_FAST_BILINEAR != 0 {
+                            // hcscale_fast reads src[xx + 1]; add the tail sample.
+                            cu.push(*cu.last().unwrap());
+                            cv.push(*cv.last().unwrap());
+                            hscale::hcscale_fast(
+                                &mut u,
+                                &mut v,
+                                &cu,
+                                &cv,
+                                self.chr_src_w,
+                                self.h_chr_x_inc,
+                            );
+                        } else {
+                            hscale::hscale8to15(&mut u, &cu, &self.h_chr);
+                            hscale::hscale8to15(&mut v, &cv, &self.h_chr);
+                        }
+                    } else {
+                        hscale::hscale8to19(&mut u, &cu, &self.h_chr);
+                        hscale::hscale8to19(&mut v, &cv, &self.h_chr);
+                    }
+                }
             }
             if let Some(rc) = &self.chr_range {
                 if self.dst_bpc <= 14 {
@@ -781,6 +908,14 @@ impl GeneralCtx {
                         for x in buf.iter_mut() {
                             let y = ((*x as i64 * rc.coeff as i64) + rc.offset) >> 14;
                             *x = (y as i32).min((1 << 15) - 1);
+                        }
+                    }
+                } else {
+                    // `chrRangeToJpeg16_c` / `chrRangeFromJpeg16_c`
+                    for buf in [&mut u, &mut v] {
+                        for x in buf.iter_mut() {
+                            let y = ((*x as i64 * rc.coeff as i64) + rc.offset) >> 18;
+                            *x = (y as i32).min((1 << 19) - 1);
                         }
                     }
                 }
@@ -809,11 +944,18 @@ impl GeneralCtx {
             lum_lines.push(self.hscale_luma_line(src, y));
         }
         let (chr_u, chr_v) = self.hscale_chroma_lines(src);
+        let alpha_lines: Vec<Vec<i32>> = if self.has_alpha {
+            (0..self.src_h).map(|y| self.hscale_alpha_line(src, y)).collect()
+        } else {
+            Vec::new()
+        };
 
         match self.out {
-            Out::Planar { depth } => self.run_planar(&lum_lines, &chr_u, &chr_v, dst, depth),
+            Out::Planar { depth } => {
+                self.run_planar(&lum_lines, &chr_u, &chr_v, &alpha_lines, dst, depth)
+            }
             Out::Packed8 { target, full } => {
-                self.run_packed(&lum_lines, &chr_u, &chr_v, dst, target, full)
+                self.run_packed(&lum_lines, &chr_u, &chr_v, &alpha_lines, dst, target, full)
             }
         }
     }
@@ -823,16 +965,35 @@ impl GeneralCtx {
         lum_lines: &[Vec<i32>],
         chr_u: &[Vec<i32>],
         chr_v: &[Vec<i32>],
+        alpha_lines: &[Vec<i32>],
         dst: &mut PlaneBufs,
         depth: i32,
     ) -> Result<(), SwsError> {
+        if !self.has_alpha && !dst.data[3].is_empty() {
+            // `ff_swscale`: an alpha destination without an alpha source is
+            // filled with the maximum value.
+            if depth > 8 {
+                let val: u16 = (0xFFFFu32 >> (16 - depth)) as u16;
+                let bytes = if fmt::is_be(self.dst_fmt) {
+                    val.to_be_bytes()
+                } else {
+                    val.to_le_bytes()
+                };
+                for c in dst.data[3].chunks_exact_mut(2) {
+                    c.copy_from_slice(&bytes);
+                }
+            } else {
+                dst.data[3].fill(255);
+            }
+        }
         for y in 0..self.dst_h {
             let first = self.v_lum.pos[y as usize] as usize;
             let fsize = self.v_lum.size as usize;
             let filter = &self.v_lum.coeff[y as usize * fsize..(y as usize + 1) * fsize];
             let dither = self.dither_row(y);
             let row_stride = dst.stride[0] as usize;
-            let row_len = self.dst_w as usize;
+            let bytes_per_sample = if depth > 8 { 2 } else { 1 };
+            let row_len = self.dst_w as usize * bytes_per_sample;
             {
                 let dest = &mut dst.data[0][y as usize * row_stride..][..row_len];
                 if fsize == 1 {
@@ -840,6 +1001,19 @@ impl GeneralCtx {
                 } else {
                     let lines: Vec<&[i32]> =
                         (0..fsize).map(|j| lum_lines[first + j].as_slice()).collect();
+                    write_plane_x(filter, &lines, dest, depth, dither, 0);
+                }
+            }
+            if self.has_alpha && !dst.data[3].is_empty() {
+                // `lum_planar_vscale` alpha block: same vLum filter and
+                // luma dither, written to plane 3.
+                let row_stride = dst.stride[3] as usize;
+                let dest = &mut dst.data[3][y as usize * row_stride..][..row_len];
+                if fsize == 1 {
+                    write_plane1(&alpha_lines[first], dest, depth, dither, 0);
+                } else {
+                    let lines: Vec<&[i32]> =
+                        (0..fsize).map(|j| alpha_lines[first + j].as_slice()).collect();
                     write_plane_x(filter, &lines, dest, depth, dither, 0);
                 }
             }
@@ -859,7 +1033,7 @@ impl GeneralCtx {
             for (plane, lines) in [(1usize, chr_u), (2usize, chr_v)] {
                 let off = if plane == 1 { 0 } else { 3 };
                 let row_stride = dst.stride[plane] as usize;
-                let row_len = self.chr_dst_w as usize;
+                let row_len = self.chr_dst_w as usize * bytes_per_sample;
                 let dest = &mut dst.data[plane][cy as usize * row_stride..][..row_len];
                 if fsize == 1 {
                     write_plane1(&lines[first], dest, depth, dither, off);
@@ -878,6 +1052,7 @@ impl GeneralCtx {
         lum_lines: &[Vec<i32>],
         chr_u: &[Vec<i32>],
         chr_v: &[Vec<i32>],
+        alpha_lines: &[Vec<i32>],
         dst: &mut PlaneBufs,
         target: Packed8,
         full: bool,
@@ -900,11 +1075,26 @@ impl GeneralCtx {
                 (0..lfsize).map(|j| lum_lines[lfirst + j].as_slice()).collect();
             let u_src: Vec<&[i32]> = (0..cfsize).map(|j| chr_u[cfirst + j].as_slice()).collect();
             let v_src: Vec<&[i32]> = (0..cfsize).map(|j| chr_v[cfirst + j].as_slice()).collect();
+            let a_src: Vec<&[i32]> = if self.has_alpha {
+                (0..lfsize).map(|j| alpha_lines[lfirst + j].as_slice()).collect()
+            } else {
+                Vec::new()
+            };
 
             if full {
-                self.packed_full(dest, target, &lum_src, lfilter, &u_src, &v_src, cfilter);
+                self.packed_full(dest, target, &lum_src, lfilter, &u_src, &v_src, cfilter, &a_src);
             } else if lfsize == 1 && cfsize == 1 {
-                self.packed1(dest, target, &lum_src[0], &u_src[0], &v_src[0], None, None, 0);
+                self.packed1(
+                    dest,
+                    target,
+                    &lum_src[0],
+                    &u_src[0],
+                    &v_src[0],
+                    None,
+                    None,
+                    0,
+                    a_src.first().map(|s| *s),
+                );
             } else if lfsize == 1
                 && cfsize == 2
                 && cfilter[1] + cfilter[0] == 4096
@@ -920,6 +1110,7 @@ impl GeneralCtx {
                     Some(&u_src[1]),
                     Some(&v_src[1]),
                     uvalpha,
+                    a_src.first().map(|s| *s),
                 );
             } else if lfsize == 2
                 && cfsize == 2
@@ -941,9 +1132,11 @@ impl GeneralCtx {
                     &v_src[1],
                     yalpha,
                     uvalpha,
+                    a_src.first().map(|s| *s),
+                    a_src.get(1).map(|s| *s),
                 );
             } else {
-                self.packed_x(dest, target, &lum_src, lfilter, &u_src, &v_src, cfilter);
+                self.packed_x(dest, target, &lum_src, lfilter, &u_src, &v_src, cfilter, &a_src);
             }
         }
         Ok(())
@@ -951,7 +1144,17 @@ impl GeneralCtx {
 
     // ---- packed output helpers ----------------------------------------
 
-    fn pair_rgb(&self, target: Packed8, y1: i32, y2: i32, u: i32, v: i32, dest: &mut [u8]) {
+    fn pair_rgb(
+        &self,
+        target: Packed8,
+        y1: i32,
+        y2: i32,
+        u: i32,
+        v: i32,
+        a1: i32,
+        a2: i32,
+        dest: &mut [u8],
+    ) {
         let t = self.yuv2rgb.as_ref().expect("yuv2rgb tables");
         let (r_off, g_off, b_off) = (
             t.table_rv[(v + YUVRGB_TABLE_HEADROOM) as usize],
@@ -989,14 +1192,22 @@ impl GeneralCtx {
                 }
             }
             Packed8::Rgba | Packed8::Bgra => {
-                let p1 = get(r_off, y1).wrapping_add(get(g_off, y1)).wrapping_add(get(b_off, y1));
-                let p2 = get(r_off, y2).wrapping_add(get(g_off, y2)).wrapping_add(get(b_off, y2));
+                let mut p1 =
+                    get(r_off, y1).wrapping_add(get(g_off, y1)).wrapping_add(get(b_off, y1));
+                let mut p2 =
+                    get(r_off, y2).wrapping_add(get(g_off, y2)).wrapping_add(get(b_off, y2));
+                if self.has_alpha {
+                    // `PUTRGBA` with abase 24 on little-endian hosts.
+                    p1 = p1.wrapping_add((a1 as u32) << 24);
+                    p2 = p2.wrapping_add((a2 as u32) << 24);
+                }
                 dest[0..4].copy_from_slice(&p1.to_le_bytes());
                 dest[4..8].copy_from_slice(&p2.to_le_bytes());
             }
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn packed1(
         &self,
         dest: &mut [u8],
@@ -1007,6 +1218,7 @@ impl GeneralCtx {
         u1: Option<&[i32]>,
         v1: Option<&[i32]>,
         uvalpha: i32,
+        alpha0: Option<&[i32]>,
     ) {
         let pairs = ((self.dst_w + 1) >> 1) as usize;
         let step = target.step();
@@ -1024,7 +1236,18 @@ impl GeneralCtx {
                     (v0[i] * uvalpha1 + vv1[i] * uvalpha + (128 << 11)) >> 19,
                 )
             };
-            self.pair_rgb(target, y1, y2, u, v, &mut dest[i * 2 * step..]);
+            let (a1, a2) = match alpha0 {
+                Some(al) if uvalpha == 0 => (
+                    av_clip_uint8((al[2 * i] * 255 + 16384) >> 15) as i32,
+                    av_clip_uint8((al[2 * i + 1] * 255 + 16384) >> 15) as i32,
+                ),
+                Some(al) => (
+                    av_clip_uint8((al[2 * i] + 64) >> 7) as i32,
+                    av_clip_uint8((al[2 * i + 1] + 64) >> 7) as i32,
+                ),
+                None => (0, 0),
+            };
+            self.pair_rgb(target, y1, y2, u, v, a1, a2, &mut dest[i * 2 * step..]);
         }
     }
 
@@ -1041,6 +1264,8 @@ impl GeneralCtx {
         v1: &[i32],
         yalpha: i32,
         uvalpha: i32,
+        alpha0: Option<&[i32]>,
+        alpha1: Option<&[i32]>,
     ) {
         let pairs = ((self.dst_w + 1) >> 1) as usize;
         let step = target.step();
@@ -1051,7 +1276,14 @@ impl GeneralCtx {
             let y2 = (lum0[2 * i + 1] * yalpha1 + lum1[2 * i + 1] * yalpha) >> 19;
             let u = (u0[i] * uvalpha1 + u1[i] * uvalpha) >> 19;
             let v = (v0[i] * uvalpha1 + v1[i] * uvalpha) >> 19;
-            self.pair_rgb(target, y1, y2, u, v, &mut dest[i * 2 * step..]);
+            let (a1, a2) = match (alpha0, alpha1) {
+                (Some(a0), Some(a1)) => (
+                    av_clip_uint8((a0[2 * i] * yalpha1 + a1[2 * i] * yalpha) >> 19) as i32,
+                    av_clip_uint8((a0[2 * i + 1] * yalpha1 + a1[2 * i + 1] * yalpha) >> 19) as i32,
+                ),
+                _ => (0, 0),
+            };
+            self.pair_rgb(target, y1, y2, u, v, a1, a2, &mut dest[i * 2 * step..]);
         }
     }
 
@@ -1065,6 +1297,7 @@ impl GeneralCtx {
         u: &[&[i32]],
         v: &[&[i32]],
         chr_filter: &[i16],
+        alpha: &[&[i32]],
     ) {
         let pairs = ((self.dst_w + 1) >> 1) as usize;
         let step = target.step();
@@ -1073,6 +1306,8 @@ impl GeneralCtx {
             let mut yy2 = 1 << 18;
             let mut uu = 1 << 18;
             let mut vv = 1 << 18;
+            let mut aa1 = 1 << 18;
+            let mut aa2 = 1 << 18;
             for j in 0..lum.len() {
                 yy1 += lum[j][2 * i] * lum_filter[j] as i32;
                 yy2 += lum[j][2 * i + 1] * lum_filter[j] as i32;
@@ -1081,10 +1316,29 @@ impl GeneralCtx {
                 uu += u[j][i] * chr_filter[j] as i32;
                 vv += v[j][i] * chr_filter[j] as i32;
             }
-            self.pair_rgb(target, yy1 >> 19, yy2 >> 19, uu >> 19, vv >> 19, &mut dest[i * 2 * step..]);
+            for j in 0..alpha.len() {
+                aa1 += alpha[j][2 * i] * lum_filter[j] as i32;
+                aa2 += alpha[j][2 * i + 1] * lum_filter[j] as i32;
+            }
+            let (mut a1, mut a2) = (aa1 >> 19, aa2 >> 19);
+            if (a1 | a2) & 0x100 != 0 {
+                a1 = av_clip_uint8(a1) as i32;
+                a2 = av_clip_uint8(a2) as i32;
+            }
+            self.pair_rgb(
+                target,
+                yy1 >> 19,
+                yy2 >> 19,
+                uu >> 19,
+                vv >> 19,
+                a1,
+                a2,
+                &mut dest[i * 2 * step..],
+            );
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn packed_full(
         &self,
         dest: &mut [u8],
@@ -1094,12 +1348,14 @@ impl GeneralCtx {
         u: &[&[i32]],
         v: &[&[i32]],
         chr_filter: &[i16],
+        alpha: &[&[i32]],
     ) {
         let step = target.step();
         for i in 0..self.dst_w as usize {
             let mut yy = 1 << 9;
             let mut uu = (1 << 9) - (128 << 19);
             let mut vv = (1 << 9) - (128 << 19);
+            let mut aa = 1 << 18;
             for j in 0..lum.len() {
                 yy += lum[j][i] * lum_filter[j] as i32;
             }
@@ -1107,11 +1363,18 @@ impl GeneralCtx {
                 uu += u[j][i] * chr_filter[j] as i32;
                 vv += v[j][i] * chr_filter[j] as i32;
             }
-            self.write_full(target, yy >> 10, uu >> 10, vv >> 10, &mut dest[i * step..]);
+            for j in 0..alpha.len() {
+                aa += alpha[j][i] * lum_filter[j] as i32;
+            }
+            let mut a = aa >> 19;
+            if a & 0x100 != 0 {
+                a = av_clip_uint8(a) as i32;
+            }
+            self.write_full(target, yy >> 10, uu >> 10, vv >> 10, a, &mut dest[i * step..]);
         }
     }
 
-    fn write_full(&self, target: Packed8, y: i32, u: i32, v: i32, dest: &mut [u8]) {
+    fn write_full(&self, target: Packed8, y: i32, u: i32, v: i32, a: i32, dest: &mut [u8]) {
         let t = self.yuv2rgb.as_ref().expect("tables");
         let mut y = y.wrapping_sub(t.yuv2rgb_y_offset);
         y = y.wrapping_mul(t.yuv2rgb_y_coeff);
@@ -1143,13 +1406,13 @@ impl GeneralCtx {
                 dest[0] = (r >> 22) as u8;
                 dest[1] = (g >> 22) as u8;
                 dest[2] = (b >> 22) as u8;
-                dest[3] = 255;
+                dest[3] = if self.has_alpha { a as u8 } else { 255 };
             }
             Packed8::Bgra => {
                 dest[0] = (b >> 22) as u8;
                 dest[1] = (g >> 22) as u8;
                 dest[2] = (r >> 22) as u8;
-                dest[3] = 255;
+                dest[3] = if self.has_alpha { a as u8 } else { 255 };
             }
         }
     }

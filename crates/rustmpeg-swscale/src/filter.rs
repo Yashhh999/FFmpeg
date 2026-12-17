@@ -26,10 +26,16 @@ pub enum FilterError {
     Invalid,
 }
 
-/// `ROUNDED_DIV(a, b)` from libavutil/common.h.
+/// `ROUNDED_DIV(a, b)` from libavutil/common.h:
+/// `((a >= 0 ? a + (b >> 1) : a - (b >> 1)) / b)` - C division truncates
+/// toward zero, so negative values round away from zero.
 #[inline]
 pub fn rounded_div(a: i64, b: i64) -> i64 {
-    (a + (b >> 1)) / b
+    if a >= 0 {
+        (a + (b >> 1)) / b
+    } else {
+        (a - (b >> 1)) / b
+    }
 }
 
 /// `get_local_pos` (utils.c): default chroma position `-1` becomes the
@@ -450,9 +456,9 @@ pub fn filter_sum(f: &Filter) -> i64 {
 mod tests {
     use super::*;
 
-    // Expected values below were produced by compiling the verbatim upstream
-    // `initFilter` from libswscale/utils.c (release 9.1) with gcc and running
-    // it with the same arguments - an independent cross-check of this port.
+    // Expected values below were produced by a release/9.1 libswscale build
+    // (pure C, `-cpuflags 0`) with the same arguments - an independent
+    // cross-check of this port.
 
     fn f(x_inc: i32, src_w: i32, dst_w: i32, one: i32, scaler: i32) -> Filter {
         init_filter(x_inc, src_w, dst_w, 1, one, scaler, 4, [0.0, 0.6], 128, 128).unwrap()
@@ -468,24 +474,24 @@ mod tests {
 
     #[test]
     fn bicubic_chroma_upscale() {
-        // C: ret 0 size 4, pos 0 0 0 0 0 1 ..., row0 4432 -335 0 0
+        // C: ret 0 size 4, pos 0 0 0 0 0 1 ..., row0 4432 -336 0 0
         let f = f(32768, 24, 48, 1 << 12, SWS_BICUBIC);
         assert_eq!(f.size, 4);
         assert_eq!(&f.pos[..6], &[0, 0, 0, 0, 0, 1]);
-        assert_eq!(&f.coeff[..4], &[4432, -335, 0, 0]);
-        assert_eq!(&f.coeff[4..8], &[3226, 985, -114, 0]);
-        assert_eq!(&f.coeff[8..12], &[959, 3473, -335, 0]);
-        assert_eq!(&f.coeff[12..16], &[-345, 3571, 985, -114]);
+        assert_eq!(&f.coeff[..4], &[4432, -336, 0, 0]);
+        assert_eq!(&f.coeff[4..8], &[3226, 985, -115, 0]);
+        assert_eq!(&f.coeff[8..12], &[959, 3473, -336, 0]);
+        assert_eq!(&f.coeff[12..16], &[-346, 3572, 985, -115]);
     }
 
     #[test]
     fn bicubic_luma_downscale() {
-        // C: size 7, pos 0 0 1 3 4 6 8 ..., row0 9614 7087 361 -677 0 0 0
+        // C: size 7, pos 0 0 1 3 4 6 8 ..., row0 9614 7087 361 -678 0 0 0
         let f = f(113360, 64, 37, 1 << 14, SWS_BICUBIC);
         assert_eq!(f.size, 7);
         assert_eq!(&f.pos[..8], &[0, 0, 1, 3, 4, 6, 8, 10]);
-        assert_eq!(&f.coeff[..7], &[9614, 7087, 361, -677, 0, 0, 0]);
-        assert_eq!(&f.coeff[7..14], &[-733, 3664, 9244, 5056, -457, -389, 0]);
+        assert_eq!(&f.coeff[..7], &[9614, 7087, 361, -678, 0, 0, 0]);
+        assert_eq!(&f.coeff[7..14], &[-734, 3665, 9244, 5056, -458, -389, 0]);
     }
 
     #[test]
@@ -510,12 +516,12 @@ mod tests {
 
     #[test]
     fn vertical_bicubic_downscale() {
-        // C: size 9, pos 0 0 1 3 5 ..., row0 1959 1767 603 -141 -91 0 0 0 0
+        // C: size 9, pos 0 0 1 3 5 ..., row0 1959 1767 603 -142 -91 0 0 0 0
         let f = f(136771, 48, 23, 1 << 12, SWS_BICUBIC);
         assert_eq!(f.size, 9);
         assert_eq!(&f.pos[..5], &[0, 0, 1, 3, 5]);
-        assert_eq!(&f.coeff[..9], &[1959, 1767, 603, -141, -91, 0, 0, 0, 0]);
-        assert_eq!(&f.coeff[9..18], &[-226, 397, 1610, 1831, 711, -118, -108, 0, 0]);
+        assert_eq!(&f.coeff[..9], &[1959, 1767, 603, -142, -91, 0, 0, 0, 0]);
+        assert_eq!(&f.coeff[9..18], &[-227, 398, 1610, 1831, 711, -119, -108, 0, 0]);
     }
 
     #[test]

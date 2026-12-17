@@ -2862,3 +2862,8 @@
 - [DONE] mxfenc.c -> formats-mxf/src/mxfenc.rs. 15 remuxes BYTE-IDENTICAL (OP1a/OPAtom, mpeg2, A/V, DV, j2k, 300-frame, ffv1, prores, dnxhd, metadata variants).
 - Traps: header is lazy (written on the first packet); patch_header records writes at earlier offsets; CLI drops creation_time/company/product metadata; primer size shifts everything; AV_RB32(key+13) OOB read ported as the observable value.
 - Limit: non-default mxf_audio_edit_rate needs pcm_rechunk (tags asserted, bytes differ).
+
+## wave-75 - swscale exactness continuation (2026-12-18)
+- 52 fixtures now BYTE-EXACT (33 added): multi-tap vertical, same-size RGB<->YUV, packed YUV/NV12 input, alpha YUVA, high-depth/BE, 16-bit intermediates.
+- Root cause of the +-1: C ROUNDED_DIV is sign-aware; the port used (a+b/2)/b. Also fixed 16-bit row byte lengths, 16-bit range conversion, 8->19-bit hscale selection, YUVA alpha.
+- Remaining: same-size bit-depth/planarize conversions (swscale_unscaled), packed YUV output, 16-bit packed RGB input.
