@@ -1598,10 +1598,10 @@
    "c_file": "libavcodec/aic.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/aic.rs (AicDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-65: AIC decoder (aic.c): FATE samples aic_odd_dimensions.mov (481x241 progressive, 57/57 frames pixel-exact) and small_apple_intermediate_codec.mov (1440x1080 interlaced, 15/15 complete packets exact in dev, 4-frame prefix embedded). 9.1 has no extradata/4x4 IDCT/intra modes/qpel and always YUV420P. Traps: IDCT keeps int16 truncation between passes and the DC-only path is not equivalent to the generic formula; force_chroma = !interlaced swaps luma onto chroma scan tables; last MB row shifted up; slice sizes LE16 x4; -apply_cropping 0 needed for the interlaced refs."
   },
   {
    "c_file": "libavcodec/alac.c",

@@ -153,6 +153,7 @@ pub mod qoi;
 pub mod rawvideo;
 pub mod utvideo;
 pub mod a64multi_enc;
+pub mod aic;
 
 pub use aliaspix::AliasPixDecoder;
 pub use ansi::AnsiDecoder;
@@ -274,3 +275,4 @@ pub use rawvideo::{RawvideoDecoder, RawvideoEncoder};
 pub mod mjpeg_enc;
 pub use mjpeg_enc::JpegEncoder;
 pub use a64multi_enc::A64MultiEncoder;
+pub use aic::AicDecoder;

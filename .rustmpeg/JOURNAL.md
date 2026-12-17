@@ -2665,3 +2665,7 @@
 - Traps: the oracle binary runs AVX2+FMA MDCT/FFT, so the Rust MDCT emulates the exact AVX2 op order; qXXXX shuffle names are reversed (q2323 = 0xBB); vperm2f128 half-zeroing uses imm bit 3/7; mask_pmmppmmp is [POS,NEG,NEG,POS,POS,NEG,NEG,POS].
 - Also fixed the AAC decoder: ms_used bitmask applied per band, SWB_OFFSET_128 duplicated leading entry removed.
 - Limits: twoloop/fast coder, ABR rate control, PCE, >2 channels, non-LC profiles rejected with C error codes.
+
+## wave-65 - AIC decoder (2026-12-17)
+- [DONE] aic.c -> codecs-video/src/aic.rs. 481x241 57/57 frames pixel-exact; 1440x1080 interlaced prefix exact.
+- Traps: int16 truncation between IDCT passes and a non-equivalent DC-only fast path; force_chroma = !interlaced; last MB row shifted up; use -apply_cropping 0 for clean-aperture containers.
