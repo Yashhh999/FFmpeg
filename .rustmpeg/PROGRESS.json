@@ -19598,10 +19598,10 @@
    "c_file": "libavfilter/vf_lenscorrection.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters16.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: lenscorrection (filters16.rs): cx/cy/k1/k2/interp/unit/fill color; default fc=black@0 becomes (16,128,128) for YUV and maps R to plane 2 for gbrp; color alpha truncates (255*0.5=127) unlike filters2::parse_color; k1=k2=0 is exact identity. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_lensfun.c",
@@ -19652,10 +19652,10 @@
    "c_file": "libavfilter/vf_limiter.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters16.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: limiter (filters16.rs): min/max (auto=-1) resolved per frame, planes mask; min>max errors only for planes in the mask (planes=0 always legal). 8-bit only; color_range exposed as a field (AVFrame has no color_range). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_lumakey.c",
@@ -19697,10 +19697,10 @@
    "c_file": "libavfilter/vf_maskedclamp.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters16.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: maskedclamp (filters16.rs): undershoot/overshoot clipped to depth max, planes; 3-input via filter_triple. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_maskedmerge.c",
@@ -19715,10 +19715,10 @@
    "c_file": "libavfilter/vf_maskedminmax.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters16.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: maskedmin/maskedmax (filters16.rs): planes; maskedmin_init sets maskedmin=1 only for the min variant. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_maskedthreshold.c",
@@ -19751,10 +19751,10 @@
    "c_file": "libavfilter/vf_median.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters16.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: median (filters16.rs): radius/radiusV (0 -> radius, resolved at configure), planes, percentile (int-truncated window index); check_params mutates the shared radius per plane. 8-bit only, single-threaded. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_mergeplanes.c",

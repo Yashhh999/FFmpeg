@@ -2677,3 +2677,7 @@
 ## wave-65 - VP9 inter frames fixed (2026-12-17)
 - [DONE] vp9.c: all 11 oracle tests pixel-exact (g5 5/5, g10 50/50, scenecut 50/50, frame-parallel 25/25, keyframes, odd size, lossless).
 - Root causes: inter compressed header probability updates were never parsed; no counts/adapt_probs; wrong inter above/left mode context seeding (NEARESTMV); fill_mv wrote to td.b while decode_mode used a local copy; NEWMV passed the real sb instead of -1; chroma MC doubled the MV for 4:2:0; chroma intra_pred_data backup row not >> ss_v; above_mv_ctx reset every frame.
+
+## wave-66 - filter batch 16: lenscorrection/limiter/maskedclamp/maskedminmax/median (2026-12-17)
+- [DONE] 5 filters -> filters16.rs. 9 oracle tests / 73 fixtures byte-exact (a 4-bug mutation check failed 5 tests, then reverted).
+- Traps: lenscorrection default fill is (16,128,128) for YUV and R maps to plane 2 for gbrp; av_parse_color truncates alpha; median check_params mutates the shared radius across planes; limiter planes=0 makes min>max legal.
