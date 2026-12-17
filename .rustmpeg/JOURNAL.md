@@ -2844,3 +2844,8 @@
 - [DONE] asf.c/asf_tags.c/asfdec_f.c/asfenc.c -> new crate rustmpeg-formats-asf. 14 oracle tests; 9 fixtures + 2 asf_stream variants BYTE-IDENTICAL remux.
 - Traps: payload timestamps are ms + preroll (3100); asfdec sets only dts (compute_pkt_fields fills pts); av_dict_set swap-remove rotates metadata order; the muxer rewrites the header at trailer (patch_header) while asf_stream patches inline; guess_pkt_duration must run before asfenc.
 - Limits: asfcrypt DRM unsupported (no DES/RC4), WM/Picture not surfaced, no parser layer.
+
+## wave-74 - MXF demuxer (2026-12-18)
+- [DONE] mxfdec.c + mxf.c -> new crate rustmpeg-formats-mxf. 10 samples; 25/25 streams and 77/77 packets match ffprobe 9.1 (+nofillin+noparse, incl. payload MD5).
+- Traps: ffprobe post-processes dts/duration/KEY unless +nofillin+noparse; clip-wrapped seek can land mid-KLV (byte suffix invariant); C mixes signed/unsigned index clamps; backward partition parsing inserts in the middle.
+- Limits: no parser layer, no mastering-display side data, metadata on the demuxer struct, MCA channel map approximated, no AES key path.

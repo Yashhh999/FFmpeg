@@ -24593,19 +24593,19 @@
    "c_file": "libavformat/mxf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mxf/src/mxf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: MXF demuxer (new crate rustmpeg-formats-mxf): KLV/BER, primer pack + local tags, all metadata-set readers, partition/backward parsing, index tables (ptses/fake), structural metadata, edit units, seek. Oracle: 10 samples (generated + FATE: MPEG-2/PCM, JPEG2000, OPAtom, DV, ProRes HDR, MCA, missing index, multiple components, XDCAM, D-10 AES3) - 25/25 streams and 77/77 packets match ffprobe 9.1 with +nofillin+noparse (size/pts/dts/duration/pos/flags/payload MD5 and all stream fields). Limits: no parser stage, no mastering-display side data, metadata on the demuxer struct, MCA channel map approximated, encrypted triplets take the no-key path. Traps: ffprobe post-processing hides demuxer values without +nofillin+noparse; clip-wrapped seek can land mid-KLV."
   },
   {
    "c_file": "libavformat/mxfdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mxf/src/mxfdec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: MXF demuxer (new crate rustmpeg-formats-mxf): KLV/BER, primer pack + local tags, all metadata-set readers, partition/backward parsing, index tables (ptses/fake), structural metadata, edit units, seek. Oracle: 10 samples (generated + FATE: MPEG-2/PCM, JPEG2000, OPAtom, DV, ProRes HDR, MCA, missing index, multiple components, XDCAM, D-10 AES3) - 25/25 streams and 77/77 packets match ffprobe 9.1 with +nofillin+noparse (size/pts/dts/duration/pos/flags/payload MD5 and all stream fields). Limits: no parser stage, no mastering-display side data, metadata on the demuxer struct, MCA channel map approximated, encrypted triplets take the no-key path. Traps: ffprobe post-processing hides demuxer values without +nofillin+noparse; clip-wrapped seek can land mid-KLV."
   },
   {
    "c_file": "libavformat/mxfenc.c",
