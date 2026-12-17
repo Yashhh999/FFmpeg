@@ -20534,10 +20534,10 @@
    "c_file": "libavfilter/vf_ssim.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters25.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: ssim (filters25.rs): stats_file option + framesync; the uninit dB line uses the summed SSIM vs nb_frames (per-frame stats use ssimv vs 1.0); 4x4 buffer swap parity; planar-RGB comps indexed through ff_fill_rgba_map. 8-bit paths. Oracle summary+stats exact for yuv420p/gbrp/gray/yuv440p."
   },
   {
    "c_file": "libavfilter/vf_ssim360.c",
@@ -20597,10 +20597,10 @@
    "c_file": "libavfilter/vf_super2xsai.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters25.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: super2xsai (filters25.rs): no options; rgb24/bgr24/rgba/rgb565le/rgb555be; color matrix re-seeded every output row; unsigned width-3 comparisons reproduced. Oracle byte-exact (5 cases)."
   },
   {
    "c_file": "libavfilter/vf_swaprect.c",
@@ -20633,10 +20633,10 @@
    "c_file": "libavfilter/vf_threshold.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters25.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: threshold (filters25.rs): planes 0..15 + framesync options; 8-bit only (threshold16 omitted). Oracle byte-exact (5 cases)."
   },
   {
    "c_file": "libavfilter/vf_thumbnail.c",
@@ -20876,10 +20876,10 @@
    "c_file": "libavfilter/vf_vfrdet.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters25.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: vfrdet (filters25.rs): no options; the first delta counts as CFR (init branch falls into the equality test), 0/0 prints nan; ffmpeg instantiates it twice so the log has a leading line. Oracle log lines exact (3 cases)."
   },
   {
    "c_file": "libavfilter/vf_vibrance.c",
@@ -21029,10 +21029,10 @@
    "c_file": "libavfilter/vf_xmedian.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters25.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: xmedian + tmedian (filters25.rs): inputs 3..255, planes, percentile, tmedian radius 1..127 + framesync options; 8-bit only. Oracle byte-exact (10 cases)."
   },
   {
    "c_file": "libavfilter/vf_xpsnr.c",

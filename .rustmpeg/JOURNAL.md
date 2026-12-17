@@ -2883,3 +2883,7 @@
 ## wave-77 - video codecs batch: MVC1/2, QPEG, SMC, VQA (2026-12-18)
 - [DONE] mvcdec.c, qpeg.c, smc.c, vqavideo.c -> codecs-video. 12 oracle tests; embedded prefixes exact, full FATE samples verified in dev (80/80, 60/60, 120/120, 100/100, 38/38, 11/11).
 - Traps: SMC per-frame local color indices; MVC BottomUp flips only MVC2; QPEG dest-stride row copy; VQA chunk parity skip and VQA3 cross-frame state.
+
+## wave-77 - filter batch 25: threshold/super2xsai/xmedian+tmedian/vfrdet/ssim (2026-12-18)
+- [DONE] 5 filters -> filters25.rs. 6 oracle tests byte-exact / log-exact.
+- Traps: super2xsai re-seeds its color matrix every output row; vfrdet counts the first delta as CFR; SSIM uninit dB uses the summed SSIM vs nb_frames; PowerShell wraps long stderr lines (use cmd /c redirection).
