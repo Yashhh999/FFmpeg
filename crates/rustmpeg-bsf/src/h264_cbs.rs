@@ -341,7 +341,7 @@ impl CbsWriter {
 // ---------------------------------------------------------------------------
 
 /// `rbsp_trailing_bits()` read.
-fn read_rbsp_trailing_bits(r: &mut CbsReader) -> Result<(), i32> {
+pub(crate) fn read_rbsp_trailing_bits(r: &mut CbsReader) -> Result<(), i32> {
     r.fixed(1, 1)?; // rbsp_stop_one_bit
     while r.byte_alignment() != 0 {
         r.fixed(1, 0)?; // rbsp_alignment_zero_bit
@@ -350,7 +350,7 @@ fn read_rbsp_trailing_bits(r: &mut CbsReader) -> Result<(), i32> {
 }
 
 /// `rbsp_trailing_bits()` write.
-fn write_rbsp_trailing_bits(w: &mut CbsWriter) -> Result<(), i32> {
+pub(crate) fn write_rbsp_trailing_bits(w: &mut CbsWriter) -> Result<(), i32> {
     w.put_bits(1, 1);
     while w.put_bits_count() % 8 != 0 {
         w.put_bits(1, 0);

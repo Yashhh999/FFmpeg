@@ -42,16 +42,23 @@ pub mod filter_units;
 mod h264_cbs;
 pub mod h264_metadata;
 pub mod h264_mp4toannexb;
+mod h265_cbs;
+pub mod h265_metadata;
+pub mod hapqa_extract;
 pub mod hevc_mp4toannexb;
 pub mod imx_dump_header;
+pub mod media100_to_mjpegb;
 pub mod mjpeg2jpeg;
+pub mod mjpega_dump_header;
 pub mod movsub;
 pub mod mpeg2_metadata;
 pub mod mpeg4_unpack_bframes;
 pub mod noise;
 pub mod null;
 pub mod opus_metadata;
+pub mod packetsync;
 pub mod pcm_rechunk;
+pub mod pgs_frame_merge;
 pub mod prores_metadata;
 pub mod remove_extradata;
 pub mod setts;
@@ -80,9 +87,13 @@ pub use extract_extradata::ExtractExtradataBsf;
 pub use filter_units::FilterUnitsBsf;
 pub use h264_metadata::H264MetadataBsf;
 pub use h264_mp4toannexb::H264Mp4ToAnnexBBsf;
+pub use h265_metadata::H265MetadataBsf;
+pub use hapqa_extract::HapqaExtractBsf;
 pub use hevc_mp4toannexb::HevcMp4ToAnnexBBsf;
 pub use imx_dump_header::ImxDumpHeaderBsf;
+pub use media100_to_mjpegb::Media100ToMjpegBBsf;
 pub use mjpeg2jpeg::Mjpeg2JpegBsf;
+pub use mjpega_dump_header::MjpegaDumpHeaderBsf;
 pub use movsub::{Mov2TextSubBsf, Text2MovSubBsf};
 pub use mpeg2_metadata::Mpeg2MetadataBsf;
 pub use mpeg4_unpack_bframes::Mpeg4UnpackBFramesBsf;
@@ -90,6 +101,7 @@ pub use noise::NoiseBsf;
 pub use null::NullBsf;
 pub use opus_metadata::OpusMetadataBsf;
 pub use pcm_rechunk::PcmRechunkBsf;
+pub use pgs_frame_merge::PgsFrameMergeBsf;
 pub use prores_metadata::ProresMetadataBsf;
 pub use remove_extradata::{
     REMOVE_FREQ_ALL, REMOVE_FREQ_KEYFRAME, REMOVE_FREQ_NONKEYFRAME, RemoveExtradataBsf,
@@ -268,6 +280,48 @@ impl<'a> ByteReader<'a> {
     }
 
     #[inline]
+    pub(crate) fn get_be32(&mut self) -> u32 {
+        if self.bytes_left() < 4 {
+            self.pos = self.data.len();
+            return 0;
+        }
+        let b = rb32(&self.data[self.pos..]);
+        self.pos += 4;
+        b
+    }
+
+    #[inline]
+    pub(crate) fn get_le24(&mut self) -> u32 {
+        if self.bytes_left() < 3 {
+            self.pos = self.data.len();
+            return 0;
+        }
+        let b = (u32::from(self.data[self.pos]))
+            | (u32::from(self.data[self.pos + 1]) << 8)
+            | (u32::from(self.data[self.pos + 2]) << 16);
+        self.pos += 3;
+        b
+    }
+
+    #[inline]
+    pub(crate) fn get_le32(&mut self) -> u32 {
+        if self.bytes_left() < 4 {
+            self.pos = self.data.len();
+            return 0;
+        }
+        let b = rl32(&self.data[self.pos..]);
+        self.pos += 4;
+        b
+    }
+
+    /// `bytestream2_seek(..., SEEK_SET)`: clamp the absolute offset to the
+    /// buffer and return the new position.
+    pub(crate) fn seek(&mut self, offset: usize) -> usize {
+        self.pos = offset.min(self.data.len());
+        self.pos
+    }
+
+    #[inline]
     pub(crate) fn peek_byte(&self) -> u8 {
         if self.bytes_left() < 1 {
             return 0;
@@ -299,6 +353,82 @@ impl<'a> ByteReader<'a> {
         dst[..n].copy_from_slice(&self.data[self.pos..self.pos + n]);
         self.pos += n;
         n
+    }
+}
+
+/// Cursor over an output byte buffer modelling `PutByteContext` from
+/// `libavcodec/bytestream.h`: the checked `bytestream2_put_*` accessors write
+/// nothing once the buffer is full (the position stays at the end), exactly
+/// like the C clamp.  `bytestream_put_*` (unchecked) callers use a buffer
+/// sized exactly for their writes, so clamping never triggers there.
+pub(crate) struct ByteWriter {
+    data: Vec<u8>,
+    pos: usize,
+}
+
+impl ByteWriter {
+    pub(crate) fn new(capacity: usize) -> Self {
+        Self {
+            data: vec![0u8; capacity],
+            pos: 0,
+        }
+    }
+
+    #[inline]
+    pub(crate) fn tell(&self) -> usize {
+        self.pos
+    }
+
+    #[inline]
+    pub(crate) fn space_left(&self) -> usize {
+        self.data.len() - self.pos
+    }
+
+    #[inline]
+    pub(crate) fn put_byte(&mut self, value: u8) {
+        if let Some(slot) = self.data.get_mut(self.pos) {
+            *slot = value;
+            self.pos += 1;
+        }
+    }
+
+    pub(crate) fn put_be16(&mut self, value: u16) {
+        self.put_byte((value >> 8) as u8);
+        self.put_byte(value as u8);
+    }
+
+    pub(crate) fn put_be32(&mut self, value: u32) {
+        self.put_byte((value >> 24) as u8);
+        self.put_byte((value >> 16) as u8);
+        self.put_byte((value >> 8) as u8);
+        self.put_byte(value as u8);
+    }
+
+    pub(crate) fn put_be64(&mut self, value: u64) {
+        self.put_be32((value >> 32) as u32);
+        self.put_be32(value as u32);
+    }
+
+    /// `bytestream2_put_buffer`: copies at most `src.len()` bytes, limited by
+    /// the space left in the output buffer.
+    pub(crate) fn put_buffer(&mut self, src: &[u8]) -> usize {
+        let n = src.len().min(self.space_left());
+        self.data[self.pos..self.pos + n].copy_from_slice(&src[..n]);
+        self.pos += n;
+        n
+    }
+
+    /// Raw big-endian 32-bit write at an absolute offset (`AV_WB32` on the
+    /// packet buffer): ignored when it would leave the allocation.
+    pub(crate) fn set_be32(&mut self, offset: usize, value: u32) {
+        if offset + 4 <= self.data.len() {
+            self.data[offset..offset + 4].copy_from_slice(&value.to_be_bytes());
+        }
+    }
+
+    /// Written bytes (C reads `tell_p`, never the whole allocation).
+    pub(crate) fn written(&self) -> &[u8] {
+        &self.data[..self.pos]
     }
 }
 

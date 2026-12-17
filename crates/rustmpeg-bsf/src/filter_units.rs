@@ -83,7 +83,7 @@ pub(crate) struct NalUnit {
 /// `ff_h2645_extract_rbsp` (single-NAL case): removes emulation prevention
 /// bytes and stops at the next start code. Returns `(data, consumed)`, where
 /// `consumed` is the number of input bytes belonging to this NAL.
-fn h2645_extract_rbsp(src: &[u8], length_in: usize, small_padding: bool) -> (Vec<u8>, usize) {
+pub(crate) fn h2645_extract_rbsp(src: &[u8], length_in: usize, small_padding: bool) -> (Vec<u8>, usize) {
     let mut length = length_in;
     let mut i: usize = 0;
 
@@ -150,7 +150,7 @@ fn h2645_extract_rbsp(src: &[u8], length_in: usize, small_padding: bool) -> (Vec
 }
 
 /// `get_bit_length` (h2645_parse.c). Negative results are errors.
-fn get_bit_length(data: &[u8], min_size: usize, skip_trailing_zeros: bool) -> i64 {
+pub(crate) fn get_bit_length(data: &[u8], min_size: usize, skip_trailing_zeros: bool) -> i64 {
     let mut size = data.len();
     let mut trailing_padding = 0i64;
 

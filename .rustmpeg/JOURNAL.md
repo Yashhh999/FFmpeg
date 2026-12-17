@@ -2891,3 +2891,7 @@
 ## wave-77 - image codecs batch 3: WBMP/HDR/EXR/VBN encoders (2026-12-18)
 - [DONE] wbmpenc.c, hdrenc.c, exrenc.c, vbnenc.c, texturedspenc.c -> codecs-image. 10 tests: WBMP 6/6, HDR 6/6, VBN 8/8 byte-identical; EXR NONE/RLE 10/10 byte-identical, ZIP image-identical only (fixed-Huffman zlib).
 - Traps: EXR raw fallback stores untransformed data; VBN DXT blocks start at the last row with negative stride; WBMP putv signed underflow; DXT float->int emulates cvttss2si.
+
+## wave-78 - BSF batch 5: hevc_metadata/PGS/HAPQA/Media100/mjpegadump/packetsync (2026-12-18)
+- [DONE] h265_metadata.c (+ local h265_cbs.rs), pgs_frame_merge.c, hapqa_extract.c, media100_to_mjpegb.c, mjpega_dump_header.c, packetsync.c -> rustmpeg-bsf. 6 oracle tests + 5 packetsync unit tests, all byte-identical.
+- Traps: HEVC CBS canonicalises extradata (par_out != par_in on noop); NUT refuses NOPTS; AUD bytes 46 01 10; .sup is big-endian; level_auto guesses once per context.

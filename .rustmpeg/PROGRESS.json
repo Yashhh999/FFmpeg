@@ -3011,10 +3011,10 @@
    "c_file": "libavcodec/bsf/h265_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: hevc_metadata BSF (bsf/src/h265_metadata.rs + local h265_cbs.rs): aud, level incl. auto (h265_profile_level tables), SAR, video format/range/colour, chroma loc, tick_rate, num_ticks_poc_diff_one, crop, width/height. Oracle: 22 cases byte-identical incl. par_out extradata for Annex B and hvcC inputs. Traps: the raw HEVC demuxer extradata is canonicalised by the CBS round trip (par_out != par_in even for noop); NUT refuses NOPTS (setts needed to capture); AUD 46 01 10 for pic_type 0; level_auto guesses once per context."
   },
   {
    "c_file": "libavcodec/bsf/h266_metadata.c",
@@ -3029,10 +3029,10 @@
    "c_file": "libavcodec/bsf/hapqa_extract.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: hapqa_extract BSF (bsf/src/hapqa_extract.rs): texture 0/1 extraction from HAP QA frames; oracle byte-identical (patched MOV sample)."
   },
   {
    "c_file": "libavcodec/bsf/hevc_mp4toannexb.c",
@@ -3083,10 +3083,10 @@
    "c_file": "libavcodec/bsf/media100_to_mjpegb.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: media100_to_mjpegb BSF (bsf/src/media100_to_mjpegb.rs): Media 100 to MJPEG-B wrapper; oracle byte-identical (532 -> 426 B)."
   },
   {
    "c_file": "libavcodec/bsf/mjpeg2jpeg.c",
@@ -3101,10 +3101,10 @@
    "c_file": "libavcodec/bsf/mjpega_dump_header.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: mjpega_dump_header (mjpegadump) BSF (bsf/src/mjpega_dump_header.rs): 5 packets byte-identical (+44-byte header)."
   },
   {
    "c_file": "libavcodec/bsf/movsub.c",
@@ -3164,10 +3164,10 @@
    "c_file": "libavcodec/bsf/packetsync.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: FFPacketSync (bsf/src/packetsync.rs): not a registered BSF in 9.1 (a helper for lcevc_merge); ported as a library with FIFO input links, dual-input timestamp pairing/rescaling. 5 unit tests."
   },
   {
    "c_file": "libavcodec/bsf/pcm_rechunk.c",
@@ -3182,10 +3182,10 @@
    "c_file": "libavcodec/bsf/pgs_frame_merge.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: pgs_frame_merge BSF (bsf/src/pgs_frame_merge.rs): merges PGS display sets; crafted .sup fixtures byte-identical (48/17/12-byte merged payloads). Note .sup is big-endian."
   },
   {
    "c_file": "libavcodec/bsf/prores_metadata.c",
