@@ -2763,3 +2763,8 @@
 ## wave-70 - HEVC 10/12-bit (2026-12-17)
 - Bit-depth-generic pipeline: 10-bit P/B/weighted/odd/multi-CTB and 12-bit P/B all pixel-exact; 16 oracle tests. 9-bit still PATCHWELCOME.
 - Traps: MC applies >>(BIT_DEPTH-8) to the horizontal intermediate before vertical filtering (final >>6 fixed; uni rounding 1<<(13-bd); bi offset (off<<(bd-8))+1); AV_PIX_FMT_YUV420P12LE is not exported (local 123); QP can go negative at high depth; transform-skip shift 0 at 10-bit 32x32.
+
+## wave-71 - full MP4/MOV muxer (2026-12-17)
+- [DONE] movenc.c -> formats-mp4/src/mux.rs. 16 fixtures BYTE-IDENTICAL (mp4/mov/ipod, video/audio/A-V/5.1/PCM/Opus/FLAC, metadata, faststart, fragmented single-track).
+- Traps: the installed oracle differs from the vendored movenc.c in esds ES_ID, tkhd alt-group and tkhd flags (oracle wins); mdat size is patched from the payload; muxer input is post-edit-list with SKIP_SAMPLES; interleaving compares real time; the movie timescale comes from av_gcd_q of the input time bases.
+- Limits: fragmented multi-track not byte-identical; no chapters/hint tracks/CENC/mdta/sidx/ISML.

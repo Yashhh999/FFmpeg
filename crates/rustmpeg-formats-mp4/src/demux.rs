@@ -55,6 +55,9 @@ struct Track {
     level: i32,
     field_order: i32,
     language: String,
+    encoder: String,
+    bits_per_raw_sample: i32,
+    bit_rate: i64,
 }
 
 #[derive(Debug)]
@@ -112,18 +115,40 @@ impl MovDemuxer {
             track.codec_tag = u32::from_le_bytes(fmt); // MKTAG packing, as upstream
             track.codec_id = codec_id_for_tag(&fmt);
             let e = start + 8;
-            if &fmt == b"mp4a" {
+            if is_audio_tag(&fmt) {
                 if e + 36 <= end {
                     track.channels = be16(data, e + 24) as i32;
                     track.sample_rate = (be32(data, e + 32) >> 16) as i32;
                     let entry_end = (e + be32(data, e) as usize).min(end);
                     let ver = be16(data, e + 8);
-                    let mut child = if ver == 1 { e + 36 + 16 } else { e + 36 };
+                    let mut child = match ver {
+                        1 => e + 36 + 16,
+                        2 => e + 36 + 36,
+                        _ => e + 36,
+                    };
                     while child + 8 <= entry_end {
                         let csz = be32(data, child) as usize;
                         let ctyp = &data[child + 4..child + 8];
+                        let body_end = (child + csz).min(entry_end);
+                        if body_end < child + 8 { break; }
+                        let body = &data[child + 8..body_end];
                         if ctyp == b"esds" {
-                            track.extradata = parse_esds(&data[child + 8..(child + csz).min(entry_end)]);
+                            track.extradata = parse_esds(body);
+                            if let Some(br) = parse_esds_avg_bitrate(body) {
+                                track.bit_rate = br as i64;
+                            }
+                        } else if ctyp == b"btrt" && track.bit_rate == 0 && body.len() >= 12 {
+                            track.bit_rate = be32(body, 8) as i64;
+                        } else if ctyp == b"dOps" {
+                            track.extradata = parse_dops(body);
+                        } else if ctyp == b"dfLa" {
+                            track.extradata = parse_dfla(body);
+                            let si = track.extradata.clone();
+                            apply_flac_streaminfo(track, &si);
+                        } else if ctyp == b"pcmC" {
+                            parse_pcmc(track, body);
+                        } else if ctyp == b"alac" {
+                            track.extradata = body.to_vec();
                         }
                         if csz < 8 { break; }
                         child += csz;
@@ -135,7 +160,18 @@ impl MovDemuxer {
                     track.width = be16(data, e + 32) as i32;
                     track.height = be16(data, e + 34) as i32;
                 }
-                // child boxes after the 78-byte fixed part (avcC/hvcC/...)
+                // compressor name (Pascal string, 1+31 bytes at fixed offset
+                // 42 of the VisualSampleEntry body) -> "encoder" metadata,
+                // like mov.c's mov_read_stsd.
+                if e + 50 <= end {
+                    let clen = (data[e + 50] as usize).min(31);
+                    if clen > 0 && e + 51 + clen <= end {
+                        if let Ok(name) = std::str::from_utf8(&data[e + 51..e + 51 + clen]) {
+                            track.encoder = name.to_string();
+                        }
+                    }
+                }
+                // child boxes after the 78-byte fixed part (avcC/hvcC/esds/...)
                 let entry_end = (e + be32(data, e) as usize).min(end);
                 let mut child = e + 86; // VisualSampleEntry fixed part
                 while child + 8 <= entry_end {
@@ -161,6 +197,13 @@ impl MovDemuxer {
                         if body.len() >= 2 {
                             track.profile = (body[1] & 0x1F) as i32;
                         }
+                    } else if ctyp == b"esds" {
+                        track.extradata = parse_esds(body);
+                        if let Some(br) = parse_esds_avg_bitrate(body) {
+                            track.bit_rate = br as i64;
+                        }
+                    } else if ctyp == b"btrt" && track.bit_rate == 0 && body.len() >= 12 {
+                        track.bit_rate = be32(body, 8) as i64;
                     }
                     if csz < 8 { break; }
                     child += csz;
@@ -549,16 +592,21 @@ fn codec_id_for_tag(tag: &[u8; 4]) -> i32 {
     match tag {
         b"mp4a" => AV_CODEC_ID_AAC,
         b"mp4v" => AV_CODEC_ID_MPEG4,
-        b"avc1" => AV_CODEC_ID_H264,
+        b"avc1" | b"avc3" => AV_CODEC_ID_H264,
         b"hev1" | b"hvc1" => AV_CODEC_ID_HEVC,
         b"alac" => AV_CODEC_ID_ALAC,
         b"sowt" | b"twos" => AV_CODEC_ID_PCM_S16LE,
         b"in24" => AV_CODEC_ID_PCM_S24LE,
         b"in32" => AV_CODEC_ID_PCM_S32LE,
         b"fl32" => AV_CODEC_ID_PCM_F32LE,
-        b"flac" => AV_CODEC_ID_FLAC,
+        b"fLaC" => AV_CODEC_ID_FLAC,
         b"Opus" => AV_CODEC_ID_OPUS,
-        b"avc3" => AV_CODEC_ID_H264,
+        b"ac-3" => AV_CODEC_ID_AC3,
+        b"ec-3" => AV_CODEC_ID_EAC3,
+        b"ipcm" => AV_CODEC_ID_PCM_S16LE,
+        b"fpcm" => AV_CODEC_ID_PCM_F32LE,
+        b"av01" => AV_CODEC_ID_AV1,
+        b"vp09" => AV_CODEC_ID_VP9,
         b"png " => AV_CODEC_ID_PNG,
         b"jpeg" | b"mjpa" | b"mjpb" => AV_CODEC_ID_MJPEG,
         _ => {
@@ -567,8 +615,151 @@ fn codec_id_for_tag(tag: &[u8; 4]) -> i32 {
     }
 }
 
+/// Audio sample-entry fourccs (SoundSampleEntry family).
+fn is_audio_tag(tag: &[u8; 4]) -> bool {
+    matches!(
+        tag,
+        b"mp4a"
+            | b"alac"
+            | b"Opus"
+            | b"fLaC"
+            | b"ac-3"
+            | b"ec-3"
+            | b"ipcm"
+            | b"fpcm"
+            | b"sowt"
+            | b"twos"
+            | b"in24"
+            | b"in32"
+            | b"fl32"
+            | b"fl64"
+            | b"samr"
+            | b"sawb"
+            | b"lpcm"
+            | b"raw "
+            | b"NONE"
+    )
+}
+
+/// `mov_read_dops`: dOps (big-endian) -> Ogg OpusHead extradata.
+fn parse_dops(d: &[u8]) -> Vec<u8> {
+    if d.len() < 11 || d[0] != 0 {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(d.len() + 8);
+    out.extend_from_slice(b"OpusHead");
+    out.push(1); // OpusHead version
+    out.extend_from_slice(&d[1..]);
+    // OpusHead stores pre_skip, rate and gain little-endian.
+    if out.len() >= 18 {
+        let ps = u16::from_be_bytes([out[10], out[11]]).to_le_bytes();
+        out[10] = ps[0];
+        out[11] = ps[1];
+        let r = u32::from_be_bytes([out[12], out[13], out[14], out[15]]).to_le_bytes();
+        out[12..16].copy_from_slice(&r);
+        let g = u16::from_be_bytes([out[16], out[17]]).to_le_bytes();
+        out[16] = g[0];
+        out[17] = g[1];
+    }
+    out
+}
+
+/// `mov_read_dfla`: extract the STREAMINFO block from dfLa.
+fn parse_dfla(d: &[u8]) -> Vec<u8> {
+    if d.len() < 8 + 34 || d[0] != 0 {
+        return Vec::new();
+    }
+    let hdr = u32::from_be_bytes([d[4], d[5], d[6], d[7]]);
+    let typ = (hdr >> 24) & 0x7f;
+    let size = hdr & 0xff_ffff;
+    if typ != 0 || size != 34 {
+        return Vec::new();
+    }
+    d[8..8 + 34].to_vec()
+}
+
+/// `mov_read_pcmc`: bits/endianness of an ipcm/fpcm sample entry.
+fn parse_pcmc(track: &mut Track, d: &[u8]) {
+    if d.len() < 6 {
+        return;
+    }
+    let format_flags = d[4];
+    let sample_size = d[5];
+    track.bits_per_raw_sample = sample_size as i32;
+    let le = format_flags & 1 != 0;
+    let is_float = track.codec_tag == u32::from_le_bytes(*b"fpcm");
+    track.codec_id = match (is_float, sample_size, le) {
+        (true, 32, _) => AV_CODEC_ID_PCM_F32LE,
+        (true, 64, _) => AV_CODEC_ID_PCM_F64LE,
+        (false, 16, true) => AV_CODEC_ID_PCM_S16LE,
+        (false, 16, false) => AV_CODEC_ID_PCM_S16BE,
+        (false, 24, true) => AV_CODEC_ID_PCM_S24LE,
+        (false, 24, false) => AV_CODEC_ID_PCM_S24BE,
+        (false, 32, true) => AV_CODEC_ID_PCM_S32LE,
+        (false, 32, false) => AV_CODEC_ID_PCM_S32BE,
+        _ => track.codec_id,
+    };
+}
+
+/// Fill rate/channels/bits from a FLAC STREAMINFO block.
+fn apply_flac_streaminfo(track: &mut Track, si: &[u8]) {
+    if si.len() < 18 {
+        return;
+    }
+    let sample_rate = ((si[10] as i32) << 12) | ((si[11] as i32) << 4) | ((si[12] as i32) >> 4);
+    let channels = (((si[12] >> 1) & 7) + 1) as i32;
+    let bits = ((((si[12] & 1) << 4) | (si[13] >> 4)) + 1) as i32;
+    if sample_rate > 0 {
+        track.sample_rate = sample_rate;
+    }
+    track.channels = channels;
+    track.bits_per_raw_sample = bits;
+}
+
 fn is_video_tag(tag: &[u8; 4]) -> bool {
     matches!(tag, b"I420" | b"YV12" | b"NV12" | b"UYVY" | b"YUY2" | b"2vuy")
+}
+
+/// Average bitrate from the DecoderConfigDescriptor of an esds payload.
+fn parse_esds_avg_bitrate(data: &[u8]) -> Option<u32> {
+    if data.len() < 4 {
+        return None;
+    }
+    let mut p = 4usize;
+    let read_len = |d: &[u8], p: &mut usize| -> usize {
+        let mut len = 0usize;
+        for _ in 0..4 {
+            if *p >= d.len() { break; }
+            let b = d[*p];
+            *p += 1;
+            len = (len << 7) | (b & 0x7F) as usize;
+            if b & 0x80 == 0 { break; }
+        }
+        len
+    };
+    while p < data.len() {
+        let tag = data[p];
+        p += 1;
+        let len = read_len(data, &mut p);
+        let e = (p + len).min(data.len());
+        if tag == 0x04 {
+            // object(1) streamtype(1) buffer(3) max(4) avg(4)
+            if p + 13 <= e {
+                return Some(be32(data, p + 9));
+            }
+            return None;
+        }
+        if tag == 0x03 {
+            let flags = if p + 2 < e { data[p + 2] } else { 0 };
+            p += 3;
+            if flags & 0x80 != 0 { p += 2; }
+            if flags & 0x40 != 0 && p < e { let n = data[p] as usize; p += 1 + n; }
+            if flags & 0x20 != 0 { p += 2; }
+            continue;
+        }
+        p = e;
+    }
+    None
 }
 
 fn parse_esds(data: &[u8]) -> Vec<u8> {
@@ -676,6 +867,8 @@ impl InputFormat for MovDemuxer {
             st.codecpar.height = tr.height;
             st.codecpar.sample_rate = tr.sample_rate;
             st.codecpar.ch_layout = ChannelLayout { mask: if tr.channels == 1 { 0x4 } else if tr.channels == 2 { 0x3 } else { 0 }, nb_channels: tr.channels };
+            st.codecpar.bits_per_raw_sample = tr.bits_per_raw_sample;
+            st.codecpar.bit_rate = tr.bit_rate;
             st.codecpar.format = tr.sample_fmt;
             st.codecpar.extradata = tr.extradata.clone();
             if st.codecpar.codec_type == AVMEDIA_TYPE_VIDEO {
@@ -697,6 +890,9 @@ impl InputFormat for MovDemuxer {
             }
             if !tr.language.is_empty() {
                 st.metadata.push(("language".to_string(), tr.language.clone()));
+            }
+            if !tr.encoder.is_empty() {
+                st.metadata.push(("encoder".to_string(), tr.encoder.clone()));
             }
             st.id = tr.track_id as i32;
             st.time_base = stream_tb(tr);

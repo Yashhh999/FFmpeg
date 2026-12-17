@@ -24323,10 +24323,10 @@
    "c_file": "libavformat/movenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": "rustmpeg-formats-mp4/src/mux.rs",
+   "rust_module": "rustmpeg-formats-mp4/src/mux.rs (MovMuxer)",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-9"
+   "oracle": "PASS",
+   "notes": "wave-71: full movenc.c port: mp4/mov/ipod/m4a modes, ftyp brand matrix, moov/mdat ordering + faststart, mvhd/tkhd/mdhd v0/v1, edts/elst, stts/ctts v0-v1/stsc/stsz/stco/co64/stss/stps/sdtp, sample entries (esds avcC hvcC alac dOps dfLa dac3 dec3 d263 vpcC av1C pcmC chnl srat glbl pasp colr fiel btrt iods), iTunes udta/meta/ilst, fragmented mvex/trex/moof/traf/trun/mfra/tfra. Oracle: 16 fixtures BYTE-IDENTICAL (video mpeg4/h264 incl. B-frames, AAC m4a/5.1, A/V, ipod, mov audio/video, PCM ipcm, Opus, FLAC, metadata, faststart, fragmented single-track). Limits: fragmented multi-track not byte-identical (interleaver/avoid_negative_ts); no chapters/tmcd/hint tracks/CENC/mdta/sidx/ISML; hvcC/av1C/vpcC derive minimal records when absent. Traps: the built oracle differs from the vendored movenc.c (track id as esds ES_ID, tkhd alt-group, flags 0x3) - oracle is ground truth; mdat size patched from payload; input is post-edit-list with SKIP_SAMPLES; interleave by real time; movie timescale from av_gcd_q."
   },
   {
    "c_file": "libavformat/movenc_ttml.c",
