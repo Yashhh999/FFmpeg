@@ -23081,10 +23081,10 @@
    "c_file": "libavformat/fwse.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/fwse.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-76: FWSE demuxer (formats-raw/src/fwse.rs): v2/v3 headers, mono/stereo, start_offset may be negative (avio_skip must seek backwards), block_align 1 with 4096 fallback packet size. 11 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/g722.c",
@@ -26024,10 +26024,10 @@
    "c_file": "libavformat/sdxdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sdx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-76: SDX demuxer (formats-raw/src/sdx.rs): u8/u16/u24/u32 at 4 rates, marker scan via avio_feof, never sets pts info (time base stays 1/90000), data_offset recorded for ff_pcm_read_seek. 12 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/seek.c",
@@ -26735,10 +26735,10 @@
    "c_file": "libavformat/tmv.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/tmv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-76: TMV demuxer (formats-raw/src/tmv.rs): video+audio chunks, probe requires audio chunk >= 41, video bit_rate in u32 arithmetic then widened, packets alternate video->audio, padding skipped only after audio. 15 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/to_upper4.c",

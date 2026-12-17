@@ -1,0 +1,4 @@
+[stderr]
+[tmv @ 000001ae83524180] invalid video chunk size
+tmv_cols0.tmv: Invalid data found when processing input
+[rc=1]

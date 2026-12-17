@@ -1,0 +1,3 @@
+[stderr]
+fwse_rate0.fwse: Invalid data found when processing input
+[rc=1]

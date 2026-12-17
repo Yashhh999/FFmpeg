@@ -1,0 +1,3 @@
+[stderr]
+tmv_bad_tag.tmv: Operation not permitted
+[rc=1]

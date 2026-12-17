@@ -1,0 +1,3 @@
+[stderr]
+fwse_trunc.fwse: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,14 @@
+[stderr]
+[pcm_u16le @ 0000020c0c042e80] Invalid sample rate: 0
+[sdx @ 0000020c0bf832c0] Failed to open codec in avformat_find_stream_info
+[pcm_u16le @ 0000020c0c042e80] Invalid sample rate: 0
+    Last message repeated 1 times
+[sdx @ 0000020c0bf832c0] Failed to open codec in avformat_find_stream_info
+[sdx @ 0000020c0bf832c0] Could not find codec parameters for stream 0 (Audio: pcm_u16le, 0 channels): unspecified sample rate
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, sdx, from 'sdx_rate0.sdx':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Audio: pcm_u16le, 1 channels
+[pcm_u16le @ 0000020c0c0442c0] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]

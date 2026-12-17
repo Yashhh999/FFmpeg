@@ -1,0 +1,3 @@
+[stderr]
+sdx_depth12.sdx: Invalid data found when processing input
+[rc=1]

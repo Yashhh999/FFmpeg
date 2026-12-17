@@ -1,0 +1,4 @@
+[stderr]
+[tmv @ 000002c475c02e80] unsupported compression method 1
+tmv_comp1.tmv: Operation not permitted
+[rc=1]

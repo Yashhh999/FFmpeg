@@ -2871,3 +2871,7 @@
 ## wave-76 - filter batch 24: maskedthreshold/phase/pseudocolor/selectivecolor/weave (2026-12-18)
 - [DONE] 5 filters -> filters24.rs. 5 oracle tests byte-exact (80 output streams).
 - Traps: phase mode reassignment lives in the analysis else branch and its int accumulator wraps; pseudocolor positional shorthand starts at c0; weave vs doubleweave differ in prev-frame lifetime; Windows case-insensitive fixture names.
+
+## wave-76 - misc formats 5: FWSE/SDX/TMV (2026-12-18)
+- [DONE] fwse.c, sdxdec.c, tmv.c -> formats-raw. 38 crafted fixtures vs ffprobe 9.1 (8 tests).
+- Traps: FWSE start_offset may be negative (backward seek); SDX never sets pts info (1/90000) and does not validate rate; TMV probe needs audio >= 41 bytes and computes video bit_rate in u32.

@@ -1,0 +1,4 @@
+[stderr]
+[tmv @ 00000184a2362d00] invalid audio chunk size
+tmv_trunc.tmv: Operation not permitted
+[rc=1]

@@ -5,11 +5,13 @@
 //!
 //! Also hosts a batch of small audio containers ported 1:1 from
 //! FFmpeg release/9.1: MSF, PVF, RSO (demux + mux), SoX (demux + mux),
-//! SIFF, VQF (TwinVQ), WSD (DSD) and SMJPEG (demux + mux).
+//! SIFF, VQF (TwinVQ), WSD (DSD), SMJPEG (demux + mux), FWSE (Capcom MT
+//! Framework), SDX (Sample Dump eXchange) and TMV (8088flex).
 
 #![forbid(unsafe_code)]
 
 pub mod aa3;
+pub mod fwse;
 pub mod g722;
 pub mod gsm;
 pub mod shorten;
@@ -23,11 +25,13 @@ pub mod ppm;
 pub mod pvf;
 pub mod rawvideo;
 pub mod rso;
+pub mod sdx;
 pub mod sol;
 pub mod sox;
 pub mod siff;
 pub mod smjpeg;
 pub mod svag;
+pub mod tmv;
 pub mod vag;
 pub mod vqf;
 pub mod xvag;
@@ -38,6 +42,7 @@ pub mod yuv4mpeg;
 pub use aa3::Aa3Demuxer;
 pub use g722::{G722Demuxer, G722Muxer};
 pub use gsm::GsmDemuxer;
+pub use fwse::FwseDemuxer;
 pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
 pub use kvag::KvagDemuxer;
@@ -46,11 +51,13 @@ pub use muxio::AvioWriteSeek;
 pub use oma::OmaDemuxer;
 pub use pvf::PvfDemuxer;
 pub use rso::{RsoDemuxer, RsoMuxer};
+pub use sdx::SdxDemuxer;
 pub use sol::SolDemuxer;
 pub use sox::{SoxDemuxer, SoxMuxer};
 pub use siff::SiffDemuxer;
 pub use smjpeg::{SmjpegDemuxer, SmjpegMuxer};
 pub use svag::SvagDemuxer;
+pub use tmv::TmvDemuxer;
 pub use vag::VagDemuxer;
 pub use vqf::VqfDemuxer;
 pub use xvag::XvagDemuxer;

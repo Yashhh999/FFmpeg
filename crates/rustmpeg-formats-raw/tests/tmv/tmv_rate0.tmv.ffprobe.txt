@@ -1,0 +1,4 @@
+[stderr]
+[tmv @ 0000021936573e00] invalid sample rate
+tmv_rate0.tmv: Operation not permitted
+[rc=1]

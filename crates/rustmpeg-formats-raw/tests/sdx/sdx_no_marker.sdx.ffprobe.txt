@@ -1,0 +1,3 @@
+[stderr]
+sdx_no_marker.sdx: Invalid data found when processing input
+[rc=1]
