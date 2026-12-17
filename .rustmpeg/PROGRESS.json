@@ -2795,10 +2795,10 @@
    "c_file": "libavcodec/bonk.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/bonk.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: Bonk decoder (bonk.rs): LE bitstream reader, intlist lattice predictor; the fail label resets the bitstream buffer on every error. No public sample; crafted streams decoded by ffmpeg 9.1 - exact i16 equality for lossless stereo/mid-side and lossy mono. Never-panic tests."
   },
   {
    "c_file": "libavcodec/brenderpix.c",
@@ -11327,10 +11327,10 @@
    "c_file": "libavcodec/ra288.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ra288.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: RealAudio 2.0 28.8K decoder (ra288.rs + ra288_tables.rs, incl. g728 hybrid window, LPC coefs, CELP synthesis): LE bitstream, block_align must be 38 (PATCHWELCOME otherwise). Oracle: FATE ra4_288.ra - 72/72 frames bit-exact f32 (max error 0). Trap: ATTEN is a C double literal, so the rounding is double->float once."
   },
   {
    "c_file": "libavcodec/ralf.c",
@@ -12326,10 +12326,10 @@
    "c_file": "libavcodec/siren.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/siren.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: Siren 7/MSN Siren decoder (siren.rs + siren_tables.rs): exact av_tx IMDCT path (mdct_pfa_5xM_inv + fft5 + 32-pt split-radix, scatter sub-FFT map vs gather compound map, vector_fmul_window advances by len). Oracle: FATE msnsiren2.wav - 204/204 frames bit-exact; plain Siren 130 accepted frames all exact. Limits: CRC not verified (no err_recognition); two init tables embedded as exact C bit patterns (libm differences)."
   },
   {
    "c_file": "libavcodec/smacker.c",

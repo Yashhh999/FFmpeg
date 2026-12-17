@@ -2742,3 +2742,7 @@
 ## wave-69 - NUT demuxer + muxer (2026-12-17)
 - [DONE] nutdec.c/nutenc.c/nut.c -> new crate rustmpeg-formats-nut. 21 oracle tests; 4 remux fixtures BYTE-IDENTICAL (av, audio, long, 3-stream multi).
 - Traps: the N frame-code placeholder iterates twice; header run state persists across runs (header_idx inherited); ID_STRING has an explicit NUL; put_packet resets the dyn buffer; field widths uint8/uint16/int16; back_ptr is >>4 approximate; index max_pts is put_tt-encoded; ff_wrap_timestamp 64-bit UB masks on x86.
+
+## wave-69 - Bonk + RA288 + Siren decoders (2026-12-17)
+- [DONE] bonk.c, ra288.c, siren.c -> codecs-audio. RA288 72/72 frames bit-exact, MSN Siren 204/204 bit-exact, Bonk crafted-oracle exact.
+- Traps: ra288/bonk are LE bitstream readers; ATTEN is a C double literal (round once); MDCT 320 uses mdct_pfa_5xM_inv with a scatter sub-FFT map; Bonk resets its buffer on every error; Siren init tables need exact C bit patterns (libm).
