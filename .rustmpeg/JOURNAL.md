@@ -2794,3 +2794,8 @@
 - [DONE] aacdec_float.c, aacdec_tab.c, aacsbr.c, aacsbr_common.c, aacps.c, aacps_common.c, aacps_float.c, aacpsdata.c, aacpsdsp_float.c -> codecs-audio. 23 fixtures (LC mono..8ch PCE, 12 rate indices, HE-AAC, HE-AACv2 PS, ADTS/ASC) every frame bit-exact, first 16 frames max error 0.
 - Traps: the vendored tree is post-9.1 master (it holds a frame for SBR; release outputs each AU immediately - ported release behavior); memset of s_indexmapped[1] clears 7 ROWS; vector_fmul_window advances the window by len; VMUL4S sign from the raw cache MSB; GET_GAIN is powf(scale,-gain); ff_tns_max_bands_128 is not a long-window copy.
 - Limits: 960-sample frames and USAC/LPD PATCHWELCOME; Main prediction and LTP not bit-exact; fixed-point path not ported.
+
+## wave-72 - AV1 decoder (2026-12-18)
+- [DONE] av1dec.c, av1_parse.c, cbs_av1.c(+syntax template) -> codecs-video/src/av1.rs + av1_tables.rs. 4 fixtures (key, inter, odd, 10-bit) every frame pixel-exact; more verified in dev.
+- Traps: coeff CDFs reset only when primary_ref_frame == NONE; single-ref CDF order is p1..p6; cdef sec_strength 3 -> 4; dav1d zeroes loop-filter levels when both luma base levels are 0; MI arrays are superblock-padded.
+- Limits: 4:2:2/4:4:4/mono/12-bit, intra block copy, qmats, film grain PATCHWELCOME; lossless not bit-exact yet; one 128x96 stream has residuals.

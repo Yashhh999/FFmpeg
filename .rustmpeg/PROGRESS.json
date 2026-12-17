@@ -2516,10 +2516,10 @@
    "c_file": "libavcodec/av1_parse.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/av1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: AV1 decoder (av1.rs + av1_tables.rs): OBU parsing, sequence/frame headers, tile groups, spec symbol decoder with full default CDFs and adaptation, all partitions/block sizes, intra (13 modes, filter-intra, palette, CFL), inter (single+compound, OBMC, warped motion, inter-intra/wedge masks, temporal MV prediction, full MV stack), all transforms, loop filter, CDEF, superres, loop restoration (Wiener + SGR). Oracle: 4 fixtures (keyframes, -g 5 inter, 66x50 odd, 10-bit) all frames PIXEL-EXACT per plane; further streams verified in dev (palette/CFL/tx64/CDEF/restoration/multi-tile/128 SB/low-delay). Limits: 4:2:2/4:4:4/mono/12-bit, intra block copy, quantizer matrices and film-grain synthesis PATCHWELCOME; lossless decodes but is not yet bit-exact; one 128x96 cpu-used 2 inter stream has small residuals. Traps: coeff CDFs reset only when primary_ref_frame == NONE; single-ref CDF order p1..p6; cdef sec_strength 3 remapped to 4; MI arrays must be superblock-padded."
   },
   {
    "c_file": "libavcodec/av1_parser.c",
@@ -2534,10 +2534,10 @@
    "c_file": "libavcodec/av1dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/av1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: AV1 decoder (av1.rs + av1_tables.rs): OBU parsing, sequence/frame headers, tile groups, spec symbol decoder with full default CDFs and adaptation, all partitions/block sizes, intra (13 modes, filter-intra, palette, CFL), inter (single+compound, OBMC, warped motion, inter-intra/wedge masks, temporal MV prediction, full MV stack), all transforms, loop filter, CDEF, superres, loop restoration (Wiener + SGR). Oracle: 4 fixtures (keyframes, -g 5 inter, 66x50 odd, 10-bit) all frames PIXEL-EXACT per plane; further streams verified in dev (palette/CFL/tx64/CDEF/restoration/multi-tile/128 SB/low-delay). Limits: 4:2:2/4:4:4/mono/12-bit, intra block copy, quantizer matrices and film-grain synthesis PATCHWELCOME; lossless decodes but is not yet bit-exact; one 128x96 cpu-used 2 inter stream has small residuals. Traps: coeff CDFs reset only when primary_ref_frame == NONE; single-ref CDF order p1..p6; cdef sec_strength 3 remapped to 4; MI arrays must be superblock-padded."
   },
   {
    "c_file": "libavcodec/avcodec.c",
@@ -3515,19 +3515,19 @@
    "c_file": "libavcodec/cbs_av1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/av1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: AV1 decoder (av1.rs + av1_tables.rs): OBU parsing, sequence/frame headers, tile groups, spec symbol decoder with full default CDFs and adaptation, all partitions/block sizes, intra (13 modes, filter-intra, palette, CFL), inter (single+compound, OBMC, warped motion, inter-intra/wedge masks, temporal MV prediction, full MV stack), all transforms, loop filter, CDEF, superres, loop restoration (Wiener + SGR). Oracle: 4 fixtures (keyframes, -g 5 inter, 66x50 odd, 10-bit) all frames PIXEL-EXACT per plane; further streams verified in dev (palette/CFL/tx64/CDEF/restoration/multi-tile/128 SB/low-delay). Limits: 4:2:2/4:4:4/mono/12-bit, intra block copy, quantizer matrices and film-grain synthesis PATCHWELCOME; lossless decodes but is not yet bit-exact; one 128x96 cpu-used 2 inter stream has small residuals. Traps: coeff CDFs reset only when primary_ref_frame == NONE; single-ref CDF order p1..p6; cdef sec_strength 3 remapped to 4; MI arrays must be superblock-padded."
   },
   {
    "c_file": "libavcodec/cbs_av1_syntax_template.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/av1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: AV1 decoder (av1.rs + av1_tables.rs): OBU parsing, sequence/frame headers, tile groups, spec symbol decoder with full default CDFs and adaptation, all partitions/block sizes, intra (13 modes, filter-intra, palette, CFL), inter (single+compound, OBMC, warped motion, inter-intra/wedge masks, temporal MV prediction, full MV stack), all transforms, loop filter, CDEF, superres, loop restoration (Wiener + SGR). Oracle: 4 fixtures (keyframes, -g 5 inter, 66x50 odd, 10-bit) all frames PIXEL-EXACT per plane; further streams verified in dev (palette/CFL/tx64/CDEF/restoration/multi-tile/128 SB/low-delay). Limits: 4:2:2/4:4:4/mono/12-bit, intra block copy, quantizer matrices and film-grain synthesis PATCHWELCOME; lossless decodes but is not yet bit-exact; one 128x96 cpu-used 2 inter stream has small residuals. Traps: coeff CDFs reset only when primary_ref_frame == NONE; single-ref CDF order p1..p6; cdef sec_strength 3 remapped to 4; MI arrays must be superblock-padded."
   },
   {
    "c_file": "libavcodec/cbs_bsf.c",

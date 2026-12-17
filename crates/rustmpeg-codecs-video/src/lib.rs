@@ -160,6 +160,7 @@ pub mod rawvideo;
 pub mod utvideo;
 pub mod a64multi_enc;
 pub mod aic;
+pub mod av1;
 
 pub use aliaspix::AliasPixDecoder;
 pub use ansi::AnsiDecoder;
