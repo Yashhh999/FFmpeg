@@ -2879,3 +2879,7 @@
 ## wave-77 - MPEG-1/2 encoder (2026-12-18)
 - [DONE] mpeg12enc.c -> mpeg12enc.rs. 10 fixtures BYTE-IDENTICAL (MPEG-1/2, q5/500k, bf 0/2, g1/g12, 4:2:2, P-only), 8 prefix-identical with the exact divergence offset (oracle SIMD simple IDCT vs the C reference we follow).
 - Traps: encode_block goto next_coef, ff_inverse[q<<1], permuted quant matrix, psignw keeps zeros, MPEG-1 (v-1)|1, MPEG-2 always writes per-row slice headers.
+
+## wave-77 - video codecs batch: MVC1/2, QPEG, SMC, VQA (2026-12-18)
+- [DONE] mvcdec.c, qpeg.c, smc.c, vqavideo.c -> codecs-video. 12 oracle tests; embedded prefixes exact, full FATE samples verified in dev (80/80, 60/60, 120/120, 100/100, 38/38, 11/11).
+- Traps: SMC per-frame local color indices; MVC BottomUp flips only MVC2; QPEG dest-stride row copy; VQA chunk parity skip and VQA3 cross-frame state.

@@ -9761,10 +9761,10 @@
    "c_file": "libavcodec/mvcdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mvcdec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: MVC1/MVC2 decoders (mvcdec.rs): FATE mv samples - embedded prefixes exact (3 and 5 frames; full samples 80/80 and 60/60 in dev). Trap: BottomUp extradata flips only MVC2; MVC1 rounds dims up, MVC2 down. Never-panic truncation."
   },
   {
    "c_file": "libavcodec/mvha.c",
@@ -11138,10 +11138,10 @@
    "c_file": "libavcodec/qpeg.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/qpeg.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: QPEG decoder (qpeg.rs): FATE qpeg/Clock.avi - 6-frame prefix exact (100/100 in dev). Traps: the ref frame is replaced after every frame; inter rows copy with the DEST stride; bottom-up negative MV indexing. Never-panic truncation."
   },
   {
    "c_file": "libavcodec/qpel_template.c",
@@ -12344,10 +12344,10 @@
    "c_file": "libavcodec/smc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/smc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: SMC decoder (smc.rs): FATE smc/cass_schi.qt - 8-frame prefix exact incl. palette (120/120 in dev). Traps: color_pair_index/quad/octet are function-local (reset per frame) while tables persist; ADVANCE_BLOCK uses the post-decremented counter. Palette is packet side data."
   },
   {
    "c_file": "libavcodec/smcenc.c",
@@ -14126,10 +14126,10 @@
    "c_file": "libavcodec/vqavideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vqavideo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: Westwood VQA v1/v2/v3 decoder (vqavideo.rs): FATE samples - VQA2 10-frame and VQA3 11-frame prefixes exact (38/38, 11/11 in dev). Traps: chunks skipped by size + (size&1); decode_format80 relative streams start with 0x00; VQA3 reuses codebook state across frames. Never-panic truncation."
   },
   {
    "c_file": "libavcodec/vqcdec.c",
