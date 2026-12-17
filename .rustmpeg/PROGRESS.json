@@ -24611,10 +24611,10 @@
    "c_file": "libavformat/mxfenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mxf/src/mxfenc.rs (MxfMuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: MXF muxer (mxfenc.c): OP1a + OPAtom, lazy header on first packet, header/index/footer partitions, RIP, KLV fill, primer pack, UMID (time-seeded xorshift; zeroed with bitexact), patch_header via recorded MxfPatch writes, mxf_interleave incl. trailing-edit-unit purge. Oracle: 17 tests; 15 remuxes BYTE-IDENTICAL (mpeg2, A/V pcm16/24, DV, OPAtom pcm, jpeg2000, 300-frame long, ffv1, prores, dnxhd, metadata/signal/tapes/timecode variants). Limit: non-default mxf_audio_edit_rate is not byte-identical (pcm_rechunk bsf missing) but its tags are asserted. Traps: audio-only OP1a impossible upstream; CLI drops creation_time/company/product metadata; primer size depends on unused tags; AV_RB32 key+13 OOB read."
   },
   {
    "c_file": "libavformat/mxg.c",

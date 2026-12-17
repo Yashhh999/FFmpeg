@@ -2857,3 +2857,8 @@
 ## wave-75 - filter batch 23: cropdetect/fieldhint/freezedetect/greyedge/il (2026-12-18)
 - [DONE] vf_cropdetect.c, vf_fieldhint.c, vf_freezedetect.c, vf_colorconstancy.c, vf_il.c -> filters23.rs. 7 oracle tests (46 fixtures) exact.
 - Traps: greyedge INDEX_DST == INDEX_NORM aliasing; freezedetect updates its reference from the LOCAL frozen; fieldhint counter asymmetry and EOF drain; cropdetect negative crop arithmetic; duration bare numbers are seconds while the default is microseconds.
+
+## wave-75 - MXF muxer (2026-12-18)
+- [DONE] mxfenc.c -> formats-mxf/src/mxfenc.rs. 15 remuxes BYTE-IDENTICAL (OP1a/OPAtom, mpeg2, A/V, DV, j2k, 300-frame, ffv1, prores, dnxhd, metadata variants).
+- Traps: header is lazy (written on the first packet); patch_header records writes at earlier offsets; CLI drops creation_time/company/product metadata; primer size shifts everything; AV_RB32(key+13) OOB read ported as the observable value.
+- Limit: non-default mxf_audio_edit_rate needs pcm_rechunk (tags asserted, bytes differ).
