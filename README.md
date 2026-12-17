@@ -11,8 +11,27 @@ Upstream pinned at `FFmpeg/FFmpeg@6f15ff6` (2026-12-14). Registry of all
 4,008 tracked files (3,557 C + 420 asm + extras):
 [`.rustmpeg/PROGRESS.json`](.rustmpeg/PROGRESS.json). Progress is tracked
 per-file there; only modules with passing oracle/known-answer tests are
-marked `DONE` (see `done_rule` in that file) — the full 1:1 rewrite is a
+marked `DONE` (see `done_rule` in that file) - the full 1:1 rewrite is a
 multi-wave effort and most registry entries are still `PENDING`.
+
+## Built with SubQ Savant
+
+This rewrite is developed with **SubQ Savant**, an agent model with a
+**4M-token context window**, used two ways:
+
+- **One long-lived orchestrator** that holds the whole project in context -
+  the 4,008-entry registry, the journal of upstream traps, wave history,
+  in-flight reports, commit state and the conventions of every crate - and
+  makes cross-crate decisions without losing earlier ones.
+- **Parallel subagent swarms**: each wave dispatches up to ~10 specialists
+  at once on disjoint modules (one crate and one file set per agent, its own
+  scratch directory), each instructed to port a specific set of C files
+  literally and prove it with hermetic oracle tests. The orchestrator
+  independently re-runs every oracle, checks for `todo!()`/`unsafe`, updates
+  `.rustmpeg/PROGRESS.json` and `.rustmpeg/JOURNAL.md`, commits and pushes,
+  then refills the freed slots with the next tasks. The huge context is what
+  keeps hundreds of ports consistent across waves while the swarm scales
+  horizontally.
 
 ## Status
 
