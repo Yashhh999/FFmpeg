@@ -13991,10 +13991,10 @@
    "c_file": "libavcodec/vp9.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-64: VP9 decoder PARTIAL (codecs-video/src/vp9.rs + vp9_tables.rs): keyframes/ intra-only profile 0 8-bit 4:2:0 pixel-exact (64x48, 66x50 odd, lossless, multi-tile, superframes); inter frames implemented (ref slots, compound, MV pred, segmentation, subpel MC, loop filter, coeff) but block-level divergence after frame 2 of the mixed stream. DSP verified 688/688 vectors against compiled C (predictors, transforms, loop filter, MC). PATCHWELCOME for profile 1/2, show_existing_frame, scaled refs. Stays PENDING until inter frames are exact."
+   "rust_module": "rustmpeg-codecs-video/src/vp9.rs (Vp9Decoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-65: VP9 decoder now PIXEL-EXACT for profile 0 8-bit 4:2:0 across keyframes and inter frames: vp9_g5 5/5, vp9_g10 50/50, vp9_scenecut 50/50, vp9_fp0 25/25 (probability adaptation), odd size, lossless, multi-tile, superframes - 11 oracle tests. Fixed: inter compressed-header probability updates were never parsed; missing counts/adapt_probs; inter above/left mode context seeded with NEARESTMV; fill_mv stale local block; NEWMV sb=-1; chroma MC mx factor (1<<!ss_h); chroma intra_pred_data row >> ss_v; above_mv_ctx persistence. Remaining limits (PATCHWELCOME): show_existing_frame, scaled reference frames, non-profile-0."
   },
   {
    "c_file": "libavcodec/vp9_mc_template.c",
@@ -14027,10 +14027,10 @@
    "c_file": "libavcodec/vp9data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-64: partially covered by the VP9 decoder port (vp9.rs); not yet marked DONE."
+   "rust_module": "rustmpeg-codecs-video/src/vp9_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64/65: VP9 static tables (vp9data.c/.h) transcribed into vp9_tables.rs; exercised by the 11 pixel-exact oracle tests."
   },
   {
    "c_file": "libavcodec/vp9dsp.c",
@@ -14039,7 +14039,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-64: partially covered by the VP9 decoder port (vp9.rs); not yet marked DONE."
+   "notes": "wave-64: the scalar VP9 DSP kernels live inside vp9.rs and were verified 688/688 against compiled C vp9dsp_template.c in scratch, but they are not a separate registered module; left PENDING."
   },
   {
    "c_file": "libavcodec/vp9dsp_10bpp.c",

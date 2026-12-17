@@ -7,12 +7,10 @@
 //!
 //! Covered (all pixel-exact): profile 0 / 8-bit / 4:2:0 key frames, including
 //! the odd 66x50 size, lossless (WHT) frames, all intra predictors, all
-//! transform sizes, segmentation and the loop filter.
+//! transform sizes, segmentation and the loop filter; inter frames with MV
+//! prediction, subpel MC, compound-capable reconstruction, reference
+//! refresh, prev-frame MVs and probability adaptation.
 //!
-//! Inter frames are decoded (single reference, MV prediction, subpel MC,
-//! compound-capable reconstruction); the first three frames of the `-g 5`
-//! fixture are pixel-exact.  Frames 3-4 of that fixture still differ and are
-//! documented as a known limitation (see the module docs in `vp9.rs`).
 //! Profile 1 (4:4:4) and profile 2 (10-bit) streams are rejected with
 //! AVERROR_PATCHWELCOME.
 
@@ -129,8 +127,7 @@ fn vp9_lossless() {
     assert_eq!(maxes, vec![0; 5]);
 }
 
-/// `-g 5` keyframe + inter frames.  The keyframe and first two inter frames
-/// are pixel-exact; frames 3-4 are a documented limitation.
+/// `-g 5` keyframe + inter frames, all pixel-exact.
 #[test]
 fn vp9_inter_frames() {
     let maxes = decode_fixture(
@@ -138,8 +135,42 @@ fn vp9_inter_frames() {
         include_str!("vp9/vp9_g5_ref.hex"),
     )
     .expect("decode");
-    assert_eq!(maxes.len(), 5);
-    assert_eq!(&maxes[..3], &[0, 0, 0], "inter frames must be pixel-exact");
+    assert_eq!(maxes, vec![0; 5]);
+}
+
+/// 2 s of testsrc2 at 96x64, `-g 10`: 5 keyframes and 45 inter frames,
+/// exercising reference refresh, prev-frame MVs and multi-SB frames.
+#[test]
+fn vp9_inter_g10() {
+    let maxes = decode_fixture(
+        include_str!("vp9/vp9_g10_pkts.hex"),
+        include_str!("vp9/vp9_g10_ref.hex"),
+    )
+    .expect("decode");
+    assert_eq!(maxes, vec![0; 50]);
+}
+
+/// 2 s at 96x64 with a hard scene cut in the middle (testsrc2 -> smptebars).
+#[test]
+fn vp9_scenecut() {
+    let maxes = decode_fixture(
+        include_str!("vp9/vp9_scenecut_pkts.hex"),
+        include_str!("vp9/vp9_scenecut_ref.hex"),
+    )
+    .expect("decode");
+    assert_eq!(maxes, vec![0; 50]);
+}
+
+/// `-frame-parallel 0` stream: FFmpeg adapts the probability model from the
+/// collected symbol counts after every frame (`ff_vp9_adapt_probs`).
+#[test]
+fn vp9_prob_adaptation() {
+    let maxes = decode_fixture(
+        include_str!("vp9/vp9_fp0_pkts.hex"),
+        include_str!("vp9/vp9_fp0_ref.hex"),
+    )
+    .expect("decode");
+    assert_eq!(maxes, vec![0; 25]);
 }
 
 #[test]

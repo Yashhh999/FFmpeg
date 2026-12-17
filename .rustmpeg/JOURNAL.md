@@ -2673,3 +2673,7 @@
 ## wave-65 - VAG/OMA/AA3 demuxers (2026-12-17)
 - [DONE] vag.c, omadec.c + oma.c -> formats-raw. 41 fixtures vs ffprobe 9.1 (incl. a real Sony OMA sample). aa3.c does not exist upstream (handled by OMA).
 - Traps: VAG marker is MKTAG VAGp read LE and the seek past EOF reads 0; OMA short EA3 returns -1 not INVALIDDATA, WMA tags ENOSYS; AAL leaves dts unset; av_get_packet short => CORRUPT but zero read => EOF. Encrypted OMA rejected (no DES in the workspace).
+
+## wave-65 - VP9 inter frames fixed (2026-12-17)
+- [DONE] vp9.c: all 11 oracle tests pixel-exact (g5 5/5, g10 50/50, scenecut 50/50, frame-parallel 25/25, keyframes, odd size, lossless).
+- Root causes: inter compressed header probability updates were never parsed; no counts/adapt_probs; wrong inter above/left mode context seeding (NEARESTMV); fill_mv wrote to td.b while decode_mode used a local copy; NEWMV passed the real sb instead of -1; chroma MC doubled the MV for 4:2:0; chroma intra_pred_data backup row not >> ss_v; above_mv_ctx reset every frame.

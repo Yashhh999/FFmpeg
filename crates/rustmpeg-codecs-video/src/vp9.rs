@@ -17,17 +17,16 @@
 //! segmentation, loop filter, all block/transform sizes, lossless WHT,
 //! superframe parsing, multiple tiles).
 //!
-//! Pixel-exact against the FFmpeg 9.1 reference for all key-frame fixtures
-//! (64x48, odd 66x50, lossless) and the first three frames of the `-g 5`
-//! inter fixture.
+//! Pixel-exact against the FFmpeg 9.1 reference on every YUV420 plane of
+//! every frame for all VP9 oracle fixtures: key frames (64x48, odd 66x50,
+//! lossless), inter frames (`-g 5`, a 2 s `-g 10` stream, a scene-cut stream,
+//! `-frame-parallel 0` probability adaptation, error-resilient and lossless
+//! inter frames, 320x192 and 640x360 multi-tile streams).
 //!
 //! Limits (rejected or documented):
 //!   * other profiles/bit depths/chroma subsampling -> AVERROR_PATCHWELCOME
 //!   * show_existing_frame -> AVERROR_PATCHWELCOME
 //!   * scaled reference frames -> AVERROR_PATCHWELCOME
-//!   * inter frames after the third frame of the `-g 5` oracle fixture are
-//!     not yet pixel-exact (block-level divergence; the decoder keeps going
-//!     without panics).
 //!
 //! Single-threaded: the output is bit-identical to FFmpeg's C reference
 //! (threading only reorders work).
@@ -447,6 +446,80 @@ impl Default for FilterLut {
     }
 }
 
+/// Per-component MV probability counts (`VP9TileData.counts.mv_comp[]`).
+#[derive(Clone, Copy)]
+pub struct MvCompCounts {
+    pub sign: [u32; 2],
+    pub classes: [u32; 11],
+    pub class0: [u32; 2],
+    pub bits: [[u32; 2]; 10],
+    pub class0_fp: [[u32; 4]; 2],
+    pub fp: [u32; 4],
+    pub class0_hp: [u32; 2],
+    pub hp: [u32; 2],
+}
+
+impl Default for MvCompCounts {
+    fn default() -> Self {
+        Self {
+            sign: [0; 2],
+            classes: [0; 11],
+            class0: [0; 2],
+            bits: [[0; 2]; 10],
+            class0_fp: [[0; 4]; 2],
+            fp: [0; 4],
+            class0_hp: [0; 2],
+            hp: [0; 2],
+        }
+    }
+}
+
+/// `VP9TileData.counts` (symbol counts for probability adaptation).
+#[derive(Clone, Copy)]
+pub struct Counts {
+    pub y_mode: [[u32; 10]; 4],
+    pub uv_mode: [[u32; 10]; 10],
+    pub filter: [[u32; 3]; 4],
+    pub mv_mode: [[u32; 4]; 7],
+    pub intra: [[u32; 2]; 4],
+    pub comp: [[u32; 2]; 5],
+    pub single_ref: [[[u32; 2]; 2]; 5],
+    pub comp_ref: [[u32; 2]; 5],
+    pub tx32p: [[u32; 4]; 2],
+    pub tx16p: [[u32; 3]; 2],
+    pub tx8p: [[u32; 2]; 2],
+    pub skip: [[u32; 2]; 3],
+    pub mv_joint: [u32; 4],
+    pub mv_comp: [MvCompCounts; 2],
+    pub partition: [[[u32; 4]; 4]; 4],
+    pub coef: [[[[[[u32; 3]; 6]; 6]; 2]; 2]; 4],
+    pub eob: [[[[[[u32; 2]; 6]; 6]; 2]; 2]; 4],
+}
+
+impl Default for Counts {
+    fn default() -> Self {
+        Self {
+            y_mode: [[0; 10]; 4],
+            uv_mode: [[0; 10]; 10],
+            filter: [[0; 3]; 4],
+            mv_mode: [[0; 4]; 7],
+            intra: [[0; 2]; 4],
+            comp: [[0; 2]; 5],
+            single_ref: [[[0; 2]; 2]; 5],
+            comp_ref: [[0; 2]; 5],
+            tx32p: [[0; 4]; 2],
+            tx16p: [[0; 3]; 2],
+            tx8p: [[0; 2]; 2],
+            skip: [[0; 2]; 3],
+            mv_joint: [0; 4],
+            mv_comp: [MvCompCounts::default(); 2],
+            partition: [[[0; 4]; 4]; 4],
+            coef: [[[[[[0; 3]; 6]; 6]; 2]; 2]; 4],
+            eob: [[[[[[0; 2]; 6]; 6]; 2]; 2]; 4],
+        }
+    }
+}
+
 // ============================================================================
 // Bit reader (get_bits.h semantics: MSB-first, overread returns zero bits)
 // ============================================================================
@@ -692,6 +765,242 @@ const INV_MAP_TABLE: [u8; 255] = [
     220, 221, 222, 223, 224, 225, 226, 227, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238,
     239, 240, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 253,
 ];
+
+/// `adapt_prob` (vp9prob.c).
+fn adapt_prob(p: &mut u8, ct0: u32, ct1: u32, max_count: u32, update_factor: u32) {
+    let ct = ct0 + ct1;
+    if ct == 0 {
+        return;
+    }
+    let n = max_count.min(ct);
+    let update_factor = (update_factor * n) / max_count;
+    let p1 = i32::from(*p);
+    let p2 = ((((ct0 as i64) << 8) + i64::from(ct >> 1)) / i64::from(ct)) as i32;
+    let p2 = p2.clamp(1, 255);
+    *p = (p1 + (((p2 - p1) * update_factor as i32 + 128) >> 8)) as u8;
+}
+
+impl DecCtx {
+    /// `ff_vp9_adapt_probs` (vp9prob.c).
+    fn adapt_probs(&mut self, counts: &Counts) {
+        let cidx = self.h.framectxid as usize;
+        let uf: u32 = if self.h.keyframe || self.h.intraonly || !self.last_keyframe {
+            112
+        } else {
+            128
+        };
+
+        // coefficients
+        for i in 0..4 {
+            for j in 0..2 {
+                for k in 0..2 {
+                    for l in 0..6 {
+                        for m in 0..6 {
+                            if l == 0 && m >= 3 {
+                                break;
+                            }
+                            let pp = &mut self.prob_ctx[cidx].coef[i][j][k][l][m];
+                            let e = &counts.eob[i][j][k][l][m];
+                            let c = &counts.coef[i][j][k][l][m];
+                            adapt_prob(&mut pp[0], e[0], e[1], 24, uf);
+                            adapt_prob(&mut pp[1], c[0], c[1] + c[2], 24, uf);
+                            adapt_prob(&mut pp[2], c[1], c[2], 24, uf);
+                        }
+                    }
+                }
+            }
+        }
+
+        let p = &mut self.prob_ctx[cidx].p;
+        if self.h.keyframe || self.h.intraonly {
+            p.skip = self.prob.p.skip;
+            p.tx32p = self.prob.p.tx32p;
+            p.tx16p = self.prob.p.tx16p;
+            p.tx8p = self.prob.p.tx8p;
+            return;
+        }
+
+        // skip flag
+        for i in 0..3 {
+            adapt_prob(&mut p.skip[i], counts.skip[i][0], counts.skip[i][1], 20, 128);
+        }
+
+        // intra/inter flag
+        for i in 0..4 {
+            adapt_prob(&mut p.intra[i], counts.intra[i][0], counts.intra[i][1], 20, 128);
+        }
+
+        // comppred flag
+        if self.h.comppredmode == PRED_SWITCHABLE {
+            for i in 0..5 {
+                adapt_prob(&mut p.comp[i], counts.comp[i][0], counts.comp[i][1], 20, 128);
+            }
+        }
+
+        // reference frames
+        if self.h.comppredmode != PRED_SINGLEREF {
+            for i in 0..5 {
+                adapt_prob(&mut p.comp_ref[i], counts.comp_ref[i][0], counts.comp_ref[i][1], 20, 128);
+            }
+        }
+
+        if self.h.comppredmode != PRED_COMPREF {
+            for i in 0..5 {
+                let pp = &mut p.single_ref[i];
+                let c = &counts.single_ref[i];
+                adapt_prob(&mut pp[0], c[0][0], c[0][1], 20, 128);
+                adapt_prob(&mut pp[1], c[1][0], c[1][1], 20, 128);
+            }
+        }
+
+        // block partitioning
+        for i in 0..4 {
+            for j in 0..4 {
+                let pp = &mut p.partition[i][j];
+                let c = &counts.partition[i][j];
+                adapt_prob(&mut pp[0], c[0], c[1] + c[2] + c[3], 20, 128);
+                adapt_prob(&mut pp[1], c[1], c[2] + c[3], 20, 128);
+                adapt_prob(&mut pp[2], c[2], c[3], 20, 128);
+            }
+        }
+
+        // tx size
+        if self.h.txfmmode == TX_SWITCHABLE {
+            for i in 0..2 {
+                let c16 = &counts.tx16p[i];
+                let c32 = &counts.tx32p[i];
+                adapt_prob(&mut p.tx8p[i], counts.tx8p[i][0], counts.tx8p[i][1], 20, 128);
+                adapt_prob(&mut p.tx16p[i][0], c16[0], c16[1] + c16[2], 20, 128);
+                adapt_prob(&mut p.tx16p[i][1], c16[1], c16[2], 20, 128);
+                adapt_prob(&mut p.tx32p[i][0], c32[0], c32[1] + c32[2] + c32[3], 20, 128);
+                adapt_prob(&mut p.tx32p[i][1], c32[1], c32[2] + c32[3], 20, 128);
+                adapt_prob(&mut p.tx32p[i][2], c32[2], c32[3], 20, 128);
+            }
+        }
+
+        // interpolation filter
+        if self.h.filtermode == FILTER_SWITCHABLE {
+            for i in 0..4 {
+                let pp = &mut p.filter[i];
+                let c = &counts.filter[i];
+                adapt_prob(&mut pp[0], c[0], c[1] + c[2], 20, 128);
+                adapt_prob(&mut pp[1], c[1], c[2], 20, 128);
+            }
+        }
+
+        // inter modes
+        for i in 0..7 {
+            let pp = &mut p.mv_mode[i];
+            let c = &counts.mv_mode[i];
+            adapt_prob(&mut pp[0], c[2], c[1] + c[0] + c[3], 20, 128);
+            adapt_prob(&mut pp[1], c[0], c[1] + c[3], 20, 128);
+            adapt_prob(&mut pp[2], c[1], c[3], 20, 128);
+        }
+
+        // mv joints
+        {
+            let pp = &mut p.mv_joint;
+            let c = &counts.mv_joint;
+            adapt_prob(&mut pp[0], c[0], c[1] + c[2] + c[3], 20, 128);
+            adapt_prob(&mut pp[1], c[1], c[2] + c[3], 20, 128);
+            adapt_prob(&mut pp[2], c[2], c[3], 20, 128);
+        }
+
+        // mv components
+        for i in 0..2 {
+            adapt_prob(&mut p.mv_comp[i].sign, counts.mv_comp[i].sign[0], counts.mv_comp[i].sign[1], 20, 128);
+
+            let pp = &mut p.mv_comp[i].classes;
+            let c = &counts.mv_comp[i].classes;
+            let mut sum = c[1] + c[2] + c[3] + c[4] + c[5] + c[6] + c[7] + c[8] + c[9] + c[10];
+            adapt_prob(&mut pp[0], c[0], sum, 20, 128);
+            sum -= c[1];
+            adapt_prob(&mut pp[1], c[1], sum, 20, 128);
+            sum -= c[2] + c[3];
+            adapt_prob(&mut pp[2], c[2] + c[3], sum, 20, 128);
+            adapt_prob(&mut pp[3], c[2], c[3], 20, 128);
+            sum -= c[4] + c[5];
+            adapt_prob(&mut pp[4], c[4] + c[5], sum, 20, 128);
+            adapt_prob(&mut pp[5], c[4], c[5], 20, 128);
+            sum -= c[6];
+            adapt_prob(&mut pp[6], c[6], sum, 20, 128);
+            adapt_prob(&mut pp[7], c[7] + c[8], c[9] + c[10], 20, 128);
+            adapt_prob(&mut pp[8], c[7], c[8], 20, 128);
+            adapt_prob(&mut pp[9], c[9], c[10], 20, 128);
+
+            adapt_prob(&mut p.mv_comp[i].class0, counts.mv_comp[i].class0[0], counts.mv_comp[i].class0[1], 20, 128);
+            let pp = &mut p.mv_comp[i].bits;
+            let c2 = &counts.mv_comp[i].bits;
+            for j in 0..10 {
+                adapt_prob(&mut pp[j], c2[j][0], c2[j][1], 20, 128);
+            }
+
+            for j in 0..2 {
+                let pp = &mut p.mv_comp[i].class0_fp[j];
+                let c = &counts.mv_comp[i].class0_fp[j];
+                adapt_prob(&mut pp[0], c[0], c[1] + c[2] + c[3], 20, 128);
+                adapt_prob(&mut pp[1], c[1], c[2] + c[3], 20, 128);
+                adapt_prob(&mut pp[2], c[2], c[3], 20, 128);
+            }
+            let pp = &mut p.mv_comp[i].fp;
+            let c = &counts.mv_comp[i].fp;
+            adapt_prob(&mut pp[0], c[0], c[1] + c[2] + c[3], 20, 128);
+            adapt_prob(&mut pp[1], c[1], c[2] + c[3], 20, 128);
+            adapt_prob(&mut pp[2], c[2], c[3], 20, 128);
+
+            if self.h.highprecisionmvs {
+                adapt_prob(&mut p.mv_comp[i].class0_hp, counts.mv_comp[i].class0_hp[0], counts.mv_comp[i].class0_hp[1], 20, 128);
+                adapt_prob(&mut p.mv_comp[i].hp, counts.mv_comp[i].hp[0], counts.mv_comp[i].hp[1], 20, 128);
+            }
+        }
+
+        // y intra modes
+        for i in 0..4 {
+            let pp = &mut p.y_mode[i];
+            let c = &counts.y_mode[i];
+            let mut sum = c[0] + c[1] + c[3] + c[4] + c[5] + c[6] + c[7] + c[8] + c[9];
+            adapt_prob(&mut pp[0], c[DC_PRED as usize], sum, 20, 128);
+            sum -= c[TM_VP8_PRED as usize];
+            adapt_prob(&mut pp[1], c[TM_VP8_PRED as usize], sum, 20, 128);
+            sum -= c[VERT_PRED as usize];
+            adapt_prob(&mut pp[2], c[VERT_PRED as usize], sum, 20, 128);
+            let mut s2 = c[HOR_PRED as usize] + c[DIAG_DOWN_RIGHT_PRED as usize] + c[VERT_RIGHT_PRED as usize];
+            sum -= s2;
+            adapt_prob(&mut pp[3], s2, sum, 20, 128);
+            s2 -= c[HOR_PRED as usize];
+            adapt_prob(&mut pp[4], c[HOR_PRED as usize], s2, 20, 128);
+            adapt_prob(&mut pp[5], c[DIAG_DOWN_RIGHT_PRED as usize], c[VERT_RIGHT_PRED as usize], 20, 128);
+            sum -= c[DIAG_DOWN_LEFT_PRED as usize];
+            adapt_prob(&mut pp[6], c[DIAG_DOWN_LEFT_PRED as usize], sum, 20, 128);
+            sum -= c[VERT_LEFT_PRED as usize];
+            adapt_prob(&mut pp[7], c[VERT_LEFT_PRED as usize], sum, 20, 128);
+            adapt_prob(&mut pp[8], c[HOR_DOWN_PRED as usize], c[HOR_UP_PRED as usize], 20, 128);
+        }
+
+        // uv intra modes
+        for i in 0..10 {
+            let pp = &mut p.uv_mode[i];
+            let c = &counts.uv_mode[i];
+            let mut sum = c[0] + c[1] + c[3] + c[4] + c[5] + c[6] + c[7] + c[8] + c[9];
+            adapt_prob(&mut pp[0], c[DC_PRED as usize], sum, 20, 128);
+            sum -= c[TM_VP8_PRED as usize];
+            adapt_prob(&mut pp[1], c[TM_VP8_PRED as usize], sum, 20, 128);
+            sum -= c[VERT_PRED as usize];
+            adapt_prob(&mut pp[2], c[VERT_PRED as usize], sum, 20, 128);
+            let mut s2 = c[HOR_PRED as usize] + c[DIAG_DOWN_RIGHT_PRED as usize] + c[VERT_RIGHT_PRED as usize];
+            sum -= s2;
+            adapt_prob(&mut pp[3], s2, sum, 20, 128);
+            s2 -= c[HOR_PRED as usize];
+            adapt_prob(&mut pp[4], c[HOR_PRED as usize], s2, 20, 128);
+            adapt_prob(&mut pp[5], c[DIAG_DOWN_RIGHT_PRED as usize], c[VERT_RIGHT_PRED as usize], 20, 128);
+            sum -= c[DIAG_DOWN_LEFT_PRED as usize];
+            adapt_prob(&mut pp[6], c[DIAG_DOWN_LEFT_PRED as usize], sum, 20, 128);
+            sum -= c[VERT_LEFT_PRED as usize];
+            adapt_prob(&mut pp[7], c[VERT_LEFT_PRED as usize], sum, 20, 128);
+            adapt_prob(&mut pp[8], c[HOR_DOWN_PRED as usize], c[HOR_UP_PRED as usize], 20, 128);
+        }
+    }
+}
 
 /// Differential forward probability update.
 fn update_prob(c: &mut VpxRangeCoder, p: i32) -> u8 {
@@ -2358,6 +2667,9 @@ pub struct TileData {
 
     pub b: Vp9Block,
 
+    /// Symbol counts for probability adaptation (`VP9TileData.counts`).
+    pub counts: Counts,
+
     // coefficient buffers for one block
     pub block: [i16; 64 * 64],
     pub uvblock: [[i16; 32 * 32]; 2],
@@ -2391,6 +2703,7 @@ impl Default for TileData {
             min_mv: Mv::default(),
             max_mv: Mv::default(),
             b: Vp9Block::default(),
+            counts: Counts::default(),
             block: [0; 64 * 64],
             uvblock: [[0; 32 * 32]; 2],
             eob: [0; 16 * 16],
@@ -2437,6 +2750,8 @@ fn decode_coeffs_b_generic(
     nb: &[[i16; 2]],
     band_counts: &[i16; 8],
     qmul: &[i16; 2],
+    cnt: &mut [[[u32; 3]; 6]; 6],
+    eob: &mut [[[u32; 2]; 6]; 6],
 ) -> usize {
     let mut i = 0usize;
     let mut band = 0usize;
@@ -2446,13 +2761,16 @@ fn decode_coeffs_b_generic(
     let mut cache = [0u8; 1024];
 
     'outer: loop {
-        if c.get_prob_branchy(tp[0]) == 0 {
+        let val = c.get_prob_branchy(tp[0]);
+        eob[band.min(5)][nnz][val as usize] += 1;
+        if val == 0 {
             // eob
             break;
         }
         'skip: loop {
             if c.get_prob_branchy(tp[1]) == 0 {
                 // zero token
+                cnt[band.min(5)][nnz][0] += 1;
                 band_left -= 1;
                 if band_left == 0 {
                     band += 1;
@@ -2474,66 +2792,70 @@ fn decode_coeffs_b_generic(
             let val: i32;
             if c.get_prob_branchy(tp[2]) == 0 {
                 // one
+                cnt[band.min(5)][nnz][1] += 1;
                 val = 1;
                 cache[rc] = 1;
-            } else if c.get_prob_branchy(tp[3]) == 0 {
-                // 2, 3, 4
-                if c.get_prob_branchy(tp[4]) == 0 {
-                    val = 2;
-                    cache[rc] = 2;
-                } else {
-                    val = 3 + c.get_prob(tp[5]);
-                    cache[rc] = 3;
-                }
-            } else if c.get_prob_branchy(tp[6]) == 0 {
-                // cat1/2
-                cache[rc] = 4;
-                if c.get_prob_branchy(tp[7]) == 0 {
-                    val = c.get_prob(159) + 5;
-                } else {
-                    val = (c.get_prob(165) << 1) + 7 + c.get_prob(145);
-                }
             } else {
-                // cat 3-6
-                cache[rc] = 5;
-                if c.get_prob_branchy(tp[8]) == 0 {
-                    if c.get_prob_branchy(tp[9]) == 0 {
-                        val = 11
-                            + (c.get_prob(173) << 2)
-                            + (c.get_prob(148) << 1)
-                            + c.get_prob(140);
+                cnt[band.min(5)][nnz][2] += 1;
+                if c.get_prob_branchy(tp[3]) == 0 {
+                    // 2, 3, 4
+                    if c.get_prob_branchy(tp[4]) == 0 {
+                        val = 2;
+                        cache[rc] = 2;
                     } else {
-                        val = 19
-                            + (c.get_prob(176) << 3)
-                            + (c.get_prob(155) << 2)
-                            + (c.get_prob(140) << 1)
-                            + c.get_prob(135);
+                        val = 3 + c.get_prob(tp[5]);
+                        cache[rc] = 3;
                     }
-                } else if c.get_prob_branchy(tp[10]) == 0 {
-                    val = (c.get_prob(180) << 4)
-                        + 35
-                        + (c.get_prob(157) << 3)
-                        + (c.get_prob(141) << 2)
-                        + (c.get_prob(134) << 1)
-                        + c.get_prob(130);
+                } else if c.get_prob_branchy(tp[6]) == 0 {
+                    // cat1/2
+                    cache[rc] = 4;
+                    if c.get_prob_branchy(tp[7]) == 0 {
+                        val = c.get_prob(159) + 5;
+                    } else {
+                        val = (c.get_prob(165) << 1) + 7 + c.get_prob(145);
+                    }
                 } else {
-                    let mut v = 67;
-                    // 8-bit: no extra high bit depth bits
-                    v += c.get_prob(254) << 13;
-                    v += c.get_prob(254) << 12;
-                    v += c.get_prob(254) << 11;
-                    v += c.get_prob(252) << 10;
-                    v += c.get_prob(249) << 9;
-                    v += c.get_prob(243) << 8;
-                    v += c.get_prob(230) << 7;
-                    v += c.get_prob(196) << 6;
-                    v += c.get_prob(177) << 5;
-                    v += c.get_prob(153) << 4;
-                    v += c.get_prob(140) << 3;
-                    v += c.get_prob(133) << 2;
-                    v += c.get_prob(130) << 1;
-                    v += c.get_prob(129);
-                    val = v;
+                    // cat 3-6
+                    cache[rc] = 5;
+                    if c.get_prob_branchy(tp[8]) == 0 {
+                        if c.get_prob_branchy(tp[9]) == 0 {
+                            val = 11
+                                + (c.get_prob(173) << 2)
+                                + (c.get_prob(148) << 1)
+                                + c.get_prob(140);
+                        } else {
+                            val = 19
+                                + (c.get_prob(176) << 3)
+                                + (c.get_prob(155) << 2)
+                                + (c.get_prob(140) << 1)
+                                + c.get_prob(135);
+                        }
+                    } else if c.get_prob_branchy(tp[10]) == 0 {
+                        val = (c.get_prob(180) << 4)
+                            + 35
+                            + (c.get_prob(157) << 3)
+                            + (c.get_prob(141) << 2)
+                            + (c.get_prob(134) << 1)
+                            + c.get_prob(130);
+                    } else {
+                        let mut v = 67;
+                        // 8-bit: no extra high bit depth bits
+                        v += c.get_prob(254) << 13;
+                        v += c.get_prob(254) << 12;
+                        v += c.get_prob(254) << 11;
+                        v += c.get_prob(252) << 10;
+                        v += c.get_prob(249) << 9;
+                        v += c.get_prob(243) << 8;
+                        v += c.get_prob(230) << 7;
+                        v += c.get_prob(196) << 6;
+                        v += c.get_prob(177) << 5;
+                        v += c.get_prob(153) << 4;
+                        v += c.get_prob(140) << 3;
+                        v += c.get_prob(133) << 2;
+                        v += c.get_prob(130) << 1;
+                        v += c.get_prob(129);
+                        val = v;
+                    }
                 }
             }
 
@@ -2783,6 +3105,7 @@ impl DecCtx {
         if b.skip == 0 {
             let cc = usize::from(td.left_skip_ctx[row7] + self.above_skip_ctx[col]);
             b.skip = c.get_prob(self.prob.p.skip[cc]) as u8;
+            td.counts.skip[cc][b.skip as usize] += 1;
         }
 
         // intra/inter
@@ -2805,6 +3128,7 @@ impl DecCtx {
                 0
             };
             let bit = c.get_prob(self.prob.p.intra[cc]);
+            td.counts.intra[cc][bit as usize] += 1;
             b.intra = u8::from(bit == 0);
         }
 
@@ -2845,15 +3169,18 @@ impl DecCtx {
                             b.tx += c.get_prob(self.prob.p.tx32p[cc][2]) as usize;
                         }
                     }
+                    td.counts.tx32p[cc][b.tx] += 1;
                 }
                 TX_16X16 => {
                     b.tx = c.get_prob(self.prob.p.tx16p[cc][0]) as usize;
                     if b.tx != 0 {
                         b.tx += c.get_prob(self.prob.p.tx16p[cc][1]) as usize;
                     }
+                    td.counts.tx16p[cc][b.tx] += 1;
                 }
                 TX_8X8 => {
                     b.tx = c.get_prob(self.prob.p.tx8p[cc]) as usize;
+                    td.counts.tx8p[cc][b.tx] += 1;
                 }
                 _ => {
                     b.tx = TX_4X4;
@@ -2938,15 +3265,19 @@ impl DecCtx {
             b.comp = 0;
             if b.bs > BS_8x8 {
                 b.mode[0] = c.get_tree(&INTRAMODE_TREE, &self.prob.p.y_mode[0]) as u8;
+                td.counts.y_mode[0][b.mode[0] as usize] += 1;
                 if b.bs != BS_8x4 {
                     b.mode[1] = c.get_tree(&INTRAMODE_TREE, &self.prob.p.y_mode[0]) as u8;
+                    td.counts.y_mode[0][b.mode[1] as usize] += 1;
                 } else {
                     b.mode[1] = b.mode[0];
                 }
                 if b.bs != BS_4x8 {
                     b.mode[2] = c.get_tree(&INTRAMODE_TREE, &self.prob.p.y_mode[0]) as u8;
+                    td.counts.y_mode[0][b.mode[2] as usize] += 1;
                     if b.bs != BS_8x4 {
                         b.mode[3] = c.get_tree(&INTRAMODE_TREE, &self.prob.p.y_mode[0]) as u8;
+                        td.counts.y_mode[0][b.mode[3] as usize] += 1;
                     } else {
                         b.mode[3] = b.mode[2];
                     }
@@ -2960,11 +3291,13 @@ impl DecCtx {
                 b.mode[1] = b.mode[0];
                 b.mode[2] = b.mode[0];
                 b.mode[3] = b.mode[0];
+                td.counts.y_mode[sz][b.mode[3] as usize] += 1;
             }
             b.uvmode = c.get_tree(
                 &INTRAMODE_TREE,
                 &self.prob.p.uv_mode[b.mode[3] as usize],
             ) as u8;
+            td.counts.uv_mode[b.mode[3] as usize][b.uvmode as usize] += 1;
         } else {
             // Inter block.
             if self.h.segmentation.enabled
@@ -3021,6 +3354,7 @@ impl DecCtx {
                         1
                     };
                     b.comp = c.get_prob(self.prob.p.comp[cc]) as u8;
+                    td.counts.comp[cc][b.comp as usize] += 1;
                 }
 
                 if b.comp != 0 {
@@ -3110,6 +3444,7 @@ impl DecCtx {
                         2
                     };
                     let bit = c.get_prob(self.prob.p.comp_ref[cc]) as usize;
+                    td.counts.comp_ref[cc][bit] += 1;
                     b.ref_[var_idx] = self.h.varcompref[bit];
                 } else {
                     // single reference
@@ -3162,6 +3497,7 @@ impl DecCtx {
                         cc = 2;
                     }
                     let bit = c.get_prob(self.prob.p.single_ref[cc][0]);
+                    td.counts.single_ref[cc][0][bit as usize] += 1;
                     if bit == 0 {
                         b.ref_[0] = 0;
                     } else {
@@ -3269,6 +3605,7 @@ impl DecCtx {
                             2
                         };
                         let bit = c.get_prob(self.prob.p.single_ref[cc][1]);
+                        td.counts.single_ref[cc][1][bit as usize] += 1;
                         b.ref_[0] = 1 + bit as u8;
                     }
                 }
@@ -3285,6 +3622,7 @@ impl DecCtx {
                         [td.left_mode_ctx[row7 + MV_CTX_OFF[b.bs]] as usize]
                         as usize;
                     b.mode[0] = c.get_tree(&INTER_MODE_TREE, &self.prob.p.mv_mode[cc]) as u8;
+                    td.counts.mv_mode[cc][b.mode[0] as usize - 10] += 1;
                     b.mode[1] = b.mode[0];
                     b.mode[2] = b.mode[0];
                     b.mode[3] = b.mode[0];
@@ -3309,6 +3647,7 @@ impl DecCtx {
                     3
                 };
                 filter_id = c.get_tree(&FILTER_TREE, &self.prob.p.filter[cc]) as usize;
+                td.counts.filter[cc][filter_id] += 1;
                 b.filter = FILTER_LUT[filter_id];
             } else {
                 b.filter = self.h.filtermode;
@@ -3319,20 +3658,28 @@ impl DecCtx {
                 let cc = INTER_MODE_CTX_LUT[self.above_mode_ctx[col] as usize]
                     [td.left_mode_ctx[row7] as usize] as usize;
                 b.mode[0] = c.get_tree(&INTER_MODE_TREE, &self.prob.p.mv_mode[cc]) as u8;
-                self.fill_mv(c, td, 0, b.mode[0], 0);
+                td.counts.mv_mode[cc][b.mode[0] as usize - 10] += 1;
+                let m = b.mode[0];
+                self.fill_mv(c, td, &mut b, 0, m, 0);
                 if b.bs != BS_8x4 {
                     b.mode[1] = c.get_tree(&INTER_MODE_TREE, &self.prob.p.mv_mode[cc]) as u8;
-                    self.fill_mv(c, td, 1, b.mode[1], 1);
+                    td.counts.mv_mode[cc][b.mode[1] as usize - 10] += 1;
+                    let m = b.mode[1];
+                    self.fill_mv(c, td, &mut b, 1, m, 1);
                 } else {
                     b.mode[1] = b.mode[0];
                     b.mv[1] = b.mv[0];
                 }
                 if b.bs != BS_4x8 {
                     b.mode[2] = c.get_tree(&INTER_MODE_TREE, &self.prob.p.mv_mode[cc]) as u8;
-                    self.fill_mv(c, td, 2, b.mode[2], 2);
+                    td.counts.mv_mode[cc][b.mode[2] as usize - 10] += 1;
+                    let m = b.mode[2];
+                    self.fill_mv(c, td, &mut b, 2, m, 2);
                     if b.bs != BS_8x4 {
                         b.mode[3] = c.get_tree(&INTER_MODE_TREE, &self.prob.p.mv_mode[cc]) as u8;
-                        self.fill_mv(c, td, 3, b.mode[3], 3);
+                        td.counts.mv_mode[cc][b.mode[3] as usize - 10] += 1;
+                        let m = b.mode[3];
+                        self.fill_mv(c, td, &mut b, 3, m, 3);
                     } else {
                         b.mode[3] = b.mode[2];
                         b.mv[3] = b.mv[2];
@@ -3344,7 +3691,8 @@ impl DecCtx {
                     b.mv[3] = b.mv[1];
                 }
             } else {
-                self.fill_mv(c, td, 0, b.mode[0], -1); // sb = -1
+                let m = b.mode[0];
+                self.fill_mv(c, td, &mut b, 0, m, -1); // sb = -1
                 b.mv[1] = b.mv[0];
                 b.mv[2] = b.mv[0];
                 b.mv[3] = b.mv[0];
@@ -3430,8 +3778,6 @@ impl DecCtx {
             }
         }
 
-        // fill_mv() writes into td.b directly (upstream `b` is a pointer).
-        b.mv = td.b.mv;
         td.b = b;
     }
 
@@ -3480,6 +3826,8 @@ impl DecCtx {
                         nb,
                         y_band_counts,
                         &qmul[0],
+                        &mut td.counts.coef[b.tx][0][usize::from(b.intra == 0)],
+                        &mut td.counts.eob[b.tx][0][usize::from(b.intra == 0)],
                     );
                     a[x] = u8::from(ret != 0);
                     l[y] = u8::from(ret != 0);
@@ -3528,6 +3876,8 @@ impl DecCtx {
                         uvnb,
                         uv_band_counts,
                         &qmul[1],
+                        &mut td.counts.coef[b.uvtx][1][usize::from(b.intra == 0)],
+                        &mut td.counts.eob[b.uvtx][1][usize::from(b.intra == 0)],
                     );
                     a[x] = u8::from(ret != 0);
                     l[y] = u8::from(ret != 0);
@@ -3571,13 +3921,14 @@ impl DecCtx {
             self.prob.p.partition[bl][cc]
         };
         let hbs = 4 >> bl;
+        let bp: usize;
 
         if bl == BL_8X8 {
-            let bp = c.get_tree(&PARTITION_TREE, &p) as usize;
+            bp = c.get_tree(&PARTITION_TREE, &p) as usize;
             self.decode_block(c, td, row, col, lflvl, bl, bp);
         } else if col + hbs < self.cols {
             if row + hbs < self.rows {
-                let bp = c.get_tree(&PARTITION_TREE, &p) as usize;
+                bp = c.get_tree(&PARTITION_TREE, &p) as usize;
                 match bp {
                     PARTITION_NONE => self.decode_block(c, td, row, col, lflvl, bl, bp),
                     PARTITION_H => {
@@ -3596,21 +3947,27 @@ impl DecCtx {
                     }
                 }
             } else if c.get_prob_branchy(p[1]) != 0 {
+                bp = PARTITION_SPLIT;
                 self.decode_sb(c, td, row, col, lflvl, bl + 1);
                 self.decode_sb(c, td, row, col + hbs, lflvl, bl + 1);
             } else {
-                self.decode_block(c, td, row, col, lflvl, bl, PARTITION_H);
+                bp = PARTITION_H;
+                self.decode_block(c, td, row, col, lflvl, bl, bp);
             }
         } else if row + hbs < self.rows {
             if c.get_prob_branchy(p[2]) != 0 {
+                bp = PARTITION_SPLIT;
                 self.decode_sb(c, td, row, col, lflvl, bl + 1);
                 self.decode_sb(c, td, row + hbs, col, lflvl, bl + 1);
             } else {
-                self.decode_block(c, td, row, col, lflvl, bl, PARTITION_V);
+                bp = PARTITION_V;
+                self.decode_block(c, td, row, col, lflvl, bl, bp);
             }
         } else {
+            bp = PARTITION_SPLIT;
             self.decode_sb(c, td, row, col, lflvl, bl + 1);
         }
+        td.counts.partition[bl][cc][bp] += 1;
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -4186,6 +4543,8 @@ pub struct DecCtx {
     pub mvstep: [[u8; 2]; 3],
     pub refidx_sizes: [[i32; 2]; 3],
     pub frame_no: usize,
+    /// `VP9Context.last_keyframe` (previous frame was a keyframe).
+    pub last_keyframe: bool,
 }
 
 impl DecCtx {
@@ -4233,6 +4592,7 @@ impl DecCtx {
             mvstep: [[0; 2]; 3],
             refidx_sizes: [[0; 2]; 3],
             frame_no: 0,
+            last_keyframe: false,
         }
     }
 
@@ -4279,6 +4639,7 @@ impl DecCtx {
             self.above_comp_ctx = vec![0; cols];
             self.above_ref_ctx = vec![0; cols];
             self.above_filter_ctx = vec![0; cols];
+            self.above_mv_ctx = vec![[Mv::default(); 2]; cols * 2];
             self.above_mv_ctx = vec![[Mv::default(); 2]; cols * 2];
             self.intra_pred_data = vec![0; 3 * 8 * cols];
             self.lflvl = vec![Vp9Filter::default(); sb_cols * sb_rows];
@@ -4348,6 +4709,7 @@ impl DecCtx {
             return Err(AVERROR_PATCHWELCOME);
         }
 
+        self.last_keyframe = self.h.keyframe;
         self.h.keyframe = gb.get_bits1() == 0;
         let last_invisible = self.h.invisible;
         self.h.invisible = gb.get_bits1() == 0;
@@ -4654,6 +5016,8 @@ impl DecCtx {
         }
         if self.h.keyframe || self.h.errorres || (self.h.intraonly && self.h.resetctx == 3) {
             self.prob_ctx = [ProbCtx::default(); 4];
+        } else if self.h.intraonly && self.h.resetctx == 2 {
+            self.prob_ctx[self.h.framectxid as usize] = ProbCtx::default();
         }
 
         // next 16 bits is the size of the rest of the header (arith-coded)
@@ -4771,10 +5135,149 @@ impl DecCtx {
             }
         }
 
-        // mode updates (keyframe/intra-only subset)
+        // mode updates
         for i in 0..3 {
             if c.get_prob_branchy(252) != 0 {
                 self.prob.p.skip[i] = update_prob(&mut c, i32::from(self.prob.p.skip[i]));
+            }
+        }
+        if !self.h.keyframe && !self.h.intraonly {
+            for i in 0..7 {
+                for j in 0..3 {
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.mv_mode[i][j] =
+                            update_prob(&mut c, i32::from(self.prob.p.mv_mode[i][j]));
+                    }
+                }
+            }
+
+            if self.h.filtermode == FILTER_SWITCHABLE {
+                for i in 0..4 {
+                    for j in 0..2 {
+                        if c.get_prob_branchy(252) != 0 {
+                            self.prob.p.filter[i][j] =
+                                update_prob(&mut c, i32::from(self.prob.p.filter[i][j]));
+                        }
+                    }
+                }
+            }
+
+            for i in 0..4 {
+                if c.get_prob_branchy(252) != 0 {
+                    self.prob.p.intra[i] = update_prob(&mut c, i32::from(self.prob.p.intra[i]));
+                }
+            }
+
+            if self.h.allowcompinter {
+                self.h.comppredmode = c.get_bool() as usize;
+                if self.h.comppredmode != 0 {
+                    self.h.comppredmode += c.get_bool() as usize;
+                }
+                if self.h.comppredmode == PRED_SWITCHABLE {
+                    for i in 0..5 {
+                        if c.get_prob_branchy(252) != 0 {
+                            self.prob.p.comp[i] =
+                                update_prob(&mut c, i32::from(self.prob.p.comp[i]));
+                        }
+                    }
+                }
+            } else {
+                self.h.comppredmode = PRED_SINGLEREF;
+            }
+
+            if self.h.comppredmode != PRED_COMPREF {
+                for i in 0..5 {
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.single_ref[i][0] =
+                            update_prob(&mut c, i32::from(self.prob.p.single_ref[i][0]));
+                    }
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.single_ref[i][1] =
+                            update_prob(&mut c, i32::from(self.prob.p.single_ref[i][1]));
+                    }
+                }
+            }
+
+            if self.h.comppredmode != PRED_SINGLEREF {
+                for i in 0..5 {
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.comp_ref[i] =
+                            update_prob(&mut c, i32::from(self.prob.p.comp_ref[i]));
+                    }
+                }
+            }
+
+            for i in 0..4 {
+                for j in 0..9 {
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.y_mode[i][j] =
+                            update_prob(&mut c, i32::from(self.prob.p.y_mode[i][j]));
+                    }
+                }
+            }
+
+            for i in 0..4 {
+                for j in 0..4 {
+                    for k in 0..3 {
+                        if c.get_prob_branchy(252) != 0 {
+                            self.prob.p.partition[3 - i][j][k] =
+                                update_prob(&mut c, i32::from(self.prob.p.partition[3 - i][j][k]));
+                        }
+                    }
+                }
+            }
+
+            // mv fields don't use the update_prob subexp model
+            for i in 0..3 {
+                if c.get_prob_branchy(252) != 0 {
+                    self.prob.p.mv_joint[i] = ((c.get_uint(7) << 1) | 1) as u8;
+                }
+            }
+
+            for i in 0..2 {
+                if c.get_prob_branchy(252) != 0 {
+                    self.prob.p.mv_comp[i].sign = ((c.get_uint(7) << 1) | 1) as u8;
+                }
+                for j in 0..10 {
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.mv_comp[i].classes[j] = ((c.get_uint(7) << 1) | 1) as u8;
+                    }
+                }
+                if c.get_prob_branchy(252) != 0 {
+                    self.prob.p.mv_comp[i].class0 = ((c.get_uint(7) << 1) | 1) as u8;
+                }
+                for j in 0..10 {
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.mv_comp[i].bits[j] = ((c.get_uint(7) << 1) | 1) as u8;
+                    }
+                }
+            }
+
+            for i in 0..2 {
+                for j in 0..2 {
+                    for k in 0..3 {
+                        if c.get_prob_branchy(252) != 0 {
+                            self.prob.p.mv_comp[i].class0_fp[j][k] =
+                                ((c.get_uint(7) << 1) | 1) as u8;
+                        }
+                    }
+                }
+                for j in 0..3 {
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.mv_comp[i].fp[j] = ((c.get_uint(7) << 1) | 1) as u8;
+                    }
+                }
+            }
+
+            if self.h.highprecisionmvs {
+                for i in 0..2 {
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.mv_comp[i].class0_hp = ((c.get_uint(7) << 1) | 1) as u8;
+                    }
+                    if c.get_prob_branchy(252) != 0 {
+                        self.prob.p.mv_comp[i].hp = ((c.get_uint(7) << 1) | 1) as u8;
+                    }
+                }
             }
         }
 
@@ -4792,6 +5295,15 @@ impl DecCtx {
     fn decode_tiles(&mut self, td: &mut TileData, data: &[u8]) -> Result<(), i32> {
         let size = data.len();
         let tiling = self.h.tiling;
+
+        // vp9_decode_frame: reset the adaptation counts (for key/intra frames
+        // only the coefficient counts, since only those are adapted).
+        if self.h.keyframe || self.h.intraonly {
+            td.counts.coef = [[[[[[0; 3]; 6]; 6]; 2]; 2]; 4];
+            td.counts.eob = [[[[[[0; 2]; 6]; 6]; 2]; 2]; 4];
+        } else {
+            td.counts = Counts::default();
+        }
         let mut coders: Vec<VpxRangeCoder> = Vec::with_capacity(tiling.tile_rows * tiling.tile_cols);
         let mut pos = 0usize;
         for tile_row in 0..tiling.tile_rows {
@@ -4827,7 +5339,13 @@ impl DecCtx {
         // per-frame above context reset (vp9_decode_frame before decode_tiles)
         self.above_partition_ctx.fill(0);
         self.above_skip_ctx.fill(0);
-        self.above_mode_ctx.fill(DC_PRED);
+        if self.h.keyframe || self.h.intraonly {
+            self.above_mode_ctx.fill(DC_PRED);
+        } else {
+            // vp9.c memsets only the first `cols` entries to NEARESTMV; the
+            // second half keeps values from previous frames.
+            self.above_mode_ctx[..self.cols].fill(NEARESTMV);
+        }
         self.above_y_nnz_ctx.fill(0);
         self.above_uv_nnz_ctx[0].fill(0);
         self.above_uv_nnz_ctx[1].fill(0);
@@ -4845,7 +5363,12 @@ impl DecCtx {
 
                     td.left_partition_ctx = [0; 8];
                     td.left_skip_ctx = [0; 8];
-                    td.left_mode_ctx = [DC_PRED; 16];
+                    if self.h.keyframe || self.h.intraonly {
+                        td.left_mode_ctx = [DC_PRED; 16];
+                    } else {
+                        // vp9.c memsets only the first 8 entries to NEARESTMV.
+                        td.left_mode_ctx[..8].fill(NEARESTMV);
+                    }
                     td.left_y_nnz_ctx = [0; 16];
                     td.left_uv_nnz_ctx = [[0; 16]; 2];
                     td.left_segpred_ctx = [0; 8];
@@ -4880,7 +5403,12 @@ impl DecCtx {
                             (8 * self.cols) >> self.ss_h
                         };
                         let off = self.ipd_off(p);
-                        let src_y = row * 8 + 63;
+                        // vp9.c: f->data[p] + uvoff + ((64 >> ss_v) - 1) * ls_uv
+                        let src_y = if p == 0 {
+                            row * 8 + 63
+                        } else {
+                            (row * 8 + 63) >> self.ss_v
+                        };
                         let frame = self.frame.as_ref().expect("frame");
                         let plane = frame.plane(p);
                         for k in 0..len {
@@ -5032,7 +5560,7 @@ impl Vp9Decoder {
             self.ctx.decode_tiles(&mut self.td, &f[consumed..])?;
             self.ctx.frame_no += 1;
             // vp9.c: save the updated probability model for the next frame
-            // using this context.
+            // using this context (or adapt it from the collected counts).
             if self.ctx.h.refreshctx && self.ctx.h.parallelmode {
                 let cidx = self.ctx.h.framectxid as usize;
                 for i in 0..4 {
@@ -5051,6 +5579,8 @@ impl Vp9Decoder {
                     }
                 }
                 self.ctx.prob_ctx[cidx].p = self.ctx.prob.p;
+            } else if self.ctx.h.refreshctx {
+                self.ctx.adapt_probs(&self.td.counts);
             }
             if !self.ctx.h.invisible {
                 let out = self.ctx.output_frame(pkt.pts, pkt.duration, pkt.time_base);
@@ -5170,7 +5700,6 @@ impl DecCtx {
         }
         self.cur_mv = vec![MvrefPair::default(); self.sb_cols * 8 * self.sb_rows * 8];
         self.segmap = vec![0; 64 * self.sb_cols * self.sb_rows];
-        self.above_mv_ctx = vec![[Mv::default(); 2]; self.cols * 2];
     }
 
     /// Reference refresh after a frame is decoded.
@@ -5359,34 +5888,48 @@ impl DecCtx {
     }
 
     /// `read_mv_component` (vp9mvs.c).
-    fn read_mv_component(&mut self, c: &mut VpxRangeCoder, idx: usize, hp: bool) -> i32 {
+    fn read_mv_component(&mut self, c: &mut VpxRangeCoder, td: &mut TileData, idx: usize, hp: bool) -> i32 {
         let sign = c.get_prob(self.prob.p.mv_comp[idx].sign);
         let class = c.get_tree(&MV_CLASS_TREE, &self.prob.p.mv_comp[idx].classes);
+        td.counts.mv_comp[idx].sign[sign as usize] += 1;
+        td.counts.mv_comp[idx].classes[class as usize] += 1;
         let n: i32;
         if class != 0 {
             let mut m = 0i32;
             for k in 0..class as usize {
                 let bit = c.get_prob(self.prob.p.mv_comp[idx].bits[k]);
                 m |= bit << k;
+                td.counts.mv_comp[idx].bits[k][bit as usize] += 1;
             }
             let mut v = m << 3;
             let bit = c.get_tree(&MV_FP_TREE, &self.prob.p.mv_comp[idx].fp);
             v |= bit << 1;
+            td.counts.mv_comp[idx].fp[bit as usize] += 1;
             if hp {
-                v |= c.get_prob(self.prob.p.mv_comp[idx].hp);
+                let bit = c.get_prob(self.prob.p.mv_comp[idx].hp);
+                td.counts.mv_comp[idx].hp[bit as usize] += 1;
+                v |= bit;
             } else {
                 v |= 1;
+                // bug in libvpx - counted even if the bit wasn't coded
+                td.counts.mv_comp[idx].hp[1] += 1;
             }
             v += 8 << class;
             n = v;
         } else {
             let c0 = c.get_prob(self.prob.p.mv_comp[idx].class0);
+            td.counts.mv_comp[idx].class0[c0 as usize] += 1;
             let bit = c.get_tree(&MV_FP_TREE, &self.prob.p.mv_comp[idx].class0_fp[c0 as usize]);
+            td.counts.mv_comp[idx].class0_fp[c0 as usize][bit as usize] += 1;
             let mut v = (c0 << 3) | (bit << 1);
             if hp {
-                v |= c.get_prob(self.prob.p.mv_comp[idx].class0_hp);
+                let bit = c.get_prob(self.prob.p.mv_comp[idx].class0_hp);
+                td.counts.mv_comp[idx].class0_hp[bit as usize] += 1;
+                v |= bit;
             } else {
                 v |= 1;
+                // bug in libvpx - counted even if the bit wasn't coded
+                td.counts.mv_comp[idx].class0_hp[1] += 1;
             }
             n = v;
         }
@@ -5394,16 +5937,22 @@ impl DecCtx {
     }
 
     /// `ff_vp9_fill_mv` (vp9mvs.c).
-    fn fill_mv(&mut self, c: &mut VpxRangeCoder, td: &mut TileData, sub: usize, mode: u8, sb: i32) {
-        let comp = td.b.comp != 0;
+    fn fill_mv(&mut self, c: &mut VpxRangeCoder, td: &mut TileData, b: &mut Vp9Block, sub: usize, mode: u8, sb: i32) {
+        let comp = b.comp != 0;
         let mut mv = [Mv::default(); 2];
         if mode != ZEROMV {
-            let refs = [td.b.ref_[0] as usize, td.b.ref_[1] as usize];
+            let refs = [b.ref_[0] as usize, b.ref_[1] as usize];
             for z in 0..2usize {
                 if z == 1 && !comp {
                     break;
                 }
-                mv[z] = self.find_ref_mvs(td, refs[z], z, usize::from(mode == NEARMV), sb);
+                // find_ref_mvs reads the previously decoded sub-block MVs from
+                // the frame MV memory; keep it in sync with `b` (in C `b` is
+                // `td->b` itself).
+                td.b.mv = b.mv;
+                // vp9mvs.c: find_ref_mvs(..., mode == NEWMV ? -1 : sb)
+                let sb_arg = if mode == NEWMV { -1 } else { sb };
+                mv[z] = self.find_ref_mvs(td, refs[z], z, usize::from(mode == NEARMV), sb_arg);
                 let hp = self.h.highprecisionmvs && mv[z].x.abs() < 64 && mv[z].y.abs() < 64;
                 if mode == NEWMV || sb == -1 {
                     if !hp {
@@ -5417,16 +5966,20 @@ impl DecCtx {
                 }
                 if mode == NEWMV {
                     let j = c.get_tree(&MV_JOINT_TREE, &self.prob.p.mv_joint);
+                    td.counts.mv_joint[j as usize] += 1;
                     if j >= 2 {
-                        mv[z].y += self.read_mv_component(c, 0, hp) as i16;
+                        mv[z].y += self.read_mv_component(c, td, 0, hp) as i16;
                     }
                     if j & 1 != 0 {
-                        mv[z].x += self.read_mv_component(c, 1, hp) as i16;
+                        mv[z].x += self.read_mv_component(c, td, 1, hp) as i16;
                     }
                 }
+                // In C `mv` points into b->mv[sub], so component z is visible
+                // to the z+1 candidate search.
+                b.mv[sub][z] = mv[z];
             }
         }
-        td.b.mv[sub] = mv;
+        b.mv[sub] = mv;
     }
 }
 
@@ -5584,8 +6137,9 @@ impl DecCtx {
     #[allow(clippy::too_many_arguments)]
     fn mc_chroma_dir(dst: &mut Plane, dx: usize, dy: usize, refp: &Plane, fw: usize, fh: usize,
                      cx: usize, cy: usize, mv: Mv, bw: usize, bh: usize, filter: usize, avg: bool) {
-        let mx = i32::from(mv.x) * 2;
-        let my = i32::from(mv.y) * 2;
+        // vp9recon.c: mx = mv->x * (1 << !ss_h); for 4:2:0 ss_h == 1.
+        let mx = i32::from(mv.x);
+        let my = i32::from(mv.y);
         let x = cx as isize + (mx >> 4) as isize;
         let y = cy as isize + (my >> 4) as isize;
         let mx = mx & 15;
