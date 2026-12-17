@@ -2984,10 +2984,10 @@
    "c_file": "libavcodec/bsf/h264_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/h264_metadata.rs (+ h264_cbs.rs local CBS subset)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: h264_metadata BSF: all 22 AVOptions (aud, sar, overscan, video_format, full_range, primaries/transfer/matrix, chroma_loc, tick_rate, fixed_frame_rate, zero_constraint, crop l/r/t/b, sei_user_data, delete_filler, display_orientation, rotate/flip, level), AUD insert/remove, SPS VUI/crop/level editing, level auto-guess, SEI insert/remove/extract, display-matrix side data, extradata in/out. Local CBS subset for SPS/SEI/AUD/filler; PPS/slices carried raw (valid streams round-trip byte-identically). Oracle: 25 cases byte-identical (packets + par_out). Traps: byte_alignment returns the modulo, SEI is written twice for payload size, (uint16_t)rint must round-to-even then wrap. Limit: release/9.1 h264_metadata has no profile option."
   },
   {
    "c_file": "libavcodec/bsf/h264_mp4toannexb.c",

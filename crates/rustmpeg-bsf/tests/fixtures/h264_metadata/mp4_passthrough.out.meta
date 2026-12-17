@@ -1,0 +1,5 @@
+pkt size=1568 pts=-96000 dts=-96000 duration=48000 flags=5
+pkt size=40 pts=-48000 dts=-48000 duration=48000 flags=4
+pkt size=13 pts=0 dts=0 duration=48000 flags=0
+pkt size=12 pts=48000 dts=48000 duration=48000 flags=0
+pkt size=13 pts=96000 dts=96000 duration=48000 flags=0

@@ -2721,3 +2721,7 @@
 ## wave-67 - full av_expr port (2026-12-17)
 - [DONE] libavutil/eval.c -> rustmpeg-util/src/eval.rs. 149 oracle cases (122 bit-exact, 27 error-code-exact).
 - Traps: the release/9.1 branch differs from the installed 9.1 tag on unary sign for random/randomi/while/taylor/root (port follows the oracle); QP2LAMBDA is 118 (the bsf local expr uses 32); whitespace is stripped globally; 1E is the exa postfix while 1e3 is an exponent; parser stack overflow is EINVAL but chain depth is ENOMEM.
+
+## wave-67 - h264_metadata BSF (2026-12-17)
+- [DONE] h264_metadata.c -> rustmpeg-bsf + local h264_cbs.rs. 25 oracle cases byte-identical (packets and extradata).
+- Traps: byte_alignment returns the modulo; SEI written twice (size from pass 1); (uint16_t)rint rounds-to-even then wraps; -f h264 for payload capture (data muxer refuses), NUT for par_out.

@@ -74,10 +74,10 @@ fn ff_ctz(v: u8) -> u32 {
 /// emulation prevention removed and trailing zeroes trimmed), plus the
 /// `ref_idc` the H.264 header carries.
 #[derive(Debug, Clone)]
-struct NalUnit {
-    type_: u32,
-    ref_idc: u8,
-    data: Vec<u8>,
+pub(crate) struct NalUnit {
+    pub(crate) type_: u32,
+    pub(crate) ref_idc: u8,
+    pub(crate) data: Vec<u8>,
 }
 
 /// `ff_h2645_extract_rbsp` (single-NAL case): removes emulation prevention
@@ -198,7 +198,7 @@ fn find_next_start_code(buf: &[u8], pos: usize, next_avc: usize) -> i64 {
 
 /// `ff_h2645_packet_split` for H.264, both Annex B (`mp4 == false`) and
 /// length-prefixed (`mp4 == true`, `nal_length_size` from `avcC`).
-fn h2645_packet_split(
+pub(crate) fn h2645_packet_split(
     data: &[u8],
     nal_length_size: usize,
     mp4: bool,
@@ -313,7 +313,7 @@ fn h2645_unit_requires_zero_byte(type_: u32, nal_unit_index: usize) -> bool {
 }
 
 /// `ff_cbs_h2645_assemble_fragment` for H.264.
-fn h2645_assemble_fragment(units: &[NalUnit]) -> Vec<u8> {
+pub(crate) fn h2645_assemble_fragment(units: &[NalUnit]) -> Vec<u8> {
     let mut data: Vec<u8> = Vec::new();
     for (i, unit) in units.iter().enumerate() {
         if h2645_unit_requires_zero_byte(unit.type_, i) {
@@ -349,7 +349,7 @@ fn h2645_assemble_fragment(units: &[NalUnit]) -> Vec<u8> {
 /// Like C, the SPS/PPS arrays are always read with a 16-bit length prefix
 /// (`ff_h2645_packet_split(..., 2, ...)`), whatever `avcC` declares for
 /// packets.
-fn split_avcc_extradata(data: &[u8], nal_length_size: &mut usize) -> Result<Vec<NalUnit>, i32> {
+pub(crate) fn split_avcc_extradata(data: &[u8], nal_length_size: &mut usize) -> Result<Vec<NalUnit>, i32> {
     let mut pos = 0usize;
     let left = |pos: usize| data.len() as i64 - pos as i64;
     if left(pos) < 6 {

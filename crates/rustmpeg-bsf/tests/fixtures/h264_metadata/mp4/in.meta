@@ -1,0 +1,6 @@
+codec_id=27 codec_type=0 time_base=1/1200000 extradata=0164000affe100186764000aacd9447b011000000300100000030320f122596001000668ebe3cb22c0fdf8f800
+pkt size=1570 pts=-96000 dts=-96000 duration=48000 flags=5 pos=48
+pkt size=40 pts=-48000 dts=-48000 duration=48000 flags=4 pos=1618
+pkt size=13 pts=0 dts=0 duration=48000 flags=0 pos=1658
+pkt size=12 pts=48000 dts=48000 duration=48000 flags=0 pos=1671
+pkt size=13 pts=96000 dts=96000 duration=48000 flags=0 pos=1683
