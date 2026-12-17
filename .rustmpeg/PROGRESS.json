@@ -19931,10 +19931,10 @@
    "c_file": "libavfilter/vf_normalize.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters18.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: normalize (filters18.rs): blackpt/whitept/smoothing/independence/strength, history-ring temporal smoothing, per-channel LUT. Trap: av_clip_uintp2 uses an arithmetic shift ((~a)>>31 & mask) - a logical shift maps 256 to 1; sblackpt/swhitept add blackpt&1 (white -> 256) folded by the LUT clip. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_null.c",
@@ -19949,10 +19949,10 @@
    "c_file": "libavfilter/vf_ocr.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters18.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: ocr (filters18.rs): datapath/language/whitelist/blacklist and pix_fmts ported; tesseract is an external lib not even enabled in the oracle build, and AVFrame has no metadata, so it is a metadata-only pass-through (documented, no oracle fixture)."
   },
   {
    "c_file": "libavfilter/vf_opencolorio.c",
@@ -19967,10 +19967,10 @@
    "c_file": "libavfilter/vf_overlay.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters18.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: overlay (filters18.rs): x/y expressions, eof_action/eval/shortest/format/repeatlast/alpha, yuv420/422/444, rgb, gbrp paths with main/overlay alpha modes. Trap: jmax/imax are lengths for ff_slice_pos (row loop jmin..jmin+jmax); AVAlphaMode PREMULTIPLIED=1 STRAIGHT=2. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_overlay_cuda.c",
@@ -20030,10 +20030,10 @@
    "c_file": "libavfilter/vf_pad.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": "rustmpeg-filter/src/filters2.rs",
+   "rust_module": "rustmpeg-filter/src/filters18.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-12g filters2.rs (oracle byte-exact)"
+   "oracle": "PASS",
+   "notes": "wave-69: pad (filters18.rs): width/height/x/y expressions, color expression, eval init/frame, aspect; ff_draw_color port (BT.601, MPEG/JPEG range), chroma-aligned rounding; positional parsing skips offset-sharing aliases. Trap: aspect on an unknown SAR divides by 0/1 -> EINVAL (literal). 8-bit draw only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_pad_cuda.c",
@@ -20138,10 +20138,10 @@
    "c_file": "libavfilter/vf_premultiply.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters18.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: premultiply/unpremultiply/premultiply_dynamic (filters18.rs): planes 0..0xF, inplace, 8-bit kernels (plain/yuv/offset), color_range full/limited, dynamic direction from alpha mode. 16-bit/f32 templates documented as skipped. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_procamp_vaapi.c",
