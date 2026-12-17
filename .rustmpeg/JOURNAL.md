@@ -2827,3 +2827,7 @@
 ## wave-74 - image codecs batch: brenderpix/vble/yuv4enc/fitsenc (2026-12-18)
 - [DONE] 4 image codecs -> codecs-image. 8 oracle tests: brenderpix 12/12 images exact, vble 2/2 frames exact, yuv4 4/4 and fits 5/5 encoder cases byte-identical.
 - Traps: PAL8 rawvideo is indices + palette and palette words are native-endian; VBLE is a LE bitstream with a u8-truncating median predictor; FITS writes pixel data only (the muxer owns the 2880-byte header).
+
+## wave-74 - filter batch 22: atadenoise/bbox/bitplanenoise/blackframe/yadif (2026-12-18)
+- [DONE] 5 filters -> filters22.rs. 6 oracle tests byte-identical (metadata detectors compared against oracle log lines).
+- Traps: yadif CHECK calls are pairwise nested and row-relative indices are negative (use absolute base indices); atadenoise lrintf is ties-to-even and expf takes a narrowed double; bitplanenoise last-row check uses -linesize; blackframe pblack is unsigned math.

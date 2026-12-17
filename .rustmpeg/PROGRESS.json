@@ -18311,10 +18311,10 @@
    "c_file": "libavfilter/vf_atadenoise.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters22.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: atadenoise (filters22.rs): 0a..3a/0b..3b/s/p/a/0s..3s options, s-frame queue with mid clones and EOF drain, round-ties-even lrintf, expf arg evaluated in double then narrowed. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_avgblur.c",
@@ -18356,10 +18356,10 @@
    "c_file": "libavfilter/vf_bbox.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters22.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: bbox (filters22.rs + bbox.c): min_val; pass-through detector, plane 0 only, computed values compared with the oracle log lines. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_bilateral.c",
@@ -18383,10 +18383,10 @@
    "c_file": "libavfilter/vf_bitplanenoise.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters22.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: bitplanenoise (filters22.rs): bitplane 1..16, filter bool; last-row check uses -linesize (base-indexed access); rejects widths < 2. 8-bit path. Oracle exact via metadata=print."
   },
   {
    "c_file": "libavfilter/vf_blackdetect.c",
@@ -18410,10 +18410,10 @@
    "c_file": "libavfilter/vf_blackframe.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters22.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: blackframe (filters22.rs): amount, threshold (alias thresh); pblack uses unsigned nblack*100/(w*h); last_keyframe exposed (no log sink). Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_blend.c",
@@ -21047,10 +21047,10 @@
    "c_file": "libavfilter/vf_yadif.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters22.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: yadif (filters22.rs + yadif_common.c): mode 0..3, parity auto/tff/bff, deint all/interlaced; the CHECK calls are pairwise nested and row indices are base-absolute; frame_rate as a public field. 8-bit line path. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_yadif_cuda.c",
