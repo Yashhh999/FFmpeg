@@ -2643,3 +2643,7 @@
 ## wave-64 - Mobiclip decoder (2026-12-17)
 - [DONE] mobiclip.c -> codecs-video/src/mobiclip.rs. FATE sample (320x240, I+P rect partitions) every frame pixel-exact.
 - Traps: GET_VLC partial entry at max_depth 1 does a negative skip that wraps in C; the reference ring keeps old pixels for intra prediction; 0i32.saturating_sub(1) != max(x-1,0).
+
+## wave-64 - filter batch 15: floodfill/gradfun/histeq/hqdn3d/hysteresis (2026-12-17)
+- [DONE] vf_floodfill.c, vf_gradfun.c (substituted for vf_gate.c, which does not exist in 9.1), vf_histeq.c, vf_hqdn3d.c, vf_hysteresis.c -> filters15.rs. 21 byte-exact oracle tests.
+- Traps: histeq RGB math wraps as u32 and writes one byte past the pixel for packed formats; hqdn3d AVOption order differs from the strength[] header order; floodfill s defaults are 0 (negative picks the seed); gradfun dc aliases the first blur row; hysteresis zeroes and grows processed planes.

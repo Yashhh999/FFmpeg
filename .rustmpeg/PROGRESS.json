@@ -19193,10 +19193,10 @@
    "c_file": "libavfilter/vf_floodfill.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters15.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: floodfill (filters15.rs): x/y seed, s0..s3 (default 0, negative picks the seed pixel), d0..d3 stored through u8; positional shorthand; gray/yuv444p/yuva444p/gbrp/gbrap; seed==destination passes through. 21 byte-exact oracle tests for batch 15."
   },
   {
    "c_file": "libavfilter/vf_format.c",
@@ -19355,10 +19355,10 @@
    "c_file": "libavfilter/vf_gradfun.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters15.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: gradfun (filters15.rs, substituted for vf_gate.c which does not exist in 9.1): strength 0.51..64, radius 4..32 even-clipped in init; dc aliases the first blur row; u32 wrapping in v*dc_factor. 8-bit formats only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_grayworld.c",
@@ -19391,10 +19391,10 @@
    "c_file": "libavfilter/vf_histeq.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters15.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: histeq (filters15.rs + ff_fill_rgba_map): strength/intensity/antibanding; strength*1000 can exceed 255 making the LUT non-monotone - the RGB math must wrap as u32 (unsigned in C); rgb24/bgr24 writes one byte past the pixel via rgba_map[A]==3. argb/rgba/abgr/bgra/rgb24/bgr24. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_histogram.c",
@@ -19490,10 +19490,10 @@
    "c_file": "libavfilter/vf_hysteresis.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters15.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: hysteresis (filters15.rs): planes/threshold; two inputs (filter_pair, filter_frame pairs with the previous frame); processed planes are zeroed and grown (threshold 65535 yields black), u16-packed stack. Formats to gray/gbrp. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_iccdetect.c",
