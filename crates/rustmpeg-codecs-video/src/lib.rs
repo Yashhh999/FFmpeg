@@ -127,7 +127,6 @@ pub mod vc1;
 pub mod msmpeg4;
 pub mod wmv2;
 pub mod h264;
-pub mod hevc;
 pub mod subtitle_enc;
 pub mod nuv;
 pub mod roq;

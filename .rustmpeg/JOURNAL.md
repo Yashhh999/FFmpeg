@@ -2701,3 +2701,7 @@
 ## wave-67 - Dirac/VC-2 decoder (2026-12-17)
 - [DONE] diracdec.c + dirac_arith/vlc/dwt/dsp/tab -> codecs-video/src/dirac.rs + dirac_tables.rs. 8 oracle tests; every frame pixel-exact (FATE main profile 30/30, VC-2 low-delay 30/30, VC-2 420/422/444 8/10/12-bit).
 - Traps: C macro precedence with unsigned shifts; arith byte base is the subband slice; IDWT top padding; av_clip_uintp2 final mask; Golomb flush LUT byte; int16 truncation in DWT/MV/DC/dequant. Note the x86 SIMD build differs from its own C by up to 12 - we follow the C.
+
+## wave-67 - VB decoder (2026-12-17)
+- [DONE] vb.c -> codecs-video/src/vb.rs. FATE SIFF/INTRO_B.VB: 100/100 frames bit-exact (index + palette).
+- Traps: the stream copy means framedata consumption does not advance the outer reader; size errors return -1; GMC may produce a negative i offset; frame/prev swap leaks on truncation.

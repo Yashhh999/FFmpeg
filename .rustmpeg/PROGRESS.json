@@ -13487,10 +13487,10 @@
    "c_file": "libavcodec/vb.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vb.rs (VbDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: VB decoder (vb.c): FATE SIFF/INTRO_B.VB (320x240 pal8, 100 frames) - 100/100 frames bit-exact incl. palette plane (motion/pattern/raw/skip/fill blocks, GMC, palette frame). Traps: g = c->stream copies the reader (framedata consumption does not advance the outer stream, skipping size-4); size errors return -1 not INVALIDDATA; GMC only checks |j| > height so i may be negative; frame/prev swap leaks the previous frame into untouched blocks on truncation; blocktypes packs four 2-bit types per byte."
   },
   {
    "c_file": "libavcodec/vble.c",
