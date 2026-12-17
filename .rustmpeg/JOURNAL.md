@@ -2895,3 +2895,7 @@
 ## wave-78 - BSF batch 5: hevc_metadata/PGS/HAPQA/Media100/mjpegadump/packetsync (2026-12-18)
 - [DONE] h265_metadata.c (+ local h265_cbs.rs), pgs_frame_merge.c, hapqa_extract.c, media100_to_mjpegb.c, mjpega_dump_header.c, packetsync.c -> rustmpeg-bsf. 6 oracle tests + 5 packetsync unit tests, all byte-identical.
 - Traps: HEVC CBS canonicalises extradata (par_out != par_in on noop); NUT refuses NOPTS; AUD bytes 46 01 10; .sup is big-endian; level_auto guesses once per context.
+
+## wave-78 - filter batch 26: scroll/vibrance/guided/edgedetect/morpho (2026-12-18)
+- [DONE] 5 filters -> filters26.rs. 5 oracle tests byte-exact.
+- Traps: vibrance gbrp map is R->2 G->0 B->1; edgedetect DIRECTION_45UP compares the anti-diagonal; morpho LUT indexes are chord lengths and min_out_place b is base+d.

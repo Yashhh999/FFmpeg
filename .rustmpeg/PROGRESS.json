@@ -19022,10 +19022,10 @@
    "c_file": "libavfilter/vf_edgedetect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters26.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: edgedetect (filters26.rs + edge_common): high/low, mode wires/colormix/canny, planes flags with +/- composition; NMS DIRECTION_45UP compares (j+1,i-1)/(j-1,i+1). 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_elbg.c",
@@ -19373,10 +19373,10 @@
    "c_file": "libavfilter/vf_guided.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters26.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: guided (filters26.rs): radius 1..20, eps, mode basic/fast, sub 2..64, guidance, planes + framesync; final float->u8 truncates. 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_hflip.c",
@@ -19832,10 +19832,10 @@
    "c_file": "libavfilter/vf_morpho.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters26.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: morpho (filters26.rs): 8 modes, planes, structure first/all; LUT indexes are chord-length indices (SE->Lnum), compute_*_row works on pre-padded rows with min_out_place b = base+d; out-of-image rows are 0xFF (erode) / 0 (dilate). 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_mpdecimate.c",
@@ -20381,10 +20381,10 @@
    "c_file": "libavfilter/vf_scroll.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters26.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: scroll (filters26.rs): horizontal/vertical -1..1, hpos/vpos 0..1; 8-bit planar. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_selectivecolor.c",
@@ -20885,10 +20885,10 @@
    "c_file": "libavfilter/vf_vibrance.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters26.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-78: vibrance (filters26.rs): intensity -2..2, rbal/gbal/bbal, rlum/glum/blum, alternate; rgba_map for gbrp is R->2 G->0 B->1. 8-bit packed+planar. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_vidstabdetect.c",
