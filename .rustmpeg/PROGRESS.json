@@ -9086,10 +9086,10 @@
    "c_file": "libavcodec/mobiclip.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mobiclip.rs (MobiclipDecoder)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: Mobiclip decoder (mobiclip.c): FATE sample mobiclip-reference-rect-partitions.moflex (320x240 yuv420p, I+P with rectangular motion partitions) - every frame pixel-exact per plane vs ffmpeg 9.1 (2 tests + 8 unit). No extradata/version upstream. Traps: GET_VLC max_depth==1 partial entry performs a negative skip that wraps in C unsigned SKIP_COUNTER (clamped at size+8); get_se_golomb never errors in the non-cached reader; 6-slot reference ring must keep old pixels for intra prediction (copy-on-write AVBuffer); 0i32.saturating_sub(1) is not max(x-1,0)."
   },
   {
    "c_file": "libavcodec/motion_est.c",

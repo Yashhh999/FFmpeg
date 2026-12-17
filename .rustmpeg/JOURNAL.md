@@ -2639,3 +2639,7 @@
 ## wave-64 - MSCC/SRGC decoder + MSS1 completion (2026-12-17)
 - [DONE] mscc.c -> codecs-video/src/mscc.rs. 5 crafted AVI cases byte-identical vs ffmpeg 9.1. MSS1 FATE sample now 20/20 frames exact (mss1.rs subset completed: real inter path, mask plane, bottom-up PAL8).
 - Traps: mscc is Mandsoft Screen Capture, not MSS1; header start = data[2]^data[0]; packet < 3 emits no frame; RLE buffer/palette persist across frames.
+
+## wave-64 - Mobiclip decoder (2026-12-17)
+- [DONE] mobiclip.c -> codecs-video/src/mobiclip.rs. FATE sample (320x240, I+P rect partitions) every frame pixel-exact.
+- Traps: GET_VLC partial entry at max_depth 1 does a negative skip that wraps in C; the reference ring keeps old pixels for intra prediction; 0i32.saturating_sub(1) != max(x-1,0).
