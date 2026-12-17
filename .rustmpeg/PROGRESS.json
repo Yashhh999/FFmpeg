@@ -20210,10 +20210,10 @@
    "c_file": "libavfilter/vf_random.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters19.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-71: random (filters19.rs): frames 2..512, seed; AVLFG (filters14::AvLfg), cache-replace on input, reverse-slot drain on flush. Oracle needs -fps_mode passthrough (reordered pts)."
   },
   {
    "c_file": "libavfilter/vf_readeia608.c",
@@ -20273,10 +20273,10 @@
    "c_file": "libavfilter/vf_repeatfields.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters19.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-71: repeatfields (filters19.rs): full field-interleave state machine for gray/yuv410p/411p/420p/422p/444p; repeat_pict via push_frame_ext (AVFrame has no field) and frame_rate as a public field. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_rotate.c",
@@ -20417,10 +20417,10 @@
    "c_file": "libavfilter/vf_shear.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters19.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-71: shear (filters19.rs): shx/shy -2..2, fillcolor incl. none, interp nearest/bilinear; NN and bilinear kernels with f32 arithmetic, int truncation and the strict sx < width-1 edge quirk. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_showinfo.c",
@@ -20444,10 +20444,10 @@
    "c_file": "libavfilter/vf_shuffleframes.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters19.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-71: shuffleframes (filters19.rs): mapping string with |/space tokens, -1 skip, duplicates, exact av_strtok/sscanf semantics ('0| 2' counts 3 but has 2 tokens -> EINVAL). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_shufflepixels.c",
@@ -20462,10 +20462,10 @@
    "c_file": "libavfilter/vf_shuffleplanes.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters19.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-71: shuffleplanes (filters19.rs): map0..map3 0..3, literal query_formats acceptance, no-copy reorder or copy path; map3 defaults to 3 so 3-value shorthand rejects 3-plane formats. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_signalstats.c",
