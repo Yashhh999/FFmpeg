@@ -1302,7 +1302,7 @@ fn extract_mpeg4(data: &[u8], remove: bool) -> ExtractOut {
 
 /// `avpriv_find_start_code` (`libavcodec/utils.c`), ported literally
 /// (including the sliding 32-bit state and the `min(p, end) - 4` rewind).
-fn avpriv_find_start_code(data: &[u8], mut pos: usize, end: usize, state: &mut u32) -> usize {
+pub(crate) fn avpriv_find_start_code(data: &[u8], mut pos: usize, end: usize, state: &mut u32) -> usize {
     // av_assert0(p <= end); if (p >= end) return end;
     if pos >= end {
         return end;

@@ -2849,3 +2849,7 @@
 - [DONE] mxfdec.c + mxf.c -> new crate rustmpeg-formats-mxf. 10 samples; 25/25 streams and 77/77 packets match ffprobe 9.1 (+nofillin+noparse, incl. payload MD5).
 - Traps: ffprobe post-processes dts/duration/KEY unless +nofillin+noparse; clip-wrapped seek can land mid-KLV (byte suffix invariant); C mixes signed/unsigned index clamps; backward partition parsing inserts in the middle.
 - Limits: no parser layer, no mastering-display side data, metadata on the demuxer struct, MCA channel map approximated, no AES key path.
+
+## wave-75 - BSF batch 4: AV1 frame merge/split/metadata, E-AC-3/TrueHD core, MPEG-2/Opus metadata, DV error marker (2026-12-18)
+- [DONE] 8 BSFs (+ AV1 CBS, AC-3 header, MLP parse helpers) -> rustmpeg-bsf. 9 oracle tests / 26 cases byte-identical (payloads, timestamps, flags, par_out extradata where applicable).
+- Traps: avpriv_find_start_code returns after the identifier (cbs does start--); the CLI rewrites NOPTS so use showinfo for split pts; av1_frame_merge double-buffer role swap and `!idx` on usize; truehd hdr persists without a major sync.

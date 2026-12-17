@@ -1,0 +1,8 @@
+pkt size=364 pts=0 dts=0 duration=1 flags=1
+pkt size=57 pts=1 dts=1 duration=1 flags=0
+pkt size=21 pts=2 dts=2 duration=1 flags=0
+pkt size=5 pts=3 dts=3 duration=1 flags=0
+pkt size=359 pts=4 dts=4 duration=1 flags=1
+pkt size=54 pts=5 dts=5 duration=1 flags=0
+pkt size=21 pts=6 dts=6 duration=1 flags=0
+pkt size=21 pts=7 dts=7 duration=1 flags=0

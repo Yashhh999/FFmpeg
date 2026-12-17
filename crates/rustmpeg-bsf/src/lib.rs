@@ -5,7 +5,9 @@
 //! `h264_mp4toannexb`, `hevc_mp4toannexb`, `aac_adtstoasc`,
 //! `dca_core`, `prores_metadata`, `vp9_metadata`, `vp9_superframe`,
 //! `vp9_superframe_split` and `vp9_raw_reorder`, `setts`, `showinfo`,
-//! `side_data`, `remove_extra`, `text2movsub`/`mov2textsub` and `imxdump`.
+//! `side_data`, `remove_extra`, `text2movsub`/`mov2textsub`, `imxdump`,
+//! `av1_frame_merge`, `av1_frame_split`, `av1_metadata`, `eac3_core`,
+//! `truehd_core`, `mpeg2_metadata`, `opus_metadata` and `dv_error_marker`.
 //!
 //! Every filter implements [`rustmpeg_codec_core::traits::BitstreamFilter`]:
 //! `init` receives the input codec parameters (`AVBSFContext.par_in`), and
@@ -24,9 +26,15 @@
 #![forbid(unsafe_code)]
 
 pub mod aac_adtstoasc;
+mod av1_cbs;
+pub mod av1_frame_merge;
+pub mod av1_frame_split;
+pub mod av1_metadata;
 pub mod chomp;
 pub mod dca_core;
 pub mod dump_extradata;
+pub mod dv_error_marker;
+pub mod eac3_core;
 pub mod eia608_to_smpte436m;
 pub mod extract_extradata;
 mod expr;
@@ -38,9 +46,11 @@ pub mod hevc_mp4toannexb;
 pub mod imx_dump_header;
 pub mod mjpeg2jpeg;
 pub mod movsub;
+pub mod mpeg2_metadata;
 pub mod mpeg4_unpack_bframes;
 pub mod noise;
 pub mod null;
+pub mod opus_metadata;
 pub mod pcm_rechunk;
 pub mod prores_metadata;
 pub mod remove_extradata;
@@ -49,6 +59,7 @@ pub mod showinfo;
 pub mod side_data;
 mod smpte_436m;
 pub mod smpte436m_to_eia608;
+pub mod truehd_core;
 mod vp9;
 pub mod vp9_metadata;
 pub mod vp9_raw_reorder;
@@ -56,9 +67,14 @@ pub mod vp9_superframe;
 pub mod vp9_superframe_split;
 
 pub use aac_adtstoasc::AacAdtsToAscBsf;
+pub use av1_frame_merge::Av1FrameMergeBsf;
+pub use av1_frame_split::Av1FrameSplitBsf;
+pub use av1_metadata::Av1MetadataBsf;
 pub use chomp::ChompBsf;
 pub use dca_core::DcaCoreBsf;
 pub use dump_extradata::{DumpExtradataBsf, DUMP_FREQ_ALL, DUMP_FREQ_KEYFRAME};
+pub use dv_error_marker::DvErrorMarkerBsf;
+pub use eac3_core::Eac3CoreBsf;
 pub use eia608_to_smpte436m::Eia608ToSmpte436mBsf;
 pub use extract_extradata::ExtractExtradataBsf;
 pub use filter_units::FilterUnitsBsf;
@@ -68,9 +84,11 @@ pub use hevc_mp4toannexb::HevcMp4ToAnnexBBsf;
 pub use imx_dump_header::ImxDumpHeaderBsf;
 pub use mjpeg2jpeg::Mjpeg2JpegBsf;
 pub use movsub::{Mov2TextSubBsf, Text2MovSubBsf};
+pub use mpeg2_metadata::Mpeg2MetadataBsf;
 pub use mpeg4_unpack_bframes::Mpeg4UnpackBFramesBsf;
 pub use noise::NoiseBsf;
 pub use null::NullBsf;
+pub use opus_metadata::OpusMetadataBsf;
 pub use pcm_rechunk::PcmRechunkBsf;
 pub use prores_metadata::ProresMetadataBsf;
 pub use remove_extradata::{
@@ -80,6 +98,7 @@ pub use setts::SetTsBsf;
 pub use showinfo::ShowInfoBsf;
 pub use side_data::SideDataBsf;
 pub use smpte436m_to_eia608::Smpte436mToEia608Bsf;
+pub use truehd_core::TruehdCoreBsf;
 pub use vp9_metadata::Vp9MetadataBsf;
 pub use vp9_raw_reorder::Vp9RawReorderBsf;
 pub use vp9_superframe::Vp9SuperframeBsf;

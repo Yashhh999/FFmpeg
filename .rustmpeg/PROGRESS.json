@@ -2849,28 +2849,28 @@
    "c_file": "libavcodec/bsf/av1_frame_merge.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: av1_frame_merge BSF (bsf crate). Oracle byte-identical (8 in -> 8 out). Trap: double-buffer role swap; `!idx` on usize is usize::MAX (use idx ^ 1)."
   },
   {
    "c_file": "libavcodec/bsf/av1_frame_split.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: av1_frame_split BSF (bsf crate). Oracle byte-identical (8 in -> 10 out; hidden frame gets pts=NOPTS). Pull-based: packets queued while splitting. C's av_assert0 mapped to INVALIDDATA."
   },
   {
    "c_file": "libavcodec/bsf/av1_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: av1_metadata BSF + av1_cbs (sequence header writer). Oracle: 10 option cases byte-identical incl. par_out sequence header (no-op, td remove/insert, delete_padding, colour, CSP, timing). Limit: only the sequence header is re-encoded on write; other OBUs carried raw (identical for valid streams)."
   },
   {
    "c_file": "libavcodec/bsf/chomp.c",
@@ -2930,19 +2930,19 @@
    "c_file": "libavcodec/bsf/dv_error_marker.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: dv_error_marker BSF + full av_parse_color table. Oracle: 4 cases byte-identical on a fabricated DV frame. random/bikeshed colours rejected."
   },
   {
    "c_file": "libavcodec/bsf/eac3_core.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: eac3_core BSF + literal ff_ac3_parse_header. Oracle byte-identical (mono E-AC-3; dependent frame patched to type 1 gives a zero-size packet)."
   },
   {
    "c_file": "libavcodec/bsf/eia608_to_smpte436m.c",
@@ -3119,10 +3119,10 @@
    "c_file": "libavcodec/bsf/mpeg2_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: mpeg2_metadata BSF + mpeg2 CBS subset. Oracle: 5 option sets byte-identical incl. par_out extradata. Traps: avpriv_find_start_code returns after the identifier (cbs does start--). Limit: non-sequence extension units carried raw."
   },
   {
    "c_file": "libavcodec/bsf/mpeg4_unpack_bframes.c",
@@ -3155,10 +3155,10 @@
    "c_file": "libavcodec/bsf/opus_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: opus_metadata BSF. Oracle: gain 0/-1000/32767 - packets pass through, par_out extradata patched at offset 16 LE."
   },
   {
    "c_file": "libavcodec/bsf/packetsync.c",
@@ -3281,10 +3281,10 @@
    "c_file": "libavcodec/bsf/truehd_core.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-75: truehd_core BSF + ff_mlp_read_major_sync/checksum. Oracle: 331 packets byte-identical; hdr carries across packets without a major sync. Negative reduce (C UB) returns INVALIDDATA."
   },
   {
    "c_file": "libavcodec/bsf/vp9_metadata.c",

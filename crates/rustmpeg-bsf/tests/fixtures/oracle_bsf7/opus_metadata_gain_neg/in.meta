@@ -1,0 +1,17 @@
+codec_id=454 codec_type=1 time_base=1/48000 extradata=4f707573486561640101380180bb0000000000
+pkt size=307 pts=-312 dts=-312 duration=960 flags=1
+pkt size=168 pts=648 dts=648 duration=960 flags=1
+pkt size=175 pts=1608 dts=1608 duration=960 flags=1
+pkt size=175 pts=2568 dts=2568 duration=960 flags=1
+pkt size=176 pts=3528 dts=3528 duration=960 flags=1
+pkt size=177 pts=4488 dts=4488 duration=960 flags=1
+pkt size=174 pts=5448 dts=5448 duration=960 flags=1
+pkt size=175 pts=6408 dts=6408 duration=960 flags=1
+pkt size=175 pts=7368 dts=7368 duration=960 flags=1
+pkt size=176 pts=8328 dts=8328 duration=960 flags=1
+pkt size=178 pts=9288 dts=9288 duration=960 flags=1
+pkt size=177 pts=10248 dts=10248 duration=960 flags=1
+pkt size=177 pts=11208 dts=11208 duration=960 flags=1
+pkt size=176 pts=12168 dts=12168 duration=960 flags=1
+pkt size=177 pts=13128 dts=13128 duration=960 flags=1
+pkt size=318 pts=14088 dts=14088 duration=312 flags=1
