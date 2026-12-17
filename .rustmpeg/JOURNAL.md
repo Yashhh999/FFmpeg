@@ -2768,3 +2768,7 @@
 - [DONE] movenc.c -> formats-mp4/src/mux.rs. 16 fixtures BYTE-IDENTICAL (mp4/mov/ipod, video/audio/A-V/5.1/PCM/Opus/FLAC, metadata, faststart, fragmented single-track).
 - Traps: the installed oracle differs from the vendored movenc.c in esds ES_ID, tkhd alt-group and tkhd flags (oracle wins); mdat size is patched from the payload; muxer input is post-edit-list with SKIP_SAMPLES; interleaving compares real time; the movie timescale comes from av_gcd_q of the input time bases.
 - Limits: fragmented multi-track not byte-identical; no chapters/hint tracks/CENC/mdta/sidx/ISML.
+
+## wave-71 - filter batch 19: random/repeatfields/shear/shuffleframes/shuffleplanes (2026-12-17)
+- [DONE] 5 filters -> filters19.rs. 8 oracle tests / 40 fixtures byte-exact.
+- Traps: -fps_mode passthrough is required for reordered/NOPTS frames; shuffleplanes=0|2|1 is invalid upstream too; map3 defaults to 3; gray is full range in the rawvideo pipeline; shuffleframes counts separators but tokenizes.
