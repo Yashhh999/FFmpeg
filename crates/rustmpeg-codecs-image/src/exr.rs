@@ -381,7 +381,7 @@ struct Half2FloatTables {
     offsettable: [u16; 64],
 }
 
-struct Float2HalfTables {
+pub(crate) struct Float2HalfTables {
     basetable: [u16; 512],
     shifttable: [u8; 512],
 }
@@ -479,7 +479,7 @@ fn h2f_tables() -> &'static Half2FloatTables {
     TABLES.get_or_init(init_half2float_tables)
 }
 
-fn f2h_tables() -> &'static Float2HalfTables {
+pub(crate) fn f2h_tables() -> &'static Float2HalfTables {
     static TABLES: OnceLock<Float2HalfTables> = OnceLock::new();
     TABLES.get_or_init(init_float2half_tables)
 }
@@ -489,7 +489,7 @@ fn half2float(h: u16, t: &Half2FloatTables) -> u32 {
     t.mantissatable[idx].wrapping_add(t.exponenttable[(h >> 10) as usize])
 }
 
-fn float2half(f: u32, t: &Float2HalfTables) -> u16 {
+pub(crate) fn float2half(f: u32, t: &Float2HalfTables) -> u16 {
     let idx = ((f >> 23) & 0x1ff) as usize;
     t.basetable[idx].wrapping_add(((f & 0x007f_ffff) >> t.shifttable[idx]) as u16)
 }

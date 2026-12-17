@@ -23,10 +23,13 @@ pub use webp::{
 
 pub mod bmp;
 pub mod gif;
+pub mod hdr;
 pub mod wbmp;
 pub mod jpeg2000;
 pub mod tiff;
 pub mod exr;
+pub mod exrenc;
+pub mod texturedspenc;
 pub mod sgi;
 pub mod sunrast;
 pub mod xbm;
@@ -55,8 +58,10 @@ pub use pcx::PcxDecoder;
 pub use pnm::{PamEncoder, PnmDecoder, PnmEncoder};
 pub use qoi::QoiEncoder;
 pub use ljpeg::LjpegEncoder;
-pub use vbn::VbnDecoder;
-pub use wbmp::WbmpDecoder;
+pub use vbn::{VbnDecoder, VbnEncoder};
+pub use wbmp::{WbmpDecoder, WbmpEncoder};
+pub use hdr::HdrEncoder;
+pub use exrenc::{ExrEncoder, ExrEncoderOptions};
 pub use xface::XfaceDecoder;
 pub use xwd::XwdDecoder;
 pub use sunrast::SunrastDecoder;

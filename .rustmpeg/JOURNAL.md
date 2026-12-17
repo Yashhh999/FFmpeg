@@ -2887,3 +2887,7 @@
 ## wave-77 - filter batch 25: threshold/super2xsai/xmedian+tmedian/vfrdet/ssim (2026-12-18)
 - [DONE] 5 filters -> filters25.rs. 6 oracle tests byte-exact / log-exact.
 - Traps: super2xsai re-seeds its color matrix every output row; vfrdet counts the first delta as CFR; SSIM uninit dB uses the summed SSIM vs nb_frames; PowerShell wraps long stderr lines (use cmd /c redirection).
+
+## wave-77 - image codecs batch 3: WBMP/HDR/EXR/VBN encoders (2026-12-18)
+- [DONE] wbmpenc.c, hdrenc.c, exrenc.c, vbnenc.c, texturedspenc.c -> codecs-image. 10 tests: WBMP 6/6, HDR 6/6, VBN 8/8 byte-identical; EXR NONE/RLE 10/10 byte-identical, ZIP image-identical only (fixed-Huffman zlib).
+- Traps: EXR raw fallback stores untransformed data; VBN DXT blocks start at the last row with negative stride; WBMP putv signed underflow; DXT float->int emulates cvttss2si.

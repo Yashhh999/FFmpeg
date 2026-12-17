@@ -5045,10 +5045,10 @@
    "c_file": "libavcodec/exrenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/exrenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: EXR encoder (exrenc.rs): NONE/RLE byte-identical for GBRP/GBRAP/GRAY x FLOAT/HALF (10/10); ZIP1/ZIP16 image-identical but not byte-identical (fixed-Huffman zlib writer, documented). Trap: raw fallback emits untransformed data when compression does not shrink."
   },
   {
    "c_file": "libavcodec/faandct.c",
@@ -6215,10 +6215,10 @@
    "c_file": "libavcodec/hdrenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/hdr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: HDR (Radiance) encoder (hdr.rs): RLE/raw rows, SAR header. 6/6 fixtures byte-identical."
   },
   {
    "c_file": "libavcodec/hevc/cabac.c",
@@ -12956,10 +12956,10 @@
    "c_file": "libavcodec/texturedspenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/texturedspenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: texture DSP DXT1/DXT5 compressor (texturedspenc.rs), used by the VBN encoder - byte-identical DXT fixtures."
   },
   {
    "c_file": "libavcodec/threadprogress.c",
@@ -13514,10 +13514,10 @@
    "c_file": "libavcodec/vbnenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/vbn.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: VBN encoder (vbn.rs + texturedspenc.rs DXT1/DXT5): RAW RGB24/RGBA and DXT paths. 8/8 fixtures byte-identical. Trap: the DXT block origin points at the LAST row with negative stride; float->int emulates x86 cvttss2si (INT_MIN for NaN/out-of-range)."
   },
   {
    "c_file": "libavcodec/vc1.c",
@@ -14540,10 +14540,10 @@
    "c_file": "libavcodec/wbmpenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/wbmp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-77: WBMP encoder (wbmp.rs): monow/monob, multi-byte putv. 6/6 fixtures byte-identical. Trap: C putv uses while (--n > 0) - signed arithmetic underflows for v=0."
   },
   {
    "c_file": "libavcodec/wcmv.c",

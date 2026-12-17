@@ -3,7 +3,7 @@
 
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_VBN;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
+use rustmpeg_codec_core::traits::{Decoder, Encoder, AVERROR_EAGAIN};
 use rustmpeg_util::pixfmt::{AV_PIX_FMT_RGBA, AV_PIX_FMT_RGB24};
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
 use std::collections::VecDeque;
@@ -259,6 +259,219 @@ impl Decoder for VbnDecoder {
     fn flush(&mut self) {
         self.queue.clear();
         self.flushed = false;
+    }
+
+    fn codec_id(&self) -> i32 {
+        AV_CODEC_ID_VBN
+    }
+
+    fn name(&self) -> &'static str {
+        "vbn"
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Encoder - port of `libavcodec/vbnenc.c`
+// ---------------------------------------------------------------------------
+
+pub const VBN_FORMAT_RAW: i32 = 0;
+pub const VBN_FORMAT_LZ: i32 = 1;
+pub const VBN_FORMAT_DXT1: i32 = 2;
+pub const VBN_FORMAT_DXT5: i32 = 3;
+
+pub const VBN_PIX_RGB: u32 = 3;
+pub const VBN_PIX_RGBA: u32 = 5;
+
+/// VBN encoder. The `format` option mirrors the C AVOption (`raw`, `dxt1`,
+/// `dxt5`, default `dxt5`). DXT1/DXT5 use the `texturedspenc` block
+/// compressors ported in [`crate::texturedspenc`].
+#[derive(Debug)]
+pub struct VbnEncoder {
+    format: i32,
+    queue: VecDeque<AVPacket>,
+    flushed: bool,
+    opened: bool,
+    width: i32,
+    height: i32,
+    pix_fmt: i32,
+}
+
+impl Default for VbnEncoder {
+    fn default() -> Self {
+        Self {
+            format: VBN_FORMAT_DXT5,
+            queue: VecDeque::new(),
+            flushed: false,
+            opened: false,
+            width: 0,
+            height: 0,
+            pix_fmt: -1,
+        }
+    }
+}
+
+impl VbnEncoder {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    #[must_use]
+    pub fn with_format(format: i32) -> Self {
+        Self {
+            format,
+            ..Self::default()
+        }
+    }
+
+    fn encode(&self, frame: &AVFrame) -> Result<Vec<u8>, i32> {
+        let width = self.width;
+        let height = self.height;
+        let linesize = match self.pix_fmt {
+            AV_PIX_FMT_RGB24 if self.format == VBN_FORMAT_RAW => width as usize * 3,
+            AV_PIX_FMT_RGBA if self.format == VBN_FORMAT_DXT1 => width as usize / 2,
+            AV_PIX_FMT_RGBA if self.format == VBN_FORMAT_DXT5 => width as usize,
+            AV_PIX_FMT_RGBA if self.format == VBN_FORMAT_RAW => width as usize * 4,
+            _ => return Err(AVERROR_INVALIDDATA),
+        };
+        let pkt_size = VBN_HEADER_SIZE
+            .checked_add(linesize.checked_mul(height as usize).ok_or(AVERROR_INVALIDDATA)?)
+            .ok_or(AVERROR_INVALIDDATA)?;
+        if pkt_size > i32::MAX as usize {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let mut out = vec![0u8; VBN_HEADER_SIZE];
+        let put_le32 = |out: &mut [u8], off: usize, v: u32| {
+            out[off..off + 4].copy_from_slice(&v.to_le_bytes());
+        };
+        put_le32(&mut out, 0, VBN_MAGIC);
+        put_le32(&mut out, 4, 3);
+        put_le32(&mut out, 8, 4);
+        put_le32(&mut out, 12, width as u32);
+        put_le32(&mut out, 16, height as u32);
+        put_le32(
+            &mut out,
+            20,
+            if self.pix_fmt == AV_PIX_FMT_RGBA { 4 } else { 3 },
+        );
+        put_le32(&mut out, 24, self.format as u32);
+        put_le32(
+            &mut out,
+            28,
+            if self.pix_fmt == AV_PIX_FMT_RGBA {
+                VBN_PIX_RGBA
+            } else {
+                VBN_PIX_RGB
+            },
+        );
+        put_le32(&mut out, 32, 0); // mipmaps
+        put_le32(&mut out, 36, (pkt_size - VBN_HEADER_SIZE) as u32);
+        put_le32(&mut out, 64, (pkt_size - VBN_HEADER_SIZE) as u32);
+
+        let ls = frame.linesize[0];
+        if ls <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        if self.format == VBN_FORMAT_DXT1 || self.format == VBN_FORMAT_DXT5 {
+            // texturedsp_template.c: blocks are walked top-to-bottom with a
+            // negative source stride, each block reading 4x4 pixels bottom-up.
+            let ls = ls as isize;
+            let plane = frame.plane(0);
+            let w_block = width as usize / 4;
+            let h_block = height as usize / 4;
+            let tex_ratio = if self.format == VBN_FORMAT_DXT1 { 8 } else { 16 };
+            let mut tex = vec![0u8; linesize * height as usize];
+            for by in 0..h_block {
+                for bx in 0..w_block {
+                    let base = (height as isize - 1 - 4 * by as isize) * ls + bx as isize * 16;
+                    let block = crate::texturedspenc::Block::new(plane, base, -ls);
+                    let off = (by * w_block + bx) * tex_ratio;
+                    let dst = tex
+                        .get_mut(off..off + tex_ratio)
+                        .ok_or(AVERROR_INVALIDDATA)?;
+                    if self.format == VBN_FORMAT_DXT1 {
+                        crate::texturedspenc::dxt1_block(dst, &block);
+                    } else {
+                        crate::texturedspenc::dxt5_block(dst, &block);
+                    }
+                }
+            }
+            out.extend_from_slice(&tex);
+        } else {
+            let ls = ls as usize;
+            let plane = frame.plane(0);
+            for y in 0..height as usize {
+                let src_row = (height as usize - 1 - y) * ls;
+                let src = plane
+                    .get(src_row..src_row + linesize)
+                    .ok_or(AVERROR_INVALIDDATA)?;
+                out.extend_from_slice(src);
+            }
+        }
+        Ok(out)
+    }
+}
+
+impl Encoder for VbnEncoder {
+    fn open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        if par.format != AV_PIX_FMT_RGBA && par.format != AV_PIX_FMT_RGB24 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        if par.width <= 0 || par.height <= 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        match self.format {
+            VBN_FORMAT_RAW => {}
+            VBN_FORMAT_DXT1 | VBN_FORMAT_DXT5 => {
+                if par.width % 4 != 0 || par.height % 4 != 0 || par.format != AV_PIX_FMT_RGBA {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+            }
+            _ => return Err(AVERROR_INVALIDDATA),
+        }
+        self.width = par.width;
+        self.height = par.height;
+        self.pix_fmt = par.format;
+        self.queue.clear();
+        self.flushed = false;
+        self.opened = true;
+        Ok(())
+    }
+
+    fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32> {
+        match frame {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(f) => {
+                if !self.opened {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let data = self.encode(f)?;
+                let mut pkt = AVPacket::new(&data);
+                pkt.pts = f.pts;
+                pkt.dts = f.pts;
+                pkt.duration = f.pkt_duration;
+                pkt.time_base = f.time_base;
+                pkt.flags = rustmpeg_util::pkt_flag::KEY;
+                self.queue.push_back(pkt);
+                Ok(())
+            }
+        }
+    }
+
+    fn receive_packet(&mut self) -> Result<AVPacket, i32> {
+        match self.queue.pop_front() {
+            Some(p) => Ok(p),
+            None => {
+                if self.flushed {
+                    Err(AVERROR_EOF)
+                } else {
+                    Err(AVERROR_EAGAIN)
+                }
+            }
+        }
     }
 
     fn codec_id(&self) -> i32 {
