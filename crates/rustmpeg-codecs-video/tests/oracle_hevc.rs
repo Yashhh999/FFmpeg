@@ -12,6 +12,12 @@
 //! - 66x50 (non-CTB-multiple), P frames: conformance window cropping, WPP on,
 //!   32x32 CTBs.
 //! - 320x192 `keyint=1`: 64x64 CTBs, WPP on, five I frames.
+//! - 320x192 `keyint=5`, P frames: 64x64 CTBs, several CTB rows/columns,
+//!   deblocking across CTB edges.
+//! - 64x48 B frames (`bframes=3`, weighted bipred): L0/L1 lists, bi-prediction,
+//!   temporal MVP, merge with combined bi-pred candidates, display-order output.
+//! - 64x48 B-pyramid (`bframes=4`, `b-pyramid=1`, `ref=4`, weighted bipred).
+//! - 66x50 B frames: odd size with B slices.
 //! - 10-bit 4:2:0 stream: rejected with AVERROR_PATCHWELCOME.
 
 use rustmpeg_codec_core::codec_id::{AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_HEVC};
@@ -32,6 +38,14 @@ const ODD_PKT: &[u8] = include_bytes!("hevc/odd_66x50.hevc");
 const ODD_REF: &[u8] = include_bytes!("hevc/odd_66x50.yuv");
 const W320_I_PKT: &[u8] = include_bytes!("hevc/w320x192_i.hevc");
 const W320_I_REF: &[u8] = include_bytes!("hevc/w320x192_i.yuv");
+const W320_P_PKT: &[u8] = include_bytes!("hevc/w320x192_p.hevc");
+const W320_P_REF: &[u8] = include_bytes!("hevc/w320x192_p.yuv");
+const B_PKT: &[u8] = include_bytes!("hevc/b_64x48.hevc");
+const B_REF: &[u8] = include_bytes!("hevc/b_64x48.yuv");
+const B2_PKT: &[u8] = include_bytes!("hevc/b2_64x48.hevc");
+const B2_REF: &[u8] = include_bytes!("hevc/b2_64x48.yuv");
+const B_ODD_PKT: &[u8] = include_bytes!("hevc/b_odd_66x50.hevc");
+const B_ODD_REF: &[u8] = include_bytes!("hevc/b_odd_66x50.yuv");
 const TENBIT_PKT: &[u8] = include_bytes!("hevc/tenbit_64x48.hevc");
 
 /// One decoded frame: visible width/height and packed yuv420p planes.
@@ -118,6 +132,60 @@ fn odd_66x50_p_frames() {
 #[test]
 fn w320x192_all_intra() {
     check("w320x192_i", W320_I_PKT, W320_I_REF);
+}
+
+#[test]
+fn w320x192_p_frames() {
+    check("w320x192_p", W320_P_PKT, W320_P_REF);
+}
+
+#[test]
+fn b_64x48_b_frames() {
+    check("b_64x48", B_PKT, B_REF);
+}
+
+#[test]
+fn b2_64x48_b_pyramid() {
+    check("b2_64x48", B2_PKT, B2_REF);
+}
+
+#[test]
+fn b_odd_66x50() {
+    check("b_odd_66x50", B_ODD_PKT, B_ODD_REF);
+}
+
+/// Decode ignoring errors; a malformed stream must never panic.
+fn try_decode(stream: &[u8]) {
+    let mut par = AVCodecParameters::new(AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_HEVC);
+    par.extradata = Vec::new();
+    let mut d = HevcDecoder::new();
+    if d.open(&par).is_err() {
+        return;
+    }
+    let _ = d.send_packet(Some(&AVPacket::new(stream)));
+    let _ = d.send_packet(None);
+    while d.receive_frame().is_ok() {}
+}
+
+#[test]
+fn corrupt_streams_do_not_panic() {
+    for stream in [BASE_PKT, B_PKT, W320_P_PKT] {
+        for frac in [1, 10, 50, 90] {
+            let n = stream.len() * frac / 100;
+            try_decode(&stream[..n]);
+        }
+        // Flip bytes at pseudo-random positions.
+        let mut seed = 0x1234_5678u32;
+        for _ in 0..8 {
+            let mut p = stream.to_vec();
+            for _ in 0..4 {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let pos = (seed as usize) % p.len();
+                p[pos] ^= (seed >> 16) as u8;
+            }
+            try_decode(&p);
+        }
+    }
 }
 
 #[test]

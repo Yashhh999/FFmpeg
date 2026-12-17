@@ -2733,3 +2733,8 @@
 ## wave-69 - BMV video + Intel H.263 decoders (2026-12-17)
 - [DONE] bmvvideo.c -> bmvvideo.rs (FATE sample prefix exact), intelh263dec.c -> intelh263dec.rs (real i263.avi prefix exact; no FATE sample exists).
 - Traps: BMV chunks arrive as [type][payload] after an audio packet; -fps_mode passthrough is required for oracle refs; Intel dummy frames are detected by the real packet size; a debug_assert in the H.263 RL-VLC path aborted on fuzz input (now C release behaviour).
+
+## wave-69 - HEVC B slices + deblock fix (2026-12-17)
+- B slices (L0/L1 lists, temporal MVP, bi-pred avg/weighted, combined/scaled merge) all pixel-exact; 320x192 P deblock now exact; B-pyramid and odd-size B exact. 10 oracle tests.
+- Root cause of the deblock mismatch: boundary strength is computed in three places (transform tree, skip CU, rqt_root_cbf == 0). Also fixed dependent-slice inheritance, CABAC init, scaling-list parser.
+- Still PENDING: 10-bit (PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, multilayer, multi-slice edge residuals.

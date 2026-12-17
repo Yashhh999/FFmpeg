@@ -8,27 +8,31 @@
 //! # Supported
 //!
 //! - Main profile: 8-bit 4:2:0, progressive, frame pictures, arbitrary
-//!   picture sizes with conformance-window cropping.
+//!   picture sizes with conformance-window cropping, POC-ordered output.
 //! - I slices (keyframes): full CTU quadtree, all intra modes (planar, DC,
 //!   all 33 angular), 4x4..32x32 transforms including 4x4 DST, deblocking,
 //!   SAO, PCM rejected.
 //! - P slices: multiple reference frames, AMVP and merge (spatial and
 //!   temporal), weighted prediction, WPP, multiple CTB rows/columns.
+//! - B slices: L0/L1 reference list construction with list modification,
+//!   collocated reference and temporal MVP, AMVP for both lists,
+//!   bi-prediction (averaged and weighted), merge with combined bi-pred
+//!   and scaled candidates, `mvd_l1_zero_flag`.
 //! - Annex B and length-prefixed (hvcC) input, arbitrary packetization.
 //!
 //! # Rejected (AVERROR_PATCHWELCOME, never a panic)
 //!
 //! - Bit depths other than 8, chroma formats other than 4:2:0,
 //!   separate colour planes, interlace/field coding.
-//! - B slices, tiles, PCM blocks, constrained intra prediction,
+//! - Tiles, PCM blocks, constrained intra prediction,
 //!   range-extension tools (persistent rice, RDPCM, cross-component
 //!   prediction), multilayer.
 //!
 //! # Known limitations
 //!
-//! Deblocking of P pictures with 64x64 CTBs (320x192) can differ from the
-//! oracle by a few levels on some edges; all other embedded oracle fixtures
-//! are pixel-exact.
+//! Multiple slices per picture (WPP entry points) can differ from the oracle
+//! by a few levels on some edges; all embedded oracle fixtures are
+//! pixel-exact.
 
 #[path = "hevc_tables.rs"]
 mod tables;
@@ -408,6 +412,7 @@ struct Sps {
     sao_enabled: bool,
     pcm_enabled: bool,
     pcm: PcmParams,
+    max_num_reorder_pics: i32,
     scaling_list_enabled: bool,
     scaling_list: ScalingList,
     amp_enabled: bool,
@@ -486,6 +491,7 @@ impl Default for Sps {
             sao_enabled: false,
             pcm_enabled: false,
             pcm: PcmParams::default(),
+            max_num_reorder_pics: 0,
             scaling_list_enabled: false,
             scaling_list: ScalingList::default(),
             amp_enabled: false,
@@ -604,57 +610,100 @@ fn profile_tier_level(gb: &mut BitReader, max_sub_layers_minus1: u32) {
     }
 }
 
-fn k4_to_k8(k: usize, stride: usize) -> usize {
-    (k / 8) * stride + (k % 8)
+const DEFAULT_SCALING_LIST_INTRA: [u8; 64] = [
+    16, 16, 16, 16, 17, 18, 21, 24, 16, 16, 16, 16, 17, 19, 22, 25, 16, 16, 17, 18, 20, 22, 25, 29,
+    16, 16, 18, 21, 24, 27, 31, 36, 17, 17, 20, 24, 30, 35, 41, 47, 18, 19, 22, 27, 35, 44, 54, 65,
+    21, 22, 25, 31, 41, 54, 70, 88, 24, 25, 29, 36, 47, 65, 88, 115,
+];
+
+const DEFAULT_SCALING_LIST_INTER: [u8; 64] = [
+    16, 16, 16, 16, 17, 18, 20, 24, 16, 16, 16, 17, 18, 20, 24, 25, 16, 16, 17, 18, 20, 24, 25, 28,
+    16, 17, 18, 20, 24, 25, 28, 33, 17, 18, 20, 24, 25, 28, 33, 41, 18, 20, 24, 25, 28, 33, 41, 54,
+    20, 24, 25, 28, 33, 41, 54, 71, 24, 25, 28, 33, 41, 54, 71, 91,
+];
+
+/// `set_default_scaling_list_data` (hevc/ps.c).
+fn set_default_scaling_list_data(sl: &mut ScalingList) {
+    for matrix_id in 0..6 {
+        // 4x4 default is 16
+        sl.sl[0][matrix_id] = [16; 64];
+        sl.sl_dc[0][matrix_id] = 16; // default for 16x16
+        sl.sl_dc[1][matrix_id] = 16; // default for 32x32
+    }
+    for matrix_id in 0..6 {
+        let table = if matrix_id < 3 {
+            DEFAULT_SCALING_LIST_INTRA
+        } else {
+            DEFAULT_SCALING_LIST_INTER
+        };
+        sl.sl[1][matrix_id] = table;
+        sl.sl[2][matrix_id] = table;
+        sl.sl[3][matrix_id] = table;
+    }
 }
 
-fn scaling_list_data(gb: &mut BitReader, sl: &mut ScalingList) {
-    let mut id = 0usize;
-    while id < 4 {
-        let mcount = if id == 3 { 2 } else { 6 };
+/// `scaling_list_data` (hevc/ps.c).
+fn scaling_list_data(gb: &mut BitReader, sl: &mut ScalingList) -> HevcResult<()> {
+    // Forward diagonal scan (hevc/data.c diag_scan*_x/y): scan index -> raster.
+    let mut diag4 = [0usize; 16];
+    for y in 0..4 {
+        for x in 0..4 {
+            diag4[DIAG_SCAN4X4_INV[y][x] as usize] = 4 * y + x;
+        }
+    }
+    let mut diag8 = [0usize; 64];
+    for y in 0..8 {
+        for x in 0..8 {
+            diag8[DIAG_SCAN8X8_INV[y][x] as usize] = 8 * y + x;
+        }
+    }
+
+    for size_id in 0..4usize {
+        let step = if size_id == 3 { 3 } else { 1 };
         let mut matrix_id = 0usize;
-        while matrix_id < mcount {
+        while matrix_id < 6 {
             let pred_mode_flag = gb.get_bits1();
             if pred_mode_flag == 0 {
-                let pred_matrix_id_delta = if id > 0 { gb.ue() as usize } else { 0 };
-                let src_id = id - pred_matrix_id_delta;
-                if src_id == id {
-                    let dc = gb.ue();
-                    if id >= 2 {
-                        sl.sl_dc[id - 2][matrix_id] = dc as u8;
+                let mut delta = gb.ue() as usize;
+                // Only need to handle non-zero delta. Zero means default,
+                // which should already be in the arrays.
+                if delta != 0 {
+                    delta *= step;
+                    if matrix_id < delta {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
+                    let n = if size_id > 0 { 64 } else { 16 };
+                    for k in 0..n {
+                        sl.sl[size_id][matrix_id][k] = sl.sl[size_id][matrix_id - delta][k];
+                    }
+                    if size_id > 1 {
+                        sl.sl_dc[size_id - 2][matrix_id] =
+                            sl.sl_dc[size_id - 2][matrix_id - delta];
                     }
                 }
-                let stride = 1usize << (4 + id);
-                for j in 0..64 {
-                    let pos = k4_to_k8(j, stride);
-                    let v = if src_id == id {
-                        let dc_coef = if j == 0 && id >= 2 {
-                            sl.sl_dc[id - 2][matrix_id] as i32
-                        } else {
-                            8
-                        };
-                        let delta = gb.se();
-                        let mut x = dc_coef + delta;
-                        if x < 0 {
-                            x += 256;
-                        }
-                        x as u8
-                    } else {
-                        sl.sl[src_id][matrix_id][pos]
-                    };
-                    sl.sl[id][matrix_id][pos] = v;
+            } else {
+                let mut next_coef = 8i32;
+                let coef_num = 64usize.min(1usize << (4 + (size_id << 1)));
+                if size_id > 1 {
+                    let scaling_list_coeff_minus8 = gb.se();
+                    if !(-7..=247).contains(&scaling_list_coeff_minus8) {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
+                    let dc = scaling_list_coeff_minus8 + 8;
+                    sl.sl_dc[size_id - 2][matrix_id] = dc as u8;
+                    next_coef = dc;
                 }
-            } else if id > 0 {
-                let stride = 1usize << (4 + id);
-                for j in 0..64 {
-                    let pos = k4_to_k8(j, stride);
-                    sl.sl[id][matrix_id][pos] = sl.sl[id - 1][matrix_id][pos];
+                for i in 0..coef_num {
+                    let pos = if size_id == 0 { diag4[i] } else { diag8[i] };
+                    let scaling_list_delta_coef = gb.se();
+                    next_coef = (next_coef + 256 + scaling_list_delta_coef) & 0xff;
+                    sl.sl[size_id][matrix_id][pos] = next_coef as u8;
                 }
             }
-            matrix_id += 1;
+            matrix_id += step;
         }
-        id += 1;
     }
+    Ok(())
 }
 
 fn decode_vui(gb: &mut BitReader, sps: &mut Sps, max_sub_layers_minus1: u32) {
@@ -908,17 +957,23 @@ fn decode_sps(data: &[u8]) -> HevcResult<Sps> {
     let bd_chroma = gb.ue() as i32 + 8;
     sps.bit_depth = bd_luma;
     sps.bit_depth_chroma = bd_chroma;
-    sps.log2_max_poc_lsb = gb.ue() + 4;
+    sps.log2_max_poc_lsb = gb.ue().wrapping_add(4);
+    if sps.log2_max_poc_lsb > 16 {
+        return Err(AVERROR_INVALIDDATA);
+    }
     let sub_layer_info_present = gb.get_bits1() != 0;
     let start = if sub_layer_info_present {
         0
     } else {
         max_sub_layers_minus1
     };
-    for _ in start..=max_sub_layers_minus1 {
-        gb.ue();
-        gb.ue();
-        gb.ue();
+    for i in start..=max_sub_layers_minus1 {
+        gb.ue(); // sps_max_dec_pic_buffering_minus1
+        let reorder_pics = gb.ue() as i32; // sps_max_num_reorder_pics
+        gb.ue(); // sps_max_latency_increase_plus1
+        if i == max_sub_layers_minus1 {
+            sps.max_num_reorder_pics = reorder_pics;
+        }
     }
     sps.log2_min_cb_size = gb.ue() as i32 + 3;
     let log2_diff_max_min_cb = gb.ue() as i32;
@@ -927,8 +982,11 @@ fn decode_sps(data: &[u8]) -> HevcResult<Sps> {
     sps.max_transform_hierarchy_depth_inter = gb.ue() as i32;
     sps.max_transform_hierarchy_depth_intra = gb.ue() as i32;
     sps.scaling_list_enabled = gb.get_bits1() != 0;
-    if sps.scaling_list_enabled && gb.get_bits1() != 0 {
-        scaling_list_data(&mut gb, &mut sps.scaling_list);
+    if sps.scaling_list_enabled {
+        set_default_scaling_list_data(&mut sps.scaling_list);
+        if gb.get_bits1() != 0 {
+            scaling_list_data(&mut gb, &mut sps.scaling_list)?;
+        }
     }
     sps.amp_enabled = gb.get_bits1() != 0;
     sps.sao_enabled = gb.get_bits1() != 0;
@@ -1107,7 +1165,8 @@ fn decode_pps(data: &[u8], sps_list: &[Option<Sps>]) -> HevcResult<Pps> {
     }
     pps.pps_scaling_list_data_present_flag = gb.get_bits1() != 0;
     if pps.pps_scaling_list_data_present_flag {
-        scaling_list_data(&mut gb, &mut pps.scaling_list);
+        set_default_scaling_list_data(&mut pps.scaling_list);
+        scaling_list_data(&mut gb, &mut pps.scaling_list)?;
     }
     pps.lists_modification_present_flag = gb.get_bits1() != 0;
     pps.log2_parallel_merge_level_minus2 = gb.ue() as i32;
@@ -2044,7 +2103,6 @@ impl DecodeState {
     fn cabac_init(&mut self, data: &[u8]) -> HevcResult<()> {
         let cabac = Cabac::init(data)?;
         self.cabac = Some(cabac);
-        self.cabac_init_state();
         Ok(())
     }
 
@@ -3869,29 +3927,80 @@ fn mvf_equal(a: &MvField, b: &MvField) -> bool {
 }
 
 fn boundary_strength(
-    _cur: &CurPic,
     curr: &MvField,
     neigh: &MvField,
-    _neigh_rpl: &RefPicList,
+    cur_rpl: &[RefPicList; 2],
+    neigh_rpl: &[RefPicList; 2],
 ) -> u8 {
-    if curr.pred_flag != PF_BI && neigh.pred_flag != PF_BI {
-        if curr.pred_flag & 1 != 0 {
-            if neigh.pred_flag & 1 != 0 && curr.ref_idx[0] == neigh.ref_idx[0] {
-                if (curr.mv[0].x - neigh.mv[0].x).abs() >= 4
-                    || (curr.mv[0].y - neigh.mv[0].y).abs() >= 4
-                {
-                    return 1;
-                }
-                return 0;
-            }
-        } else if neigh.pred_flag & 1 == 0 && curr.ref_idx[1] == neigh.ref_idx[1] {
-            if (curr.mv[1].x - neigh.mv[1].x).abs() >= 4
-                || (curr.mv[1].y - neigh.mv[1].y).abs() >= 4
+    let pic = |rpl: &[RefPicList; 2], list: usize, idx: i8| -> Option<i32> {
+        if idx < 0 {
+            None
+        } else {
+            rpl[list].pocs.get(idx as usize).copied()
+        }
+    };
+    if curr.pred_flag == PF_BI && neigh.pred_flag == PF_BI {
+        // same L0 and L1
+        if pic(cur_rpl, 0, curr.ref_idx[0]) == pic(neigh_rpl, 0, neigh.ref_idx[0])
+            && pic(cur_rpl, 0, curr.ref_idx[0]) == pic(cur_rpl, 1, curr.ref_idx[1])
+            && pic(neigh_rpl, 0, neigh.ref_idx[0]) == pic(neigh_rpl, 1, neigh.ref_idx[1])
+        {
+            if ((neigh.mv[0].x - curr.mv[0].x).abs() >= 4
+                || (neigh.mv[0].y - curr.mv[0].y).abs() >= 4
+                || (neigh.mv[1].x - curr.mv[1].x).abs() >= 4
+                || (neigh.mv[1].y - curr.mv[1].y).abs() >= 4)
+                && ((neigh.mv[1].x - curr.mv[0].x).abs() >= 4
+                    || (neigh.mv[1].y - curr.mv[0].y).abs() >= 4
+                    || (neigh.mv[0].x - curr.mv[1].x).abs() >= 4
+                    || (neigh.mv[0].y - curr.mv[1].y).abs() >= 4)
             {
                 return 1;
             }
             return 0;
+        } else if pic(neigh_rpl, 0, neigh.ref_idx[0]) == pic(cur_rpl, 0, curr.ref_idx[0])
+            && pic(neigh_rpl, 1, neigh.ref_idx[1]) == pic(cur_rpl, 1, curr.ref_idx[1])
+        {
+            if (neigh.mv[0].x - curr.mv[0].x).abs() >= 4
+                || (neigh.mv[0].y - curr.mv[0].y).abs() >= 4
+                || (neigh.mv[1].x - curr.mv[1].x).abs() >= 4
+                || (neigh.mv[1].y - curr.mv[1].y).abs() >= 4
+            {
+                return 1;
+            }
+            return 0;
+        } else if pic(neigh_rpl, 1, neigh.ref_idx[1]) == pic(cur_rpl, 0, curr.ref_idx[0])
+            && pic(neigh_rpl, 0, neigh.ref_idx[0]) == pic(cur_rpl, 1, curr.ref_idx[1])
+        {
+            if (neigh.mv[1].x - curr.mv[0].x).abs() >= 4
+                || (neigh.mv[1].y - curr.mv[0].y).abs() >= 4
+                || (neigh.mv[0].x - curr.mv[1].x).abs() >= 4
+                || (neigh.mv[0].y - curr.mv[1].y).abs() >= 4
+            {
+                return 1;
+            }
+            return 0;
+        } else {
+            return 1;
         }
+    } else if curr.pred_flag != PF_BI && neigh.pred_flag != PF_BI {
+        // 1 MV
+        let (a, ref_a) = if curr.pred_flag & 1 != 0 {
+            (curr.mv[0], pic(cur_rpl, 0, curr.ref_idx[0]))
+        } else {
+            (curr.mv[1], pic(cur_rpl, 1, curr.ref_idx[1]))
+        };
+        let (b, ref_b) = if neigh.pred_flag & 1 != 0 {
+            (neigh.mv[0], pic(neigh_rpl, 0, neigh.ref_idx[0]))
+        } else {
+            (neigh.mv[1], pic(neigh_rpl, 1, neigh.ref_idx[1]))
+        };
+        if ref_a == ref_b {
+            if (a.x - b.x).abs() >= 4 || (a.y - b.y).abs() >= 4 {
+                return 1;
+            }
+            return 0;
+        }
+        return 1;
     }
     1
 }
@@ -3949,7 +4058,7 @@ fn deblocking_boundary_strengths(
             } else if mvf_equal(&curr, &top) {
                 0
             } else {
-                boundary_strength(cur, &curr, &top, &cur.ref_pic_list[0])
+                boundary_strength(&curr, &top, &cur.ref_pic_list, &cur.ref_pic_list)
             };
             cur.horizontal_bs[(((x0 + i) + y0 * bs_width as i32) >> 2) as usize] = bs;
             i += 4;
@@ -3987,7 +4096,7 @@ fn deblocking_boundary_strengths(
             } else if mvf_equal(&curr, &left) {
                 0
             } else {
-                boundary_strength(cur, &curr, &left, &cur.ref_pic_list[0])
+                boundary_strength(&curr, &left, &cur.ref_pic_list, &cur.ref_pic_list)
             };
             cur.vertical_bs[((x0 + (y0 + i) * bs_width as i32) >> 2) as usize] = bs;
             i += 4;
@@ -4009,7 +4118,7 @@ fn deblocking_boundary_strengths(
                 let bs = if mvf_equal(&curr, &top) {
                     0
                 } else {
-                    boundary_strength(cur, &curr, &top, &cur.ref_pic_list[0])
+                    boundary_strength(&curr, &top, &cur.ref_pic_list, &cur.ref_pic_list)
                 };
                 cur.horizontal_bs[(((x0 + i) + (y0 + j) * bs_width as i32) >> 2) as usize] = bs;
                 i += 4;
@@ -4028,7 +4137,7 @@ fn deblocking_boundary_strengths(
                 let bs = if mvf_equal(&curr, &left) {
                     0
                 } else {
-                    boundary_strength(cur, &curr, &left, &cur.ref_pic_list[0])
+                    boundary_strength(&curr, &left, &cur.ref_pic_list, &cur.ref_pic_list)
                 };
                 cur.vertical_bs[(((x0 + i) + (y0 + j) * bs_width as i32) >> 2) as usize] = bs;
                 i += 8;
@@ -5184,6 +5293,9 @@ fn hls_coding_unit(
             idx,
         )?;
         intra_prediction_unit_default_value(lc, cur, sps, x0, y0, log2_cb_size);
+        if !lc.sh.disable_deblocking_filter_flag {
+            deblocking_boundary_strengths(lc, cur, pps, sps, x0, y0, log2_cb_size);
+        }
     } else {
         let mut pcm_flag = false;
         if lc.sh.slice_type != HEVC_SLICE_I {
@@ -5497,6 +5609,8 @@ fn hls_coding_unit(
                     &cbf,
                     &cbf,
                 )?;
+            } else if !lc.sh.disable_deblocking_filter_flag {
+                deblocking_boundary_strengths(lc, cur, pps, sps, x0, y0, log2_cb_size);
             }
         }
     }
@@ -5835,16 +5949,47 @@ fn hls_prediction_unit(
         }
     }
 
-    // L0 only in P slices (B slices are rejected at the slice level).
-    if current_mv.pred_flag & PF_L0 != 0 {
+    let weight_flag = (lc.sh.slice_type == HEVC_SLICE_P && pps.weighted_pred_flag)
+        || (lc.sh.slice_type == HEVC_SLICE_B && pps.weighted_bipred_flag);
+    let ref0 = if current_mv.pred_flag & PF_L0 != 0 {
+        cur.ref_pic_list[0]
+            .refs
+            .get(current_mv.ref_idx[0] as usize)
+            .copied()
+    } else {
+        None
+    };
+    let ref1 = if current_mv.pred_flag & PF_L1 != 0 {
+        cur.ref_pic_list[1]
+            .refs
+            .get(current_mv.ref_idx[1] as usize)
+            .copied()
+    } else {
+        None
+    };
+    if (current_mv.pred_flag & PF_L0 != 0 && ref0.is_none())
+        || (current_mv.pred_flag & PF_L1 != 0 && ref1.is_none())
+    {
+        return Ok(());
+    }
+
+    let x0_c = x0 >> sps.hshift[1];
+    let y0_c = y0 >> sps.vshift[1];
+    let w_c = npb_w >> sps.hshift[1];
+    let h_c = npb_h >> sps.vshift[1];
+
+    if current_mv.pred_flag == PF_L0 {
         let ref_idx = current_mv.ref_idx[0] as usize;
-        let r = cur.ref_pic_list[0].refs.get(ref_idx).copied();
-        let Some(ridx) = r else { return Ok(()) };
-        let ref_frame = &dpb[ridx];
+        let ref_frame = &dpb[ref0.unwrap()];
+        let lw = weight_flag.then(|| {
+            (
+                lc.sh.luma_log2_weight_denom,
+                lc.sh.luma_weight_l0[ref_idx],
+                lc.sh.luma_offset_l0[ref_idx],
+            )
+        });
         luma_mc_uni(
-            lc,
             cur,
-            pps,
             sps,
             ref_frame,
             &current_mv.mv[0],
@@ -5852,45 +5997,103 @@ fn hls_prediction_unit(
             y0,
             npb_w,
             npb_h,
-            lc.sh.luma_weight_l0[ref_idx],
-            lc.sh.luma_offset_l0[ref_idx],
+            lw,
         );
-        let x0_c = x0 >> sps.hshift[1];
-        let y0_c = y0 >> sps.vshift[1];
-        let w_c = npb_w >> sps.hshift[1];
-        let h_c = npb_h >> sps.vshift[1];
-        chroma_mc_uni(
-            lc,
+        for plane in 1..=2usize {
+            let cw = weight_flag.then(|| {
+                (
+                    lc.sh.chroma_log2_weight_denom,
+                    lc.sh.chroma_weight_l0[ref_idx][plane - 1],
+                    lc.sh.chroma_offset_l0[ref_idx][plane - 1],
+                )
+            });
+            chroma_mc_uni(
+                cur, sps, ref_frame, &current_mv, 0, x0_c, y0_c, w_c, h_c, cw, plane,
+            );
+        }
+    } else if current_mv.pred_flag == PF_L1 {
+        let ref_idx = current_mv.ref_idx[1] as usize;
+        let ref_frame = &dpb[ref1.unwrap()];
+        let lw = weight_flag.then(|| {
+            (
+                lc.sh.luma_log2_weight_denom,
+                lc.sh.luma_weight_l1[ref_idx],
+                lc.sh.luma_offset_l1[ref_idx],
+            )
+        });
+        luma_mc_uni(
             cur,
-            pps,
             sps,
             ref_frame,
-            &current_mv,
-            0,
-            x0_c,
-            y0_c,
-            w_c,
-            h_c,
-            lc.sh.chroma_weight_l0[ref_idx][0],
-            lc.sh.chroma_offset_l0[ref_idx][0],
-            1,
+            &current_mv.mv[1],
+            x0,
+            y0,
+            npb_w,
+            npb_h,
+            lw,
         );
-        chroma_mc_uni(
-            lc,
+        for plane in 1..=2usize {
+            let cw = weight_flag.then(|| {
+                (
+                    lc.sh.chroma_log2_weight_denom,
+                    lc.sh.chroma_weight_l1[ref_idx][plane - 1],
+                    lc.sh.chroma_offset_l1[ref_idx][plane - 1],
+                )
+            });
+            chroma_mc_uni(
+                cur, sps, ref_frame, &current_mv, 1, x0_c, y0_c, w_c, h_c, cw, plane,
+            );
+        }
+    } else if current_mv.pred_flag == PF_BI {
+        let ref_frame0 = &dpb[ref0.unwrap()];
+        let ref_frame1 = &dpb[ref1.unwrap()];
+        let i0 = current_mv.ref_idx[0] as usize;
+        let i1 = current_mv.ref_idx[1] as usize;
+        let lw = weight_flag.then(|| {
+            (
+                lc.sh.luma_log2_weight_denom,
+                lc.sh.luma_weight_l0[i0],
+                lc.sh.luma_weight_l1[i1],
+                lc.sh.luma_offset_l0[i0] + lc.sh.luma_offset_l1[i1],
+            )
+        });
+        luma_mc_bi(
             cur,
-            pps,
             sps,
-            ref_frame,
-            &current_mv,
-            0,
-            x0_c,
-            y0_c,
-            w_c,
-            h_c,
-            lc.sh.chroma_weight_l0[ref_idx][1],
-            lc.sh.chroma_offset_l0[ref_idx][1],
-            2,
+            ref_frame0,
+            &current_mv.mv[0],
+            ref_frame1,
+            &current_mv.mv[1],
+            x0,
+            y0,
+            npb_w,
+            npb_h,
+            lw,
         );
+        for plane in 1..=2usize {
+            let cw = weight_flag.then(|| {
+                (
+                    lc.sh.chroma_log2_weight_denom,
+                    lc.sh.chroma_weight_l0[i0][plane - 1],
+                    lc.sh.chroma_weight_l1[i1][plane - 1],
+                    lc.sh.chroma_offset_l0[i0][plane - 1]
+                        + lc.sh.chroma_offset_l1[i1][plane - 1],
+                )
+            });
+            chroma_mc_bi(
+                cur,
+                sps,
+                ref_frame0,
+                ref_frame1,
+                &current_mv,
+                x0_c,
+                y0_c,
+                w_c,
+                h_c,
+                cw,
+                plane,
+            );
+        }
     }
     Ok(())
 }
@@ -5905,20 +6108,18 @@ impl HevcDecoder {
         gb: &mut BitReader,
         nal_unit_type: u32,
     ) -> HevcResult<SliceHeader> {
-        let mut sh = SliceHeader::default();
-
-        sh.first_slice_in_pic_flag = gb.get_bits1() != 0;
+        let first_slice_in_pic_flag = gb.get_bits1() != 0;
+        let mut no_output_of_prior_pics_flag = false;
         if is_irap(nal_unit_type) {
-            sh.no_output_of_prior_pics_flag = gb.get_bits1() != 0;
+            no_output_of_prior_pics_flag = gb.get_bits1() != 0;
         }
         let pps_id = gb.ue();
         if pps_id as usize >= self.pps_list.len() || self.pps_list[pps_id as usize].is_none() {
             return Err(AVERROR_INVALIDDATA);
         }
-        if !sh.first_slice_in_pic_flag && self.cur_pps_id != Some(pps_id) {
+        if !first_slice_in_pic_flag && self.cur_pps_id != Some(pps_id) {
             return Err(AVERROR_INVALIDDATA);
         }
-        sh.pps_id = pps_id;
         let pps = self.pps_list[pps_id as usize]
             .clone()
             .ok_or(AVERROR_INVALIDDATA)?;
@@ -5929,23 +6130,33 @@ impl HevcDecoder {
             .ok_or(AVERROR_INVALIDDATA)?;
 
         if nal_unit_type == NAL_CRA && self.last_eos {
-            sh.no_output_of_prior_pics_flag = true;
+            no_output_of_prior_pics_flag = true;
         }
 
-        sh.dependent_slice_segment_flag = false;
-        if !sh.first_slice_in_pic_flag {
-            if pps.dependent_slice_segments_enabled_flag {
-                sh.dependent_slice_segment_flag = gb.get_bits1() != 0;
-            }
-            if sh.dependent_slice_segment_flag && !self.dec.slice_initialized {
-                return Err(AVERROR_INVALIDDATA);
-            }
+        // A dependent slice segment inherits all header fields that are not
+        // present from the previous slice segment (hevcdec.c keeps `s->sh`).
+        let dependent_slice_segment_flag = !first_slice_in_pic_flag
+            && pps.dependent_slice_segments_enabled_flag
+            && gb.get_bits1() != 0;
+        if dependent_slice_segment_flag && !self.dec.slice_initialized {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let mut sh = if dependent_slice_segment_flag {
+            self.dec.sh.clone()
+        } else {
+            SliceHeader::default()
+        };
+        sh.first_slice_in_pic_flag = first_slice_in_pic_flag;
+        sh.no_output_of_prior_pics_flag = no_output_of_prior_pics_flag;
+        sh.pps_id = pps_id;
+        sh.dependent_slice_segment_flag = dependent_slice_segment_flag;
+        if !first_slice_in_pic_flag {
             let slice_address_length = ceil_log2((sps.ctb_width * sps.ctb_height) as u32);
             sh.slice_segment_addr = gb.get_bits(slice_address_length);
             if sh.slice_segment_addr >= (sps.ctb_width * sps.ctb_height) as u32 {
                 return Err(AVERROR_INVALIDDATA);
             }
-            if !sh.dependent_slice_segment_flag {
+            if !dependent_slice_segment_flag {
                 sh.slice_addr = sh.slice_segment_addr;
             }
         } else {
@@ -6200,8 +6411,17 @@ impl HevcDecoder {
 }
 
 fn frame_nb_refs(sh: &SliceHeader, sps: &Sps) -> usize {
-    let mut nb = sh.short_term_rps.num_delta_pocs.max(0) as usize;
-    nb += sh.lt_rps.nb_refs.min(MAX_REFS);
+    let mut nb = 0usize;
+    for i in 0..sh.short_term_rps.num_delta_pocs.max(0) as usize {
+        if (sh.short_term_rps.used >> i) & 1 != 0 {
+            nb += 1;
+        }
+    }
+    for i in 0..sh.lt_rps.nb_refs {
+        if sh.lt_rps.used[i] {
+            nb += 1;
+        }
+    }
     let _ = sps;
     nb
 }
@@ -6389,6 +6609,7 @@ pub struct HevcDecoder {
     dec: DecodeState,
     dpb: Vec<Frame>,
     queue: VecDeque<AVFrame>,
+    pending_output: Vec<(i32, AVFrame)>,
     poc_tid0: i32,
     last_eos: bool,
     flushed: bool,
@@ -6410,6 +6631,7 @@ impl HevcDecoder {
             dec: DecodeState::default(),
             dpb: Vec::new(),
             queue: VecDeque::new(),
+            pending_output: Vec::new(),
             poc_tid0: 0,
             last_eos: false,
             flushed: false,
@@ -6449,67 +6671,96 @@ impl HevcDecoder {
         let mut cur = CurPic::new(sps);
         cur.frame.poc = sh.poc;
         cur.frame.output = sh.pic_output_flag;
+        cur.sh_collocated_list_is_l1 = sh.collocated_list == L1;
         if is_idr(self.nal_type) {
+            self.drain_output(true, sh.no_output_of_prior_pics_flag);
             self.dpb.clear();
         }
-        // Reference picture lists from the slice RPS (hevc/refs.c).
+        // Reference picture lists from the slice RPS (hevc/refs.c
+        // ff_hevc_frame_rps + ff_hevc_slice_rpl).
         for list in 0..2 {
             cur.ref_pic_list[list] = RefPicList::default();
         }
         if sh.slice_type != HEVC_SLICE_I {
-            let mut refs = Vec::new();
-            let mut pocs = Vec::new();
-            let mut is_lt = Vec::new();
-            let max_poc = 1i32 << sps.log2_max_poc_lsb;
-            let mask = max_poc - 1;
-            let mut push_poc = |poc: i32,
-                                lt: bool,
-                                refs: &mut Vec<usize>,
-                                pocs: &mut Vec<i32>,
-                                is_lt: &mut Vec<bool>| {
-                if let Some(idx) = self
-                    .dpb
-                    .iter()
-                    .position(|f| (f.poc & mask) == (poc & mask) && f.poc != sh.poc)
-                {
-                    refs.push(idx);
-                    pocs.push(self.dpb[idx].poc);
-                    is_lt.push(lt);
-                }
-            };
+            // Split the RPS into the candidate lists used by refs.c.
+            let mut st_bef: Vec<(i32, bool, bool)> = Vec::new(); // poc, is_lt, use_msb
+            let mut st_aft: Vec<(i32, bool, bool)> = Vec::new();
+            let mut lt_curr: Vec<(i32, bool, bool)> = Vec::new();
             for i in 0..sh.short_term_rps.num_delta_pocs.max(0) as usize {
-                if (sh.short_term_rps.used >> i) & 1 != 0 {
-                    let poc = sh.poc + sh.short_term_rps.delta_poc[i];
-                    push_poc(poc, false, &mut refs, &mut pocs, &mut is_lt);
+                if (sh.short_term_rps.used >> i) & 1 == 0 {
+                    continue;
+                }
+                let poc = sh.poc + sh.short_term_rps.delta_poc[i];
+                if (i as i32) < sh.short_term_rps.num_negative_pics {
+                    st_bef.push((poc, false, true));
+                } else {
+                    st_aft.push((poc, false, true));
                 }
             }
             for i in 0..sh.lt_rps.nb_refs {
                 if sh.lt_rps.used[i] {
-                    push_poc(sh.lt_rps.poc[i], true, &mut refs, &mut pocs, &mut is_lt);
+                    lt_curr.push((sh.lt_rps.poc[i], true, sh.lt_rps.poc_msb_present[i]));
                 }
             }
-            let mut list = RefPicList {
-                refs,
-                pocs,
-                is_long_term: is_lt,
-            };
-            if sh.rpl_modification_flag[0] {
-                let mut reordered = RefPicList::default();
-                for i in 0..sh.nb_refs[0] {
-                    let e = sh.list_entry_lx[0][i] as usize;
-                    if e < list.refs.len() {
-                        reordered.refs.push(list.refs[e]);
-                        reordered.pocs.push(list.pocs[e]);
-                        reordered.is_long_term.push(list.is_long_term[e]);
+            let nb_lists = if sh.slice_type == HEVC_SLICE_B { 2 } else { 1 };
+            for list_idx in 0..nb_lists {
+                // The order of the elements is
+                // ST_CURR_BEF - ST_CURR_AFT - LT_CURR for L0 and
+                // ST_CURR_AFT - ST_CURR_BEF - LT_CURR for L1.
+                let cand_lists: [&Vec<(i32, bool, bool)>; 3] = if list_idx == 0 {
+                    [&st_bef, &st_aft, &lt_curr]
+                } else {
+                    [&st_aft, &st_bef, &lt_curr]
+                };
+                let mask = (1i32 << sps.log2_max_poc_lsb) - 1;
+                let find_ref = |poc: i32, use_msb: bool| -> Option<usize> {
+                    self.dpb.iter().position(|f| {
+                        let poc_match = if use_msb {
+                            f.poc == poc
+                        } else {
+                            (f.poc & mask) == poc
+                        };
+                        poc_match && (use_msb || f.poc != sh.poc)
+                    })
+                };
+                let mut tmp: Vec<(usize, i32, bool)> = Vec::new();
+                while tmp.len() < sh.nb_refs[list_idx] {
+                    let before = tmp.len();
+                    for cand in cand_lists.iter() {
+                        for &(poc, is_lt, use_msb) in cand.iter() {
+                            if tmp.len() >= MAX_REFS {
+                                break;
+                            }
+                            if let Some(idx) = find_ref(poc, use_msb) {
+                                tmp.push((idx, self.dpb[idx].poc, is_lt));
+                            }
+                        }
+                    }
+                    if tmp.len() == before {
+                        break;
                     }
                 }
-                list = reordered;
-            } else {
-                list.refs.truncate(sh.nb_refs[0]);
-                list.pocs.truncate(sh.nb_refs[0]);
-                list.is_long_term.truncate(sh.nb_refs[0]);
+                let mut list = RefPicList::default();
+                if sh.rpl_modification_flag[list_idx] {
+                    for i in 0..sh.nb_refs[list_idx] {
+                        let e = sh.list_entry_lx[list_idx][i] as usize;
+                        if e >= tmp.len() {
+                            return Err(AVERROR_INVALIDDATA);
+                        }
+                        list.refs.push(tmp[e].0);
+                        list.pocs.push(tmp[e].1);
+                        list.is_long_term.push(tmp[e].2);
+                    }
+                } else {
+                    let n = tmp.len().min(sh.nb_refs[list_idx]);
+                    for &(idx, poc, is_lt) in tmp.iter().take(n) {
+                        list.refs.push(idx);
+                        list.pocs.push(poc);
+                        list.is_long_term.push(is_lt);
+                    }
+                }
+                cur.ref_pic_list[list_idx] = list;
             }
-            cur.ref_pic_list[0] = list;
             if sh.collocated_list < 2 {
                 let list = &cur.ref_pic_list[sh.collocated_list];
                 if (sh.collocated_ref_idx as usize) < list.refs.len() {
@@ -6526,6 +6777,7 @@ impl HevcDecoder {
         if self.dec.cur.is_some() {
             self.finish_picture();
         }
+        self.drain_output(true, false);
         self.dpb.clear();
     }
 
@@ -6535,7 +6787,7 @@ impl HevcDecoder {
                 sao_filter_frame(&mut cur, sps);
                 let av = cur.frame.to_avframe(sps.output_window);
                 if cur.frame.output {
-                    self.queue.push_back(av);
+                    self.pending_output.push((cur.frame.poc, av));
                 }
             }
             self.dpb.push(cur.frame);
@@ -6544,6 +6796,32 @@ impl HevcDecoder {
             }
             if self.dpb.len() > 16 {
                 self.dpb.remove(0);
+            }
+            self.drain_output(false, false);
+        }
+    }
+
+    /// Move pending output frames to the FIFO in POC (display) order
+    /// (hevcdec.c ff_hevc_output_frames). `all` drains everything, otherwise
+    /// at most `sps_max_num_reorder_pics` frames are kept buffered.
+    fn drain_output(&mut self, all: bool, discard: bool) {
+        let reorder = if all {
+            0
+        } else {
+            self.sps
+                .as_ref()
+                .map_or(0, |s| s.max_num_reorder_pics.max(0)) as usize
+        };
+        while self.pending_output.len() > reorder {
+            let mut best = 0;
+            for i in 1..self.pending_output.len() {
+                if self.pending_output[i].0 < self.pending_output[best].0 {
+                    best = i;
+                }
+            }
+            let (_, f) = self.pending_output.remove(best);
+            if !discard {
+                self.queue.push_back(f);
             }
         }
     }
@@ -6560,7 +6838,12 @@ impl HevcDecoder {
         if sh.first_slice_in_pic_flag {
             let sps = self.sps.clone().ok_or(AVERROR_INVALIDDATA)?;
             self.start_picture(&sh, &sps)?;
-            self.poc_tid0 = sh.poc;
+            // 8.3.1: poc_tid0 tracks temporal sub-layer access pictures only.
+            if nal.nuh_temporal_id == 0
+                && !matches!(nal.nal_unit_type, 0 | 2 | 4 | 6 | 8)
+            {
+                self.poc_tid0 = sh.poc;
+            }
         }
         self.dec.sh = sh;
         self.dec.slice_initialized = true;
@@ -6571,9 +6854,6 @@ impl HevcDecoder {
             return Err(AVERROR_PATCHWELCOME);
         }
         if pps.constrained_intra_pred_flag {
-            return Err(AVERROR_PATCHWELCOME);
-        }
-        if self.dec.sh.slice_type == HEVC_SLICE_B {
             return Err(AVERROR_PATCHWELCOME);
         }
 
@@ -6610,10 +6890,21 @@ impl HevcDecoder {
     ) -> HevcResult<()> {
         let mut ctb_addr_ts = pps.ctb_addr_rs_to_ts[self.dec.sh.slice_ctb_addr_rs as usize];
         let start_ts = ctb_addr_ts;
-        self.dec.cabac_init(data)?;
         let ctb_size = 1 << sps.log2_ctb_size;
         let ctb_width = (sps.width + ctb_size - 1) >> sps.log2_ctb_size;
         let wpp = pps.entropy_coding_sync_enabled_flag;
+        // ff_hevc_cabac_init for the first CTB of the slice.
+        self.dec.cabac_init(data)?;
+        if !self.dec.sh.dependent_slice_segment_flag {
+            self.dec.cabac_init_state();
+        }
+        if !self.dec.sh.first_slice_in_pic_flag && wpp && ctb_addr_ts % ctb_width == 0 {
+            if ctb_width == 1 {
+                self.dec.cabac_init_state();
+            } else if self.dec.sh.dependent_slice_segment_flag {
+                self.dec.cabac_state = self.dec.wpp_saved_state;
+            }
+        }
         let mut more_data = true;
         let mut x_ctb = 0;
         let mut y_ctb = 0;
@@ -6628,7 +6919,6 @@ impl HevcDecoder {
                 }
             }
             let ctb_addr_rs = pps.ctb_addr_ts_to_rs[ctb_addr_ts as usize];
-            let ctb_width = (sps.width + ctb_size - 1) >> sps.log2_ctb_size;
             x_ctb = (ctb_addr_rs % ctb_width) << sps.log2_ctb_size;
             y_ctb = (ctb_addr_rs / ctb_width) << sps.log2_ctb_size;
             hls_decode_neighbour(&mut self.dec, cur, pps, sps, x_ctb, y_ctb, ctb_addr_ts);
@@ -6717,6 +7007,7 @@ impl Decoder for HevcDecoder {
         }
         if self.flushed && !self.eof_done {
             self.finish_picture();
+            self.drain_output(true, false);
             self.eof_done = true;
             if let Some(f) = self.queue.pop_front() {
                 return Ok(f);
@@ -6968,6 +7259,21 @@ fn derive_temporal_colocated_mvs(
     }
 }
 
+const L0_L1_CAND_IDX: [[u8; 2]; 12] = [
+    [0, 1],
+    [1, 0],
+    [0, 2],
+    [2, 0],
+    [1, 2],
+    [2, 1],
+    [0, 3],
+    [3, 0],
+    [1, 3],
+    [3, 1],
+    [2, 3],
+    [3, 2],
+];
+
 #[allow(clippy::too_many_arguments)]
 fn derive_spatial_merge_candidates(
     lc: &mut DecodeState,
@@ -7032,7 +7338,7 @@ fn derive_spatial_merge_candidates(
         false
     } else {
         let m = mvf(cur, xa1, ya1);
-        if available(m) {
+        if cand_left && available(m) {
             next(cur, &mut cands, m);
             true
         } else {
@@ -7051,11 +7357,11 @@ fn derive_spatial_merge_candidates(
         false
     } else {
         let m = mvf(cur, xb1, yb1);
-        if available(m) && !(is_available_a1 && compare_mv_ref_idx(&m, &mvf(cur, xa1, ya1))) {
+        if cand_up && available(m) && !(is_available_a1 && compare_mv_ref_idx(&m, &mvf(cur, xa1, ya1))) {
             next(cur, &mut cands, m);
             true
         } else {
-            available(m)
+            cand_up && available(m)
         }
     };
 
@@ -7097,16 +7403,56 @@ fn derive_spatial_merge_candidates(
         next(cur, &mut cands, m);
     }
 
-    // temporal candidate
+    // temporal motion vector candidate
     if lc.sh.slice_temporal_mvp_enabled_flag && (cands.len() as i32) < lc.sh.max_num_merge_cand {
         let (mv_l0_col, avail_l0) =
             temporal_luma_motion_vector(lc, cur, sps, dpb, x0, y0, npb_w, npb_h, 0, 0);
-        if avail_l0 {
+        let (mv_l1_col, avail_l1) = if lc.sh.slice_type == HEVC_SLICE_B {
+            temporal_luma_motion_vector(lc, cur, sps, dpb, x0, y0, npb_w, npb_h, 0, 1)
+        } else {
+            (Mv::default(), false)
+        };
+        if avail_l0 || avail_l1 {
             let mut m = MvField::default();
-            m.pred_flag = PF_L0;
+            m.pred_flag = avail_l0 as u8 + ((avail_l1 as u8) << 1);
             m.ref_idx = [0, 0];
             m.mv[0] = mv_l0_col;
+            m.mv[1] = mv_l1_col;
             cands.push(m);
+        }
+    }
+
+    let nb_orig_merge_cand = cands.len();
+
+    // combined bi-predictive merge candidates (applies for B slices)
+    if lc.sh.slice_type == HEVC_SLICE_B
+        && nb_orig_merge_cand > 1
+        && (nb_orig_merge_cand as i32) < lc.sh.max_num_merge_cand
+    {
+        let ref_pic_list = &cur.ref_pic_list;
+        let mut comb_idx = 0usize;
+        while (cands.len() as i32) < lc.sh.max_num_merge_cand
+            && comb_idx < nb_orig_merge_cand * (nb_orig_merge_cand - 1)
+        {
+            let l0_cand_idx = L0_L1_CAND_IDX[comb_idx][0] as usize;
+            let l1_cand_idx = L0_L1_CAND_IDX[comb_idx][1] as usize;
+            let l0_cand = cands[l0_cand_idx];
+            let l1_cand = cands[l1_cand_idx];
+            if (l0_cand.pred_flag & PF_L0) != 0
+                && (l1_cand.pred_flag & PF_L1) != 0
+                && (ref_pic_list[0].pocs.get(l0_cand.ref_idx[0] as usize)
+                    != ref_pic_list[1].pocs.get(l1_cand.ref_idx[1] as usize)
+                    || l0_cand.mv[0] != l1_cand.mv[1])
+            {
+                let mut m = MvField::default();
+                m.ref_idx[0] = l0_cand.ref_idx[0];
+                m.ref_idx[1] = l1_cand.ref_idx[1];
+                m.pred_flag = PF_BI;
+                m.mv[0] = l0_cand.mv[0];
+                m.mv[1] = l1_cand.mv[1];
+                cands.push(m);
+            }
+            comb_idx += 1;
         }
     }
 
@@ -7323,12 +7669,8 @@ fn luma_mv_mvp_mode(
         && cand_bottom_left
         && ya0 < sps.height
         && z_scan_block_avail(pps, sps, x0, y0, xa0, ya0);
-    let _ = is_available_a0;
     let xa1 = x0 - 1;
     let ya1 = y0 + npb_h - 1;
-    let is_available_a0 = mvf_available(cur, xa0, ya0, min_pu_width, log2_min_pu)
-        && cand_bottom_left
-        && ya0 < sps.height;
     let is_available_a1 = mvf_available(cur, xa1, ya1, min_pu_width, log2_min_pu) && cand_left;
     if is_available_a0 || is_available_a1 {
         is_scaled_flag_l0 = true;
@@ -7662,37 +8004,150 @@ fn hevc_luma_mv_mvp_mode(
 ) {
     set_neighbour_available(lc, sps, x0, y0, npb_w, npb_h);
     mv.pred_flag = 0;
-    // B slices are rejected earlier; only L0 can occur here.
-    if lc.sh.nb_refs[0] > 0 {
-        mv.ref_idx[0] = lc.ref_idx_lx_decode(lc.sh.nb_refs[0]) as i8;
+    let mut inter_pred_idc = PRED_L0;
+    if lc.sh.slice_type == HEVC_SLICE_B {
+        inter_pred_idc = lc.inter_pred_idc_decode(npb_w, npb_h);
     }
-    mv.pred_flag = PF_L0;
-    lc.hls_mvd_coding();
-    let mvp_flag = lc.mvp_lx_flag_decode() as usize;
-    luma_mv_mvp_mode(
-        lc,
-        cur,
-        pps,
-        sps,
-        dpb,
-        x0,
-        y0,
-        npb_w,
-        npb_h,
-        log2_cb_size,
-        part_idx,
-        mv,
-        mvp_flag,
-        0,
-    );
-    mv.mv[0].x += lc.pu.mvd.x;
-    mv.mv[0].y += lc.pu.mvd.y;
+
+    if inter_pred_idc != PRED_L1 {
+        if lc.sh.nb_refs[0] > 0 {
+            mv.ref_idx[0] = lc.ref_idx_lx_decode(lc.sh.nb_refs[0]) as i8;
+        }
+        mv.pred_flag = PF_L0;
+        lc.hls_mvd_coding();
+        let mvp_flag = lc.mvp_lx_flag_decode() as usize;
+        luma_mv_mvp_mode(
+            lc,
+            cur,
+            pps,
+            sps,
+            dpb,
+            x0,
+            y0,
+            npb_w,
+            npb_h,
+            log2_cb_size,
+            part_idx,
+            mv,
+            mvp_flag,
+            0,
+        );
+        mv.mv[0].x += lc.pu.mvd.x;
+        mv.mv[0].y += lc.pu.mvd.y;
+    }
+
+    if inter_pred_idc != PRED_L0 {
+        if lc.sh.nb_refs[1] > 0 {
+            mv.ref_idx[1] = lc.ref_idx_lx_decode(lc.sh.nb_refs[1]) as i8;
+        }
+        if lc.sh.mvd_l1_zero_flag && inter_pred_idc == PRED_BI {
+            lc.pu.mvd = Mv::default();
+        } else {
+            lc.hls_mvd_coding();
+        }
+        mv.pred_flag += PF_L1;
+        let mvp_flag = lc.mvp_lx_flag_decode() as usize;
+        luma_mv_mvp_mode(
+            lc,
+            cur,
+            pps,
+            sps,
+            dpb,
+            x0,
+            y0,
+            npb_w,
+            npb_h,
+            log2_cb_size,
+            part_idx,
+            mv,
+            mvp_flag,
+            1,
+        );
+        mv.mv[1].x += lc.pu.mvd.x;
+        mv.mv[1].y += lc.pu.mvd.y;
+    }
 }
 
 // ===========================================================================
 // Motion compensation (hevc/dsp_template.c, h26x/h2656_inter_template.c)
 // ===========================================================================
 
+/// Unshifted 8-tap luma interpolation (`h2656_inter_template.c`), returning
+/// values in the same scale as the C intermediates: `src << (14 - 8)` for
+/// integer positions, the raw filter sum for single-direction prediction and
+/// the vertical result `>> 6` when both directions are filtered.
+fn qpel_block(
+    src: &[u8],
+    sstride: usize,
+    w: usize,
+    h: usize,
+    x0: i32,
+    y0: i32,
+    mx: usize,
+    my: usize,
+    pic_w: i32,
+    pic_h: i32,
+) -> Vec<i32> {
+    let hf = &QPEL_FILTERS[mx.min(3)];
+    let vf = &QPEL_FILTERS[my.min(3)];
+    let sample = |x: i32, y: i32| -> i32 {
+        let xx = x.clamp(0, pic_w - 1) as usize;
+        let yy = y.clamp(0, pic_h - 1) as usize;
+        src[yy * sstride + xx] as i32
+    };
+    let mut out = vec![0i32; w * h];
+    if mx == 0 && my == 0 {
+        for yy in 0..h {
+            for xx in 0..w {
+                out[yy * w + xx] = sample(x0 + xx as i32, y0 + yy as i32) << 6;
+            }
+        }
+    } else if my == 0 {
+        for yy in 0..h {
+            for xx in 0..w {
+                let mut acc = 0i32;
+                for k in 0..8 {
+                    acc += hf[k] as i32 * sample(x0 + xx as i32 - 3 + k as i32, y0 + yy as i32);
+                }
+                out[yy * w + xx] = acc;
+            }
+        }
+    } else if mx == 0 {
+        for yy in 0..h {
+            for xx in 0..w {
+                let mut acc = 0i32;
+                for k in 0..8 {
+                    acc += vf[k] as i32 * sample(x0 + xx as i32, y0 + yy as i32 - 3 + k as i32);
+                }
+                out[yy * w + xx] = acc;
+            }
+        }
+    } else {
+        let rows = h + 7;
+        let mut tmp = vec![0i32; rows * w];
+        for r in 0..rows {
+            for xx in 0..w {
+                let mut acc = 0i32;
+                for k in 0..8 {
+                    acc += hf[k] as i32 * sample(x0 + xx as i32 - 3 + k as i32, y0 - 3 + r as i32);
+                }
+                tmp[r * w + xx] = acc;
+            }
+        }
+        for yy in 0..h {
+            for xx in 0..w {
+                let mut acc = 0i32;
+                for k in 0..8 {
+                    acc += vf[k] as i32 * tmp[(yy + k) * w + xx];
+                }
+                out[yy * w + xx] = acc >> 6;
+            }
+        }
+    }
+    out
+}
+
+#[allow(clippy::too_many_arguments)]
 fn qpel_uni(
     dst: &mut [u8],
     doff: usize,
@@ -7709,97 +8164,136 @@ fn qpel_uni(
     pic_h: i32,
     weight: Option<(i32, i32, i32)>,
 ) {
-    let hf = &QPEL_FILTERS[mx.min(3)];
-    let vf = &QPEL_FILTERS[my.min(3)];
-    let sample = |x: i32, y: i32| -> i32 {
-        let xx = x.clamp(0, pic_w - 1) as usize;
-        let yy = y.clamp(0, pic_h - 1) as usize;
-        src[yy * sstride + xx] as i32
-    };
-    let hval = |x: i32, y: i32| -> i32 {
-        let mut acc = 0i32;
-        for k in 0..8 {
-            acc += hf[k] as i32 * sample(x - 3 + k as i32, y);
-        }
-        acc
-    };
-    let shift = weight.map(|(d, _, _)| d + 6).unwrap_or(6);
-    let offset = 1 << (shift - 1);
-    let apply = |v: i32, wx: i32, ox: i32, weighted: bool| -> u8 {
-        if weighted {
-            clip_pixel(((v * wx + offset) >> shift) + ox)
-        } else {
-            clip_pixel((v + offset) >> shift)
-        }
-    };
-    if mx == 0 && my == 0 {
-        for yy in 0..h {
-            for xx in 0..w {
-                let v = sample(x0 + xx as i32, y0 + yy as i32);
-                dst[doff + yy * dstride + xx] = match weight {
-                    Some((d, wx, ox)) => {
-                        let v14 = v << (14 - 8);
-                        let sh = d + 6;
-                        clip_pixel(((v14 * wx + (1 << (sh - 1))) >> sh) + ox)
-                    }
-                    None => v as u8,
-                };
-            }
-        }
-        return;
-    }
-    if mx != 0 && my == 0 {
-        for yy in 0..h {
-            for xx in 0..w {
-                let v = hval(x0 + xx as i32, y0 + yy as i32);
-                dst[doff + yy * dstride + xx] = match weight {
-                    Some((_, wx, ox)) => apply(v, wx, ox, true),
-                    None => apply(v, 0, 0, false),
-                };
-            }
-        }
-        return;
-    }
-    if mx == 0 && my != 0 {
-        for yy in 0..h {
-            for xx in 0..w {
-                let x = x0 + xx as i32;
-                let y = y0 + yy as i32;
-                let mut acc = 0i32;
-                for k in 0..8 {
-                    acc += vf[k] as i32 * sample(x, y - 3 + k as i32);
-                }
-                dst[doff + yy * dstride + xx] = match weight {
-                    Some((_, wx, ox)) => apply(acc, wx, ox, true),
-                    None => apply(acc, 0, 0, false),
-                };
-            }
-        }
-        return;
-    }
-    // Both directions: horizontal intermediate (unshifted), then vertical.
-    let rows = h + 7;
-    let mut tmp = vec![0i32; rows * w];
-    for r in 0..rows {
-        for xx in 0..w {
-            tmp[r * w + xx] = hval(x0 + xx as i32, y0 - 3 + r as i32);
-        }
-    }
+    let v = qpel_block(src, sstride, w, h, x0, y0, mx, my, pic_w, pic_h);
     for yy in 0..h {
         for xx in 0..w {
-            let mut acc = 0i32;
-            for k in 0..8 {
-                acc += vf[k] as i32 * tmp[(yy + k) * w + xx];
-            }
-            let v = acc >> 6;
+            let val = v[yy * w + xx];
             dst[doff + yy * dstride + xx] = match weight {
-                Some((_, wx, ox)) => apply(v, wx, ox, true),
-                None => apply(v, 0, 0, false),
+                Some((d, wx, ox)) => {
+                    clip_pixel(((val * wx + (1 << (d + 5))) >> (d + 6)) + ox)
+                }
+                None => clip_pixel((val + 32) >> 6),
             };
         }
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+fn qpel_bi(
+    dst: &mut [u8],
+    doff: usize,
+    dstride: usize,
+    src0: &[u8],
+    s0stride: usize,
+    src1: &[u8],
+    s1stride: usize,
+    w: usize,
+    h: usize,
+    x0: i32,
+    y0: i32,
+    mx0: usize,
+    my0: usize,
+    x1: i32,
+    y1: i32,
+    mx1: usize,
+    my1: usize,
+    pic_w: i32,
+    pic_h: i32,
+    weight: Option<(i32, i32, i32, i32)>,
+) {
+    let a = qpel_block(src0, s0stride, w, h, x0, y0, mx0, my0, pic_w, pic_h);
+    let b = qpel_block(src1, s1stride, w, h, x1, y1, mx1, my1, pic_w, pic_h);
+    for yy in 0..h {
+        for xx in 0..w {
+            let va = a[yy * w + xx];
+            let vb = b[yy * w + xx];
+            dst[doff + yy * dstride + xx] = match weight {
+                Some((denom, w0, w1, off)) => {
+                    let log2wd = denom + 6;
+                    clip_pixel(
+                        (vb * w1 + va * w0 + (off + 1) * (1 << log2wd)) >> (log2wd + 1),
+                    )
+                }
+                None => clip_pixel((vb + va + 64) >> 7),
+            };
+        }
+    }
+}
+
+/// Unshifted 4-tap chroma interpolation, same scale conventions as
+/// `qpel_block`.
+fn epel_block(
+    src: &[u8],
+    sstride: usize,
+    w: usize,
+    h: usize,
+    x0: i32,
+    y0: i32,
+    mx: usize,
+    my: usize,
+    pic_w: i32,
+    pic_h: i32,
+) -> Vec<i32> {
+    let hf = &EPEL_FILTERS[mx.min(7)];
+    let vf = &EPEL_FILTERS[my.min(7)];
+    let sample = |x: i32, y: i32| -> i32 {
+        let xx = x.clamp(0, pic_w - 1) as usize;
+        let yy = y.clamp(0, pic_h - 1) as usize;
+        src[yy * sstride + xx] as i32
+    };
+    let mut out = vec![0i32; w * h];
+    if mx == 0 && my == 0 {
+        for yy in 0..h {
+            for xx in 0..w {
+                out[yy * w + xx] = sample(x0 + xx as i32, y0 + yy as i32) << 6;
+            }
+        }
+    } else if my == 0 {
+        for yy in 0..h {
+            for xx in 0..w {
+                let mut acc = 0i32;
+                for k in 0..4 {
+                    acc += hf[k] as i32 * sample(x0 + xx as i32 - 1 + k as i32, y0 + yy as i32);
+                }
+                out[yy * w + xx] = acc;
+            }
+        }
+    } else if mx == 0 {
+        for yy in 0..h {
+            for xx in 0..w {
+                let mut acc = 0i32;
+                for k in 0..4 {
+                    acc += vf[k] as i32 * sample(x0 + xx as i32, y0 + yy as i32 - 1 + k as i32);
+                }
+                out[yy * w + xx] = acc;
+            }
+        }
+    } else {
+        let rows = h + 3;
+        let mut tmp = vec![0i32; rows * w];
+        for r in 0..rows {
+            for xx in 0..w {
+                let mut acc = 0i32;
+                for k in 0..4 {
+                    acc += hf[k] as i32 * sample(x0 + xx as i32 - 1 + k as i32, y0 - 1 + r as i32);
+                }
+                tmp[r * w + xx] = acc;
+            }
+        }
+        for yy in 0..h {
+            for xx in 0..w {
+                let mut acc = 0i32;
+                for k in 0..4 {
+                    acc += vf[k] as i32 * tmp[(yy + k) * w + xx];
+                }
+                out[yy * w + xx] = acc >> 6;
+            }
+        }
+    }
+    out
+}
+
+#[allow(clippy::too_many_arguments)]
 fn epel_uni(
     dst: &mut [u8],
     doff: usize,
@@ -7816,91 +8310,57 @@ fn epel_uni(
     pic_h: i32,
     weight: Option<(i32, i32, i32)>,
 ) {
-    let hf = &EPEL_FILTERS[mx.min(7)];
-    let vf = &EPEL_FILTERS[my.min(7)];
-    let sample = |x: i32, y: i32| -> i32 {
-        let xx = x.clamp(0, pic_w - 1) as usize;
-        let yy = y.clamp(0, pic_h - 1) as usize;
-        src[yy * sstride + xx] as i32
-    };
-    let hval = |x: i32, y: i32| -> i32 {
-        let mut acc = 0i32;
-        for k in 0..4 {
-            acc += hf[k] as i32 * sample(x - 1 + k as i32, y);
-        }
-        acc
-    };
-    let shift = weight.map(|(d, _, _)| d + 6).unwrap_or(6);
-    let offset = 1 << (shift - 1);
-    let apply = |v: i32, wx: i32, ox: i32, weighted: bool| -> u8 {
-        if weighted {
-            clip_pixel(((v * wx + offset) >> shift) + ox)
-        } else {
-            clip_pixel((v + offset) >> shift)
-        }
-    };
-    if mx == 0 && my == 0 {
-        for yy in 0..h {
-            for xx in 0..w {
-                let v = sample(x0 + xx as i32, y0 + yy as i32);
-                dst[doff + yy * dstride + xx] = match weight {
-                    Some((d, wx, ox)) => {
-                        let v14 = v << (14 - 8);
-                        let sh = d + 6;
-                        clip_pixel(((v14 * wx + (1 << (sh - 1))) >> sh) + ox)
-                    }
-                    None => v as u8,
-                };
-            }
-        }
-        return;
-    }
-    if mx != 0 && my == 0 {
-        for yy in 0..h {
-            for xx in 0..w {
-                let v = hval(x0 + xx as i32, y0 + yy as i32);
-                dst[doff + yy * dstride + xx] = match weight {
-                    Some((_, wx, ox)) => apply(v, wx, ox, true),
-                    None => apply(v, 0, 0, false),
-                };
-            }
-        }
-        return;
-    }
-    if mx == 0 && my != 0 {
-        for yy in 0..h {
-            for xx in 0..w {
-                let x = x0 + xx as i32;
-                let y = y0 + yy as i32;
-                let mut acc = 0i32;
-                for k in 0..4 {
-                    acc += vf[k] as i32 * sample(x, y - 1 + k as i32);
-                }
-                dst[doff + yy * dstride + xx] = match weight {
-                    Some((_, wx, ox)) => apply(acc, wx, ox, true),
-                    None => apply(acc, 0, 0, false),
-                };
-            }
-        }
-        return;
-    }
-    let rows = h + 3;
-    let mut tmp = vec![0i32; rows * w];
-    for r in 0..rows {
-        for xx in 0..w {
-            tmp[r * w + xx] = hval(x0 + xx as i32, y0 - 1 + r as i32);
-        }
-    }
+    let v = epel_block(src, sstride, w, h, x0, y0, mx, my, pic_w, pic_h);
     for yy in 0..h {
         for xx in 0..w {
-            let mut acc = 0i32;
-            for k in 0..4 {
-                acc += vf[k] as i32 * tmp[(yy + k) * w + xx];
-            }
-            let v = acc >> 6;
+            let val = v[yy * w + xx];
             dst[doff + yy * dstride + xx] = match weight {
-                Some((_, wx, ox)) => apply(v, wx, ox, true),
-                None => apply(v, 0, 0, false),
+                Some((d, wx, ox)) => {
+                    clip_pixel(((val * wx + (1 << (d + 5))) >> (d + 6)) + ox)
+                }
+                None => clip_pixel((val + 32) >> 6),
+            };
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn epel_bi(
+    dst: &mut [u8],
+    doff: usize,
+    dstride: usize,
+    src0: &[u8],
+    s0stride: usize,
+    src1: &[u8],
+    s1stride: usize,
+    w: usize,
+    h: usize,
+    x0: i32,
+    y0: i32,
+    mx0: usize,
+    my0: usize,
+    x1: i32,
+    y1: i32,
+    mx1: usize,
+    my1: usize,
+    pic_w: i32,
+    pic_h: i32,
+    weight: Option<(i32, i32, i32, i32)>,
+) {
+    let a = epel_block(src0, s0stride, w, h, x0, y0, mx0, my0, pic_w, pic_h);
+    let b = epel_block(src1, s1stride, w, h, x1, y1, mx1, my1, pic_w, pic_h);
+    for yy in 0..h {
+        for xx in 0..w {
+            let va = a[yy * w + xx];
+            let vb = b[yy * w + xx];
+            dst[doff + yy * dstride + xx] = match weight {
+                Some((denom, w0, w1, off)) => {
+                    let log2wd = denom + 6;
+                    clip_pixel(
+                        (vb * w1 + va * w0 + (off + 1) * (1 << log2wd)) >> (log2wd + 1),
+                    )
+                }
+                None => clip_pixel((vb + va + 64) >> 7),
             };
         }
     }
@@ -7908,9 +8368,7 @@ fn epel_uni(
 
 #[allow(clippy::too_many_arguments)]
 fn luma_mc_uni(
-    lc: &DecodeState,
     cur: &mut CurPic,
-    pps: &Pps,
     sps: &Sps,
     ref_frame: &Frame,
     mv: &Mv,
@@ -7918,19 +8376,12 @@ fn luma_mc_uni(
     y_off: i32,
     block_w: i32,
     block_h: i32,
-    luma_weight: i32,
-    luma_offset: i32,
+    weight: Option<(i32, i32, i32)>,
 ) {
     let mx = (mv.x & 3) as usize;
     let my = (mv.y & 3) as usize;
     let x = x_off + (mv.x >> 2);
     let y = y_off + (mv.y >> 2);
-    let weight_flag = lc.sh.slice_type == HEVC_SLICE_P && pps.weighted_pred_flag;
-    let weight = if weight_flag {
-        Some((lc.sh.luma_log2_weight_denom, luma_weight, luma_offset))
-    } else {
-        None
-    };
     let stride = cur.frame.linesize[0];
     qpel_uni(
         &mut cur.frame.data[0],
@@ -7951,10 +8402,47 @@ fn luma_mc_uni(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn chroma_mc_uni(
-    lc: &DecodeState,
+fn luma_mc_bi(
     cur: &mut CurPic,
-    pps: &Pps,
+    sps: &Sps,
+    ref0: &Frame,
+    mv0: &Mv,
+    ref1: &Frame,
+    mv1: &Mv,
+    x_off: i32,
+    y_off: i32,
+    block_w: i32,
+    block_h: i32,
+    weight: Option<(i32, i32, i32, i32)>,
+) {
+    let stride = cur.frame.linesize[0];
+    qpel_bi(
+        &mut cur.frame.data[0],
+        (y_off as usize) * stride + x_off as usize,
+        stride,
+        &ref0.data[0],
+        ref0.linesize[0],
+        &ref1.data[0],
+        ref1.linesize[0],
+        block_w as usize,
+        block_h as usize,
+        x_off + (mv0.x >> 2),
+        y_off + (mv0.y >> 2),
+        (mv0.x & 3) as usize,
+        (mv0.y & 3) as usize,
+        x_off + (mv1.x >> 2),
+        y_off + (mv1.y >> 2),
+        (mv1.x & 3) as usize,
+        (mv1.y & 3) as usize,
+        sps.width,
+        sps.height,
+        weight,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn chroma_mc_uni(
+    cur: &mut CurPic,
     sps: &Sps,
     ref_frame: &Frame,
     current_mv: &MvField,
@@ -7963,8 +8451,7 @@ fn chroma_mc_uni(
     y_off: i32,
     block_w: i32,
     block_h: i32,
-    chroma_weight: i32,
-    chroma_offset: i32,
+    weight: Option<(i32, i32, i32)>,
     plane: usize,
 ) {
     let mv = &current_mv.mv[reflist];
@@ -7972,8 +8459,6 @@ fn chroma_mc_uni(
     let vshift = sps.vshift[plane];
     let pic_w = sps.width >> hshift;
     let pic_h = sps.height >> vshift;
-    let mx = (mv.x & (3 >> (2 - hshift as u32)).min(7)) as usize;
-    let my = (mv.y & (3 >> (2 - vshift as u32)).min(7)) as usize;
     // FFmpeg: av_zero_extend(mv->x, 2 + hshift)
     let mx = (mv.x & ((1 << (2 + hshift)) - 1)) as usize;
     let my = (mv.y & ((1 << (2 + vshift)) - 1)) as usize;
@@ -7981,12 +8466,6 @@ fn chroma_mc_uni(
     let _my = my << (1 - vshift);
     let x = x_off + (mv.x >> (2 + hshift));
     let y = y_off + (mv.y >> (2 + vshift));
-    let weight_flag = lc.sh.slice_type == HEVC_SLICE_P && pps.weighted_pred_flag;
-    let weight = if weight_flag {
-        Some((lc.sh.chroma_log2_weight_denom, chroma_weight, chroma_offset))
-    } else {
-        None
-    };
     let stride = cur.frame.linesize[plane];
     epel_uni(
         &mut cur.frame.data[plane],
@@ -8000,6 +8479,63 @@ fn chroma_mc_uni(
         y,
         _mx as usize,
         _my as usize,
+        pic_w,
+        pic_h,
+        weight,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn chroma_mc_bi(
+    cur: &mut CurPic,
+    sps: &Sps,
+    ref0: &Frame,
+    ref1: &Frame,
+    current_mv: &MvField,
+    x_off: i32,
+    y_off: i32,
+    block_w: i32,
+    block_h: i32,
+    weight: Option<(i32, i32, i32, i32)>,
+    plane: usize,
+) {
+    let hshift = sps.hshift[plane];
+    let vshift = sps.vshift[plane];
+    let pic_w = sps.width >> hshift;
+    let pic_h = sps.height >> vshift;
+    let mv0 = &current_mv.mv[0];
+    let mv1 = &current_mv.mv[1];
+    let mx0 = (mv0.x & ((1 << (2 + hshift)) - 1)) as usize;
+    let my0 = (mv0.y & ((1 << (2 + vshift)) - 1)) as usize;
+    let mx1 = (mv1.x & ((1 << (2 + hshift)) - 1)) as usize;
+    let my1 = (mv1.y & ((1 << (2 + vshift)) - 1)) as usize;
+    let _mx0 = mx0 << (1 - hshift);
+    let _my0 = my0 << (1 - vshift);
+    let _mx1 = mx1 << (1 - hshift);
+    let _my1 = my1 << (1 - vshift);
+    let x0 = x_off + (mv0.x >> (2 + hshift));
+    let y0 = y_off + (mv0.y >> (2 + vshift));
+    let x1 = x_off + (mv1.x >> (2 + hshift));
+    let y1 = y_off + (mv1.y >> (2 + vshift));
+    let stride = cur.frame.linesize[plane];
+    epel_bi(
+        &mut cur.frame.data[plane],
+        (y_off as usize) * stride + x_off as usize,
+        stride,
+        &ref0.data[plane],
+        ref0.linesize[plane],
+        &ref1.data[plane],
+        ref1.linesize[plane],
+        block_w as usize,
+        block_h as usize,
+        x0,
+        y0,
+        _mx0 as usize,
+        _my0 as usize,
+        x1,
+        y1,
+        _mx1 as usize,
+        _my1 as usize,
         pic_w,
         pic_h,
         weight,

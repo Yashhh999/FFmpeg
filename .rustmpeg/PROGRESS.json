@@ -6227,7 +6227,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-67: HEVC decoder PARTIAL (hevc.rs + hevc_tables.rs): 8-bit 4:2:0 Main frame pictures - I slices (all intra modes, 4x4..32x32 transforms incl. 4x4 DST) and P slices (1..3 refs, AMVP, merge incl. temporal MVP, weighted pred) PIXEL-EXACT on 64x48 P, 66x50 P (WPP + cropping), 320x192 all-intra, 64x48 all-intra; deblocking + SAO exact for those. Rejected PATCHWELCOME: B slices, tiles, PCM, constrained-intra, 10/12-bit, 4:2:2/4:4:4, range extensions, multilayer. Known limit: 320x192 P deblock edges may differ by a few levels. Stays PENDING until B slices and the large P deblock issue are resolved."
+   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
   },
   {
    "c_file": "libavcodec/hevc/data.c",
@@ -6236,7 +6236,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-67: HEVC decoder PARTIAL (hevc.rs + hevc_tables.rs): 8-bit 4:2:0 Main frame pictures - I slices (all intra modes, 4x4..32x32 transforms incl. 4x4 DST) and P slices (1..3 refs, AMVP, merge incl. temporal MVP, weighted pred) PIXEL-EXACT on 64x48 P, 66x50 P (WPP + cropping), 320x192 all-intra, 64x48 all-intra; deblocking + SAO exact for those. Rejected PATCHWELCOME: B slices, tiles, PCM, constrained-intra, 10/12-bit, 4:2:2/4:4:4, range extensions, multilayer. Known limit: 320x192 P deblock edges may differ by a few levels. Stays PENDING until B slices and the large P deblock issue are resolved."
+   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
   },
   {
    "c_file": "libavcodec/hevc/dsp.c",
@@ -6263,7 +6263,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-67: HEVC decoder PARTIAL (hevc.rs + hevc_tables.rs): 8-bit 4:2:0 Main frame pictures - I slices (all intra modes, 4x4..32x32 transforms incl. 4x4 DST) and P slices (1..3 refs, AMVP, merge incl. temporal MVP, weighted pred) PIXEL-EXACT on 64x48 P, 66x50 P (WPP + cropping), 320x192 all-intra, 64x48 all-intra; deblocking + SAO exact for those. Rejected PATCHWELCOME: B slices, tiles, PCM, constrained-intra, 10/12-bit, 4:2:2/4:4:4, range extensions, multilayer. Known limit: 320x192 P deblock edges may differ by a few levels. Stays PENDING until B slices and the large P deblock issue are resolved."
+   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
   },
   {
    "c_file": "libavcodec/hevc/hevcdec.c",
@@ -6272,7 +6272,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-67: HEVC decoder PARTIAL (hevc.rs + hevc_tables.rs): 8-bit 4:2:0 Main frame pictures - I slices (all intra modes, 4x4..32x32 transforms incl. 4x4 DST) and P slices (1..3 refs, AMVP, merge incl. temporal MVP, weighted pred) PIXEL-EXACT on 64x48 P, 66x50 P (WPP + cropping), 320x192 all-intra, 64x48 all-intra; deblocking + SAO exact for those. Rejected PATCHWELCOME: B slices, tiles, PCM, constrained-intra, 10/12-bit, 4:2:2/4:4:4, range extensions, multilayer. Known limit: 320x192 P deblock edges may differ by a few levels. Stays PENDING until B slices and the large P deblock issue are resolved."
+   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
   },
   {
    "c_file": "libavcodec/hevc/mvs.c",
@@ -6281,7 +6281,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-67: HEVC decoder PARTIAL (hevc.rs + hevc_tables.rs): 8-bit 4:2:0 Main frame pictures - I slices (all intra modes, 4x4..32x32 transforms incl. 4x4 DST) and P slices (1..3 refs, AMVP, merge incl. temporal MVP, weighted pred) PIXEL-EXACT on 64x48 P, 66x50 P (WPP + cropping), 320x192 all-intra, 64x48 all-intra; deblocking + SAO exact for those. Rejected PATCHWELCOME: B slices, tiles, PCM, constrained-intra, 10/12-bit, 4:2:2/4:4:4, range extensions, multilayer. Known limit: 320x192 P deblock edges may differ by a few levels. Stays PENDING until B slices and the large P deblock issue are resolved."
+   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
   },
   {
    "c_file": "libavcodec/hevc/parse.c",
@@ -6326,7 +6326,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-67: HEVC decoder PARTIAL (hevc.rs + hevc_tables.rs): 8-bit 4:2:0 Main frame pictures - I slices (all intra modes, 4x4..32x32 transforms incl. 4x4 DST) and P slices (1..3 refs, AMVP, merge incl. temporal MVP, weighted pred) PIXEL-EXACT on 64x48 P, 66x50 P (WPP + cropping), 320x192 all-intra, 64x48 all-intra; deblocking + SAO exact for those. Rejected PATCHWELCOME: B slices, tiles, PCM, constrained-intra, 10/12-bit, 4:2:2/4:4:4, range extensions, multilayer. Known limit: 320x192 P deblock edges may differ by a few levels. Stays PENDING until B slices and the large P deblock issue are resolved."
+   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
   },
   {
    "c_file": "libavcodec/hevc/ps_enc.c",
@@ -6344,7 +6344,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-67: HEVC decoder PARTIAL (hevc.rs + hevc_tables.rs): 8-bit 4:2:0 Main frame pictures - I slices (all intra modes, 4x4..32x32 transforms incl. 4x4 DST) and P slices (1..3 refs, AMVP, merge incl. temporal MVP, weighted pred) PIXEL-EXACT on 64x48 P, 66x50 P (WPP + cropping), 320x192 all-intra, 64x48 all-intra; deblocking + SAO exact for those. Rejected PATCHWELCOME: B slices, tiles, PCM, constrained-intra, 10/12-bit, 4:2:2/4:4:4, range extensions, multilayer. Known limit: 320x192 P deblock edges may differ by a few levels. Stays PENDING until B slices and the large P deblock issue are resolved."
+   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
   },
   {
    "c_file": "libavcodec/hevc/sei.c",
@@ -6353,7 +6353,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-67: HEVC decoder PARTIAL (hevc.rs + hevc_tables.rs): 8-bit 4:2:0 Main frame pictures - I slices (all intra modes, 4x4..32x32 transforms incl. 4x4 DST) and P slices (1..3 refs, AMVP, merge incl. temporal MVP, weighted pred) PIXEL-EXACT on 64x48 P, 66x50 P (WPP + cropping), 320x192 all-intra, 64x48 all-intra; deblocking + SAO exact for those. Rejected PATCHWELCOME: B slices, tiles, PCM, constrained-intra, 10/12-bit, 4:2:2/4:4:4, range extensions, multilayer. Known limit: 320x192 P deblock edges may differ by a few levels. Stays PENDING until B slices and the large P deblock issue are resolved."
+   "notes": "wave-69: HEVC decoder (hevc.rs) now covers I/P/B slices, 8-bit 4:2:0, WPP, SAO, deblocking - all pixel-exact: 64x48 P/I/B, 66x50 odd B/P, B-pyramid bframes=4, 320x192 I and P (the earlier deblock discrepancy fixed: boundary strength is computed in three places). 10 oracle tests. Still PENDING for: bit depth != 8 (Main10 PATCHWELCOME), tiles, PCM, interlace, 4:2:2/4:4:4, range extensions, multilayer, and multi-slice streams (small edge residuals). Traps: bS in transform tree + skip CU + rqt_root_cbf==0; REF_IDX_L0 contexts used for L1; B inter_pred_idc bin order; weighted bi log2Wd=denom+6 with L0 as src2; min-POC output ordering with full drain."
   },
   {
    "c_file": "libavcodec/hnm4video.c",
