@@ -2966,10 +2966,10 @@
    "c_file": "libavcodec/bsf/extract_extradata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/extract_extradata.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-69: extract_extradata BSF: H.264/HEVC/VVC/LCEVC via ff_h2645_packet_split/extract_rbsp/zero-byte rule, AV1 OBU split (sequence header + HDR_CLL/HDR_MDCV to extradata, T.35 stays), MPEG-1/2/4/AVS2/AVS3/CAVS/VC-1 start-code scan. Oracle: 9 inputs x keep/remove = 18 cases byte-identical (packets, NEW_EXTRADATA, par_out). Traps: 2-byte-step RBSP scan keeps one trailing zero; extradata uses fixed 4-byte start codes; length-prefixed input fails (is_nalff hardcoded 0). Limits: VVC/LCEVC/VC-1 unit-tested only (no oracle sample)."
   },
   {
    "c_file": "libavcodec/bsf/filter_units.c",

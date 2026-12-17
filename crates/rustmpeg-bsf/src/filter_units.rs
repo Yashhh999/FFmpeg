@@ -182,7 +182,7 @@ fn get_bit_length(data: &[u8], min_size: usize, skip_trailing_zeros: bool) -> i6
 /// `find_next_start_code` (h2645_parse.c), absolute positions. Returns a
 /// negative value when `next_avc < pos` (C pointer difference), which the
 /// caller turns into a `bytestream2_skip` to the end of the buffer.
-fn find_next_start_code(buf: &[u8], pos: usize, next_avc: usize) -> i64 {
+pub(crate) fn find_next_start_code(buf: &[u8], pos: usize, next_avc: usize) -> i64 {
     if pos + 3 >= next_avc {
         return next_avc as i64 - pos as i64;
     }

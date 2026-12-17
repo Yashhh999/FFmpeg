@@ -1,7 +1,7 @@
 //! libavcodec bitstream filters (`libavcodec/bsf/`).
 //!
 //! 1:1 ports from FFmpeg release/9.1 of: `null`, `noise`, `chomp`,
-//! `dump_extradata` (exposed as `dump_extra`), `mjpeg2jpeg`,
+//! `dump_extradata` (exposed as `dump_extra`), `extract_extradata`, `mjpeg2jpeg`,
 //! `h264_mp4toannexb`, `hevc_mp4toannexb`, `aac_adtstoasc`,
 //! `dca_core`, `prores_metadata`, `vp9_metadata`, `vp9_superframe`,
 //! `vp9_superframe_split` and `vp9_raw_reorder`, `setts`, `showinfo`,
@@ -28,6 +28,7 @@ pub mod chomp;
 pub mod dca_core;
 pub mod dump_extradata;
 pub mod eia608_to_smpte436m;
+pub mod extract_extradata;
 mod expr;
 pub mod filter_units;
 mod h264_cbs;
@@ -59,6 +60,7 @@ pub use chomp::ChompBsf;
 pub use dca_core::DcaCoreBsf;
 pub use dump_extradata::{DumpExtradataBsf, DUMP_FREQ_ALL, DUMP_FREQ_KEYFRAME};
 pub use eia608_to_smpte436m::Eia608ToSmpte436mBsf;
+pub use extract_extradata::ExtractExtradataBsf;
 pub use filter_units::FilterUnitsBsf;
 pub use h264_metadata::H264MetadataBsf;
 pub use h264_mp4toannexb::H264Mp4ToAnnexBBsf;

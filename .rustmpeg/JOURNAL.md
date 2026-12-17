@@ -2746,3 +2746,7 @@
 ## wave-69 - Bonk + RA288 + Siren decoders (2026-12-17)
 - [DONE] bonk.c, ra288.c, siren.c -> codecs-audio. RA288 72/72 frames bit-exact, MSN Siren 204/204 bit-exact, Bonk crafted-oracle exact.
 - Traps: ra288/bonk are LE bitstream readers; ATTEN is a C double literal (round once); MDCT 320 uses mdct_pfa_5xM_inv with a scatter sub-FFT map; Bonk resets its buffer on every error; Siren init tables need exact C bit patterns (libm).
+
+## wave-69 - extract_extradata BSF (2026-12-17)
+- [DONE] extract_extradata.c -> rustmpeg-bsf. 18 oracle cases byte-identical (packets + NEW_EXTRADATA + par_out), 27 unit tests.
+- Traps: the RBSP scan is 2-byte-step so a trailing zero of the next start code may stay in extradata; extradata uses fixed 4-byte start codes while the filtered stream uses the zero-byte rule; length-prefixed input fails (is_nalff=0); empty packets pass through; all-extradata packets yield a zero-size packet + side data.
