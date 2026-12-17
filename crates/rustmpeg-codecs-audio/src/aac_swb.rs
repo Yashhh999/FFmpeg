@@ -100,7 +100,8 @@ pub const SWB_OFFSET_480: &[&str] = &[
     "NULL",
 ];
 pub const SWB_OFFSET_128: &[&str] = &[
-    "swb_offset_128_96",
+    // Same layout as libavcodec/aactab.c: 96000/88200/64000 use the 96 kHz
+    // table, 48000/44100/32000 the 48 kHz one, and so on down to 8000/7350.
     "swb_offset_128_96",
     "swb_offset_128_96",
     "swb_offset_128_96",

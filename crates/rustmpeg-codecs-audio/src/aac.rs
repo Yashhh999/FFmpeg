@@ -260,6 +260,9 @@ pub struct AacDecoder {
     queue: VecDeque<AVFrame>,
     flushed: bool,
     par: Option<AVCodecParameters>,
+    /// Mid/side mask of the current CPE (`ms_present` 1 or 2), indexed
+    /// `group * max_sfb + sfb` like the reference decoder.
+    ms_mask: [bool; 128],
     random_state: u32,
 }
 
@@ -274,6 +277,7 @@ impl AacDecoder {
             queue: VecDeque::new(),
             flushed: false,
             par: None,
+            ms_mask: [false; 128],
             random_state: 1,
         }
     }
@@ -864,6 +868,18 @@ impl AacDecoder {
                         self.sce[0].ics = ics.clone();
                         self.sce[1].ics = ics;
                         ms_present = gb.get_bits(2) as i32;
+                        // decode_mid_side_stereo(): ms_used bitmask / all-ones.
+                        let max_idx = (self.sce[0].ics.num_window_groups
+                            * self.sce[0].ics.max_sfb) as usize;
+                        if ms_present == 1 {
+                            for idx in 0..max_idx.min(128) {
+                                self.ms_mask[idx] = gb.get_bits1() != 0;
+                            }
+                        } else if ms_present == 2 {
+                            for v in self.ms_mask[..max_idx.min(128)].iter_mut() {
+                                *v = true;
+                            }
+                        }
                     }
                     self.decode_ics(0, &mut gb, common)?;
                     self.decode_ics(1, &mut gb, common)?;
@@ -936,6 +952,9 @@ impl AacDecoder {
             for gg in 0..g { win += glens[gg] as usize; }
             for sfb in 0..max_sfb {
                 let idx = g * max_sfb + sfb;
+                if !self.ms_mask[idx] {
+                    continue;
+                }
                 let bt = self.sce[a].band_type[idx];
                 if bt == INTENSITY_BT || bt == INTENSITY_BT2 {
                     continue;
@@ -1236,4 +1255,8 @@ mod tests {
         assert!((w[1024] - 1.0).abs() < 0.01);
     }
 }
+
+
+
+
 

@@ -2659,3 +2659,9 @@
 ## wave-64 - VP9 decoder (partial) (2026-12-17)
 - [PARTIAL] vp9.c -> codecs-video/src/vp9.rs + vp9_tables.rs. Keyframes/intra-only pixel-exact (incl. odd size, lossless, multi-tile, superframes); inter frames diverge at block level after frame 2. DSP 688/688 verified against C. Registered PENDING.
 - Traps: 4x4 VERT_LEFT/HOR_UP indices transposed; DCT/ADST registration swapped vs enum names; loop-filter mask must be cleared per SB per frame; prob_ctx copy-back at frame end; fill_mv writes through td.b.
+
+## wave-64 - native AAC encoder (2026-12-17)
+- [DONE] aacenc.c, aaccoder.c, aacenc_tns.c, aacenc_is.c, aacencdsp.c, aacenctab.c, aacpsy.c -> codecs-audio/src/aacenc*.rs. 5 fixtures BYTE-IDENTICAL (136 packets, mono/stereo, 8k/44.1k/48k, 64k/128k, 0.3s/2s).
+- Traps: the oracle binary runs AVX2+FMA MDCT/FFT, so the Rust MDCT emulates the exact AVX2 op order; qXXXX shuffle names are reversed (q2323 = 0xBB); vperm2f128 half-zeroing uses imm bit 3/7; mask_pmmppmmp is [POS,NEG,NEG,POS,POS,NEG,NEG,POS].
+- Also fixed the AAC decoder: ms_used bitmask applied per band, SWB_OFFSET_128 duplicated leading entry removed.
+- Limits: twoloop/fast coder, ABR rate control, PCE, >2 channels, non-LC profiles rejected with C error codes.

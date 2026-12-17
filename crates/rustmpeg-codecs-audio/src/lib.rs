@@ -77,6 +77,13 @@ pub mod g726;
 pub mod pcm;
 pub mod speex;
 pub mod speex_tables;
+pub mod aacenc;
+pub mod aacenc_coder;
+pub mod aacenc_fft;
+pub mod aacenc_mdct;
+pub mod aacenc_psy;
+pub mod aacenc_tables;
+pub mod aacenc_tns;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 

@@ -779,55 +779,55 @@
    "c_file": "libavcodec/aaccoder.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: native AAC-LC encoder (codecs-audio/src/aacenc*.rs): NMR coder default path BYTE-IDENTICAL to ffmpeg 9.1 for 5 fixtures (mono 44.1k 128k/64k, stereo 48k 128k, mono 8k, 2s stream; 136 packets total). Includes AVX2-emulated MDCT/FFT (the x86 oracle runs AVX2+FMA - q-shuffle names are reversed, vperm2f128 half-zeroing, mask_pmmppmmp order). Rejected with C codes: aac_coder twoloop/fast (ENOSYS), aac_rc ABR, aac_pce, >2 channels, non-LC profiles. Also fixed the AAC decoder ms_used parsing and SWB_OFFSET_128 (duplicated leading entry)."
   },
   {
    "c_file": "libavcodec/aacenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: native AAC-LC encoder (codecs-audio/src/aacenc*.rs): NMR coder default path BYTE-IDENTICAL to ffmpeg 9.1 for 5 fixtures (mono 44.1k 128k/64k, stereo 48k 128k, mono 8k, 2s stream; 136 packets total). Includes AVX2-emulated MDCT/FFT (the x86 oracle runs AVX2+FMA - q-shuffle names are reversed, vperm2f128 half-zeroing, mask_pmmppmmp order). Rejected with C codes: aac_coder twoloop/fast (ENOSYS), aac_rc ABR, aac_pce, >2 channels, non-LC profiles. Also fixed the AAC decoder ms_used parsing and SWB_OFFSET_128 (duplicated leading entry)."
   },
   {
    "c_file": "libavcodec/aacenc_is.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: native AAC-LC encoder (codecs-audio/src/aacenc*.rs): NMR coder default path BYTE-IDENTICAL to ffmpeg 9.1 for 5 fixtures (mono 44.1k 128k/64k, stereo 48k 128k, mono 8k, 2s stream; 136 packets total). Includes AVX2-emulated MDCT/FFT (the x86 oracle runs AVX2+FMA - q-shuffle names are reversed, vperm2f128 half-zeroing, mask_pmmppmmp order). Rejected with C codes: aac_coder twoloop/fast (ENOSYS), aac_rc ABR, aac_pce, >2 channels, non-LC profiles. Also fixed the AAC decoder ms_used parsing and SWB_OFFSET_128 (duplicated leading entry)."
   },
   {
    "c_file": "libavcodec/aacenc_tns.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: native AAC-LC encoder (codecs-audio/src/aacenc*.rs): NMR coder default path BYTE-IDENTICAL to ffmpeg 9.1 for 5 fixtures (mono 44.1k 128k/64k, stereo 48k 128k, mono 8k, 2s stream; 136 packets total). Includes AVX2-emulated MDCT/FFT (the x86 oracle runs AVX2+FMA - q-shuffle names are reversed, vperm2f128 half-zeroing, mask_pmmppmmp order). Rejected with C codes: aac_coder twoloop/fast (ENOSYS), aac_rc ABR, aac_pce, >2 channels, non-LC profiles. Also fixed the AAC decoder ms_used parsing and SWB_OFFSET_128 (duplicated leading entry)."
   },
   {
    "c_file": "libavcodec/aacencdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: native AAC-LC encoder (codecs-audio/src/aacenc*.rs): NMR coder default path BYTE-IDENTICAL to ffmpeg 9.1 for 5 fixtures (mono 44.1k 128k/64k, stereo 48k 128k, mono 8k, 2s stream; 136 packets total). Includes AVX2-emulated MDCT/FFT (the x86 oracle runs AVX2+FMA - q-shuffle names are reversed, vperm2f128 half-zeroing, mask_pmmppmmp order). Rejected with C codes: aac_coder twoloop/fast (ENOSYS), aac_rc ABR, aac_pce, >2 channels, non-LC profiles. Also fixed the AAC decoder ms_used parsing and SWB_OFFSET_128 (duplicated leading entry)."
   },
   {
    "c_file": "libavcodec/aacenctab.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: native AAC-LC encoder (codecs-audio/src/aacenc*.rs): NMR coder default path BYTE-IDENTICAL to ffmpeg 9.1 for 5 fixtures (mono 44.1k 128k/64k, stereo 48k 128k, mono 8k, 2s stream; 136 packets total). Includes AVX2-emulated MDCT/FFT (the x86 oracle runs AVX2+FMA - q-shuffle names are reversed, vperm2f128 half-zeroing, mask_pmmppmmp order). Rejected with C codes: aac_coder twoloop/fast (ENOSYS), aac_rc ABR, aac_pce, >2 channels, non-LC profiles. Also fixed the AAC decoder ms_used parsing and SWB_OFFSET_128 (duplicated leading entry)."
   },
   {
    "c_file": "libavcodec/aacps.c",
@@ -932,10 +932,10 @@
    "c_file": "libavcodec/aacpsy.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aacenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: native AAC-LC encoder (codecs-audio/src/aacenc*.rs): NMR coder default path BYTE-IDENTICAL to ffmpeg 9.1 for 5 fixtures (mono 44.1k 128k/64k, stereo 48k 128k, mono 8k, 2s stream; 136 packets total). Includes AVX2-emulated MDCT/FFT (the x86 oracle runs AVX2+FMA - q-shuffle names are reversed, vperm2f128 half-zeroing, mask_pmmppmmp order). Rejected with C codes: aac_coder twoloop/fast (ENOSYS), aac_rc ABR, aac_pce, >2 channels, non-LC profiles. Also fixed the AAC decoder ms_used parsing and SWB_OFFSET_128 (duplicated leading entry)."
   },
   {
    "c_file": "libavcodec/aacsbr.c",
