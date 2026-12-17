@@ -1,0 +1,4 @@
+[stderr]
+[oma @ 0x...] Unsupported codec 5!
+C:\Users\gupta\AppData\Local\Temp\opencode\w65_vag\fixtures\oma_wma.oma: Function not implemented
+[rc=1]

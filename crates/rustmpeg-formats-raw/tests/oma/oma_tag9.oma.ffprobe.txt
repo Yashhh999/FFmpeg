@@ -1,0 +1,4 @@
+[stderr]
+[oma @ 0x...] Unsupported codec 9!
+C:\Users\gupta\AppData\Local\Temp\opencode\w65_vag\fixtures\oma_tag9.oma: Function not implemented
+[rc=1]

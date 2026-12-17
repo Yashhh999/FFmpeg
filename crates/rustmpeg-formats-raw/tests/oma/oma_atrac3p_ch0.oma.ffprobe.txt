@@ -1,0 +1,4 @@
+[stderr]
+[oma @ 0x...] Invalid ATRAC-X channel id: 0
+C:\Users\gupta\AppData\Local\Temp\opencode\w65_vag\fixtures\oma_atrac3p_ch0.oma: Invalid data found when processing input
+[rc=1]

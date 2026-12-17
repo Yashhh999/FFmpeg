@@ -1,0 +1,28 @@
+[STREAM]
+index=0
+codec_name=adpcm_psx
+codec_long_name=ADPCM Playstation
+codec_type=audio
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+sample_fmt=s16p
+sample_rate=22050
+channels=1
+bits_per_sample=0
+initial_padding=0
+r_frame_rate=0/0
+avg_frame_rate=0/0
+time_base=1/22050
+duration_ts=0
+duration=0.000000
+[/STREAM]
+[FORMAT]
+filename=vag_mono_empty.vag
+nb_streams=1
+nb_programs=0
+format_name=vag
+format_long_name=Sony PS2 VAG
+size=48
+probe_score=100
+[/FORMAT]
+[rc=0]

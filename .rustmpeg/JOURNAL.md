@@ -2669,3 +2669,7 @@
 ## wave-65 - AIC decoder (2026-12-17)
 - [DONE] aic.c -> codecs-video/src/aic.rs. 481x241 57/57 frames pixel-exact; 1440x1080 interlaced prefix exact.
 - Traps: int16 truncation between IDCT passes and a non-equivalent DC-only fast path; force_chroma = !interlaced; last MB row shifted up; use -apply_cropping 0 for clean-aperture containers.
+
+## wave-65 - VAG/OMA/AA3 demuxers (2026-12-17)
+- [DONE] vag.c, omadec.c + oma.c -> formats-raw. 41 fixtures vs ffprobe 9.1 (incl. a real Sony OMA sample). aa3.c does not exist upstream (handled by OMA).
+- Traps: VAG marker is MKTAG VAGp read LE and the seek past EOF reads 0; OMA short EA3 returns -1 not INVALIDDATA, WMA tags ENOSYS; AAL leaves dts unset; av_get_packet short => CORRUPT but zero read => EOF. Encrypted OMA rejected (no DES in the workspace).

@@ -1,0 +1,30 @@
+[STREAM]
+index=0
+codec_name=atrac3al
+codec_long_name=ATRAC3 AL (Adaptive TRansform Acoustic Coding 3 Advanced Lossless)
+codec_type=audio
+codec_tag_string=[34][0][0][0]
+codec_tag=0x0022
+sample_fmt=fltp
+sample_rate=44100
+channels=2
+channel_layout=stereo
+bits_per_sample=0
+initial_padding=0
+r_frame_rate=0/0
+avg_frame_rate=0/0
+time_base=1/44100
+start_pts=0
+start_time=0.000000
+[/STREAM]
+[FORMAT]
+filename=oma_aal_trunc.oma
+nb_streams=1
+nb_programs=0
+format_name=oma
+format_long_name=Sony OpenMG audio
+start_time=0.000000
+size=99
+probe_score=100
+[/FORMAT]
+[rc=0]

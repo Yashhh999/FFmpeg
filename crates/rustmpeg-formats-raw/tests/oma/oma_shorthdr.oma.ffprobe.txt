@@ -1,0 +1,3 @@
+[stderr]
+C:\Users\gupta\AppData\Local\Temp\opencode\w65_vag\fixtures\oma_shorthdr.oma: Operation not permitted
+[rc=1]

@@ -24881,19 +24881,19 @@
    "c_file": "libavformat/oma.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/oma.rs (OmaDemuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-65: OMA/AA3 demuxer (formats-raw/src/oma.rs + aa3.rs): EA3 header with 14-byte fake extradata, ATRAC3/ATRAC3+/LPCM/AAC/MP3/WMA tags, AAL BLK reader (MKBETAG 0x424C4B), ID3v2 skip incl. footer and consecutive tags, pts/dts rescale with bit_rate>>3 int truncation, ENOSYS for WMA/unknown, INVALIDDATA for bad EA3. 29 OMA + 3 AA3 fixtures match ffprobe 9.1 (incl. a real truncated Sony sample). Limits: encrypted OMA rejected (no DES in the workspace), ID3 metadata/chapters not exposed. aa3.c does not exist upstream - .aa3 is handled by the OMA demuxer."
   },
   {
    "c_file": "libavformat/omadec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/oma.rs (OmaDemuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-65: OMA/AA3 demuxer (formats-raw/src/oma.rs + aa3.rs): EA3 header with 14-byte fake extradata, ATRAC3/ATRAC3+/LPCM/AAC/MP3/WMA tags, AAL BLK reader (MKBETAG 0x424C4B), ID3v2 skip incl. footer and consecutive tags, pts/dts rescale with bit_rate>>3 int truncation, ENOSYS for WMA/unknown, INVALIDDATA for bad EA3. 29 OMA + 3 AA3 fixtures match ffprobe 9.1 (incl. a real truncated Sony sample). Limits: encrypted OMA rejected (no DES in the workspace), ID3 metadata/chapters not exposed. aa3.c does not exist upstream - .aa3 is handled by the OMA demuxer."
   },
   {
    "c_file": "libavformat/omaenc.c",
@@ -26870,10 +26870,10 @@
    "c_file": "libavformat/vag.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/vag.rs (VagDemuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-65: VAG demuxer (formats-raw/src/vag.rs): 0x1000 marker compared as MKTAG VAGp (LE memory order), seek past EOF reads 0, mono duration scaling quirks, block size from marker, from = 0x30/0x80 or 0, CORRUPT on partial last packet. No real sample; 9 crafted files match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/vapoursynth.c",

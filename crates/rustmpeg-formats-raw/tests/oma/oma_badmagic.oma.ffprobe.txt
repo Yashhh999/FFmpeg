@@ -1,0 +1,4 @@
+[stderr]
+[oma @ 0x...] Couldn't find the EA3 header !
+C:\Users\gupta\AppData\Local\Temp\opencode\w65_vag\fixtures\oma_badmagic.oma: Invalid data found when processing input
+[rc=1]

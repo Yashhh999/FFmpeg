@@ -9,12 +9,14 @@
 
 #![forbid(unsafe_code)]
 
+pub mod aa3;
 pub mod g722;
 pub mod gsm;
 pub mod shorten;
 pub mod g726;
 mod muxio;
 pub mod msf;
+pub mod oma;
 mod pcm;
 pub mod ppm;
 pub mod pvf;
@@ -23,20 +25,24 @@ pub mod rso;
 pub mod sol;
 pub mod sox;
 pub mod siff;
+pub mod vag;
 pub mod wavarc;
 pub mod yuv4mpeg;
 
+pub use aa3::Aa3Demuxer;
 pub use g722::{G722Demuxer, G722Muxer};
 pub use gsm::GsmDemuxer;
 pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
 pub use msf::MsfDemuxer;
 pub use muxio::AvioWriteSeek;
+pub use oma::OmaDemuxer;
 pub use pvf::PvfDemuxer;
 pub use rso::{RsoDemuxer, RsoMuxer};
 pub use sol::SolDemuxer;
 pub use sox::{SoxDemuxer, SoxMuxer};
 pub use siff::SiffDemuxer;
+pub use vag::VagDemuxer;
 pub use wavarc::WavArcDemuxer;
 pub use ppm::{ppm_mux_packet, ppm_parse_header, PpmHeader};
 pub use rawvideo::{RawvideoDemuxer, RawvideoMuxer};

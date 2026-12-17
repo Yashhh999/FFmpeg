@@ -1,0 +1,4 @@
+[stderr]
+[oma @ 0x...] No encryption header found
+C:\Users\gupta\AppData\Local\Temp\opencode\w65_vag\fixtures\oma_encrypted.oma: Operation not permitted
+[rc=1]

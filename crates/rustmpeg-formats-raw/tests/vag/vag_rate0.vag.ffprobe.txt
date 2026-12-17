@@ -1,0 +1,3 @@
+[stderr]
+C:\Users\gupta\AppData\Local\Temp\opencode\w65_vag\fixtures\vag_rate0.vag: Invalid data found when processing input
+[rc=1]

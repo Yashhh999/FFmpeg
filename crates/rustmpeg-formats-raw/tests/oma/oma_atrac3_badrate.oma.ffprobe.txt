@@ -1,0 +1,4 @@
+[stderr]
+[oma @ 0x...] Unsupported sample rate
+C:\Users\gupta\AppData\Local\Temp\opencode\w65_vag\fixtures\oma_atrac3_badrate.oma: Invalid data found when processing input
+[rc=1]
