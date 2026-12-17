@@ -19787,10 +19787,10 @@
    "c_file": "libavfilter/vf_midequalizer.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters17.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: midequalizer (filters17.rs): planes option; shared float histogram between planes, cchange[i]=(i+j)/2 with j=hsize when no bin reaches. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_minterpolate.c",
@@ -19814,19 +19814,19 @@
    "c_file": "libavfilter/vf_mix.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters17.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: mix + tmix (filters17.rs): inputs/weights (sscanf prefix, last token fills), scale 0 => 1/sum, planes, duration; tmix frames 1..1024 with uint16 running sum and window duplication. Packed rgb24 mixed byte-wise; lrintf + clip. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_monochrome.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters17.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: monochrome (filters17.rs): cb/cr/size/high; chroma cleared only after the whole luma pass, alpha untouched. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_morpho.c",
@@ -19868,10 +19868,10 @@
    "c_file": "libavfilter/vf_neighbor.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters17.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: neighbor - erosion/dilation/deflate/inflate (filters17.rs): coordinates 0..255 (erosion/dilation only), threshold0..3; deflate/inflate always sum 8 neighbours; asymmetric edge tables. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_neighbor_opencl.c",
@@ -19922,10 +19922,10 @@
    "c_file": "libavfilter/vf_noise.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters17.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: noise (filters17.rs): all/c0..c3 seed/strength/flags, flag unit constants a p t u with +/- composition; per-component LFG seeded seed+comp*31415; gray8 not accepted (no PLANAR flag), NV12 chroma full width; av_clipf float rounding. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_normalize.c",

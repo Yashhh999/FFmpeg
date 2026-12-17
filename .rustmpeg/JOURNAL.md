@@ -2713,3 +2713,7 @@
 ## wave-67 - VAG family demuxers: SVAG/XVAG/KVAG (2026-12-17)
 - [DONE] svag.c, xvag.c, kvag.c (demuxer) -> formats-raw. 7 oracle tests; 37 fixtures vs ffprobe 9.1 (KVAG includes 2 real FATE samples).
 - Traps: XVAG endianness flip heuristic misfires at 0x10000 and a marker EOF leaves a phantom 2-byte packet; KVAG magic is never re-validated and duration wraps in u32; SVAG align is unsigned.
+
+## wave-67 - filter batch 17: midequalizer/mix+tmix/monochrome/neighbor/noise (2026-12-17)
+- [DONE] 5 filters -> filters17.rs. 9 oracle tests / 84 fixtures byte-exact.
+- Traps: monochrome clears chroma only after the full luma pass; noise is per-component LFG seeded seed+comp*31415 and gray8 is not accepted; neighbor edge tables are asymmetric and deflate/inflate ignore coordinates; mix is byte-wise on packed rgb24; tmix uses a wrapping uint16 running sum.
