@@ -4101,9 +4101,9 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
-   "status": "IN_PROGRESS",
+   "status": "DONE",
    "oracle": "PASS",
-   "notes": "wave-54: core substream decode (coding header, subframe header/audio, ADPCM, joint subband, HF VQ, float QMF, LFE FIR, channel remap) ORACLE PASS; not yet ported: XCH/XXCH/X96, EXSS, XBR, downmix-to-requested-layout."
+   "notes": "wave-72: DTS core decoder (dca.rs + dca_tables.rs): core frame/coding/subframe headers, scale factors, block codes, Huffman, inverse ADPCM (history offset DCA_ADPCM_COEFFS+ofs), HF VQ, joint subband, LFE, downmix metadata, channel mapping, float AND fixed QMF filter paths, sum/diff steering, stereo downmix, dca2wav remap, parser (core/EXSS/14-bit/LE chaining, leading padding trim). Sample formats as C: FLTP default, S32P with bitexact. Oracle: 9 fixture tests ALL SAMPLE-EXACT max error 0 - FATE core_51_24_48_768_0/1 float+fixed, x96/xch/xxch/xbr core_only, native encoder matrix mono/stereo/quad/5.0/5.1, downmix, filter_perfect and sum/diff bit-flip variants, LE/14-bit conversion. Limits: EXSS/XLL/LBR not decoded (EXSS-only PATCHWELCOME, core+EXSS decodes core like core_only=1); XCH/XXCH/X96 extension data ignored. Traps: exact av_tx codelet needed for float exactness; subband_samples points after the 4-sample history; ff_combine_frame writes at index (not append); the DTS demuxer trims 2 frames without -flags2 skip_manual; av_fast_mallocz zeroes only on realloc."
   },
   {
    "c_file": "libavcodec/dca_exss.c",
@@ -4127,10 +4127,10 @@
    "c_file": "libavcodec/dca_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dca.rs (DcaParser)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-72: DTS core decoder (dca.rs + dca_tables.rs): core frame/coding/subframe headers, scale factors, block codes, Huffman, inverse ADPCM (history offset DCA_ADPCM_COEFFS+ofs), HF VQ, joint subband, LFE, downmix metadata, channel mapping, float AND fixed QMF filter paths, sum/diff steering, stereo downmix, dca2wav remap, parser (core/EXSS/14-bit/LE chaining, leading padding trim). Sample formats as C: FLTP default, S32P with bitexact. Oracle: 9 fixture tests ALL SAMPLE-EXACT max error 0 - FATE core_51_24_48_768_0/1 float+fixed, x96/xch/xxch/xbr core_only, native encoder matrix mono/stereo/quad/5.0/5.1, downmix, filter_perfect and sum/diff bit-flip variants, LE/14-bit conversion. Limits: EXSS/XLL/LBR not decoded (EXSS-only PATCHWELCOME, core+EXSS decodes core like core_only=1); XCH/XXCH/X96 extension data ignored. Traps: exact av_tx codelet needed for float exactness; subband_samples points after the 4-sample history; ff_combine_frame writes at index (not append); the DTS demuxer trims 2 frames without -flags2 skip_manual; av_fast_mallocz zeroes only on realloc."
   },
   {
    "c_file": "libavcodec/dca_sample_rate_tab.c",
@@ -4182,9 +4182,9 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": "rustmpeg-codecs-audio/src/dca.rs",
-   "status": "IN_PROGRESS",
+   "status": "DONE",
    "oracle": "PASS",
-   "notes": "wave-54: core decode entry + channel layout paths ORACLE PASS (float FLTP, WAV order, nb_samples=npcmblocks*32); EXSS/XLL/LBR dispatch paths pending (see dca_exss.c/dca_xll.c)."
+   "notes": "wave-72: DTS core decoder (dca.rs + dca_tables.rs): core frame/coding/subframe headers, scale factors, block codes, Huffman, inverse ADPCM (history offset DCA_ADPCM_COEFFS+ofs), HF VQ, joint subband, LFE, downmix metadata, channel mapping, float AND fixed QMF filter paths, sum/diff steering, stereo downmix, dca2wav remap, parser (core/EXSS/14-bit/LE chaining, leading padding trim). Sample formats as C: FLTP default, S32P with bitexact. Oracle: 9 fixture tests ALL SAMPLE-EXACT max error 0 - FATE core_51_24_48_768_0/1 float+fixed, x96/xch/xxch/xbr core_only, native encoder matrix mono/stereo/quad/5.0/5.1, downmix, filter_perfect and sum/diff bit-flip variants, LE/14-bit conversion. Limits: EXSS/XLL/LBR not decoded (EXSS-only PATCHWELCOME, core+EXSS decodes core like core_only=1); XCH/XXCH/X96 extension data ignored. Traps: exact av_tx codelet needed for float exactness; subband_samples points after the 4-sample history; ff_combine_frame writes at index (not append); the DTS demuxer trims 2 frames without -flags2 skip_manual; av_fast_mallocz zeroes only on realloc."
   },
   {
    "c_file": "libavcodec/dcadsp.c",

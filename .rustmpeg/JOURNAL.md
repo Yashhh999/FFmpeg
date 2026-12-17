@@ -2799,3 +2799,8 @@
 - [DONE] av1dec.c, av1_parse.c, cbs_av1.c(+syntax template) -> codecs-video/src/av1.rs + av1_tables.rs. 4 fixtures (key, inter, odd, 10-bit) every frame pixel-exact; more verified in dev.
 - Traps: coeff CDFs reset only when primary_ref_frame == NONE; single-ref CDF order is p1..p6; cdef sec_strength 3 -> 4; dav1d zeroes loop-filter levels when both luma base levels are 0; MI arrays are superblock-padded.
 - Limits: 4:2:2/4:4:4/mono/12-bit, intra block copy, qmats, film grain PATCHWELCOME; lossless not bit-exact yet; one 128x96 stream has residuals.
+
+## wave-72 - DTS core decoder (2026-12-18)
+- [DONE] dca_core.c + dcadec.c + dca_parser.c -> codecs-audio/src/dca.rs. 9 fixture tests ALL SAMPLE-EXACT (FATE core 5.1 float+fixed, x96/xch/xxch/xbr core_only, encoder matrix, downmix, bit-flip variants, LE/14-bit).
+- Traps: float exactness needs the exact av_tx MDCT codelet; subband_samples points after the ADPCM history; ff_combine_frame writes at index, not append; the DTS demuxer trims 2 frames without -flags2 skip_manual; av_fast_mallocz only zeroes on realloc.
+- Limits: EXSS/XLL/LBR not decoded; XCH/XXCH/X96 extensions ignored (core_only semantics).
