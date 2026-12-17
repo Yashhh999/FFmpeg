@@ -9,7 +9,7 @@ use rustmpeg_util::AVERROR_INVALIDDATA;
 use rustmpeg_util::{AVBuffer, AVFrame, AVPacket, AVERROR_EOF};
 use std::collections::VecDeque;
 
-fn sbc_crc8(data: &[u8], bit_len: usize) -> u8 {
+pub(crate) fn sbc_crc8(data: &[u8], bit_len: usize) -> u8 {
     let byte_length = bit_len >> 3;
     let bit_length = bit_len & 7;
     let table = av_crc_get_table(AvCrcId::Crc8Ebu).unwrap();

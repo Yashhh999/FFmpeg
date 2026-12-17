@@ -2831,3 +2831,7 @@
 ## wave-74 - filter batch 22: atadenoise/bbox/bitplanenoise/blackframe/yadif (2026-12-18)
 - [DONE] 5 filters -> filters22.rs. 6 oracle tests byte-identical (metadata detectors compared against oracle log lines).
 - Traps: yadif CHECK calls are pairwise nested and row-relative indices are negative (use absolute base indices); atadenoise lrintf is ties-to-even and expf takes a narrowed double; bitplanenoise last-row check uses -linesize; blackframe pblack is unsigned math.
+
+## wave-74 - SBC + ADX encoders (2026-12-18)
+- [DONE] sbcenc.c, adxenc.c -> codecs-audio. 13 fixtures byte-identical (SBC 10 incl. mSBC/delay/q2, ADX 4); round-trips through our decoders verified.
+- Traps: SBC trailing path writes x[-7]; mSBC table toggle is persistent; joint-stereo bitfield written with subbands bits but read with subbands-1; bitpool wraps as u8. ADX: prev state carried between passes, put_sbits of clipped rounded division, header only on the first data frame.

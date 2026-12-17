@@ -12,7 +12,7 @@ const BLOCK_SIZE: usize = 18;
 const BLOCK_SAMPLES: usize = 32;
 const MAX_CHANNELS: usize = 6;
 
-fn calculate_coeffs(cutoff: i32, sample_rate: i32, bits: i32, coeff: &mut [i32; 2]) {
+pub(crate) fn calculate_coeffs(cutoff: i32, sample_rate: i32, bits: i32, coeff: &mut [i32; 2]) {
     let a = std::f64::consts::SQRT_2 - ((2.0 * std::f64::consts::PI * cutoff as f64) / sample_rate as f64).cos();
     let b = std::f64::consts::SQRT_2 - 1.0;
     let c = (a - ((a + b) * (a - b)).sqrt()) / b;

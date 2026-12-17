@@ -1571,10 +1571,10 @@
    "c_file": "libavcodec/adxenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/adxenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: ADX encoder (adxenc.rs): header ((c)CRI copyright, cutoff 500), two-pass 4-bit ADPCM with prev state, 18-byte EOF marker on flush; muxer patches the sample count. 4 fixtures byte-identical (mono 44.1k/22.05k/8k, stereo). Traps: min/max from input but prev carried; put_sbits of av_clip_intp2(ROUNDED_DIV(d,scale),3); header only on the first data frame."
   },
   {
    "c_file": "libavcodec/agm.c",
@@ -12137,10 +12137,10 @@
    "c_file": "libavcodec/sbcenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/sbcenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: SBC encoder (sbcenc.rs): analysis filter, DSP, bit allocation, joint-stereo packing, CRC; options sbc_delay (1000..13000 us) and msbc; subbands/bitpool derived (global_quality overrides bitpool); 10 fixtures byte-identical (mono/stereo, 16/32/44.1/48k, mSBC, delay variants, q2). Traps: trailing 8-sample path writes x[-7]; mSBC table alternation is persistent state; the joint bitfield is written with subbands bits but read with subbands-1; bitpool is a wrapping u8. Trailing partial frame dropped (CAP_SMALL_LAST_FRAME advertised)."
   },
   {
    "c_file": "libavcodec/sbrdsp.c",
