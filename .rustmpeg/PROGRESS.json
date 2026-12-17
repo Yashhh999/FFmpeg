@@ -10436,10 +10436,10 @@
    "c_file": "libavcodec/pnm_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/pnm_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: PNM parser (codecs-image/src/pnm_parser.rs) on the Parser trait, using a ported ParseContext/ff_combine_frame (parse_context.rs: overread, padding, negative next, EOF flush). Oracle: 12 PNM streams (ppm/pgm/pbm/pam/pgmyuv/pfm/phm, comments with P, 16-bit, ASCII P3) split at 1-byte granularity and more; packet sizes+boundaries match ffprobe 9.1. Traps: YUV420P height*2/3 hack, PHM halving, resync keeps the junk prefix, invalid buffered data dropped at EOF."
   },
   {
    "c_file": "libavcodec/pnmdec.c",
@@ -11111,10 +11111,10 @@
    "c_file": "libavcodec/qoi_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/qoi_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: QOI parser (codecs-image/src/qoi_parser.rs) on the Parser trait, using a ported ParseContext/ff_combine_frame (parse_context.rs: overread, padding, negative next, EOF flush). Oracle: 3 QOI streams incl. a crafted opcode payload containing the 8-byte magic - upstream scans naively and splits inside it (reproduced); complete-frames bypass exposed as with_complete_frames."
   },
   {
    "c_file": "libavcodec/qoidec.c",
@@ -15476,10 +15476,10 @@
    "c_file": "libavcodec/xbm_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/xbm_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: XBM parser (codecs-image/src/xbm_parser.rs) on the Parser trait, using a ported ParseContext/ff_combine_frame (parse_context.rs: overread, padding, negative next, EOF flush). Oracle: 2 XBM streams (even/odd sizes); next = i-6 may be negative and relies on ff_combine_frame overread plus the caller retrying on a 0-byte consume."
   },
   {
    "c_file": "libavcodec/xbmdec.c",
@@ -15593,10 +15593,10 @@
    "c_file": "libavcodec/xwd_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/xwd_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: XWD parser (codecs-image/src/xwd_parser.rs) on the Parser trait, using a ported ParseContext/ff_combine_frame (parse_context.rs: overread, padding, negative next, EOF flush). Oracle: 4 XWD streams (rgb24/pal8/bgra/monow); the parser trusts a 100-byte window with version 7 and wraps the size sum in u32; next = i re-feeds the completion byte and the last frame needs an EOF flush."
   },
   {
    "c_file": "libavcodec/xwddec.c",

@@ -2681,3 +2681,7 @@
 ## wave-66 - filter batch 16: lenscorrection/limiter/maskedclamp/maskedminmax/median (2026-12-17)
 - [DONE] 5 filters -> filters16.rs. 9 oracle tests / 73 fixtures byte-exact (a 4-bug mutation check failed 5 tests, then reverted).
 - Traps: lenscorrection default fill is (16,128,128) for YUV and R maps to plane 2 for gbrp; av_parse_color truncates alpha; median check_params mutates the shared radius across planes; limiter planes=0 makes min>max legal.
+
+## wave-66 - image parsers: PNM/QOI/XBM/XWD + ParseContext (2026-12-17)
+- [DONE] pnm_parser.c, qoi_parser.c, xbm_parser.c, xwd_parser.c -> codecs-image. 28 oracle tests / 21 streams, chunk-size sweep 1..65536.
+- Traps: QOI scans naively (magic inside payload splits); XBM can have a negative next; XWD wraps the size sum in u32 and needs an EOF flush; PNM YUV420P height hack and drops invalid buffered data at EOF; resync keeps the junk prefix.

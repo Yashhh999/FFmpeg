@@ -32,6 +32,13 @@ pub mod sunrast;
 pub mod xbm;
 pub mod pixlet;
 
+// Image parsers (split arbitrary byte streams into complete image packets).
+pub mod parse_context;
+pub mod pnm_parser;
+pub mod qoi_parser;
+pub mod xbm_parser;
+pub mod xwd_parser;
+
 pub use bmp::{decode_bmp, encode_bmp, BmpDecoder, BmpEncoder};
 pub use pixlet::{decode_pixlet, PixletDecoder};
 pub use gif::{decode_gif, GifDecoder};
@@ -50,3 +57,9 @@ pub use xface::XfaceDecoder;
 pub use xwd::XwdDecoder;
 pub use sunrast::SunrastDecoder;
 pub use xbm::XbmDecoder;
+
+pub use parse_context::{CombineResult, ParseContext, END_NOT_FOUND};
+pub use pnm_parser::{pnm_decode_header, PnmHeaderCtx, PnmParser};
+pub use qoi_parser::QoiParser;
+pub use xbm_parser::XbmParser;
+pub use xwd_parser::XwdParser;
