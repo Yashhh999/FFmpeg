@@ -2717,3 +2717,7 @@
 ## wave-67 - filter batch 17: midequalizer/mix+tmix/monochrome/neighbor/noise (2026-12-17)
 - [DONE] 5 filters -> filters17.rs. 9 oracle tests / 84 fixtures byte-exact.
 - Traps: monochrome clears chroma only after the full luma pass; noise is per-component LFG seeded seed+comp*31415 and gray8 is not accepted; neighbor edge tables are asymmetric and deflate/inflate ignore coordinates; mix is byte-wise on packed rgb24; tmix uses a wrapping uint16 running sum.
+
+## wave-67 - full av_expr port (2026-12-17)
+- [DONE] libavutil/eval.c -> rustmpeg-util/src/eval.rs. 149 oracle cases (122 bit-exact, 27 error-code-exact).
+- Traps: the release/9.1 branch differs from the installed 9.1 tag on unary sign for random/randomi/while/taylor/root (port follows the oracle); QP2LAMBDA is 118 (the bsf local expr uses 32); whitespace is stripped globally; 1E is the exa postfix while 1e3 is an exponent; parser stack overflow is EINVAL but chain depth is ENOMEM.

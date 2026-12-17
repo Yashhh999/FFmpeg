@@ -27662,10 +27662,10 @@
    "c_file": "libavutil/eval.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "Partial av_expr evaluator ported inside rustmpeg-filter/src/filters6.rs (arithmetic, functions if/gt/max/min/... , st/ld variables; time() returns 0, bitand/bitor emulate 32-bit long). Full eval.c parity (random/ld/st edge cases, hex/strtod parsing) not yet oracle-verified."
+   "rust_module": "rustmpeg-util/src/eval.rs (av_expr)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-67: complete eval.c port: parser, AVExpr tree + AVExprRoot state (vars, SFC64 PRNG), av_strtod, av_expr_parse(_and_eval)/eval/free/count_vars/count_func. Oracle: 149 aeval cases - 122 bit-exact, 27 error-code-exact (incl. 99/100 nested parens EINVAL and 100/101 term chain ENOMEM). Traps: release/9.1 branch differs from the n9.1 oracle tag for unary sign on random/randomi/while/taylor/root (followed the oracle); QP2LAMBDA is 118; whitespace stripped globally; -3dB vs -(3dB); if(1,2,) parses; 1E is exa; NaN truthy; count_func stops at the first match. Limits: log output not reproduced; time() untestable; out-of-range conversions saturate."
   },
   {
    "c_file": "libavutil/executor.c",

@@ -9,6 +9,7 @@ pub mod char;
 pub mod cpu;
 pub mod crc;
 pub mod error;
+pub mod eval;
 pub mod frame;
 pub mod imgutils;
 pub mod pixdesc_data;
@@ -36,6 +37,10 @@ pub use error::{
     averror, avunerror, av_err2str, fferrtag, mktag, AvError, AvResult, AVERROR_BUG, AVERROR_EOF,
     AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AV_NOPTS_VALUE, AV_ERROR_MAX_STRING_SIZE,
     VERSION_FOR_PROBE,
+};
+pub use eval::{
+    av_expr_count_func, av_expr_count_vars, av_expr_eval, av_expr_free, av_expr_parse,
+    av_expr_parse_and_eval, av_strtod, AVExpr, ExprFunc1, ExprFunc2,
 };
 pub use frame::{plane_stride, pkt_flag, AVBuffer, AVFrame, AVPacket};
 pub use mathematics::{
