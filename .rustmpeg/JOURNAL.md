@@ -2754,3 +2754,8 @@
 ## wave-69 - filter batch 18: normalize/ocr/pad/overlay/premultiply (2026-12-17)
 - [DONE] 5 filters -> filters18.rs. 7 oracle tests / 46 outputs byte-exact.
 - Traps: av_clip_uintp2 arithmetic shift; overlay jmax/imax are lengths; AVAlphaMode PREMULTIPLIED=1 STRAIGHT=2; rawvideo gray is full range; pad aspect with unknown SAR -> EINVAL; normalize white folds 256 back to 255.
+
+## wave-70 - full swresample scalar port (2026-12-17)
+- [DONE] resample/swresample/rematrix/audioconvert/dither/resample_dsp -> rustmpeg-swresample. 41 fixtures ALL SAMPLE-EXACT vs ffmpeg -cpuflags 0 (rates, filter sizes, phase shift, linear interp, cutoff, exact rational, formats, 5.1/7.1, dither families, odd lengths).
+- Traps: swri_realloc_audio doubles the count (dither LCG length), mix levels are float AVOptions promoted to double, C_30DB is the default, phase_count_compensation uses integer division, the 17-sample input produces zero output.
+- Limits: scalar kernels only; soxr engine not ported.

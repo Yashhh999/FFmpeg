@@ -29419,17 +29419,17 @@
    "target_crate": "rustmpeg-swresample",
    "rust_module": "rustmpeg-swresample/src/convert.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-1"
+   "oracle": "PASS",
+   "notes": "wave-70: full scalar resampler/rematrix/convert port (resample.rs, context.rs, convert.rs, rematrix.rs, resample_dsp.rs, dither.rs): polyphase filter bank, av_rescale phase arithmetic, compensation distance, flush reflection, all packed/planar CONV pairs, complete build_matrix channel table, 4 noise-shaping templates. Oracle: 39 resample table cases + dither same-rate, ALL SAMPLE-EXACT vs ffmpeg 9.1 -cpuflags 0 (rates 8k-88.2k, filter_size 0/16/32/64, phase_shift, linear_interp, cutoff, exact_rational, mono/stereo/5.1/7.1, odd 5441-sample input yields exactly 5924 outputs, dither families). Limits: scalar only, soxr engine not ported. Traps: swri_realloc_audio doubles the count (drives dither LCG), mix levels are float AVOptions promoted to double, C_30DB default, phase_count_compensation integer division."
   },
   {
    "c_file": "libswresample/dither.c",
    "library": "libswresample",
    "target_crate": "rustmpeg-swresample",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-swresample/src/dither.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-70: full scalar resampler/rematrix/convert port (resample.rs, context.rs, convert.rs, rematrix.rs, resample_dsp.rs, dither.rs): polyphase filter bank, av_rescale phase arithmetic, compensation distance, flush reflection, all packed/planar CONV pairs, complete build_matrix channel table, 4 noise-shaping templates. Oracle: 39 resample table cases + dither same-rate, ALL SAMPLE-EXACT vs ffmpeg 9.1 -cpuflags 0 (rates 8k-88.2k, filter_size 0/16/32/64, phase_shift, linear_interp, cutoff, exact_rational, mono/stereo/5.1/7.1, odd 5441-sample input yields exactly 5924 outputs, dither families). Limits: scalar only, soxr engine not ported. Traps: swri_realloc_audio doubles the count (drives dither LCG), mix levels are float AVOptions promoted to double, C_30DB default, phase_count_compensation integer division."
   },
   {
    "c_file": "libswresample/dither_template.c",
@@ -29447,7 +29447,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-70: dsd2pcm 96-tap FIR with ctables and per-channel state ported in swresample/src/convert.rs, but not oracle-covered by the resample fixtures - stays PENDING until a DSD oracle exists."
   },
   {
    "c_file": "libswresample/log2_tab.c",
@@ -29482,8 +29482,8 @@
    "target_crate": "rustmpeg-swresample",
    "rust_module": "rustmpeg-swresample/src/rematrix.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-1"
+   "oracle": "PASS",
+   "notes": "wave-70: full scalar resampler/rematrix/convert port (resample.rs, context.rs, convert.rs, rematrix.rs, resample_dsp.rs, dither.rs): polyphase filter bank, av_rescale phase arithmetic, compensation distance, flush reflection, all packed/planar CONV pairs, complete build_matrix channel table, 4 noise-shaping templates. Oracle: 39 resample table cases + dither same-rate, ALL SAMPLE-EXACT vs ffmpeg 9.1 -cpuflags 0 (rates 8k-88.2k, filter_size 0/16/32/64, phase_shift, linear_interp, cutoff, exact_rational, mono/stereo/5.1/7.1, odd 5441-sample input yields exactly 5924 outputs, dither families). Limits: scalar only, soxr engine not ported. Traps: swri_realloc_audio doubles the count (drives dither LCG), mix levels are float AVOptions promoted to double, C_30DB default, phase_count_compensation integer division."
   },
   {
    "c_file": "libswresample/rematrix_template.c",
@@ -29500,17 +29500,17 @@
    "target_crate": "rustmpeg-swresample",
    "rust_module": "rustmpeg-swresample/src/resample.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-12f Kaiser sinc f32 path (fixed-point/SIMD/compensation pending); interior RMS 1.5e-7 vs oracle"
+   "oracle": "PASS",
+   "notes": "wave-70: full scalar resampler/rematrix/convert port (resample.rs, context.rs, convert.rs, rematrix.rs, resample_dsp.rs, dither.rs): polyphase filter bank, av_rescale phase arithmetic, compensation distance, flush reflection, all packed/planar CONV pairs, complete build_matrix channel table, 4 noise-shaping templates. Oracle: 39 resample table cases + dither same-rate, ALL SAMPLE-EXACT vs ffmpeg 9.1 -cpuflags 0 (rates 8k-88.2k, filter_size 0/16/32/64, phase_shift, linear_interp, cutoff, exact_rational, mono/stereo/5.1/7.1, odd 5441-sample input yields exactly 5924 outputs, dither families). Limits: scalar only, soxr engine not ported. Traps: swri_realloc_audio doubles the count (drives dither LCG), mix levels are float AVOptions promoted to double, C_30DB default, phase_count_compensation integer division."
   },
   {
    "c_file": "libswresample/resample_dsp.c",
    "library": "libswresample",
    "target_crate": "rustmpeg-swresample",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-swresample/src/resample_dsp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-70: full scalar resampler/rematrix/convert port (resample.rs, context.rs, convert.rs, rematrix.rs, resample_dsp.rs, dither.rs): polyphase filter bank, av_rescale phase arithmetic, compensation distance, flush reflection, all packed/planar CONV pairs, complete build_matrix channel table, 4 noise-shaping templates. Oracle: 39 resample table cases + dither same-rate, ALL SAMPLE-EXACT vs ffmpeg 9.1 -cpuflags 0 (rates 8k-88.2k, filter_size 0/16/32/64, phase_shift, linear_interp, cutoff, exact_rational, mono/stereo/5.1/7.1, odd 5441-sample input yields exactly 5924 outputs, dither families). Limits: scalar only, soxr engine not ported. Traps: swri_realloc_audio doubles the count (drives dither LCG), mix levels are float AVOptions promoted to double, C_30DB default, phase_count_compensation integer division."
   },
   {
    "c_file": "libswresample/resample_template.c",
@@ -29543,10 +29543,10 @@
    "c_file": "libswresample/swresample.c",
    "library": "libswresample",
    "target_crate": "rustmpeg-swresample",
-   "rust_module": "rustmpeg-swresample/src/context.rs (same-rate exact; sinc pending)",
+   "rust_module": "rustmpeg-swresample/src/context.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-1"
+   "oracle": "PASS",
+   "notes": "wave-70: full scalar resampler/rematrix/convert port (resample.rs, context.rs, convert.rs, rematrix.rs, resample_dsp.rs, dither.rs): polyphase filter bank, av_rescale phase arithmetic, compensation distance, flush reflection, all packed/planar CONV pairs, complete build_matrix channel table, 4 noise-shaping templates. Oracle: 39 resample table cases + dither same-rate, ALL SAMPLE-EXACT vs ffmpeg 9.1 -cpuflags 0 (rates 8k-88.2k, filter_size 0/16/32/64, phase_shift, linear_interp, cutoff, exact_rational, mono/stereo/5.1/7.1, odd 5441-sample input yields exactly 5924 outputs, dither families). Limits: scalar only, soxr engine not ported. Traps: swri_realloc_audio doubles the count (drives dither LCG), mix levels are float AVOptions promoted to double, C_30DB default, phase_count_compensation integer division."
   },
   {
    "c_file": "libswresample/swresample_frame.c",
