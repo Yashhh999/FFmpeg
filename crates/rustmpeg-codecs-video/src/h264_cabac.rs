@@ -493,7 +493,7 @@ fn get_cabac_cbf_ctx(
 fn decode_cabac_residual_internal(
     cabac: &mut Cabac,
     nnz_cache: &mut [u8; 15 * 8],
-    block: &mut [i16],
+    block: &mut [i32],
     cat: usize,
     n: usize,
     scantable: &[u8],
@@ -501,6 +501,7 @@ fn decode_cabac_residual_internal(
     max_coeff: usize,
     is_dc: bool,
     cbp_entry: Option<&mut u16>,
+    bd: u32,
 ) {
     const SIG_OFF: [usize; 14] = [
         105, 120, 134, 149, 152, 402, 484, 499, 513, 660, 528, 543, 557, 718,
@@ -592,10 +593,10 @@ fn decode_cabac_residual_internal(
         if cabac.get(ctx) == 0 {
             node_ctx = COEFF_ABS_LEVEL_TRANSITION[0][node_ctx];
             if is_dc {
-                block[j] = cabac.bypass_sign(-1) as i16;
+                block[j] = coef_store(cabac.bypass_sign(-1), bd);
             } else {
                 let q = qmul.and_then(|q| q.get(j)).copied().unwrap_or(1 << 6) as i32;
-                block[j] = (cabac.bypass_sign(-q).wrapping_add(32) >> 6) as i16;
+                block[j] = coef_store(cabac.bypass_sign(-q).wrapping_add(32) >> 6, bd);
             }
         } else {
             let mut coeff_abs = 2u32;
@@ -617,14 +618,17 @@ fn decode_cabac_residual_internal(
                 coeff_abs += 14;
             }
             if is_dc {
-                block[j] = cabac.bypass_sign(-(coeff_abs as i32)) as i16;
+                block[j] = coef_store(cabac.bypass_sign(-(coeff_abs as i32)), bd);
             } else {
                 let q = qmul.and_then(|q| q.get(j)).copied().unwrap_or(1 << 6) as i32;
-                block[j] = (cabac
-                    .bypass_sign(-(coeff_abs as i32))
-                    .wrapping_mul(q)
-                    .wrapping_add(32)
-                    >> 6) as i16;
+                block[j] = coef_store(
+                    cabac
+                        .bypass_sign(-(coeff_abs as i32))
+                        .wrapping_mul(q)
+                        .wrapping_add(32)
+                        >> 6,
+                    bd,
+                );
             }
         }
     }
@@ -636,7 +640,7 @@ fn decode_cabac_residual_internal(
 fn decode_cabac_residual(
     cabac: &mut Cabac,
     nnz_cache: &mut [u8; 15 * 8],
-    block: &mut [i16],
+    block: &mut [i32],
     cat: usize,
     n: usize,
     scantable: &[u8],
@@ -646,6 +650,7 @@ fn decode_cabac_residual(
     left_cbp: i32,
     top_cbp: i32,
     cbp_entry: Option<&mut u16>,
+    bd: u32,
 ) {
     let ctx = get_cabac_cbf_ctx(nnz_cache, left_cbp, top_cbp, cat, n, is_dc);
     if cabac.get(ctx) == 0 {
@@ -657,7 +662,7 @@ fn decode_cabac_residual(
         return;
     }
     decode_cabac_residual_internal(
-        cabac, nnz_cache, block, cat, n, scantable, qmul, max_coeff, is_dc, cbp_entry,
+        cabac, nnz_cache, block, cat, n, scantable, qmul, max_coeff, is_dc, cbp_entry, bd,
     );
 }
 
@@ -681,13 +686,14 @@ impl H264Decoder {
         let mb_xy = self.sl.mb_xy;
         let left_cbp = self.sl.left_cbp;
         let top_cbp = self.sl.top_cbp;
+        let bd = self.bit_depth;
         let SliceCtx { cabac, non_zero_count_cache, mb, mb_luma_dc, .. } = &mut self.sl;
         let cbp_entry = &mut self.cur.as_mut().unwrap().cbp_table[mb_xy];
         if is_intra16x16(mb_type) {
             mb_luma_dc[0] = [0; 16];
             decode_cabac_residual(
                 cabac, non_zero_count_cache, &mut mb_luma_dc[0], 0, LUMA_DC_BLOCK_INDEX,
-                scan, None, 16, true, left_cbp, top_cbp, Some(cbp_entry),
+                scan, None, 16, true, left_cbp, top_cbp, Some(cbp_entry), bd,
             );
             if cbp & 15 != 0 {
                 let qmul = &pps.dequant4_coeff[0][qscale as usize];
@@ -696,7 +702,7 @@ impl H264Decoder {
                     let base = index * 16;
                     decode_cabac_residual(
                         cabac, non_zero_count_cache, &mut mb[base..base + 16], 1, index,
-                        &scan[1..], Some(qmul), 15, false, left_cbp, top_cbp, None,
+                        &scan[1..], Some(qmul), 15, false, left_cbp, top_cbp, None, bd,
                     );
                 }
             } else {
@@ -715,7 +721,7 @@ impl H264Decoder {
                         decode_cabac_residual_internal(
                             cabac, non_zero_count_cache, &mut mb[base..base + 64], 5, index,
                             scan8x8, Some(&pps.dequant8_coeff[cqm][qscale as usize]), 64, false,
-                            None,
+                            None, bd,
                         );
                     } else {
                         let qmul = &pps.dequant4_coeff[cqm][qscale as usize];
@@ -724,7 +730,7 @@ impl H264Decoder {
                             let base = index * 16;
                             decode_cabac_residual(
                                 cabac, non_zero_count_cache, &mut mb[base..base + 16], 2, index,
-                                scan, Some(qmul), 16, false, left_cbp, top_cbp, None,
+                                scan, Some(qmul), 16, false, left_cbp, top_cbp, None, bd,
                             );
                         }
                     }
@@ -851,21 +857,10 @@ impl H264Decoder {
                 return Err(AVERROR_INVALIDDATA);
             }
             let raw: Vec<u8> = self.sl.cabac.data[ptr..ptr + mb_size].to_vec();
-            let pic = self.cur.as_mut().unwrap();
+            let (bd, hsub, vsub) = (self.bit_depth, self.hsub, self.vsub);
             let (mx, my) = (self.sl.mb_x * 16, self.sl.mb_y * 16);
-            for y in 0..16 {
-                for x in 0..16 {
-                    pic.planes[0].set((mx + x) as isize, (my + y) as isize, raw[y * 16 + x]);
-                }
-            }
-            for p in 1..3 {
-                let base = 256 + (p - 1) * 64;
-                for y in 0..8 {
-                    for x in 0..8 {
-                        pic.planes[p].set((mx / 2 + x) as isize, (my / 2 + y) as isize, raw[base + y * 8 + x]);
-                    }
-                }
-            }
+            let pic = self.cur.as_mut().unwrap();
+            pcm_samples_to_planes(pic, &raw, mb_size * 8, bd, hsub, vsub, mx, my);
             pic.cbp_table[mb_xy] = 0xf7ef;
             pic.chroma_pred_mode_set(mb_xy, 0);
             pic.qscale_set(mb_xy, 0);
@@ -965,11 +960,13 @@ impl H264Decoder {
                             0
                         };
                         reft[list][i] = r;
-                        let b = SCAN8[4 * i] as usize;
-                        self.sl.ref_cache[list][b + 1] = r as i8;
-                        self.sl.ref_cache[list][b + 8] = r as i8;
-                        self.sl.ref_cache[list][b + 9] = r as i8;
                     }
+                    // The C code stores the (possibly -1) ref for every
+                    // non-direct sub-block, not only the directed ones.
+                    let b = SCAN8[4 * i] as usize;
+                    self.sl.ref_cache[list][b + 1] = reft[list][i] as i8;
+                    self.sl.ref_cache[list][b + 8] = reft[list][i] as i8;
+                    self.sl.ref_cache[list][b + 9] = reft[list][i] as i8;
                 }
             }
 
@@ -1188,6 +1185,7 @@ impl H264Decoder {
             let mb_xy = self.sl.mb_xy;
             let intra = is_intra(mb_type);
             let chroma_qp = self.sl.chroma_qp;
+            let bd = self.bit_depth;
             let SliceCtx { cabac, non_zero_count_cache, mb, .. } = &mut self.sl;
             let cbp_entry = &mut self.cur.as_mut().unwrap().cbp_table[mb_xy];
             if cbp & 0x30 != 0 {
@@ -1196,7 +1194,7 @@ impl H264Decoder {
                     decode_cabac_residual(
                         cabac, non_zero_count_cache, &mut mb[base..], 3,
                         CHROMA_DC_BLOCK_INDEX + c, &CHROMA_DC_SCAN, None, 4, true, left_cbp,
-                        top_cbp, Some(cbp_entry),
+                        top_cbp, Some(cbp_entry), bd,
                     );
                 }
             }
@@ -1209,7 +1207,7 @@ impl H264Decoder {
                         let base = index * 16;
                         decode_cabac_residual(
                             cabac, non_zero_count_cache, &mut mb[base..base + 16], 4, index,
-                            &scan[1..], Some(qmul), 15, false, left_cbp, top_cbp, None,
+                            &scan[1..], Some(qmul), 15, false, left_cbp, top_cbp, None, bd,
                         );
                     }
                 }

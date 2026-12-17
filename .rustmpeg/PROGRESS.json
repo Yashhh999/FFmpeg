@@ -5837,10 +5837,10 @@
    "c_file": "libavcodec/h264_cabac.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-71: H.264 decoder now supports CABAC (all I/P/B context tables, residual 4x4/8x8/DC, mb types, sub types, ref idx, MVD, CBP, QP delta, 8x8 flag, PCM) and B slices (L0/L1/bi, weighted bi explicit+implicit, temporal and spatial direct, B_SKIP, list construction/reorder) in both CAVLC and CABAC, plus High-profile inter 8x8DCT. Oracle: 19 tests - 10 original CAVLC + 9 new CABAC/B/High fixtures pixel-exact (64x48, 66x50, weighted, spatial direct, all-intra 8x8, QP-42 escapes). Known residuals: temporal-direct rare chroma mismatch (2 frames), one 320x192 multi-ref B stream. Still PENDING for PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit."
+   "rust_module": "rustmpeg-codecs-video/src/h264.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: H.264 decoder (h264.rs + h264_cabac.rs) supports 8-bit 4:2:0 (full CAVLC/CABAC, I/P/B, High profile 8x8, spatial/temporal direct, weighted pred, deblocking, multi-ref, AVCC) and 10-bit 4:2:0 (High 10) via a 16-bit sample pipeline, all PIXEL-EXACT: 22 oracle tests incl. temporal direct, multi-ref B 320x192, High10 B. Fixed: fill_colmap indexes ref_count/ref_poc by list (not field parity); B_8x8 stores ref_cache for every non-direct sub-block (-1 when unused); hv_lowpass starts at src-2*rows; bi-pred averaging covers exactly the partition; slice context presets ref_cache PART_NOT_AVAILABLE; weighted luma width by partition. Limits: PAFF/MBAFF, FMO/ASO, data partitioning, separate colour planes, 4:2:2/4:4:4/monochrome, error resilience and SEI side data not implemented (PATCHWELCOME)."
   },
   {
    "c_file": "libavcodec/h264_cavlc.c",
@@ -5963,10 +5963,10 @@
    "c_file": "libavcodec/h264_slice.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-71: H.264 decoder now supports CABAC (all I/P/B context tables, residual 4x4/8x8/DC, mb types, sub types, ref idx, MVD, CBP, QP delta, 8x8 flag, PCM) and B slices (L0/L1/bi, weighted bi explicit+implicit, temporal and spatial direct, B_SKIP, list construction/reorder) in both CAVLC and CABAC, plus High-profile inter 8x8DCT. Oracle: 19 tests - 10 original CAVLC + 9 new CABAC/B/High fixtures pixel-exact (64x48, 66x50, weighted, spatial direct, all-intra 8x8, QP-42 escapes). Known residuals: temporal-direct rare chroma mismatch (2 frames), one 320x192 multi-ref B stream. Still PENDING for PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit."
+   "rust_module": "rustmpeg-codecs-video/src/h264.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: H.264 decoder (h264.rs + h264_cabac.rs) supports 8-bit 4:2:0 (full CAVLC/CABAC, I/P/B, High profile 8x8, spatial/temporal direct, weighted pred, deblocking, multi-ref, AVCC) and 10-bit 4:2:0 (High 10) via a 16-bit sample pipeline, all PIXEL-EXACT: 22 oracle tests incl. temporal direct, multi-ref B 320x192, High10 B. Fixed: fill_colmap indexes ref_count/ref_poc by list (not field parity); B_8x8 stores ref_cache for every non-direct sub-block (-1 when unused); hv_lowpass starts at src-2*rows; bi-pred averaging covers exactly the partition; slice context presets ref_cache PART_NOT_AVAILABLE; weighted luma width by partition. Limits: PAFF/MBAFF, FMO/ASO, data partitioning, separate colour planes, 4:2:2/4:4:4/monochrome, error resilience and SEI side data not implemented (PATCHWELCOME)."
   },
   {
    "c_file": "libavcodec/h264addpx_template.c",
@@ -6008,10 +6008,10 @@
    "c_file": "libavcodec/h264dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-71: H.264 decoder now supports CABAC (all I/P/B context tables, residual 4x4/8x8/DC, mb types, sub types, ref idx, MVD, CBP, QP delta, 8x8 flag, PCM) and B slices (L0/L1/bi, weighted bi explicit+implicit, temporal and spatial direct, B_SKIP, list construction/reorder) in both CAVLC and CABAC, plus High-profile inter 8x8DCT. Oracle: 19 tests - 10 original CAVLC + 9 new CABAC/B/High fixtures pixel-exact (64x48, 66x50, weighted, spatial direct, all-intra 8x8, QP-42 escapes). Known residuals: temporal-direct rare chroma mismatch (2 frames), one 320x192 multi-ref B stream. Still PENDING for PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit."
+   "rust_module": "rustmpeg-codecs-video/src/h264.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: H.264 decoder (h264.rs + h264_cabac.rs) supports 8-bit 4:2:0 (full CAVLC/CABAC, I/P/B, High profile 8x8, spatial/temporal direct, weighted pred, deblocking, multi-ref, AVCC) and 10-bit 4:2:0 (High 10) via a 16-bit sample pipeline, all PIXEL-EXACT: 22 oracle tests incl. temporal direct, multi-ref B 320x192, High10 B. Fixed: fill_colmap indexes ref_count/ref_poc by list (not field parity); B_8x8 stores ref_cache for every non-direct sub-block (-1 when unused); hv_lowpass starts at src-2*rows; bi-pred averaging covers exactly the partition; slice context presets ref_cache PART_NOT_AVAILABLE; weighted luma width by partition. Limits: PAFF/MBAFF, FMO/ASO, data partitioning, separate colour planes, 4:2:2/4:4:4/monochrome, error resilience and SEI side data not implemented (PATCHWELCOME)."
   },
   {
    "c_file": "libavcodec/h264dsp.c",

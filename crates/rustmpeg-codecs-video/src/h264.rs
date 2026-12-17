@@ -13,7 +13,7 @@
 //!   arbitrary packetization (NAL units may span packets).
 //! - I slices with I16x16/I4x4 intra (all prediction modes, DC edge
 //!   adaptation), full IDCT, luma DC/chroma DC dequantisation, chroma
-//!   prediction, 4:2:0, 8-bit, frame pictures, cropping, deblocking.
+//!   prediction, 4:2:0 8-bit, frame pictures, cropping, deblocking.
 //! - P slices: 16x16/16x8/8x16/8x8 and sub-8x8 partitions, reference list
 //!   construction/reordering, multi-reference, P_SKIP with MV prediction,
 //!   qpel luma (6-tap) and bilinear chroma motion compensation, edge
@@ -25,10 +25,18 @@
 //!   reference marking, DPB output reordering.
 //! - High profile 8x8 transform for intra (I8x8) and inter macroblocks
 //!   (CAVLC and CABAC residual decoding).
+//! - Bit depths 8..14 through a 16-bit internal sample pipeline (the C
+//!   bit_depth template): 8-bit and High 10 (10-bit) 4:2:0 are oracle-exact.
+//!   The SPS bit depth drives IDCT, intra prediction, MC, weighted
+//!   prediction and deblocking.
 //!
 //! Not implemented (rejected or ignored, never a panic):
 //! - Field pictures (PAFF), MBAFF, FMO/ASO, data partitioning, separate
-//!   colour planes, 4:2:2/4:4:4, 9-14 bit.
+//!   colour planes.
+//! - Chroma formats other than 4:2:0 (monochrome, 4:2:2, 4:4:4) are
+//!   rejected with AVERROR_PATCHWELCOME.
+//! - Bit depth 11 and 13 are rejected like upstream; 9/12/14 share the
+//!   generic path but have no oracle fixture.
 //! - `error_resilience.c` is not ported: a frame with a damaged slice is
 //!   output with the macroblocks decoded so far.
 //! - SEI messages are skipped; film grain/stereo3d/CC side data is not
@@ -45,7 +53,7 @@ use tables::*;
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_H264;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
 use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
-use rustmpeg_util::{pixfmt::*, AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
+use rustmpeg_util::{pixfmt::*, AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME};
 use std::collections::VecDeque;
 
 type H264Result<T> = Result<T, i32>;
@@ -204,6 +212,95 @@ fn av_log2(v: u32) -> u32 {
         0
     } else {
         31 - v.leading_zeros()
+    }
+}
+
+/// Copy raw PCM samples (bit_depth-bit fields, MSB first) into the three
+/// planes of `pic` at macroblock (mx, my): 16x16 luma then the two chroma
+/// planes, exactly like h264_mb_template.c.
+fn pcm_samples_to_planes(
+    pic: &mut Picture,
+    raw: &[u8],
+    total_bits: usize,
+    bd: u32,
+    hsub: usize,
+    vsub: usize,
+    mx: usize,
+    my: usize,
+) {
+    let cw = 16 >> hsub;
+    let ch = 16 >> vsub;
+    if bd == 8 {
+        for y in 0..16 {
+            for x in 0..16 {
+                pic.planes[0].set((mx + x) as isize, (my + y) as isize, raw[y * 16 + x] as Sample);
+            }
+        }
+        let mut base = 256;
+        for p in 1..3 {
+            for y in 0..ch {
+                for x in 0..cw {
+                    pic.planes[p].set(
+                        ((mx >> hsub) + x) as isize,
+                        ((my >> vsub) + y) as isize,
+                        raw[base + y * cw + x] as Sample,
+                    );
+                }
+            }
+            base += cw * ch;
+        }
+    } else {
+        let mut pcm = BitReader::new(raw, total_bits);
+        for y in 0..16 {
+            for x in 0..16 {
+                pic.planes[0].set(
+                    (mx + x) as isize,
+                    (my + y) as isize,
+                    pcm.get_bits(bd) as Sample,
+                );
+            }
+        }
+        for p in 1..3 {
+            for y in 0..ch {
+                for x in 0..cw {
+                    let v = pcm.get_bits(bd) as Sample;
+                    pic.planes[p].set(
+                        ((mx >> hsub) + x) as isize,
+                        ((my >> vsub) + y) as isize,
+                        v,
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Map (bit depth, chroma format) to the matching AV_PIX_FMT_* value. The
+/// numeric ids beyond the ones named in rustmpeg-util come from the upstream
+/// AVPixelFormat enum.
+fn pixel_format(bd: u32, chroma_format_idc: i32) -> i32 {
+    match chroma_format_idc {
+        2 => match bd {
+            8 => AV_PIX_FMT_YUV422P,
+            9 => 70,
+            10 => AV_PIX_FMT_YUV422P10LE,
+            12 => 127,
+            _ => 129,
+        },
+        3 => match bd {
+            8 => AV_PIX_FMT_YUV444P,
+            9 => 66,
+            10 => AV_PIX_FMT_YUV444P10LE,
+            12 => 131,
+            _ => 133,
+        },
+        _ => match bd {
+            8 => AV_PIX_FMT_YUV420P,
+            9 => 60,
+            10 => AV_PIX_FMT_YUV420P10LE,
+            12 => 123,
+            _ => 125,
+        },
     }
 }
 
@@ -1129,16 +1226,19 @@ const MMCO_LONG: u32 = 6;
 /// frame padding in these places).
 const BORDER: usize = 32;
 
+/// Internal sample type: 16-bit words hold every supported bit depth (8-12).
+type Sample = u16;
+
 #[derive(Clone)]
 struct Plane {
-    data: Vec<u8>,
+    data: Vec<Sample>,
     stride: usize,
 }
 
 impl Plane {
     fn new(w: usize, h: usize) -> Self {
         let stride = w + 2 * BORDER;
-        Self { data: vec![0u8; stride * (h + 2 * BORDER)], stride }
+        Self { data: vec![0; stride * (h + 2 * BORDER)], stride }
     }
 
     #[inline]
@@ -1149,19 +1249,19 @@ impl Plane {
     }
 
     #[inline]
-    fn get(&self, x: isize, y: isize) -> u8 {
+    fn get(&self, x: isize, y: isize) -> Sample {
         self.data[self.idx(x, y)]
     }
 
     #[inline]
-    fn set(&mut self, x: isize, y: isize, v: u8) {
+    fn set(&mut self, x: isize, y: isize, v: Sample) {
         let i = self.idx(x, y);
         self.data[i] = v;
     }
 
     /// Re-fetch dimensions from the buffer: the visible width/height are
     /// implied by the callers; this helper exists for clarity in MC code.
-    fn fill(&mut self, v: u8) {
+    fn fill(&mut self, v: Sample) {
         self.data.fill(v);
     }
 }
@@ -1615,6 +1715,13 @@ pub struct H264Decoder {
     default_ref: [RefEntry; 2],
     // VUI-derived
     num_reorder_frames: i32,
+    /// Active sample bit depth (SPS); the chroma depth always equals it.
+    bit_depth: u32,
+    /// SPS chroma_format_idc (1 = 4:2:0, 2 = 4:2:2, 3 = 4:4:4).
+    chroma_format_idc: i32,
+    /// Chroma subsampling shifts.
+    hsub: usize,
+    vsub: usize,
 }
 
 /// Per-slice decoding context (`H264SliceContext` MB-level state).
@@ -1683,15 +1790,15 @@ struct SliceCtx {
     slice_beta_offset: i32,
     qp_thresh: i32,
     // residual coefficient storage: [block index][16 coefficients]
-    mb: [i16; 16 * 48],
-    mb_luma_dc: [[i16; 16]; 3],
+    mb: [i32; 16 * 48],
+    mb_luma_dc: [[i32; 16]; 3],
     // per-MB scan tables selected by qscale
     scan: [u8; 16],
     scan8x8: [u8; 64],
     // scratch buffers
-    edge_emu_buffer: Vec<u8>,
-    bipred_scratchpad: Vec<u8>,
-    qpel_scratch: Vec<u8>,
+    edge_emu_buffer: Vec<Sample>,
+    bipred_scratchpad: Vec<Sample>,
+    qpel_scratch: Vec<Sample>,
     // data for the current slice header
     sh: SliceHeader,
     // current SPS/PPS of this slice
@@ -1706,9 +1813,18 @@ struct SliceCtx {
 
 impl SliceCtx {
     fn new() -> Self {
+        let mut ref_cache = [[0i8; 5 * 8]; 2];
+        // ff_h264_slice_context_init: the three unused cache slots that
+        // fetch_diagonal_mv can read as the diagonal neighbour are preset to
+        // PART_NOT_AVAILABLE and never written again.
+        for list in 0..2 {
+            ref_cache[list][SCAN8[5] as usize + 1] = PART_NOT_AVAILABLE as i8;
+            ref_cache[list][SCAN8[7] as usize + 1] = PART_NOT_AVAILABLE as i8;
+            ref_cache[list][SCAN8[13] as usize + 1] = PART_NOT_AVAILABLE as i8;
+        }
         Self {
             mv_cache: [[[0; 2]; 5 * 8]; 2],
-            ref_cache: [[0; 5 * 8]; 2],
+            ref_cache,
             mvd_cache: [[[0; 2]; 5 * 8]; 2],
             direct_cache: [0; 5 * 8],
             non_zero_count_cache: [0; 15 * 8],
@@ -1833,6 +1949,10 @@ impl H264Decoder {
             list_count: 0,
             default_ref: [RefEntry::default(); 2],
             num_reorder_frames: 0,
+            bit_depth: 8,
+            chroma_format_idc: 1,
+            hsub: 1,
+            vsub: 1,
         }
     }
 
@@ -2189,31 +2309,40 @@ impl H264Decoder {
         let [crop_l, crop_t, crop_r, crop_b] = pic.crop;
         let w = pic.width.saturating_sub(crop_l + crop_r);
         let h = pic.height.saturating_sub(crop_t + crop_b);
+        let bd = self.bit_depth;
+        let (hsub, vsub) = (self.hsub, self.vsub);
         let mut frame = AVFrame::new();
         frame.width = w as i32;
         frame.height = h as i32;
-        frame.format = AV_PIX_FMT_YUV420P;
+        frame.format = pixel_format(bd, self.chroma_format_idc);
         frame.pts = rustmpeg_util::AV_NOPTS_VALUE;
         frame.time_base = rustmpeg_util::AVRational::new(1, 25);
-        let cw = w / 2;
-        let ch = h / 2;
-        let mut planes: [Vec<u8>; 3] = [vec![0u8; w * h], vec![0u8; cw * ch], vec![0u8; cw * ch]];
-        for y in 0..h {
-            for x in 0..w {
-                planes[0][y * w + x] = pic.planes[0].get((crop_l + x) as isize, (crop_t + y) as isize);
+        let cw = w >> hsub;
+        let ch = h >> vsub;
+        let bytes = if bd == 8 { 1 } else { 2 };
+        let mut planes: [Vec<u8>; 3] = [
+            vec![0u8; w * h * bytes],
+            vec![0u8; cw * ch * bytes],
+            vec![0u8; cw * ch * bytes],
+        ];
+        for p in 0..3 {
+            let (pw, ph, hs, vs) = if p == 0 { (w, h, 0, 0) } else { (cw, ch, hsub, vsub) };
+            for y in 0..ph {
+                for x in 0..pw {
+                    let v = pic.planes[p]
+                        .get(((crop_l >> hs) + x) as isize, ((crop_t >> vs) + y) as isize);
+                    if bd == 8 {
+                        planes[p][y * pw + x] = v as u8;
+                    } else {
+                        let o = (y * pw + x) * 2;
+                        planes[p][o..o + 2].copy_from_slice(&v.to_le_bytes());
+                    }
+                }
             }
         }
-        for y in 0..ch {
-            for x in 0..cw {
-                planes[1][y * cw + x] =
-                    pic.planes[1].get((crop_l / 2 + x) as isize, (crop_t / 2 + y) as isize);
-                planes[2][y * cw + x] =
-                    pic.planes[2].get((crop_l / 2 + x) as isize, (crop_t / 2 + y) as isize);
-            }
-        }
-        frame.linesize[0] = w as i32;
-        frame.linesize[1] = cw as i32;
-        frame.linesize[2] = cw as i32;
+        frame.linesize[0] = (w * bytes) as i32;
+        frame.linesize[1] = (cw * bytes) as i32;
+        frame.linesize[2] = (cw * bytes) as i32;
         for (i, p) in planes.iter().enumerate() {
             frame.buf[i] = Some(AVBuffer::from_bytes(p));
         }
@@ -2718,6 +2847,14 @@ impl H264Decoder {
     /// and (re)allocate geometry-dependent state.
     fn init_ps(&mut self) -> H264Result<()> {
         let sps = self.cur_sps.clone().ok_or(AVERROR_INVALIDDATA)?;
+        self.bit_depth = sps.bit_depth_luma as u32;
+        self.chroma_format_idc = sps.chroma_format_idc;
+        if sps.chroma_format_idc != 1 {
+            // Only 4:2:0 is implemented; monochrome/4:2:2/4:4:4 are not.
+            return Err(AVERROR_PATCHWELCOME);
+        }
+        self.hsub = usize::from(sps.chroma_format_idc == 1 || sps.chroma_format_idc == 2);
+        self.vsub = usize::from(sps.chroma_format_idc == 1);
         let mbw = sps.mb_width as usize;
         let mbh = sps.mb_height as usize;
         if mbw != self.mb_width || mbh != self.mb_height {
@@ -2779,17 +2916,17 @@ impl H264Decoder {
             // Copy the previous reference's planes (FFmpeg duplicates the
             // frame buffer) and set a POC one display step ahead.
             let (pw, ph) = (self.pool[prev_idx].planes[0].stride, self.pool[prev_idx].planes[0].data.len());
-            let src: Vec<u8> = std::mem::take(&mut self.pool[prev_idx].planes[0].data);
+            let src: Vec<Sample> = std::mem::take(&mut self.pool[prev_idx].planes[0].data);
             self.pool[idx].planes[0].data = if self.pool[idx].planes[0].data.len() == src.len() {
                 src
             } else {
-                let mut v = vec![0u8; ph];
+                let mut v = vec![0 as Sample; ph];
                 let n = v.len().min(pw);
                 v[..n].copy_from_slice(&src[..n]);
                 v
             };
             for p in 1..3 {
-                let src: Vec<u8> = std::mem::take(&mut self.pool[prev_idx].planes[p].data);
+                let src: Vec<Sample> = std::mem::take(&mut self.pool[prev_idx].planes[p].data);
                 self.pool[idx].planes[p].data = src;
             }
             // Restore the source picture's planes (they were moved out).
@@ -2803,7 +2940,7 @@ impl H264Decoder {
             self.pool[idx].field_poc = [self.pool[idx].poc; 2];
         } else {
             for p in 0..3 {
-                self.pool[idx].planes[p].fill(if p == 0 { 0 } else { 128 });
+                self.pool[idx].planes[p].fill(if p == 0 { 0 } else { 1 << (self.bit_depth - 1) });
             }
             self.pool[idx].poc = 0;
         }
@@ -3225,8 +3362,8 @@ impl H264Decoder {
             Some(p) => p,
             None => return,
         };
-        let ref1_count = self.pool[ref1].ref_count[colfield.min(1)] as usize;
-        let ref1_poc = self.pool[ref1].ref_poc[colfield.min(1)];
+        let ref1_count = self.pool[ref1].ref_count[list] as usize;
+        let ref1_poc = self.pool[ref1].ref_poc[list];
         let end = self.ref_count[0].max(0) as usize;
         let mut cur: Vec<(i32, i32)> = Vec::new(); // (frame_num*4+ref&3, cur_ref)
         for j in 0..end.min(32) {
@@ -3307,65 +3444,79 @@ fn clip_intp2(a: i32, p: u32) -> i32 {
 // ===========================================================================
 
 #[inline]
-fn clip_pixel(x: i32) -> u8 {
-    x.clamp(0, 255) as u8
+fn clip_pixel(x: i32, bd: u32) -> Sample {
+    x.clamp(0, (1 << bd) - 1) as Sample
 }
 
-/// `ff_h264_idct_add` (8-bit).
-fn idct_add(dst: &mut [u8], off: usize, stride: usize, block: &mut [i16; 16]) {
-    block[0] = block[0].wrapping_add(1 << 5);
+/// Store a predicted value exactly like the C `pixel` assignment: truncate to
+/// the sample type of the active bit depth (uint8_t for 8-bit, uint16_t above).
+#[inline]
+fn store_pixel(v: i32, bd: u32) -> Sample {
+    if bd == 8 { (v as u8) as Sample } else { v as Sample }
+}
+
+/// Store a DCT coefficient like the C `dctcoef` assignment: int16_t at 8-bit
+/// (the value wraps), int32_t above.
+#[inline]
+fn coef_store(v: i32, bd: u32) -> i32 {
+    if bd == 8 { v as i16 as i32 } else { v }
+}
+
+/// `ff_h264_idct_add`.
+fn idct_add(dst: &mut [Sample], off: usize, stride: usize, block: &mut [i32; 16], bd: u32) {
+    block[0] = coef_store(block[0].wrapping_add(1 << 5), bd);
     for i in 0..4 {
-        let b0 = block[i] as i32;
-        let b1 = block[i + 4] as i32;
-        let b2 = block[i + 8] as i32;
-        let b3 = block[i + 12] as i32;
+        let b0 = block[i];
+        let b1 = block[i + 4];
+        let b2 = block[i + 8];
+        let b3 = block[i + 12];
         let z0 = (b0 as u32).wrapping_add(b2 as u32);
         let z1 = (b0 as u32).wrapping_sub(b2 as u32);
         let z2 = ((b1 >> 1) as u32).wrapping_sub(b3 as u32);
         let z3 = (b1 as u32).wrapping_add((b3 >> 1) as u32);
-        block[i] = z0.wrapping_add(z3) as i16;
-        block[i + 4] = z1.wrapping_add(z2) as i16;
-        block[i + 8] = z1.wrapping_sub(z2) as i16;
-        block[i + 12] = z0.wrapping_sub(z3) as i16;
+        block[i] = coef_store(z0.wrapping_add(z3) as i32, bd);
+        block[i + 4] = coef_store(z1.wrapping_add(z2) as i32, bd);
+        block[i + 8] = coef_store(z1.wrapping_sub(z2) as i32, bd);
+        block[i + 12] = coef_store(z0.wrapping_sub(z3) as i32, bd);
     }
     for i in 0..4 {
-        let b0 = block[0 + 4 * i] as i32;
-        let b1 = block[1 + 4 * i] as i32;
-        let b2 = block[2 + 4 * i] as i32;
-        let b3 = block[3 + 4 * i] as i32;
+        let b0 = block[0 + 4 * i];
+        let b1 = block[1 + 4 * i];
+        let b2 = block[2 + 4 * i];
+        let b3 = block[3 + 4 * i];
         let z0 = (b0 as u32).wrapping_add(b2 as u32);
         let z1 = (b0 as u32).wrapping_sub(b2 as u32);
         let z2 = ((b1 >> 1) as u32).wrapping_sub(b3 as u32);
         let z3 = (b1 as u32).wrapping_add((b3 >> 1) as u32);
         let o = off + i;
-        dst[o] = clip_pixel(dst[o] as i32 + ((z0.wrapping_add(z3) as i32) >> 6));
+        dst[o] = clip_pixel(dst[o] as i32 + ((z0.wrapping_add(z3) as i32) >> 6), bd);
         dst[o + stride] =
-            clip_pixel(dst[o + stride] as i32 + ((z1.wrapping_add(z2) as i32) >> 6));
+            clip_pixel(dst[o + stride] as i32 + ((z1.wrapping_add(z2) as i32) >> 6), bd);
         dst[o + 2 * stride] =
-            clip_pixel(dst[o + 2 * stride] as i32 + ((z1.wrapping_sub(z2) as i32) >> 6));
+            clip_pixel(dst[o + 2 * stride] as i32 + ((z1.wrapping_sub(z2) as i32) >> 6), bd);
         dst[o + 3 * stride] =
-            clip_pixel(dst[o + 3 * stride] as i32 + ((z0.wrapping_sub(z3) as i32) >> 6));
+            clip_pixel(dst[o + 3 * stride] as i32 + ((z0.wrapping_sub(z3) as i32) >> 6), bd);
     }
     block.fill(0);
 }
 
 /// `ff_h264_idct_dc_add`.
-fn idct_dc_add(dst: &mut [u8], off: usize, stride: usize, block: &mut [i16; 16]) {
-    let dc = (block[0] as i32 + 32) >> 6;
+fn idct_dc_add(dst: &mut [Sample], off: usize, stride: usize, block: &mut [i32; 16], bd: u32) {
+    let dc = (block[0] + 32) >> 6;
     block[0] = 0;
     for j in 0..4 {
         for i in 0..4 {
             let o = off + j * stride + i;
-            dst[o] = clip_pixel(dst[o] as i32 + dc);
+            dst[o] = clip_pixel(dst[o] as i32 + dc, bd);
         }
     }
 }
 
-/// `ff_h264_idct8_add` (8-bit).
-fn idct8_add(dst: &mut [u8], off: usize, stride: usize, block: &mut [i16; 64]) {
-    block[0] = block[0].wrapping_add(32);
+/// `ff_h264_idct8_add`.
+fn idct8_add(dst: &mut [Sample], off: usize, stride: usize, block: &mut [i32; 64], bd: u32) {
+    block[0] = coef_store(block[0].wrapping_add(32), bd);
     for i in 0..8 {
-        let b = |k: usize| block[i + k * 8] as i32;
+        let b = |k: usize| block[i + k * 8];
         let (b0, b1, b2, b3, b4, b5, b6, b7) = (b(0), b(1), b(2), b(3), b(4), b(5), b(6), b(7));
         let a0 = (b0 as u32).wrapping_add(b4 as u32);
         let a2 = (b0 as u32).wrapping_sub(b4 as u32);
@@ -3395,17 +3546,17 @@ fn idct8_add(dst: &mut [u8], off: usize, stride: usize, block: &mut [i16; 64]) {
         let c3 = (a3 as u32).wrapping_add((a5 >> 2) as u32) as i32;
         let c5 = ((a3 >> 2) as u32).wrapping_sub(a5 as u32) as i32;
         let c7 = (a7 as u32).wrapping_sub((a1 >> 2) as u32) as i32;
-        block[i + 0 * 8] = c0.wrapping_add(c7 as u32) as i16;
-        block[i + 7 * 8] = c0.wrapping_sub(c7 as u32) as i16;
-        block[i + 1 * 8] = c2.wrapping_add(c5 as u32) as i16;
-        block[i + 6 * 8] = c2.wrapping_sub(c5 as u32) as i16;
-        block[i + 2 * 8] = c4.wrapping_add(c3 as u32) as i16;
-        block[i + 5 * 8] = c4.wrapping_sub(c3 as u32) as i16;
-        block[i + 3 * 8] = c6.wrapping_add(c1 as u32) as i16;
-        block[i + 4 * 8] = c6.wrapping_sub(c1 as u32) as i16;
+        block[i + 0 * 8] = coef_store(c0.wrapping_add(c7 as u32) as i32, bd);
+        block[i + 7 * 8] = coef_store(c0.wrapping_sub(c7 as u32) as i32, bd);
+        block[i + 1 * 8] = coef_store(c2.wrapping_add(c5 as u32) as i32, bd);
+        block[i + 6 * 8] = coef_store(c2.wrapping_sub(c5 as u32) as i32, bd);
+        block[i + 2 * 8] = coef_store(c4.wrapping_add(c3 as u32) as i32, bd);
+        block[i + 5 * 8] = coef_store(c4.wrapping_sub(c3 as u32) as i32, bd);
+        block[i + 3 * 8] = coef_store(c6.wrapping_add(c1 as u32) as i32, bd);
+        block[i + 4 * 8] = coef_store(c6.wrapping_sub(c1 as u32) as i32, bd);
     }
     for i in 0..8 {
-        let b = |k: usize| block[i * 8 + k] as i32;
+        let b = |k: usize| block[i * 8 + k];
         let (b0, b1, b2, b3, b4, b5, b6, b7) = (b(0), b(1), b(2), b(3), b(4), b(5), b(6), b(7));
         let a0 = (b0 as u32).wrapping_add(b4 as u32);
         let a2 = (b0 as u32).wrapping_sub(b4 as u32);
@@ -3436,45 +3587,45 @@ fn idct8_add(dst: &mut [u8], off: usize, stride: usize, block: &mut [i16; 64]) {
         let c5 = ((a3 >> 2) as u32).wrapping_sub(a5 as u32);
         let c7 = (a7 as u32).wrapping_sub((a1 >> 2) as u32);
         let o = off + i;
-        dst[o + 0 * stride] = clip_pixel(dst[o + 0 * stride] as i32 + ((c0.wrapping_add(c7) as i32) >> 6));
-        dst[o + 1 * stride] = clip_pixel(dst[o + 1 * stride] as i32 + ((c2.wrapping_add(c5) as i32) >> 6));
-        dst[o + 2 * stride] = clip_pixel(dst[o + 2 * stride] as i32 + ((c4.wrapping_add(c3) as i32) >> 6));
-        dst[o + 3 * stride] = clip_pixel(dst[o + 3 * stride] as i32 + ((c6.wrapping_add(c1) as i32) >> 6));
-        dst[o + 4 * stride] = clip_pixel(dst[o + 4 * stride] as i32 + ((c6.wrapping_sub(c1) as i32) >> 6));
-        dst[o + 5 * stride] = clip_pixel(dst[o + 5 * stride] as i32 + ((c4.wrapping_sub(c3) as i32) >> 6));
-        dst[o + 6 * stride] = clip_pixel(dst[o + 6 * stride] as i32 + ((c2.wrapping_sub(c5) as i32) >> 6));
-        dst[o + 7 * stride] = clip_pixel(dst[o + 7 * stride] as i32 + ((c0.wrapping_sub(c7) as i32) >> 6));
+        dst[o + 0 * stride] = clip_pixel(dst[o + 0 * stride] as i32 + ((c0.wrapping_add(c7) as i32) >> 6), bd);
+        dst[o + 1 * stride] = clip_pixel(dst[o + 1 * stride] as i32 + ((c2.wrapping_add(c5) as i32) >> 6), bd);
+        dst[o + 2 * stride] = clip_pixel(dst[o + 2 * stride] as i32 + ((c4.wrapping_add(c3) as i32) >> 6), bd);
+        dst[o + 3 * stride] = clip_pixel(dst[o + 3 * stride] as i32 + ((c6.wrapping_add(c1) as i32) >> 6), bd);
+        dst[o + 4 * stride] = clip_pixel(dst[o + 4 * stride] as i32 + ((c6.wrapping_sub(c1) as i32) >> 6), bd);
+        dst[o + 5 * stride] = clip_pixel(dst[o + 5 * stride] as i32 + ((c4.wrapping_sub(c3) as i32) >> 6), bd);
+        dst[o + 6 * stride] = clip_pixel(dst[o + 6 * stride] as i32 + ((c2.wrapping_sub(c5) as i32) >> 6), bd);
+        dst[o + 7 * stride] = clip_pixel(dst[o + 7 * stride] as i32 + ((c0.wrapping_sub(c7) as i32) >> 6), bd);
     }
     block.fill(0);
 }
 
 /// `ff_h264_idct8_dc_add`.
-fn idct8_dc_add(dst: &mut [u8], off: usize, stride: usize, block: &mut [i16; 64]) {
-    let dc = (block[0] as i32 + 32) >> 6;
+fn idct8_dc_add(dst: &mut [Sample], off: usize, stride: usize, block: &mut [i32; 64], bd: u32) {
+    let dc = (block[0] + 32) >> 6;
     block[0] = 0;
     for j in 0..8 {
         for i in 0..8 {
             let o = off + j * stride + i;
-            dst[o] = clip_pixel(dst[o] as i32 + dc);
+            dst[o] = clip_pixel(dst[o] as i32 + dc, bd);
         }
     }
 }
 
-/// `ff_h264_luma_dc_dequant_idct` (8-bit): transform the 16 DC coefficients
-/// and scatter them into the 16 luma blocks of `output` (stride 16).
-fn luma_dc_dequant_idct(output: &mut [i16; 16 * 48], input: &[i16; 16], qmul: i32) {
+/// `ff_h264_luma_dc_dequant_idct`: transform the 16 DC coefficients and
+/// scatter them into the 16 luma blocks of `output` (stride 16).
+fn luma_dc_dequant_idct(output: &mut [i32; 16 * 48], input: &[i32; 16], qmul: i32, bd: u32) {
     const STRIDE: usize = 16;
     let x_offset = [0usize, 2 * STRIDE, 8 * STRIDE, 10 * STRIDE];
     let mut temp = [0i32; 16];
     for i in 0..4 {
-        let z0 = input[4 * i] as i32 + input[4 * i + 1] as i32;
-        let z1 = input[4 * i] as i32 - input[4 * i + 1] as i32;
-        let z2 = input[4 * i + 2] as i32 - input[4 * i + 3] as i32;
-        let z3 = input[4 * i + 2] as i32 + input[4 * i + 3] as i32;
-        temp[4 * i] = z0 + z3;
-        temp[4 * i + 1] = z0 - z3;
-        temp[4 * i + 2] = z1 - z2;
-        temp[4 * i + 3] = z1 + z2;
+        let z0 = input[4 * i] + input[4 * i + 1];
+        let z1 = input[4 * i] - input[4 * i + 1];
+        let z2 = input[4 * i + 2] - input[4 * i + 3];
+        let z3 = input[4 * i + 2] + input[4 * i + 3];
+        temp[4 * i] = z0.wrapping_add(z3);
+        temp[4 * i + 1] = z0.wrapping_sub(z3);
+        temp[4 * i + 2] = z1.wrapping_sub(z2);
+        temp[4 * i + 3] = z1.wrapping_add(z2);
     }
     for i in 0..4 {
         let offset = x_offset[i];
@@ -3483,16 +3634,16 @@ fn luma_dc_dequant_idct(output: &mut [i16; 16 * 48], input: &[i16; 16], qmul: i3
         let z2 = (temp[4 + i] as u32).wrapping_sub(temp[12 + i] as u32);
         let z3 = (temp[4 + i] as u32).wrapping_add(temp[12 + i] as u32);
         let q = qmul as u32;
-        output[STRIDE * 0 + offset] = ((z0.wrapping_add(z3).wrapping_mul(q).wrapping_add(128)) as i32 >> 8) as i16;
-        output[STRIDE * 1 + offset] = ((z1.wrapping_add(z2).wrapping_mul(q).wrapping_add(128)) as i32 >> 8) as i16;
-        output[STRIDE * 4 + offset] = ((z1.wrapping_sub(z2).wrapping_mul(q).wrapping_add(128)) as i32 >> 8) as i16;
-        output[STRIDE * 5 + offset] = ((z0.wrapping_sub(z3).wrapping_mul(q).wrapping_add(128)) as i32 >> 8) as i16;
+        output[STRIDE * 0 + offset] = coef_store((z0.wrapping_add(z3).wrapping_mul(q).wrapping_add(128)) as i32 >> 8, bd);
+        output[STRIDE * 1 + offset] = coef_store((z1.wrapping_add(z2).wrapping_mul(q).wrapping_add(128)) as i32 >> 8, bd);
+        output[STRIDE * 4 + offset] = coef_store((z1.wrapping_sub(z2).wrapping_mul(q).wrapping_add(128)) as i32 >> 8, bd);
+        output[STRIDE * 5 + offset] = coef_store((z0.wrapping_sub(z3).wrapping_mul(q).wrapping_add(128)) as i32 >> 8, bd);
     }
 }
 
 /// `ff_h264_chroma_dc_dequant_idct` on the 4 chroma DC coefficients stored
 /// at `block[o], block[o+16], block[o+32], block[o+48]`.
-fn chroma_dc_dequant_idct(block: &mut [i16], o: usize, qmul: i32) {
+fn chroma_dc_dequant_idct(block: &mut [i32], o: usize, qmul: i32, bd: u32) {
     const STRIDE: usize = 16 * 2;
     const XSTRIDE: usize = 16;
     let mut a = block[STRIDE * 0 + o + XSTRIDE * 0] as u32;
@@ -3504,10 +3655,10 @@ fn chroma_dc_dequant_idct(block: &mut [i16], o: usize, qmul: i32) {
     a = a.wrapping_add(b);
     b = c.wrapping_sub(d);
     c = c.wrapping_add(d);
-    block[STRIDE * 0 + o + XSTRIDE * 0] = ((a.wrapping_add(c).wrapping_mul(q)) as i32 >> 7) as i16;
-    block[STRIDE * 0 + o + XSTRIDE * 1] = ((e.wrapping_add(b).wrapping_mul(q)) as i32 >> 7) as i16;
-    block[STRIDE * 1 + o + XSTRIDE * 0] = ((a.wrapping_sub(c).wrapping_mul(q)) as i32 >> 7) as i16;
-    block[STRIDE * 1 + o + XSTRIDE * 1] = ((e.wrapping_sub(b).wrapping_mul(q)) as i32 >> 7) as i16;
+    block[STRIDE * 0 + o + XSTRIDE * 0] = coef_store((a.wrapping_add(c).wrapping_mul(q)) as i32 >> 7, bd);
+    block[STRIDE * 0 + o + XSTRIDE * 1] = coef_store((e.wrapping_add(b).wrapping_mul(q)) as i32 >> 7, bd);
+    block[STRIDE * 1 + o + XSTRIDE * 0] = coef_store((a.wrapping_sub(c).wrapping_mul(q)) as i32 >> 7, bd);
+    block[STRIDE * 1 + o + XSTRIDE * 1] = coef_store((e.wrapping_sub(b).wrapping_mul(q)) as i32 >> 7, bd);
 }
 
 // ===========================================================================
@@ -3517,8 +3668,8 @@ fn chroma_dc_dequant_idct(block: &mut [i16], o: usize, qmul: i32) {
 /// `pred4x4_*`: 4x4 luma prediction. `tr` is the top-right vector for the
 /// modes that need it (DIAG_DOWN_LEFT, VERT_LEFT); the caller replicates the
 /// last top sample when the top-right block is unavailable.
-fn pred4x4(dst: &mut [u8], off: usize, stride: usize, mode: usize, tr: [u8; 4]) {
-    let get = |d: &[u8], x: isize, y: isize| -> i32 {
+fn pred4x4(dst: &mut [Sample], off: usize, stride: usize, mode: usize, tr: [Sample; 4], bd: u32) {
+    let get = |d: &[Sample], x: isize, y: isize| -> i32 {
         d[(off as isize + y * stride as isize + x) as usize] as i32
     };
     let t = [get(dst, 0, -1), get(dst, 1, -1), get(dst, 2, -1), get(dst, 3, -1)];
@@ -3529,7 +3680,7 @@ fn pred4x4(dst: &mut [u8], off: usize, stride: usize, mode: usize, tr: [u8; 4]) 
     let t6 = tr[2] as i32;
     let t7 = tr[3] as i32;
     let mut put = |x: usize, y: usize, v: i32| {
-        dst[off + y * stride + x] = v as u8;
+        dst[off + y * stride + x] = store_pixel(v, bd);
     };
     match mode {
         0 => {
@@ -3692,7 +3843,7 @@ fn pred4x4(dst: &mut [u8], off: usize, stride: usize, mode: usize, tr: [u8; 4]) 
         _ => {
             for y in 0..4 {
                 for x in 0..4 {
-                    put(x, y, 128);
+                    put(x, y, 1 << (bd - 1));
                 }
             }
         }
@@ -3700,8 +3851,8 @@ fn pred4x4(dst: &mut [u8], off: usize, stride: usize, mode: usize, tr: [u8; 4]) 
 }
 
 /// `pred16x16_*` luma prediction (modes 0..6).
-fn pred16x16(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
-    let get = |d: &[u8], x: isize, y: isize| -> i32 {
+fn pred16x16(dst: &mut [Sample], off: usize, stride: usize, mode: usize, bd: u32) {
+    let get = |d: &[Sample], x: isize, y: isize| -> i32 {
         d[(off as isize + y * stride as isize + x) as usize] as i32
     };
     match mode {
@@ -3714,14 +3865,14 @@ fn pred16x16(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
             let dc = (dc + 16) >> 5;
             for y in 0..16 {
                 for x in 0..16 {
-                    dst[off + y * stride + x] = dc as u8;
+                    dst[off + y * stride + x] = store_pixel(dc, bd);
                 }
             }
         }
         1 => {
             // horizontal
             for y in 0..16 {
-                let v = get(dst, -1, y as isize) as u8;
+                let v = get(dst, -1, y as isize) as Sample;
                 for x in 0..16 {
                     dst[off + y * stride + x] = v;
                 }
@@ -3729,7 +3880,7 @@ fn pred16x16(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
         }
         2 => {
             // vertical
-            let top: Vec<u8> = (0..16).map(|x| get(dst, x as isize, -1) as u8).collect();
+            let top: Vec<Sample> = (0..16).map(|x| get(dst, x as isize, -1) as Sample).collect();
             for y in 0..16 {
                 dst[off + y * stride..off + y * stride + 16].copy_from_slice(&top);
             }
@@ -3751,7 +3902,7 @@ fn pred16x16(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
                 let mut b = a;
                 a += v;
                 for x in 0..16 {
-                    dst[off + y * stride + x] = (b >> 5).clamp(0, 255) as u8;
+                    dst[off + y * stride + x] = (b >> 5).clamp(0, (1 << bd) - 1) as Sample;
                     b += h;
                 }
             }
@@ -3765,7 +3916,7 @@ fn pred16x16(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
             let dc = (dc + 8) >> 4;
             for y in 0..16 {
                 for x in 0..16 {
-                    dst[off + y * stride + x] = dc as u8;
+                    dst[off + y * stride + x] = store_pixel(dc, bd);
                 }
             }
         }
@@ -3778,14 +3929,14 @@ fn pred16x16(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
             let dc = (dc + 8) >> 4;
             for y in 0..16 {
                 for x in 0..16 {
-                    dst[off + y * stride + x] = dc as u8;
+                    dst[off + y * stride + x] = store_pixel(dc, bd);
                 }
             }
         }
         _ => {
             for y in 0..16 {
                 for x in 0..16 {
-                    dst[off + y * stride + x] = 128;
+                    dst[off + y * stride + x] = (1 << (bd - 1)) as Sample;
                 }
             }
         }
@@ -3793,8 +3944,8 @@ fn pred16x16(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
 }
 
 /// `pred8x8_*` chroma prediction (modes 0..6 and the mad-cow variants).
-fn pred8x8(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
-    let get = |d: &[u8], x: isize, y: isize| -> i32 {
+fn pred8x8(dst: &mut [Sample], off: usize, stride: usize, mode: usize, bd: u32) {
+    let get = |d: &[Sample], x: isize, y: isize| -> i32 {
         d[(off as isize + y * stride as isize + x) as usize] as i32
     };
     match mode {
@@ -3814,21 +3965,21 @@ fn pred8x8(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
             let dc3 = (dc1 + dc2 + 4) >> 3;
             for y in 0..4 {
                 for x in 0..4 {
-                    dst[off + y * stride + x] = dc0 as u8;
-                    dst[off + y * stride + x + 4] = dc1s as u8;
+                    dst[off + y * stride + x] = store_pixel(dc0, bd);
+                    dst[off + y * stride + x + 4] = store_pixel(dc1s, bd);
                 }
             }
             for y in 4..8 {
                 for x in 0..4 {
-                    dst[off + y * stride + x] = dc2s as u8;
-                    dst[off + y * stride + x + 4] = dc3 as u8;
+                    dst[off + y * stride + x] = store_pixel(dc2s, bd);
+                    dst[off + y * stride + x + 4] = store_pixel(dc3, bd);
                 }
             }
         }
         1 => {
             // horizontal
             for y in 0..8 {
-                let v = get(dst, -1, y as isize) as u8;
+                let v = get(dst, -1, y as isize) as Sample;
                 for x in 0..8 {
                     dst[off + y * stride + x] = v;
                 }
@@ -3836,7 +3987,7 @@ fn pred8x8(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
         }
         2 => {
             // vertical
-            let top: Vec<u8> = (0..8).map(|x| get(dst, x as isize, -1) as u8).collect();
+            let top: Vec<Sample> = (0..8).map(|x| get(dst, x as isize, -1) as Sample).collect();
             for y in 0..8 {
                 dst[off + y * stride..off + y * stride + 8].copy_from_slice(&top);
             }
@@ -3857,7 +4008,7 @@ fn pred8x8(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
                 let mut b = a;
                 a += v;
                 for x in 0..8 {
-                    dst[off + y * stride + x] = (b >> 5).clamp(0, 255) as u8;
+                    dst[off + y * stride + x] = (b >> 5).clamp(0, (1 << bd) - 1) as Sample;
                     b += h;
                 }
             }
@@ -3870,12 +4021,12 @@ fn pred8x8(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
             let dc2 = (dc2 + 2) >> 2;
             for y in 0..4 {
                 for x in 0..8 {
-                    dst[off + y * stride + x] = dc0 as u8;
+                    dst[off + y * stride + x] = store_pixel(dc0, bd);
                 }
             }
             for y in 4..8 {
                 for x in 0..8 {
-                    dst[off + y * stride + x] = dc2 as u8;
+                    dst[off + y * stride + x] = store_pixel(dc2, bd);
                 }
             }
         }
@@ -3887,41 +4038,41 @@ fn pred8x8(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
             let dc1 = (dc1 + 2) >> 2;
             for y in 0..8 {
                 for x in 0..4 {
-                    dst[off + y * stride + x] = dc0 as u8;
+                    dst[off + y * stride + x] = store_pixel(dc0, bd);
                 }
                 for x in 4..8 {
-                    dst[off + y * stride + x] = dc1 as u8;
+                    dst[off + y * stride + x] = store_pixel(dc1, bd);
                 }
             }
         }
         6 => {
             for y in 0..8 {
                 for x in 0..8 {
-                    dst[off + y * stride + x] = 128;
+                    dst[off + y * stride + x] = (1 << (bd - 1)) as Sample;
                 }
             }
         }
         7 => {
             // mad cow L0T: top dc then 4x4 dc (in place)
-            pred8x8(dst, off, stride, 5);
-            pred4x4(dst, off, stride, 2, [0; 4]);
+            pred8x8(dst, off, stride, 5, bd);
+            pred4x4(dst, off, stride, 2, [0; 4], bd);
         }
         8 => {
             // mad cow 0LT
-            pred8x8(dst, off, stride, 0);
-            pred4x4(dst, off, stride, 10, [0; 4]);
+            pred8x8(dst, off, stride, 0, bd);
+            pred4x4(dst, off, stride, 10, [0; 4], bd);
         }
         9 => {
             // mad cow L00
-            pred8x8(dst, off, stride, 4);
-            pred4x4(dst, off + 4 * stride, stride, 11, [0; 4]);
-            pred4x4(dst, off + 4 * stride + 4, stride, 11, [0; 4]);
+            pred8x8(dst, off, stride, 4, bd);
+            pred4x4(dst, off + 4 * stride, stride, 11, [0; 4], bd);
+            pred4x4(dst, off + 4 * stride + 4, stride, 11, [0; 4], bd);
         }
         _ => {
             // mad cow 0L0
-            pred8x8(dst, off, stride, 4);
-            pred4x4(dst, off, stride, 11, [0; 4]);
-            pred4x4(dst, off + 4, stride, 11, [0; 4]);
+            pred8x8(dst, off, stride, 4, bd);
+            pred4x4(dst, off, stride, 11, [0; 4], bd);
+            pred4x4(dst, off + 4, stride, 11, [0; 4], bd);
         }
     }
 }
@@ -3932,42 +4083,44 @@ fn pred8x8(dst: &mut [u8], off: usize, stride: usize, mode: usize) {
 // ===========================================================================
 
 #[inline]
-fn rnd_avg(a: u8, b: u8) -> u8 {
-    ((a as u32 + b as u32 + 1) >> 1) as u8
+fn rnd_avg(a: Sample, b: Sample) -> Sample {
+    ((a as u32 + b as u32 + 1) >> 1) as Sample
 }
 
 /// Horizontal 6-tap half-pel filter (`put_h264_qpel*_h_lowpass`).
-fn qpel_h(dst: &mut [u8], doff: usize, dstride: usize, src: &[u8], soff: usize, sstride: usize, w: usize, h: usize) {
+fn qpel_h(dst: &mut [Sample], doff: usize, dstride: usize, src: &[Sample], soff: usize, sstride: usize, w: usize, h: usize, bd: u32) {
     for y in 0..h {
         for x in 0..w {
             let i = soff + y * sstride + x;
             let v = (src[i] as i32 + src[i + 1] as i32) * 20
                 - (src[i - 1] as i32 + src[i + 2] as i32) * 5
                 + (src[i - 2] as i32 + src[i + 3] as i32);
-            dst[doff + y * dstride + x] = clip_pixel((v + 16) >> 5);
+            dst[doff + y * dstride + x] = clip_pixel((v + 16) >> 5, bd);
         }
     }
 }
 
 /// Vertical 6-tap half-pel filter (`put_h264_qpel*_v_lowpass`).
-fn qpel_v(dst: &mut [u8], doff: usize, dstride: usize, src: &[u8], soff: usize, sstride: usize, w: usize, h: usize) {
+fn qpel_v(dst: &mut [Sample], doff: usize, dstride: usize, src: &[Sample], soff: usize, sstride: usize, w: usize, h: usize, bd: u32) {
     for x in 0..w {
         for y in 0..h {
             let i = soff + y * sstride + x;
             let v = (src[i] as i32 + src[i + sstride] as i32) * 20
                 - (src[i - sstride] as i32 + src[i + 2 * sstride] as i32) * 5
                 + (src[i - 2 * sstride] as i32 + src[i + 3 * sstride] as i32);
-            dst[doff + y * dstride + x] = clip_pixel((v + 16) >> 5);
+            dst[doff + y * dstride + x] = clip_pixel((v + 16) >> 5, bd);
         }
     }
 }
 
 /// Combined horizontal+vertical filter (`put_h264_qpel*_hv_lowpass`).
-fn qpel_hv(dst: &mut [u8], doff: usize, dstride: usize, src: &[u8], soff: usize, sstride: usize, w: usize, h: usize) {
+fn qpel_hv(dst: &mut [Sample], doff: usize, dstride: usize, src: &[Sample], soff: usize, sstride: usize, w: usize, h: usize, bd: u32) {
     let mut tmp = [[0i32; 16]; 21];
+    // The C code starts the horizontal pass two rows above the block
+    // (`src -= 2*srcStride`), so tmp row 0 is source row -2.
     for y in 0..h + 5 {
         for x in 0..w {
-            let i = soff + y * sstride + x;
+            let i = (soff as isize + (y as isize - 2) * sstride as isize + x as isize) as usize;
             tmp[y][x] = (src[i] as i32 + src[i + 1] as i32) * 20
                 - (src[i - 1] as i32 + src[i + 2] as i32) * 5
                 + (src[i - 2] as i32 + src[i + 3] as i32);
@@ -3978,13 +4131,13 @@ fn qpel_hv(dst: &mut [u8], doff: usize, dstride: usize, src: &[u8], soff: usize,
             let v = (tmp[y + 2][x] + tmp[y + 3][x]) * 20
                 - (tmp[y + 1][x] + tmp[y + 4][x]) * 5
                 + (tmp[y][x] + tmp[y + 5][x]);
-            dst[doff + y * dstride + x] = clip_pixel((v + 512) >> 10);
+            dst[doff + y * dstride + x] = clip_pixel((v + 512) >> 10, bd);
         }
     }
 }
 
 /// Average two blocks: `dst = (src1 + src2 + 1) >> 1`.
-fn avg_blocks(dst: &mut [u8], doff: usize, dstride: usize, a: &[u8], aoff: usize, astride: usize, b: &[u8], boff: usize, bstride: usize, w: usize, h: usize) {
+fn avg_blocks(dst: &mut [Sample], doff: usize, dstride: usize, a: &[Sample], aoff: usize, astride: usize, b: &[Sample], boff: usize, bstride: usize, w: usize, h: usize) {
     for y in 0..h {
         for x in 0..w {
             dst[doff + y * dstride + x] = rnd_avg(a[aoff + y * astride + x], b[boff + y * bstride + x]);
@@ -3992,7 +4145,7 @@ fn avg_blocks(dst: &mut [u8], doff: usize, dstride: usize, a: &[u8], aoff: usize
     }
 }
 
-fn copy_block(dst: &mut [u8], doff: usize, dstride: usize, src: &[u8], soff: usize, sstride: usize, w: usize, h: usize) {
+fn copy_block(dst: &mut [Sample], doff: usize, dstride: usize, src: &[Sample], soff: usize, sstride: usize, w: usize, h: usize) {
     for y in 0..h {
         dst[doff + y * dstride..doff + y * dstride + w].copy_from_slice(&src[soff + y * sstride..soff + y * sstride + w]);
     }
@@ -4000,104 +4153,105 @@ fn copy_block(dst: &mut [u8], doff: usize, dstride: usize, src: &[u8], soff: usi
 
 /// `put_h264_qpel{4,8,16}_mc{xy}` for one block.
 fn put_qpel(
-    dst: &mut [u8],
+    dst: &mut [Sample],
     doff: usize,
     dstride: usize,
-    src: &[u8],
+    src: &[Sample],
     soff: usize,
     sstride: usize,
     size: usize,
     xy: usize,
+    bd: u32,
 ) {
     let (w, h) = (size, size);
-    let mut half_h = [0u8; 16 * 16];
-    let mut half_v = [0u8; 16 * 16];
-    let mut half_hv = [0u8; 16 * 16];
-    let mut full = [0u8; 21 * 16];
+    let mut half_h = [0u16; 16 * 16];
+    let mut half_v = [0u16; 16 * 16];
+    let mut half_hv = [0u16; 16 * 16];
+    let mut full = [0u16; 21 * 16];
     let fstride = size;
     let foff = 2 * fstride;
     match xy {
         0 => copy_block(dst, doff, dstride, src, soff, sstride, w, h),
         1 => {
-            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h);
+            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h, bd);
             avg_blocks(dst, doff, dstride, src, soff, sstride, &half_h, 0, w, w, h);
         }
-        2 => qpel_h(dst, doff, dstride, src, soff, sstride, w, h),
+        2 => qpel_h(dst, doff, dstride, src, soff, sstride, w, h, bd),
         3 => {
-            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h);
+            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h, bd);
             avg_blocks(dst, doff, dstride, src, soff + 1, sstride, &half_h, 0, w, w, h);
         }
         4 => {
             copy_block(&mut full, 0, fstride, src, soff.wrapping_sub(2 * sstride), sstride, w, h + 5);
-            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h);
+            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &full, foff, fstride, &half_v, 0, w, w, h);
         }
         5 => {
-            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h);
+            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h, bd);
             copy_block(&mut full, 0, fstride, src, soff.wrapping_sub(2 * sstride), sstride, w, h + 5);
-            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h);
+            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &half_h, 0, w, &half_v, 0, w, w, h);
         }
         6 => {
-            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h);
-            qpel_hv(&mut half_hv, 0, w, src, soff, sstride, w, h);
+            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h, bd);
+            qpel_hv(&mut half_hv, 0, w, src, soff, sstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &half_h, 0, w, &half_hv, 0, w, w, h);
         }
         7 => {
-            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h);
+            qpel_h(&mut half_h, 0, w, src, soff, sstride, w, h, bd);
             copy_block(&mut full, 0, fstride, src, soff + 1 - 2 * sstride, sstride, w, h + 5);
-            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h);
+            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &half_h, 0, w, &half_v, 0, w, w, h);
         }
         8 => {
             copy_block(&mut full, 0, fstride, src, soff.wrapping_sub(2 * sstride), sstride, w, h + 5);
-            qpel_v(dst, doff, dstride, &full, foff, fstride, w, h);
+            qpel_v(dst, doff, dstride, &full, foff, fstride, w, h, bd);
         }
         9 => {
             copy_block(&mut full, 0, fstride, src, soff.wrapping_sub(2 * sstride), sstride, w, h + 5);
-            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h);
-            qpel_hv(&mut half_hv, 0, w, src, soff, sstride, w, h);
+            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h, bd);
+            qpel_hv(&mut half_hv, 0, w, src, soff, sstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &half_v, 0, w, &half_hv, 0, w, w, h);
         }
-        10 => qpel_hv(dst, doff, dstride, src, soff, sstride, w, h),
+        10 => qpel_hv(dst, doff, dstride, src, soff, sstride, w, h, bd),
         11 => {
             copy_block(&mut full, 0, fstride, src, soff + 1 - 2 * sstride, sstride, w, h + 5);
-            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h);
-            qpel_hv(&mut half_hv, 0, w, src, soff, sstride, w, h);
+            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h, bd);
+            qpel_hv(&mut half_hv, 0, w, src, soff, sstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &half_v, 0, w, &half_hv, 0, w, w, h);
         }
         12 => {
             copy_block(&mut full, 0, fstride, src, soff.wrapping_sub(2 * sstride), sstride, w, h + 5);
-            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h);
+            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &full, foff + size, fstride, &half_v, 0, w, w, h);
         }
         13 => {
-            qpel_h(&mut half_h, 0, w, src, soff + sstride, sstride, w, h);
+            qpel_h(&mut half_h, 0, w, src, soff + sstride, sstride, w, h, bd);
             copy_block(&mut full, 0, fstride, src, soff.wrapping_sub(2 * sstride), sstride, w, h + 5);
-            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h);
+            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &half_h, 0, w, &half_v, 0, w, w, h);
         }
         14 => {
-            qpel_h(&mut half_h, 0, w, src, soff + sstride, sstride, w, h);
-            qpel_hv(&mut half_hv, 0, w, src, soff, sstride, w, h);
+            qpel_h(&mut half_h, 0, w, src, soff + sstride, sstride, w, h, bd);
+            qpel_hv(&mut half_hv, 0, w, src, soff, sstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &half_h, 0, w, &half_hv, 0, w, w, h);
         }
         _ => {
-            qpel_h(&mut half_h, 0, w, src, soff + sstride, sstride, w, h);
+            qpel_h(&mut half_h, 0, w, src, soff + sstride, sstride, w, h, bd);
             copy_block(&mut full, 0, fstride, src, soff + 1 - 2 * sstride, sstride, w, h + 5);
-            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h);
+            qpel_v(&mut half_v, 0, w, &full, foff, fstride, w, h, bd);
             avg_blocks(dst, doff, dstride, &half_h, 0, w, &half_v, 0, w, w, h);
         }
     }
 }
 
 /// `put_h264_chroma_mc{2,4,8}` (8-bit).
-fn put_chroma(dst: &mut [u8], doff: usize, dstride: usize, src: &[u8], soff: usize, sstride: usize, w: usize, hgt: usize, x: i32, y: i32) {
+fn put_chroma(dst: &mut [Sample], doff: usize, dstride: usize, src: &[Sample], soff: usize, sstride: usize, w: usize, hgt: usize, x: i32, y: i32, bd: u32) {
     let a = (8 - x) * (8 - y);
     let b = x * (8 - y);
     let c = (8 - x) * y;
     let d = x * y;
-    let op = |v: i32| clip_pixel((v + 32) >> 6);
+    let op = |v: i32| clip_pixel((v + 32) >> 6, bd);
     if d != 0 {
         for i in 0..hgt {
             for j in 0..w {
@@ -4125,14 +4279,14 @@ fn put_chroma(dst: &mut [u8], doff: usize, dstride: usize, src: &[u8], soff: usi
 }
 
 /// `weight_h264_pixels*` (h264dsp_template.c): apply weighted prediction.
-fn weight_pixels(block: &mut [u8], off: usize, stride: usize, w: usize, hgt: usize, log2_denom: i32, weight: i32, offset: i32) {
-    let offset = (((offset as u32) << log2_denom) as i32)
+fn weight_pixels(block: &mut [Sample], off: usize, stride: usize, w: usize, hgt: usize, log2_denom: i32, weight: i32, offset: i32, bd: u32) {
+    let offset = (((offset as u32) << (log2_denom + bd as i32 - 8)) as i32)
         .wrapping_add(if log2_denom > 0 { 1 << (log2_denom - 1) } else { 0 });
     for y in 0..hgt {
         for x in 0..w {
             let i = off + y * stride + x;
             let v = (block[i] as i32).wrapping_mul(weight).wrapping_add(offset) >> log2_denom;
-            block[i] = clip_pixel(v);
+            block[i] = clip_pixel(v, bd);
         }
     }
 }
@@ -4140,8 +4294,8 @@ fn weight_pixels(block: &mut [u8], off: usize, stride: usize, w: usize, hgt: usi
 /// `biweight_h264_pixels*` (h264dsp_template.c): weighted average of the
 /// destination (list0) and the scratch source (list1).
 #[allow(clippy::too_many_arguments)]
-fn biweight_pixels(dst: &mut [u8], off: usize, stride: usize, src: &[u8], soff: usize, sstride: usize, w: usize, hgt: usize, log2_denom: i32, weightd: i32, weights: i32, offset: i32) {
-    let offset = ((offset.wrapping_add(1) | 1) as u32) << log2_denom;
+fn biweight_pixels(dst: &mut [Sample], off: usize, stride: usize, src: &[Sample], soff: usize, sstride: usize, w: usize, hgt: usize, log2_denom: i32, weightd: i32, weights: i32, offset: i32, bd: u32) {
+    let offset = (((offset << (bd as i32 - 8)).wrapping_add(1) | 1) as u32) << log2_denom;
     for y in 0..hgt {
         for x in 0..w {
             let i = off + y * stride + x;
@@ -4150,7 +4304,7 @@ fn biweight_pixels(dst: &mut [u8], off: usize, stride: usize, src: &[u8], soff: 
                 .wrapping_add(dst[i] as i32 * weightd)
                 .wrapping_add(offset as i32))
                 >> (log2_denom + 1);
-            dst[i] = clip_pixel(v);
+            dst[i] = clip_pixel(v, bd);
         }
     }
 }
@@ -4159,9 +4313,9 @@ fn biweight_pixels(dst: &mut [u8], off: usize, stride: usize, src: &[u8], soff: 
 /// (`src_x`, `src_y`) with edge replication, from the visible picture area.
 #[allow(clippy::too_many_arguments)]
 fn emulated_edge_mc(
-    buf: &mut [u8],
+    buf: &mut [Sample],
     buf_linesize: usize,
-    src: &[u8],
+    src: &[Sample],
     src_linesize: usize,
     src_origin: usize,
     block_w: usize,
@@ -4311,11 +4465,12 @@ fn get_run_before(gb: &mut BitReader, zeros_left: i32) -> i32 {
 fn decode_residual(
     gb: &mut BitReader,
     nnz_cache: &mut [u8; 15 * 8],
-    block: &mut [i16],
+    block: &mut [i32],
     n: usize,
     scan: &[u8],
     qmul: Option<&[u32]>,
     max_coeff: usize,
+    bd: u32,
 ) -> H264Result<()> {
     let c = cavlc();
     let mut level = [0i32; 16];
@@ -4439,7 +4594,7 @@ fn decode_residual(
     // STORE_BLOCK
     let mut s = zeros_left + total_coeff as i32 - 1;
     let dequant = n < LUMA_DC_BLOCK_INDEX;
-    let store = |idx: i32, v: i32, block: &mut [i16]| -> H264Result<()> {
+    let store = |idx: i32, v: i32, block: &mut [i32]| -> H264Result<()> {
         if idx < 0 || idx as usize >= scan.len() || scan[idx as usize] as usize >= block.len() {
             return Err(AVERROR_INVALIDDATA);
         }
@@ -4450,7 +4605,7 @@ fn decode_residual(
         } else {
             v
         };
-        block[pos] = val as i16;
+        block[pos] = coef_store(val, bd);
         Ok(())
     };
     store(s, level[0], block)?;
@@ -4545,6 +4700,7 @@ impl H264Decoder {
     /// `ff_h264_decode_mb_cavlc` (frame pictures, 4:2:0, CAVLC).
     fn decode_mb_cavlc(&mut self, gb: &mut BitReader) -> H264Result<()> {
         let mb_xy = self.sl.mb_xy;
+        let bd = self.bit_depth;
         let mut cbp: u32 = 0;
         if self.sl.sh.slice_type_nos != AV_PICTURE_TYPE_I {
             if self.sl.mb_skip_run == -1 {
@@ -4616,21 +4772,10 @@ impl H264Decoder {
             }
             let mut raw = vec![0u8; mb_size / 8];
             gb.read_bytes(&mut raw);
-            let pic = self.cur.as_mut().unwrap();
+            let (bd, hsub, vsub) = (self.bit_depth, self.hsub, self.vsub);
             let (mx, my) = (self.sl.mb_x * 16, self.sl.mb_y * 16);
-            for y in 0..16 {
-                for x in 0..16 {
-                    pic.planes[0].set((mx + x) as isize, (my + y) as isize, raw[y * 16 + x]);
-                }
-            }
-            for p in 1..3 {
-                let base = 256 + (p - 1) * 64;
-                for y in 0..8 {
-                    for x in 0..8 {
-                        pic.planes[p].set((mx / 2 + x) as isize, (my / 2 + y) as isize, raw[base + y * 8 + x]);
-                    }
-                }
-            }
+            let pic = self.cur.as_mut().unwrap();
+            pcm_samples_to_planes(pic, &raw, mb_size, bd, hsub, vsub, mx, my);
             pic.qscale_set(mb_xy, 0);
             pic.non_zero_count[mb_xy] = [16; 48];
             pic.mb_type_set(mb_xy, mb_type);
@@ -4989,6 +5134,7 @@ impl H264Decoder {
                         &scan,
                         None,
                         4,
+                        bd,
                     )?;
                 }
             }
@@ -5003,7 +5149,7 @@ impl H264Decoder {
                         let base = (16 + 16 * chroma_idx) * 16 + i4x4 * 16;
                         let nnz = &mut self.sl.non_zero_count_cache;
                         let mb = &mut self.sl.mb;
-                        decode_residual(gb, nnz, &mut mb[base..base + 16], index, &scan_1(), Some(&qmul), 15)?;
+                        decode_residual(gb, nnz, &mut mb[base..base + 16], index, &scan_1(), Some(&qmul), 15, bd)?;
                     }
                 }
             } else {
@@ -5032,13 +5178,14 @@ impl H264Decoder {
         scan8x8: &[u8; 64],
     ) -> H264Result<u32> {
         let pps = self.cur_pps.clone().unwrap();
+        let bd = self.bit_depth;
         let qscale = if p == 0 { self.sl.qscale } else { self.sl.chroma_qp[p - 1] };
         if is_intra16x16(mb_type) {
             self.sl.mb_luma_dc[p] = [0; 16];
             {
                 let nnz = &mut self.sl.non_zero_count_cache;
                 let dc = &mut self.sl.mb_luma_dc[p];
-                decode_residual(gb, nnz, dc, LUMA_DC_BLOCK_INDEX + p, scan, None, 16)?;
+                decode_residual(gb, nnz, dc, LUMA_DC_BLOCK_INDEX + p, scan, None, 16, bd)?;
             }
             if cbp & 15 != 0 {
                 for i8x8 in 0..4 {
@@ -5055,6 +5202,7 @@ impl H264Decoder {
                             &scan[1..],
                             Some(&pps.dequant4_coeff[p][qscale as usize]),
                             15,
+                            bd,
                         )?;
                     }
                 }
@@ -5087,6 +5235,7 @@ impl H264Decoder {
                                 &scan8x8[16 * i4x4..],
                                 Some(&pps.dequant8_coeff[cqm][qscale as usize]),
                                 16,
+                                bd,
                             )?;
                         }
                         let b = SCAN8[4 * i8x8 + p * 16] as usize;
@@ -5112,6 +5261,7 @@ impl H264Decoder {
                                 scan,
                                 Some(&pps.dequant4_coeff[cqm][qscale as usize]),
                                 16,
+                                bd,
                             )?;
                             new_cbp |= (self.sl.non_zero_count_cache[SCAN8[index] as usize] as u32) << i8x8;
                         }
@@ -5267,6 +5417,7 @@ impl H264Decoder {
         }
         let pps = self.cur_pps.clone().unwrap();
         let qscale = self.sl.qscale;
+        let bd = self.bit_depth;
         let ls = self.sl.mb_linesize;
         let mbx = self.sl.mb_x * 16;
         let mby = self.sl.mb_y * 16;
@@ -5279,18 +5430,18 @@ impl H264Decoder {
                     let off = self.luma_block_off(i) + mby * ls + mbx + self.luma_origin();
                     {
                         let plane = &mut self.cur.as_mut().unwrap().planes[0];
-                        pred8x8l(&mut plane.data, off, ls, dir, topleft != 0, topright != 0);
+                        pred8x8l(&mut plane.data, off, ls, dir, topleft != 0, topright != 0, bd);
                     }
                     let nnz = self.sl.non_zero_count_cache[SCAN8[i] as usize] as usize;
                     if nnz != 0 {
                         let block_base = i * 16;
-                        let mut b = [0i16; 64];
+                        let mut b = [0i32; 64];
                         b.copy_from_slice(&self.sl.mb[block_base..block_base + 64]);
                         let plane = &mut self.cur.as_mut().unwrap().planes[0];
                         if nnz == 1 && b[0] != 0 {
-                            idct8_dc_add(&mut plane.data, off, ls, &mut b);
+                            idct8_dc_add(&mut plane.data, off, ls, &mut b, bd);
                         } else {
-                            idct8_add(&mut plane.data, off, ls, &mut b);
+                            idct8_add(&mut plane.data, off, ls, &mut b, bd);
                         }
                         self.sl.mb[block_base..block_base + 64].copy_from_slice(&b);
                     }
@@ -5314,18 +5465,18 @@ impl H264Decoder {
                     };
                     {
                         let plane = &mut self.cur.as_mut().unwrap().planes[0];
-                        pred4x4(&mut plane.data, off, ls, dir, tr);
+                        pred4x4(&mut plane.data, off, ls, dir, tr, bd);
                     }
                     let nnz = self.sl.non_zero_count_cache[SCAN8[i] as usize] as usize;
                     if nnz != 0 {
                         let base = i * 16;
-                        let mut b = [0i16; 16];
+                        let mut b = [0i32; 16];
                         b.copy_from_slice(&self.sl.mb[base..base + 16]);
                         let plane = &mut self.cur.as_mut().unwrap().planes[0];
                         if nnz == 1 && b[0] != 0 {
-                            idct_dc_add(&mut plane.data, off, ls, &mut b);
+                            idct_dc_add(&mut plane.data, off, ls, &mut b, bd);
                         } else {
-                            idct_add(&mut plane.data, off, ls, &mut b);
+                            idct_add(&mut plane.data, off, ls, &mut b, bd);
                         }
                         self.sl.mb[base..base + 16].copy_from_slice(&b);
                     }
@@ -5337,11 +5488,11 @@ impl H264Decoder {
             let mode = self.sl.intra16x16_pred_mode as usize;
             {
                 let plane = &mut self.cur.as_mut().unwrap().planes[0];
-                pred16x16(&mut plane.data, off, ls, mode);
+                pred16x16(&mut plane.data, off, ls, mode, bd);
             }
             if self.sl.non_zero_count_cache[SCAN8[LUMA_DC_BLOCK_INDEX] as usize] != 0 {
                 let mut out = self.sl.mb;
-                luma_dc_dequant_idct(&mut out, &self.sl.mb_luma_dc[0], pps.dequant4_coeff[0][qscale as usize][0] as i32);
+                luma_dc_dequant_idct(&mut out, &self.sl.mb_luma_dc[0], pps.dequant4_coeff[0][qscale as usize][0] as i32, bd);
                 self.sl.mb = out;
             }
         }
@@ -5355,20 +5506,21 @@ impl H264Decoder {
         let ls = self.sl.mb_linesize;
         let mbx = self.sl.mb_x * 16;
         let mby = self.sl.mb_y * 16;
-        let mut luma = |i: usize, mut b: [i16; 16], dc_first: bool, h: &mut Self| {
+        let bd = self.bit_depth;
+        let mut luma = |i: usize, mut b: [i32; 16], dc_first: bool, h: &mut Self| {
             let off = h.luma_block_off(i) + mby * ls + mbx + h.luma_origin();
             let plane = &mut h.cur.as_mut().unwrap().planes[0];
             if dc_first {
-                idct_dc_add(&mut plane.data, off, ls, &mut b);
+                idct_dc_add(&mut plane.data, off, ls, &mut b, bd);
             } else {
-                idct_add(&mut plane.data, off, ls, &mut b);
+                idct_add(&mut plane.data, off, ls, &mut b, bd);
             }
             h.sl.mb[i * 16..i * 16 + 16].copy_from_slice(&b);
         };
         if is_intra16x16(mb_type) {
             for i in 0..16 {
                 let nnz = self.sl.non_zero_count_cache[SCAN8[i] as usize] as usize;
-                let mut b = [0i16; 16];
+                let mut b = [0i32; 16];
                 b.copy_from_slice(&self.sl.mb[i * 16..i * 16 + 16]);
                 if nnz != 0 {
                     luma(i, b, false, self);
@@ -5382,14 +5534,14 @@ impl H264Decoder {
                     let nnz = self.sl.non_zero_count_cache[SCAN8[i] as usize] as usize;
                     if nnz != 0 {
                         let base = i * 16;
-                        let mut b = [0i16; 64];
+                        let mut b = [0i32; 64];
                         b.copy_from_slice(&self.sl.mb[base..base + 64]);
                         let off = self.luma_block_off(i) + mby * ls + mbx + self.luma_origin();
                         let plane = &mut self.cur.as_mut().unwrap().planes[0];
                         if nnz == 1 && b[0] != 0 {
-                            idct8_dc_add(&mut plane.data, off, ls, &mut b);
+                            idct8_dc_add(&mut plane.data, off, ls, &mut b, bd);
                         } else {
-                            idct8_add(&mut plane.data, off, ls, &mut b);
+                            idct8_add(&mut plane.data, off, ls, &mut b, bd);
                         }
                         self.sl.mb[base..base + 64].copy_from_slice(&b);
                     }
@@ -5397,7 +5549,7 @@ impl H264Decoder {
             } else {
                 for i in 0..16 {
                     let nnz = self.sl.non_zero_count_cache[SCAN8[i] as usize] as usize;
-                    let mut b = [0i16; 16];
+                    let mut b = [0i32; 16];
                     b.copy_from_slice(&self.sl.mb[i * 16..i * 16 + 16]);
                     if nnz != 0 {
                         if nnz == 1 && b[0] != 0 {
@@ -5426,10 +5578,11 @@ impl H264Decoder {
 
         if is_intra(mb_type) {
             let mode = self.sl.chroma_pred_mode;
+            let bd = self.bit_depth;
             for p in 1..3 {
                 let off = (mby / 2) * self.sl.mb_uvlinesize + mbx / 2 + self.chroma_origin();
                 let plane = &mut self.cur.as_mut().unwrap().planes[p];
-                pred8x8(&mut plane.data, off, self.sl.mb_uvlinesize, mode);
+                pred8x8(&mut plane.data, off, self.sl.mb_uvlinesize, mode, bd);
             }
             self.hl_decode_mb_predict_luma(mb_type);
         } else {
@@ -5444,11 +5597,11 @@ impl H264Decoder {
             let qp = [self.sl.chroma_qp[0], self.sl.chroma_qp[1]];
             if self.sl.non_zero_count_cache[SCAN8[CHROMA_DC_BLOCK_INDEX] as usize] != 0 {
                 let qmul = pps.dequant4_coeff[if intra { 1 } else { 4 }][qp[0] as usize][0] as i32;
-                chroma_dc_dequant_idct(&mut self.sl.mb, 256, qmul);
+                chroma_dc_dequant_idct(&mut self.sl.mb, 256, qmul, self.bit_depth);
             }
             if self.sl.non_zero_count_cache[SCAN8[CHROMA_DC_BLOCK_INDEX + 1] as usize] != 0 {
                 let qmul = pps.dequant4_coeff[if intra { 2 } else { 5 }][qp[1] as usize][0] as i32;
-                chroma_dc_dequant_idct(&mut self.sl.mb, 512, qmul);
+                chroma_dc_dequant_idct(&mut self.sl.mb, 512, qmul, self.bit_depth);
             }
             let uvls = self.sl.mb_uvlinesize;
             let (cbx, cby) = (mbx / 2, mby / 2);
@@ -5456,17 +5609,17 @@ impl H264Decoder {
                 for k in 0..4 {
                     let i = (j + 1) * 16 + k;
                     let nnz = self.sl.non_zero_count_cache[SCAN8[i] as usize] as usize;
-                    let mut b = [0i16; 16];
+                    let mut b = [0i32; 16];
                     b.copy_from_slice(&self.sl.mb[i * 16..i * 16 + 16]);
                     if nnz != 0 {
                         let off = (cby + (k >> 1) * 4) * uvls + cbx + (k & 1) * 4 + self.chroma_origin();
                         let plane = &mut self.cur.as_mut().unwrap().planes[j + 1];
-                        idct_add(&mut plane.data, off, uvls, &mut b);
+                        idct_add(&mut plane.data, off, uvls, &mut b, self.bit_depth);
                         self.sl.mb[i * 16..i * 16 + 16].copy_from_slice(&b);
                     } else if b[0] != 0 {
                         let off = (cby + (k >> 1) * 4) * uvls + cbx + (k & 1) * 4 + self.chroma_origin();
                         let plane = &mut self.cur.as_mut().unwrap().planes[j + 1];
-                        idct_dc_add(&mut plane.data, off, uvls, &mut b);
+                        idct_dc_add(&mut plane.data, off, uvls, &mut b, self.bit_depth);
                         self.sl.mb[i * 16..i * 16 + 16].copy_from_slice(&b);
                     }
                 }
@@ -5500,6 +5653,7 @@ impl H264Decoder {
         chroma_w: usize,
         scratch: bool,
     ) {
+        let bd = self.bit_depth;
         let mx = self.sl.mv_cache[list][SCAN8[n] as usize][0] as i32 + src_x_offset as i32 * 8;
         let my = self.sl.mv_cache[list][SCAN8[n] as usize][1] as i32 + src_y_offset as i32 * 8;
         let luma_xy = ((mx & 3) + ((my & 3) << 2)) as usize;
@@ -5546,14 +5700,14 @@ impl H264Decoder {
             );
             let src = std::mem::take(&mut self.sl.edge_emu_buffer);
             if scratch {
-                put_qpel(&mut self.sl.bipred_scratchpad, d_y, ls, &src, 2 + 2 * mb_ls, mb_ls, size16(size), luma_xy);
+                put_qpel(&mut self.sl.bipred_scratchpad, d_y, ls, &src, 2 + 2 * mb_ls, mb_ls, size16(size), luma_xy, bd);
                 if !square {
-                    put_qpel(&mut self.sl.bipred_scratchpad, d_y + delta, ls, &src, 2 + 2 * mb_ls + delta, mb_ls, size16(size), luma_xy);
+                    put_qpel(&mut self.sl.bipred_scratchpad, d_y + delta, ls, &src, 2 + 2 * mb_ls + delta, mb_ls, size16(size), luma_xy, bd);
                 }
             } else {
-                put_qpel(&mut self.cur.as_mut().unwrap().planes[0].data, d_y, ls, &src, 2 + 2 * mb_ls, mb_ls, size16(size), luma_xy);
+                put_qpel(&mut self.cur.as_mut().unwrap().planes[0].data, d_y, ls, &src, 2 + 2 * mb_ls, mb_ls, size16(size), luma_xy, bd);
                 if !square {
-                    put_qpel(&mut self.cur.as_mut().unwrap().planes[0].data, d_y + delta, ls, &src, 2 + 2 * mb_ls + delta, mb_ls, size16(size), luma_xy);
+                    put_qpel(&mut self.cur.as_mut().unwrap().planes[0].data, d_y + delta, ls, &src, 2 + 2 * mb_ls + delta, mb_ls, size16(size), luma_xy, bd);
                 }
             }
             self.sl.edge_emu_buffer = src;
@@ -5561,14 +5715,14 @@ impl H264Decoder {
             let soff = ref_plane0.idx(full_mx as isize, full_my as isize);
             let src = &ref_plane0.data;
             if scratch {
-                put_qpel(&mut self.sl.bipred_scratchpad, d_y, ls, src, soff, ref_stride0, size16(size), luma_xy);
+                put_qpel(&mut self.sl.bipred_scratchpad, d_y, ls, src, soff, ref_stride0, size16(size), luma_xy, bd);
                 if !square {
-                    put_qpel(&mut self.sl.bipred_scratchpad, d_y + delta, ls, src, soff + delta, ref_stride0, size16(size), luma_xy);
+                    put_qpel(&mut self.sl.bipred_scratchpad, d_y + delta, ls, src, soff + delta, ref_stride0, size16(size), luma_xy, bd);
                 }
             } else {
-                put_qpel(&mut self.cur.as_mut().unwrap().planes[0].data, d_y, ls, src, soff, ref_stride0, size16(size), luma_xy);
+                put_qpel(&mut self.cur.as_mut().unwrap().planes[0].data, d_y, ls, src, soff, ref_stride0, size16(size), luma_xy, bd);
                 if !square {
-                    put_qpel(&mut self.cur.as_mut().unwrap().planes[0].data, d_y + delta, ls, src, soff + delta, ref_stride0, size16(size), luma_xy);
+                    put_qpel(&mut self.cur.as_mut().unwrap().planes[0].data, d_y + delta, ls, src, soff + delta, ref_stride0, size16(size), luma_xy, bd);
                 }
             }
         }
@@ -5609,15 +5763,15 @@ impl H264Decoder {
                 );
                 let src = std::mem::take(&mut self.sl.edge_emu_buffer);
                 if scratch {
-                    put_chroma(&mut self.sl.bipred_scratchpad, dest, uvls, &src, 0, mb_uvls, chroma_w, chroma_h, x, y);
+                    put_chroma(&mut self.sl.bipred_scratchpad, dest, uvls, &src, 0, mb_uvls, chroma_w, chroma_h, x, y, bd);
                 } else {
-                    put_chroma(&mut self.cur.as_mut().unwrap().planes[p].data, dest, uvls, &src, 0, mb_uvls, chroma_w, chroma_h, x, y);
+                    put_chroma(&mut self.cur.as_mut().unwrap().planes[p].data, dest, uvls, &src, 0, mb_uvls, chroma_w, chroma_h, x, y, bd);
                 }
                 self.sl.edge_emu_buffer = src;
             } else if scratch {
-                put_chroma(&mut self.sl.bipred_scratchpad, dest, uvls, &ref_plane.data, soff, rstride, chroma_w, chroma_h, x, y);
+                put_chroma(&mut self.sl.bipred_scratchpad, dest, uvls, &ref_plane.data, soff, rstride, chroma_w, chroma_h, x, y, bd);
             } else {
-                put_chroma(&mut self.cur.as_mut().unwrap().planes[p].data, dest, uvls, &ref_plane.data, soff, rstride, chroma_w, chroma_h, x, y);
+                put_chroma(&mut self.cur.as_mut().unwrap().planes[p].data, dest, uvls, &ref_plane.data, soff, rstride, chroma_w, chroma_h, x, y, bd);
             }
         }
     }
@@ -5676,7 +5830,6 @@ impl H264Decoder {
 
         let pic0 = if list0 { self.ref_pic_index(0, n) } else { None };
         let pic1 = if list1 { self.ref_pic_index(1, n) } else { None };
-
         if !weighted {
             if let Some(p) = pic0 {
                 self.mc_dir_part(p, n, square, height, delta, 0, dest_y, dest_cb, dest_cr, src_x, src_y, size, chroma_w, false);
@@ -5685,7 +5838,7 @@ impl H264Decoder {
                 if list0 && pic0.is_some() {
                     // Average list1 with list0 already in the destination.
                     self.mc_dir_part(p, n, square, height, delta, 1, dest_y, dest_cb, dest_cr, src_x, src_y, size, chroma_w, true);
-                    self.avg_scratch_into_dest(dest_y, dest_cb, dest_cr, height, chroma_w);
+                    self.avg_scratch_into_dest(dest_y, dest_cb, dest_cr, size, square, delta, height, chroma_w);
                 } else {
                     self.mc_dir_part(p, n, square, height, delta, 1, dest_y, dest_cb, dest_cr, src_x, src_y, size, chroma_w, false);
                 }
@@ -5694,6 +5847,10 @@ impl H264Decoder {
         }
 
         // Weighted prediction.
+        // The C weight functions are selected per partition: luma always
+        // covers the full partition width (16 for 16x16/16x8, 8 for
+        // 8x16/8x8/8x4, 4 for 4x8/4x4).
+        let lw = if !square && delta < ls { size16(size) * 2 } else { size16(size) };
         if let (true, Some(p0), Some(p1)) = (list0, pic0, pic1) {
             self.mc_dir_part(p0, n, square, height, delta, 0, dest_y, dest_cb, dest_cr, src_x, src_y, size, chroma_w, false);
             self.mc_dir_part(p1, n, square, height, delta, 1, dest_y, dest_cb, dest_cr, src_x, src_y, size, chroma_w, true);
@@ -5722,7 +5879,7 @@ impl H264Decoder {
             {
                 let uvls = self.sl.mb_uvlinesize;
                 let plane = &mut self.cur.as_mut().unwrap().planes[0];
-                biweight_pixels(&mut plane.data, dest_y, ls, &scratch, 16 * uvls, ls, size16(size), height, log2, wd, ws, off);
+                biweight_pixels(&mut plane.data, dest_y, ls, &scratch, 16 * uvls, ls, lw, height, log2, wd, ws, off, self.bit_depth);
             }
             for p in 0..2usize {
                 let (wd, ws, off, clog2) = if use_weight == 2 {
@@ -5739,7 +5896,7 @@ impl H264Decoder {
                 let so = if p == 0 { 0 } else { 8 };
                 let uvls = self.sl.mb_uvlinesize;
                 let plane = &mut self.cur.as_mut().unwrap().planes[p + 1];
-                biweight_pixels(&mut plane.data, dest_cb, uvls, &scratch, so, uvls, chroma_w, height >> 1, clog2, wd, ws, off);
+                biweight_pixels(&mut plane.data, dest_cb, uvls, &scratch, so, uvls, chroma_w, height >> 1, clog2, wd, ws, off, self.bit_depth);
             }
             self.sl.bipred_scratchpad = scratch;
         } else {
@@ -5752,30 +5909,39 @@ impl H264Decoder {
             let w = sh.luma_weight[refn.min(47)][list][0];
             let o = sh.luma_weight[refn.min(47)][list][1];
             let plane = &mut self.cur.as_mut().unwrap().planes[0];
-            weight_pixels(&mut plane.data, dest_y, ls, size16(size), height, log2, w, o);
+            weight_pixels(&mut plane.data, dest_y, ls, lw, height, log2, w, o, self.bit_depth);
             {
                 let clog2 = sh.chroma_log2_weight_denom;
                 for p in 0..2 {
                     let cw = sh.chroma_weight[refn.min(47)][list][p][0];
                     let co = sh.chroma_weight[refn.min(47)][list][p][1];
                     let plane = &mut self.cur.as_mut().unwrap().planes[p + 1];
-                    weight_pixels(&mut plane.data, dest_cb, uvls, chroma_w, height >> 1, clog2, cw, co);
+                    weight_pixels(&mut plane.data, dest_cb, uvls, chroma_w, height >> 1, clog2, cw, co, self.bit_depth);
                 }
             }
         }
     }
 
-    /// Average the bi-pred scratchpad into the destination.
-    fn avg_scratch_into_dest(&mut self, dest_y: usize, dest_cb: usize, dest_cr: usize, height: usize, chroma_w: usize) {
+    /// Average the bi-pred scratchpad into the destination, for the exact
+    /// luma block(s) of the partition (the second block at `delta` when the
+    /// partition is not square) and the chroma block.
+    fn avg_scratch_into_dest(&mut self, dest_y: usize, dest_cb: usize, dest_cr: usize, size: usize, square: bool, delta: usize, height: usize, chroma_w: usize) {
         let ls = self.sl.mb_linesize;
         let uvls = self.sl.mb_uvlinesize;
+        let w = size16(size);
+        // Each qpel call covers size x size; square partitions cover the
+        // whole partition in one call, otherwise two calls at `delta`.
+        let bh = if square { height } else { w };
         let scratch = std::mem::take(&mut self.sl.bipred_scratchpad);
         {
             let plane = &mut self.cur.as_mut().unwrap().planes[0];
-            for y in 0..height {
-                for x in 0..16 {
-                    let d = dest_y + y * ls + x;
-                    plane.data[d] = rnd_avg(plane.data[d], scratch[16 * uvls + y * ls + x]);
+            for half in 0..if square { 1 } else { 2 } {
+                for y in 0..bh {
+                    for x in 0..w {
+                        let d = dest_y + half * delta + y * ls + x;
+                        let s = 16 * uvls + half * delta + y * ls + x;
+                        plane.data[d] = rnd_avg(plane.data[d], scratch[s]);
+                    }
                 }
             }
             for p in 0..2usize {
@@ -5860,9 +6026,11 @@ fn size16(size: usize) -> usize {
 
 /// `h264_loop_filter_luma` (8-bit).
 #[allow(clippy::too_many_arguments)]
-fn lf_luma(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize, inner_iters: usize, alpha: i32, beta: i32, tc0: &[i8; 4]) {
+fn lf_luma(dst: &mut [Sample], mut off: usize, xstride: usize, ystride: usize, inner_iters: usize, alpha: i32, beta: i32, tc0: &[i8; 4], bd: u32) {
+    let alpha = alpha << (bd - 8);
+    let beta = beta << (bd - 8);
     for i in 0..4 {
-        let tc_orig = tc0[i] as i32;
+        let tc_orig = (tc0[i] as i32) << (bd - 8);
         if tc_orig < 0 {
             off += inner_iters * ystride;
             continue;
@@ -5878,19 +6046,19 @@ fn lf_luma(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize, inner
                 let mut tc = tc_orig;
                 if (p2 - p0).abs() < beta {
                     if tc_orig != 0 {
-                        dst[off - 2 * xstride] = clip_pixel(p1 + (((p2 + ((p0 + q0 + 1) >> 1)) >> 1) - p1).clamp(-tc_orig, tc_orig));
+                        dst[off - 2 * xstride] = clip_pixel(p1 + (((p2 + ((p0 + q0 + 1) >> 1)) >> 1) - p1).clamp(-tc_orig, tc_orig), bd);
                     }
                     tc += 1;
                 }
                 if (q2 - q0).abs() < beta {
                     if tc_orig != 0 {
-                        dst[off + xstride] = clip_pixel(q1 + (((q2 + ((p0 + q0 + 1) >> 1)) >> 1) - q1).clamp(-tc_orig, tc_orig));
+                        dst[off + xstride] = clip_pixel(q1 + (((q2 + ((p0 + q0 + 1) >> 1)) >> 1) - q1).clamp(-tc_orig, tc_orig), bd);
                     }
                     tc += 1;
                 }
                 let i_delta = ((((q0 - p0) * 4) + (p1 - q1) + 4) >> 3).clamp(-tc, tc);
-                dst[off - xstride] = clip_pixel(p0 + i_delta);
-                dst[off] = clip_pixel(q0 - i_delta);
+                dst[off - xstride] = clip_pixel(p0 + i_delta, bd);
+                dst[off] = clip_pixel(q0 - i_delta, bd);
             }
             off += ystride;
         }
@@ -5899,7 +6067,9 @@ fn lf_luma(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize, inner
 
 /// `h264_loop_filter_luma_intra` (8-bit).
 #[allow(clippy::too_many_arguments)]
-fn lf_luma_intra(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize, inner_iters: usize, alpha: i32, beta: i32) {
+fn lf_luma_intra(dst: &mut [Sample], mut off: usize, xstride: usize, ystride: usize, inner_iters: usize, alpha: i32, beta: i32, bd: u32) {
+    let alpha = alpha << (bd - 8);
+    let beta = beta << (bd - 8);
     for _ in 0..4 * inner_iters {
         let p2 = dst[off - 3 * xstride] as i32;
         let p1 = dst[off - 2 * xstride] as i32;
@@ -5911,23 +6081,23 @@ fn lf_luma_intra(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize,
             if (p0 - q0).abs() < ((alpha >> 2) + 2) {
                 if (p2 - p0).abs() < beta {
                     let p3 = dst[off - 4 * xstride] as i32;
-                    dst[off - xstride] = ((p2 + 2 * p1 + 2 * p0 + 2 * q0 + q1 + 4) >> 3) as u8;
-                    dst[off - 2 * xstride] = ((p2 + p1 + p0 + q0 + 2) >> 2) as u8;
-                    dst[off - 3 * xstride] = ((2 * p3 + 3 * p2 + p1 + p0 + q0 + 4) >> 3) as u8;
+                    dst[off - xstride] = ((p2 + 2 * p1 + 2 * p0 + 2 * q0 + q1 + 4) >> 3) as Sample;
+                    dst[off - 2 * xstride] = ((p2 + p1 + p0 + q0 + 2) >> 2) as Sample;
+                    dst[off - 3 * xstride] = ((2 * p3 + 3 * p2 + p1 + p0 + q0 + 4) >> 3) as Sample;
                 } else {
-                    dst[off - xstride] = ((2 * p1 + p0 + q1 + 2) >> 2) as u8;
+                    dst[off - xstride] = ((2 * p1 + p0 + q1 + 2) >> 2) as Sample;
                 }
                 if (q2 - q0).abs() < beta {
                     let q3 = dst[off + 3 * xstride] as i32;
-                    dst[off] = ((p1 + 2 * p0 + 2 * q0 + 2 * q1 + q2 + 4) >> 3) as u8;
-                    dst[off + xstride] = ((p0 + q0 + q1 + q2 + 2) >> 2) as u8;
-                    dst[off + 2 * xstride] = ((2 * q3 + 3 * q2 + q1 + q0 + p0 + 4) >> 3) as u8;
+                    dst[off] = ((p1 + 2 * p0 + 2 * q0 + 2 * q1 + q2 + 4) >> 3) as Sample;
+                    dst[off + xstride] = ((p0 + q0 + q1 + q2 + 2) >> 2) as Sample;
+                    dst[off + 2 * xstride] = ((2 * q3 + 3 * q2 + q1 + q0 + p0 + 4) >> 3) as Sample;
                 } else {
-                    dst[off] = ((2 * q1 + q0 + p1 + 2) >> 2) as u8;
+                    dst[off] = ((2 * q1 + q0 + p1 + 2) >> 2) as Sample;
                 }
             } else {
-                dst[off - xstride] = ((2 * p1 + p0 + q1 + 2) >> 2) as u8;
-                dst[off] = ((2 * q1 + q0 + p1 + 2) >> 2) as u8;
+                dst[off - xstride] = ((2 * p1 + p0 + q1 + 2) >> 2) as Sample;
+                dst[off] = ((2 * q1 + q0 + p1 + 2) >> 2) as Sample;
             }
         }
         off += ystride;
@@ -5936,9 +6106,11 @@ fn lf_luma_intra(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize,
 
 /// `h264_loop_filter_chroma` (8-bit).
 #[allow(clippy::too_many_arguments)]
-fn lf_chroma(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize, inner_iters: usize, alpha: i32, beta: i32, tc0: &[i8; 4]) {
+fn lf_chroma(dst: &mut [Sample], mut off: usize, xstride: usize, ystride: usize, inner_iters: usize, alpha: i32, beta: i32, tc0: &[i8; 4], bd: u32) {
+    let alpha = alpha << (bd - 8);
+    let beta = beta << (bd - 8);
     for i in 0..4 {
-        let tc = (tc0[i] as i32 - 1) + 1;
+        let tc = (((tc0[i] as i32 as u32).wrapping_sub(1)) << (bd - 8)) as i32 + 1;
         if tc <= 0 {
             off += inner_iters * ystride;
             continue;
@@ -5950,8 +6122,8 @@ fn lf_chroma(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize, inn
             let q1 = dst[off + xstride] as i32;
             if (p0 - q0).abs() < alpha && (p1 - p0).abs() < beta && (q1 - q0).abs() < beta {
                 let delta = (((q0 - p0) * 4 + (p1 - q1) + 4) >> 3).clamp(-tc, tc);
-                dst[off - xstride] = clip_pixel(p0 + delta);
-                dst[off] = clip_pixel(q0 - delta);
+                dst[off - xstride] = clip_pixel(p0 + delta, bd);
+                dst[off] = clip_pixel(q0 - delta, bd);
             }
             off += ystride;
         }
@@ -5960,15 +6132,17 @@ fn lf_chroma(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize, inn
 
 /// `h264_loop_filter_chroma_intra` (8-bit).
 #[allow(clippy::too_many_arguments)]
-fn lf_chroma_intra(dst: &mut [u8], mut off: usize, xstride: usize, ystride: usize, inner_iters: usize, alpha: i32, beta: i32) {
+fn lf_chroma_intra(dst: &mut [Sample], mut off: usize, xstride: usize, ystride: usize, inner_iters: usize, alpha: i32, beta: i32, bd: u32) {
+    let alpha = alpha << (bd - 8);
+    let beta = beta << (bd - 8);
     for _ in 0..4 * inner_iters {
         let p0 = dst[off - xstride] as i32;
         let p1 = dst[off - 2 * xstride] as i32;
         let q0 = dst[off] as i32;
         let q1 = dst[off + xstride] as i32;
         if (p0 - q0).abs() < alpha && (p1 - p0).abs() < beta && (q1 - q0).abs() < beta {
-            dst[off - xstride] = ((2 * p1 + p0 + q1 + 2) >> 2) as u8;
-            dst[off] = ((2 * q1 + q0 + p1 + 2) >> 2) as u8;
+            dst[off - xstride] = ((2 * p1 + p0 + q1 + 2) >> 2) as Sample;
+            dst[off] = ((2 * q1 + q0 + p1 + 2) >> 2) as Sample;
         }
         off += ystride;
     }
@@ -6237,18 +6411,18 @@ impl H264Decoder {
                 let coff = (mby / 2) * uvls + mbx / 2 + self.chroma_origin();
                 let plane = &mut self.cur.as_mut().unwrap().planes[0];
                 if dir == 0 {
-                    filter_mb_edgev(plane, off, ls, &bs, qp, a, b, true);
+                    filter_mb_edgev(plane, off, ls, &bs, qp, a, b, true, self.bit_depth);
                 } else {
-                    filter_mb_edgeh(plane, off, ls, &bs, qp, a, b, true);
+                    filter_mb_edgeh(plane, off, ls, &bs, qp, a, b, true, self.bit_depth);
                 }
                 if chroma {
                     for p in 1..3 {
                         let qpc = chroma_qp_avg[p - 1];
                         let plane = &mut self.cur.as_mut().unwrap().planes[p];
                         if dir == 0 {
-                            filter_mb_edgecv(plane, coff, uvls, &bs, qpc, a, b, true);
+                            filter_mb_edgecv(plane, coff, uvls, &bs, qpc, a, b, true, self.bit_depth);
                         } else {
-                            filter_mb_edgech(plane, coff, uvls, &bs, qpc, a, b, true);
+                            filter_mb_edgech(plane, coff, uvls, &bs, qpc, a, b, true, self.bit_depth);
                         }
                     }
                 }
@@ -6297,9 +6471,9 @@ impl H264Decoder {
             {
                 let plane = &mut self.cur.as_mut().unwrap().planes[0];
                 if dir == 0 {
-                    filter_mb_edgev(plane, off, ls, &bs, qp, a, b, false);
+                    filter_mb_edgev(plane, off, ls, &bs, qp, a, b, false, self.bit_depth);
                 } else {
-                    filter_mb_edgeh(plane, off, ls, &bs, qp, a, b, false);
+                    filter_mb_edgeh(plane, off, ls, &bs, qp, a, b, false, self.bit_depth);
                 }
             }
             if chroma && (edge & 1) == 0 {
@@ -6307,9 +6481,9 @@ impl H264Decoder {
                     let qpc = self.sl.chroma_qp[p - 1];
                     let plane = &mut self.cur.as_mut().unwrap().planes[p];
                     if dir == 0 {
-                        filter_mb_edgecv(plane, coff, uvls, &bs, qpc, a, b, false);
+                        filter_mb_edgecv(plane, coff, uvls, &bs, qpc, a, b, false, self.bit_depth);
                     } else {
-                        filter_mb_edgech(plane, coff, uvls, &bs, qpc, a, b, false);
+                        filter_mb_edgech(plane, coff, uvls, &bs, qpc, a, b, false, self.bit_depth);
                     }
                 }
             }
@@ -6375,7 +6549,7 @@ impl H264Decoder {
 }
 
 /// `filter_mb_edgev`.
-fn filter_mb_edgev(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], qp: i32, a: i32, b: i32, intra: bool) {
+fn filter_mb_edgev(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], qp: i32, a: i32, b: i32, intra: bool, bd: u32) {
     let index_a = (qp + a).clamp(0, ALPHA_TABLE.len() as i32 - 1) as usize;
     let alpha = ALPHA_TABLE[index_a] as i32;
     let beta = BETA_TABLE[(qp + b).clamp(0, BETA_TABLE.len() as i32 - 1) as usize] as i32;
@@ -6387,13 +6561,13 @@ fn filter_mb_edgev(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], 
         for i in 0..4 {
             tc[i] = TC0_TABLE[index_a][bs[i].clamp(0, 3) as usize];
         }
-        lf_luma(&mut plane.data, off, 1, stride, 4, alpha, beta, &tc);
+        lf_luma(&mut plane.data, off, 1, stride, 4, alpha, beta, &tc, bd);
     } else {
-        lf_luma_intra(&mut plane.data, off, 1, stride, 4, alpha, beta);
+        lf_luma_intra(&mut plane.data, off, 1, stride, 4, alpha, beta, bd);
     }
 }
 
-fn filter_mb_edgeh(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], qp: i32, a: i32, b: i32, intra: bool) {
+fn filter_mb_edgeh(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], qp: i32, a: i32, b: i32, intra: bool, bd: u32) {
     let index_a = (qp + a).clamp(0, ALPHA_TABLE.len() as i32 - 1) as usize;
     let alpha = ALPHA_TABLE[index_a] as i32;
     let beta = BETA_TABLE[(qp + b).clamp(0, BETA_TABLE.len() as i32 - 1) as usize] as i32;
@@ -6405,13 +6579,13 @@ fn filter_mb_edgeh(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], 
         for i in 0..4 {
             tc[i] = TC0_TABLE[index_a][bs[i].clamp(0, 3) as usize];
         }
-        lf_luma(&mut plane.data, off, stride, 1, 4, alpha, beta, &tc);
+        lf_luma(&mut plane.data, off, stride, 1, 4, alpha, beta, &tc, bd);
     } else {
-        lf_luma_intra(&mut plane.data, off, stride, 1, 4, alpha, beta);
+        lf_luma_intra(&mut plane.data, off, stride, 1, 4, alpha, beta, bd);
     }
 }
 
-fn filter_mb_edgecv(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], qp: i32, a: i32, b: i32, intra: bool) {
+fn filter_mb_edgecv(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], qp: i32, a: i32, b: i32, intra: bool, bd: u32) {
     let index_a = (qp + a).clamp(0, ALPHA_TABLE.len() as i32 - 1) as usize;
     let alpha = ALPHA_TABLE[index_a] as i32;
     let beta = BETA_TABLE[(qp + b).clamp(0, BETA_TABLE.len() as i32 - 1) as usize] as i32;
@@ -6423,13 +6597,13 @@ fn filter_mb_edgecv(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4],
         for i in 0..4 {
             tc[i] = TC0_TABLE[index_a][bs[i].clamp(0, 3) as usize].wrapping_add(1);
         }
-        lf_chroma(&mut plane.data, off, 1, stride, 2, alpha, beta, &tc);
+        lf_chroma(&mut plane.data, off, 1, stride, 2, alpha, beta, &tc, bd);
     } else {
-        lf_chroma_intra(&mut plane.data, off, 1, stride, 2, alpha, beta);
+        lf_chroma_intra(&mut plane.data, off, 1, stride, 2, alpha, beta, bd);
     }
 }
 
-fn filter_mb_edgech(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], qp: i32, a: i32, b: i32, intra: bool) {
+fn filter_mb_edgech(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4], qp: i32, a: i32, b: i32, intra: bool, bd: u32) {
     let index_a = (qp + a).clamp(0, ALPHA_TABLE.len() as i32 - 1) as usize;
     let alpha = ALPHA_TABLE[index_a] as i32;
     let beta = BETA_TABLE[(qp + b).clamp(0, BETA_TABLE.len() as i32 - 1) as usize] as i32;
@@ -6441,9 +6615,9 @@ fn filter_mb_edgech(plane: &mut Plane, off: usize, stride: usize, bs: &[i16; 4],
         for i in 0..4 {
             tc[i] = TC0_TABLE[index_a][bs[i].clamp(0, 3) as usize].wrapping_add(1);
         }
-        lf_chroma(&mut plane.data, off, stride, 1, 2, alpha, beta, &tc);
+        lf_chroma(&mut plane.data, off, stride, 1, 2, alpha, beta, &tc, bd);
     } else {
-        lf_chroma_intra(&mut plane.data, off, stride, 1, 2, alpha, beta);
+        lf_chroma_intra(&mut plane.data, off, stride, 1, 2, alpha, beta, bd);
     }
 }
 
@@ -6634,7 +6808,7 @@ impl H264Decoder {
     }
 
     /// Split and decode all complete NAL units buffered in `pending`.
-    fn process_pending(&mut self, flush: bool) {
+    fn process_pending(&mut self, flush: bool) -> H264Result<()> {
         loop {
             let (ranges, consumed) = find_nal_ranges(&self.pending, self.nal_length_size, self.is_avc, flush);
             if ranges.is_empty() {
@@ -6649,8 +6823,13 @@ impl H264Decoder {
                 if push_nal(&mut nals, rbsp, self.is_avc).is_ok() {
                     for nal in &nals {
                         // Errors in a NAL are tolerated like FFmpeg's default
-                        // err_recognition (continue decoding).
-                        let _ = self.decode_nal(nal);
+                        // err_recognition (continue decoding), except an
+                        // explicitly unsupported feature.
+                        if let Err(e) = self.decode_nal(nal) {
+                            if e == AVERROR_PATCHWELCOME {
+                                return Err(e);
+                            }
+                        }
                     }
                 }
             }
@@ -6659,6 +6838,7 @@ impl H264Decoder {
                 break;
             }
         }
+        Ok(())
     }
 
     /// `ff_h264_decode_extradata`: AVCC or Annex B parameter sets.
@@ -6802,15 +6982,14 @@ impl Decoder for H264Decoder {
         match packet {
             None => {
                 self.flushed = true;
-                self.process_pending(true);
+                self.process_pending(true)?;
                 self.finish_picture();
                 self.drain_delayed();
                 Ok(())
             }
             Some(pkt) => {
                 self.pending.extend_from_slice(pkt.data());
-                self.process_pending(false);
-                Ok(())
+                self.process_pending(false)
             }
         }
     }
@@ -7940,12 +8119,12 @@ fn fill_rect<T: Copy>(cache: &mut [T], base: usize, w: usize, h: usize, stride: 
 
 /// Read a pixel relative to a block origin.
 #[inline]
-fn px(d: &[u8], off: usize, stride: usize, x: isize, y: isize) -> i32 {
+fn px(d: &[Sample], off: usize, stride: usize, x: isize, y: isize) -> i32 {
     d[(off as isize + y * stride as isize + x) as usize] as i32
 }
 
 /// `pred8x8l_*`: 8x8 luma intra prediction (High profile I8x8), 8-bit.
-fn pred8x8l(dst: &mut [u8], off: usize, stride: usize, mode: usize, has_topleft: bool, has_topright: bool) {
+fn pred8x8l(dst: &mut [Sample], off: usize, stride: usize, mode: usize, has_topleft: bool, has_topright: bool, bd: u32) {
     let g = |x: isize, y: isize| px(dst, off, stride, x, y);
     let mut l = [0i32; 8];
     let mut t = [0i32; 16];
@@ -7975,7 +8154,7 @@ fn pred8x8l(dst: &mut [u8], off: usize, stride: usize, mode: usize, has_topleft:
         lt = (g(-1, 0) + 2 * g(-1, -1) + g(0, -1) + 2) >> 2;
     }
     let mut put = |x: usize, y: usize, v: i32| {
-        dst[off + y * stride + x] = v as u8;
+        dst[off + y * stride + x] = store_pixel(v, bd);
     };
     match mode {
         0 => {
