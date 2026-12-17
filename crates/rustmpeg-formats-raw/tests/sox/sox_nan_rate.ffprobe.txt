@@ -1,0 +1,4 @@
+[stderr]
+[sox @ 000001f9bf7122c0] invalid sample rate (nan)
+sox_nan_rate.sox: Invalid data found when processing input
+[rc=1]

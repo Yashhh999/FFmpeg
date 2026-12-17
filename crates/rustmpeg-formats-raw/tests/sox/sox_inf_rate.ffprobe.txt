@@ -1,0 +1,4 @@
+[stderr]
+[sox @ 000002a0bfb03440] invalid sample rate (inf)
+sox_inf_rate.sox: Invalid data found when processing input
+[rc=1]

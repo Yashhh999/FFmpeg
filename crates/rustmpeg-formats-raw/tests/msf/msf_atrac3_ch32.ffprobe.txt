@@ -1,0 +1,3 @@
+[stderr]
+msf_atrac3_ch32.msf: Invalid data found when processing input
+[rc=1]

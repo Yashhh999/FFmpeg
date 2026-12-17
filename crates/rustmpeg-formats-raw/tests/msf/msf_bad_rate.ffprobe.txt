@@ -1,0 +1,4 @@
+[stderr]
+[msf @ 00000215fe063600] Format msf detected only with low score of 1, misdetection possible!
+msf_bad_rate.msf: Invalid data found when processing input
+[rc=1]

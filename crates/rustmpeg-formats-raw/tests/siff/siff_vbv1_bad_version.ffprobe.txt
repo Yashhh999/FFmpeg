@@ -1,0 +1,4 @@
+[stderr]
+[siff @ 000002b8df023540] Incorrect header version
+siff_vbv1_bad_version.vb: Invalid data found when processing input
+[rc=1]

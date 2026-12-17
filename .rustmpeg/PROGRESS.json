@@ -24494,10 +24494,10 @@
    "c_file": "libavformat/msf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/msf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: MSF demuxer (formats-raw/src/msf.rs): magic is not validated by the demuxer (only probe), codec table, ATRAC3 channel limit (>UINT16_MAX/2048 rejects 32), CORRUPT kept on short reads. No MSF muxer exists in 9.1; 17 crafted files match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/msnwc_tcp.c",
@@ -25070,10 +25070,10 @@
    "c_file": "libavformat/pvfdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/pvf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: PVF demuxer (formats-raw/src/pvf.rs): bps 8 -> PCM S8 (sflags 0xFFFF signed), bps 12 -> S16BE block_align 1, bps 1 -> block_align 0 EINVAL at packet read. No muxer upstream; 25 crafted files match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/qcp.c",
@@ -25322,28 +25322,28 @@
    "c_file": "libavformat/rso.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/rso.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: RSO demuxer/muxer (formats-raw/src/rso.rs): codec tag table, explicit AVStream.duration, no probe (extension detection), muxer accepts rate 0 (unsigned check) and patches the trailer; 10 fixtures match ffprobe and the muxer is byte-exact vs ffmpeg 9.1."
   },
   {
    "c_file": "libavformat/rsodec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/rso.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: RSO demuxer/muxer (formats-raw/src/rso.rs): codec tag table, explicit AVStream.duration, no probe (extension detection), muxer accepts rate 0 (unsigned check) and patches the trailer; 10 fixtures match ffprobe and the muxer is byte-exact vs ffmpeg 9.1."
   },
   {
    "c_file": "libavformat/rsoenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/rso.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: RSO demuxer/muxer (formats-raw/src/rso.rs): codec tag table, explicit AVStream.duration, no probe (extension detection), muxer accepts rate 0 (unsigned check) and patches the trailer; 10 fixtures match ffprobe and the muxer is byte-exact vs ffmpeg 9.1."
   },
   {
    "c_file": "libavformat/rtc.c",
@@ -26114,10 +26114,10 @@
    "c_file": "libavformat/siff.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/siff.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: SIFF demuxer (formats-raw/src/siff.rs): pktsize includes itself/flags/optional audio size/both payloads, audio packets precede video per frame, cur_frame advances only after video, video pos -1; sticky EOF avio_read(buf,0) behavior and ffio_limit truncation modeled. 20 crafted files + a real FATE sample checked in dev; all match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/smacker.c",
@@ -26186,19 +26186,19 @@
    "c_file": "libavformat/soxdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sox.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: SoX native demuxer/muxer (formats-raw/src/sox.rs): probe inspects the native word at offset 24 (channel count), double-bit-pattern sample rate truncated; comment kept on the demuxer (no metadata dict); byte-exact mux with header patch; 17 fixtures."
   },
   {
    "c_file": "libavformat/soxenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sox.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-64: SoX native demuxer/muxer (formats-raw/src/sox.rs): probe inspects the native word at offset 24 (channel count), double-bit-pattern sample rate truncated; comment kept on the demuxer (no metadata dict); byte-exact mux with header patch; 17 fixtures."
   },
   {
    "c_file": "libavformat/spdif.c",

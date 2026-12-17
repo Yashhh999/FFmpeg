@@ -1,0 +1,4 @@
+[stderr]
+[siff @ 000001a562c65100] 'BODY' chunk is missing
+siff_missing_body.vb: Invalid data found when processing input
+[rc=1]

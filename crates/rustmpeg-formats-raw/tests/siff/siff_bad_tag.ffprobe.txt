@@ -1,0 +1,4 @@
+[stderr]
+[siff @ 00000272f3834600] Not a VBV file
+siff_bad_tag.vb: Invalid data found when processing input
+[rc=1]

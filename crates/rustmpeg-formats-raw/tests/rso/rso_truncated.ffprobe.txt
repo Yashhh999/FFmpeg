@@ -1,0 +1,14 @@
+[stderr]
+Ignoring attempt to set invalid timebase 1/0 for st:0
+[pcm_u8 @ 000001cc25e9b080] Invalid sample rate: 0
+[rso @ 000001cc25de4b80] Failed to open codec in avformat_find_stream_info
+[pcm_u8 @ 000001cc25e9b080] Invalid sample rate: 0
+[rso @ 000001cc25de4b80] Failed to open codec in avformat_find_stream_info
+[rso @ 000001cc25de4b80] Could not find codec parameters for stream 0 (Audio: pcm_u8 ([0][1][0][0] / 0x0100), 0 channels): unspecified sample format
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, rso, from 'rso_truncated.rso':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Audio: pcm_u8 ([0][1][0][0] / 0x0100), mono
+[pcm_u8 @ 000001cc25e9f640] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]

@@ -1,0 +1,4 @@
+[stderr]
+[sox @ 0000027c59c54e80] invalid header
+sox_channels65536.sox: Invalid data found when processing input
+[rc=1]

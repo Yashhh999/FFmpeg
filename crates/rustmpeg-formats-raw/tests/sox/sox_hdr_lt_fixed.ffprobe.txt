@@ -1,0 +1,4 @@
+[stderr]
+[sox @ 000002c094f53500] invalid header
+sox_hdr_lt_fixed.sox: Invalid data found when processing input
+[rc=1]

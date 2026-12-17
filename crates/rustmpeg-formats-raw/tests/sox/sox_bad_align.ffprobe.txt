@@ -1,0 +1,4 @@
+[stderr]
+[sox @ 0000013c110b3040] invalid header
+sox_bad_align.sox: Invalid data found when processing input
+[rc=1]

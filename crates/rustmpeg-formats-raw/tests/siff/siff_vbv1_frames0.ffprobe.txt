@@ -1,0 +1,4 @@
+[stderr]
+[siff @ 0000020f05b63880] File contains no frames ???
+siff_vbv1_frames0.vb: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,4 @@
+[stderr]
+[rso @ 000002143baa5c00] ADPCM in RSO is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+rso_adpcm_tag.rso: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

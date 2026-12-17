@@ -1,0 +1,6 @@
+[stderr]
+[msf @ 000001cde50a3000] Format msf detected only with low score of 20, misdetection possible!
+[msf @ 000001cde50a3000] Codec 17 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[msf @ 000001cde50a3000] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+msf_unknown_codec.msf: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

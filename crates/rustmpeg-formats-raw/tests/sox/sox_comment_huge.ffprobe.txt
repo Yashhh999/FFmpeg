@@ -1,0 +1,4 @@
+[stderr]
+[sox @ 000002853eb33400] invalid comment size (4294967280)
+sox_comment_huge.sox: Invalid data found when processing input
+[rc=1]

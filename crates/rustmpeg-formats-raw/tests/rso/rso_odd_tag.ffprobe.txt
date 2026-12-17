@@ -1,0 +1,5 @@
+[stderr]
+[rso @ 000001b144ae4600] Unknown bits per sample is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[rso @ 000001b144ae4600] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+rso_odd_tag.rso: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

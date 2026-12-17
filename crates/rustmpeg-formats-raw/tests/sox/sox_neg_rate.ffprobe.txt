@@ -1,0 +1,4 @@
+[stderr]
+[sox @ 00000191a2752fc0] invalid sample rate (-8000.000000)
+sox_neg_rate.sox: Invalid data found when processing input
+[rc=1]

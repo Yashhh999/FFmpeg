@@ -1,0 +1,3 @@
+[stderr]
+pvf_bad_channels513.pvf: Invalid data found when processing input
+[rc=1]

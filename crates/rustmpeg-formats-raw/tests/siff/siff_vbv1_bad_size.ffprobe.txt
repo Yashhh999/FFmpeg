@@ -1,0 +1,4 @@
+[stderr]
+[siff @ 00000224f6bb3240] Header chunk size is incorrect
+siff_vbv1_bad_size.vb: Invalid data found when processing input
+[rc=1]

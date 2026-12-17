@@ -1,0 +1,4 @@
+[stderr]
+[msf @ 000001d547c13800] Format msf detected only with low score of 1, misdetection possible!
+msf_bad_channels.msf: Invalid data found when processing input
+[rc=1]

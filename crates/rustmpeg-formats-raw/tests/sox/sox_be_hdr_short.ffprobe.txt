@@ -1,0 +1,3 @@
+[stderr]
+sox_be_hdr_short.sox: Invalid data found when processing input
+[rc=1]

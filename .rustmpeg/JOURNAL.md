@@ -2651,3 +2651,7 @@
 ## wave-64 - Pixlet decoder (2026-12-17)
 - [DONE] pixlet.c -> codecs-image/src/pixlet.rs. FATE pixlet_rgb sample pixel-exact (framecrc matches the official ref).
 - Traps: levels stored before band geometry; memcpy(low,dest,size) is hsize i16 samples; read_low_coeffs is cumulative; filter-extension loop is order-sensitive; frame buffers are 32-aligned.
+
+## wave-64 - misc demuxers: MSF/PVF/RSO/SoX/SIFF (2026-12-17)
+- [DONE] msf.c, pvfdec.c, rso.c+rsodec.c+rsoenc.c, soxdec.c+soxenc.c, siff.c -> formats-raw. 15 oracle tests / 89 fixtures vs ffprobe 9.1; RSO and SoX muxers byte-exact.
+- Traps: avio_read(buf,0) at sticky EOF returns AVERROR_EOF; av_get_packet leaves CORRUPT on short reads (PCM clears it); PVF bps 8 is S8; MSF never validates its magic; SoX probe reads the channel word at offset 24.

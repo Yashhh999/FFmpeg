@@ -1,0 +1,4 @@
+[stderr]
+[siff @ 00000257905e4a80] Header chunk is missing
+siff_soun_bad_shdr.son: Invalid data found when processing input
+[rc=1]

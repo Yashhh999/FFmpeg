@@ -1,0 +1,5 @@
+[stderr]
+[msf @ 00000212ddc02e80] Codec 2 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[msf @ 00000212ddc02e80] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+msf_codec2.msf: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

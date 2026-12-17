@@ -1,0 +1,4 @@
+[stderr]
+[siff @ 0000015129714e40] Header chunk size is incorrect
+siff_soun_bad_size.son: Invalid data found when processing input
+[rc=1]

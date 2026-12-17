@@ -1,0 +1,3 @@
+[stderr]
+msf_truncated_header.msf: Invalid data found when processing input
+[rc=1]

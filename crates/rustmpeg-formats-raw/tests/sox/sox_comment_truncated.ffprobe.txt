@@ -1,0 +1,3 @@
+[stderr]
+sox_comment_truncated.sox: Invalid data found when processing input
+[rc=1]

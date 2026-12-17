@@ -1,0 +1,4 @@
+[stderr]
+[siff @ 0000021bceb13200] Header chunk is missing
+siff_vbv1_bad_vbhd.vb: Invalid data found when processing input
+[rc=1]
