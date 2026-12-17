@@ -2772,3 +2772,7 @@
 ## wave-71 - filter batch 19: random/repeatfields/shear/shuffleframes/shuffleplanes (2026-12-17)
 - [DONE] 5 filters -> filters19.rs. 8 oracle tests / 40 fixtures byte-exact.
 - Traps: -fps_mode passthrough is required for reordered/NOPTS frames; shuffleplanes=0|2|1 is invalid upstream too; map3 defaults to 3; gray is full range in the rawvideo pipeline; shuffleframes counts separators but tokenizes.
+
+## wave-71 - H.264 CABAC + B slices (2026-12-17)
+- CABAC entropy coding, B slices (direct temporal/spatial, weighted bi), High-profile inter 8x8DCT. 19 oracle tests pixel-exact; residuals: temporal-direct chroma (2 frames) and one multi-ref B stream. Registered PENDING.
+- Traps: luma-DC CBF context truncates left_cbp to u8 (0x100 -> 0); 8x8 blocks in 4:2:0 have no CBF bin; write_back_motion_list MVD offset by scan8[0]; inter 8x8 IDCT needs luma_origin(); QPEL full buffer destination 0; ref2frm[ref+2] signed; bi-pred scratchpad layout; CABAC uses the transposed zigzag.

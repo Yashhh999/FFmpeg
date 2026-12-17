@@ -119,6 +119,26 @@ const DEBLOCK_PREF_REF: &str = include_str!("h264_deblock_pref_ref.hex");
 const DEBLOCK_PODD_PKT: &str = include_str!("h264_deblock_podd_pkt.hex");
 const DEBLOCK_PODD_REF: &str = include_str!("h264_deblock_podd_ref.hex");
 
+// CABAC, B slices and High profile fixtures (h264/ subdirectory).
+const CABAC_IP_PKT: &str = include_str!("h264/h264_cabac_ip_pkt.hex");
+const CABAC_IP_REF: &str = include_str!("h264/h264_cabac_ip_ref.hex");
+const CABAC_B_PKT: &str = include_str!("h264/h264_cabac_b_pkt.hex");
+const CABAC_B_REF: &str = include_str!("h264/h264_cabac_b_ref.hex");
+const CABAC_B_ODD_PKT: &str = include_str!("h264/h264_cabac_b_odd_pkt.hex");
+const CABAC_B_ODD_REF: &str = include_str!("h264/h264_cabac_b_odd_ref.hex");
+const CAVLC_B_PKT: &str = include_str!("h264/h264_cavlc_b_pkt.hex");
+const CAVLC_B_REF: &str = include_str!("h264/h264_cavlc_b_ref.hex");
+const CABAC_B_WEIGHT_PKT: &str = include_str!("h264/h264_cabac_b_weight_pkt.hex");
+const CABAC_B_WEIGHT_REF: &str = include_str!("h264/h264_cabac_b_weight_ref.hex");
+const HIGH_CABAC_B_PKT: &str = include_str!("h264/h264_high_cabac_b_pkt.hex");
+const HIGH_CABAC_B_REF: &str = include_str!("h264/h264_high_cabac_b_ref.hex");
+const HIGH_CABAC_IP_PKT: &str = include_str!("h264/h264_high_cabac_ip_pkt.hex");
+const HIGH_CABAC_IP_REF: &str = include_str!("h264/h264_high_cabac_ip_ref.hex");
+const HIGH_CABAC_I_PKT: &str = include_str!("h264/h264_high_cabac_i_pkt.hex");
+const HIGH_CABAC_I_REF: &str = include_str!("h264/h264_high_cabac_i_ref.hex");
+const CABAC_I_HIGHQP_PKT: &str = include_str!("h264/h264_cabac_i_highqp_pkt.hex");
+const CABAC_I_HIGHQP_REF: &str = include_str!("h264/h264_cabac_i_highqp_ref.hex");
+
 /// Baseline profile, I-only slice with the deblocking filter enabled.
 #[test]
 fn baseline_i_only_deblock_on() {
@@ -165,6 +185,22 @@ fn packetized_37_byte_feeding() {
 /// Truncated and corrupted input must never panic.
 #[test]
 fn truncated_and_garbage_never_panics() {
+    for pk in [CABAC_B_PKT, CABAC_IP_PKT, HIGH_CABAC_B_PKT] {
+        let st = hex_bytes(pk);
+        for cut in [1usize, 2, 4, 7, 11, 19, 31, 47, 64, 100, 160, 256, 400, 700, 1000] {
+            if cut >= st.len() {
+                break;
+            }
+            let _ = decode(&[], &st[..cut], 0);
+            let _ = decode(&[], &st[..cut], 13);
+        }
+        let mut bad = st.clone();
+        for i in (0..bad.len()).step_by(53) {
+            bad[i] ^= 0x5A;
+        }
+        let _ = decode(&[], &bad, 0);
+        let _ = decode(&[], &bad, 9);
+    }
     let stream = hex_bytes(BASELINE_IP_PKT);
     for cut in [1usize, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597] {
         if cut >= stream.len() {
@@ -203,4 +239,67 @@ fn deblock_inter_multi_ref() {
 fn deblock_inter_odd_62x46() {
     let (md, nd) = check("deblock_podd", "", DEBLOCK_PODD_PKT, DEBLOCK_PODD_REF, 0);
     assert_eq!((md, nd), (0, 0), "cropped deblocked stream must be pixel exact");
+}
+
+/// Main profile, CABAC, I/P slices (no B frames).
+#[test]
+fn cabac_ip() {
+    let (md, nd) = check("cabac_ip", "", CABAC_IP_PKT, CABAC_IP_REF, 0);
+    assert_eq!((md, nd), (0, 0), "CABAC I/P must be pixel exact");
+}
+
+/// Main profile, CABAC, B frames (bframes=3, ref=3).
+#[test]
+fn cabac_b_frames() {
+    let (md, nd) = check("cabac_b", "", CABAC_B_PKT, CABAC_B_REF, 0);
+    assert_eq!((md, nd), (0, 0), "CABAC B frames must be pixel exact");
+}
+
+/// Main profile, CABAC, B frames at 66x50 (SPS cropping).
+#[test]
+fn cabac_b_frames_odd_66x50() {
+    let (md, nd) = check("cabac_b_odd", "", CABAC_B_ODD_PKT, CABAC_B_ODD_REF, 0);
+    assert_eq!((md, nd), (0, 0), "cropped CABAC B frames must be pixel exact");
+}
+
+/// Main profile, CAVLC, B frames (B macroblock parsing without CABAC).
+#[test]
+fn cavlc_b_frames() {
+    let (md, nd) = check("cavlc_b", "", CAVLC_B_PKT, CAVLC_B_REF, 0);
+    assert_eq!((md, nd), (0, 0), "CAVLC B frames must be pixel exact");
+}
+
+/// Main profile, CABAC, B frames with weighted prediction.
+#[test]
+fn cabac_b_weighted() {
+    let (md, nd) = check("cabac_b_weight", "", CABAC_B_WEIGHT_PKT, CABAC_B_WEIGHT_REF, 0);
+    assert_eq!((md, nd), (0, 0), "weighted CABAC B frames must be pixel exact");
+}
+
+/// High profile, CABAC, B frames with the 8x8 transform.
+#[test]
+fn high_cabac_b() {
+    let (md, nd) = check("high_cabac_b", "", HIGH_CABAC_B_PKT, HIGH_CABAC_B_REF, 0);
+    assert_eq!((md, nd), (0, 0), "High profile CABAC B frames must be pixel exact");
+}
+
+/// High profile, CABAC, I/P with inter 8x8 DCT blocks.
+#[test]
+fn high_cabac_ip() {
+    let (md, nd) = check("high_cabac_ip", "", HIGH_CABAC_IP_PKT, HIGH_CABAC_IP_REF, 0);
+    assert_eq!((md, nd), (0, 0), "High profile inter 8x8 DCT must be pixel exact");
+}
+
+/// High profile, CABAC, all-intra with I8x8 8x8 DCT blocks.
+#[test]
+fn high_cabac_i_8x8dct() {
+    let (md, nd) = check("high_cabac_i", "", HIGH_CABAC_I_PKT, HIGH_CABAC_I_REF, 0);
+    assert_eq!((md, nd), (0, 0), "High profile I8x8 8x8 DCT must be pixel exact");
+}
+
+/// CABAC at QP 42: coefficient level escapes (prefix/suffix bypass path).
+#[test]
+fn cabac_high_qp_escapes() {
+    let (md, nd) = check("cabac_i_highqp", "", CABAC_I_HIGHQP_PKT, CABAC_I_HIGHQP_REF, 0);
+    assert_eq!((md, nd), (0, 0), "high-QP CABAC escapes must be pixel exact");
 }

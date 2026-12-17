@@ -138,6 +138,30 @@ pub(crate) const fn is_skip(a: u32) -> bool {
     a & MB_TYPE_SKIP != 0
 }
 #[inline]
+pub(crate) const fn is_direct(a: u32) -> bool {
+    a & MB_TYPE_DIRECT2 != 0
+}
+#[inline]
+pub(crate) const fn is_intra_pcm(a: u32) -> bool {
+    a & MB_TYPE_INTRA_PCM != 0
+}
+#[inline]
+pub(crate) const fn is_sub_8x8(a: u32) -> bool {
+    a & MB_TYPE_16X16 != 0 // note reused
+}
+#[inline]
+pub(crate) const fn is_sub_8x4(a: u32) -> bool {
+    a & MB_TYPE_16X8 != 0 // note reused
+}
+#[inline]
+pub(crate) const fn is_sub_4x8(a: u32) -> bool {
+    a & MB_TYPE_8X16 != 0 // note reused
+}
+#[inline]
+pub(crate) const fn is_ref0(a: u32) -> bool {
+    a & MB_TYPE_REF0 != 0
+}
+#[inline]
 pub(crate) const fn is_16x16(a: u32) -> bool {
     a & MB_TYPE_16X16 != 0
 }
@@ -211,6 +235,50 @@ pub(crate) const P_SUB_MB_TYPE_INFO: [PMbInfo; 4] = [
     PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L0, partition_count: 2 },
     PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L0, partition_count: 2 },
     PMbInfo { typ: MB_TYPE_8X8 | MB_TYPE_P0L0, partition_count: 4 },
+];
+
+/// `ff_h264_b_mb_type_info[23]`.
+pub(crate) const B_MB_TYPE_INFO: [PMbInfo; 23] = [
+    PMbInfo { typ: MB_TYPE_DIRECT2 | MB_TYPE_L0L1, partition_count: 1 },
+    PMbInfo { typ: MB_TYPE_16X16 | MB_TYPE_P0L0, partition_count: 1 },
+    PMbInfo { typ: MB_TYPE_16X16 | MB_TYPE_P0L1, partition_count: 1 },
+    PMbInfo { typ: MB_TYPE_16X16 | MB_TYPE_P0L0 | MB_TYPE_P0L1, partition_count: 1 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L0 | MB_TYPE_P1L0, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L0 | MB_TYPE_P1L0, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L1 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L1 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L1 | MB_TYPE_P1L0, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L1 | MB_TYPE_P1L0, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L0 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L0 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L1 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L1 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L0, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L0, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X8 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 4 },
+];
+
+/// `ff_h264_b_sub_mb_type_info[13]`.
+pub(crate) const B_SUB_MB_TYPE_INFO: [PMbInfo; 13] = [
+    PMbInfo { typ: MB_TYPE_DIRECT2, partition_count: 1 },
+    PMbInfo { typ: MB_TYPE_16X16 | MB_TYPE_P0L0, partition_count: 1 },
+    PMbInfo { typ: MB_TYPE_16X16 | MB_TYPE_P0L1, partition_count: 1 },
+    PMbInfo { typ: MB_TYPE_16X16 | MB_TYPE_P0L0 | MB_TYPE_P0L1, partition_count: 1 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L0 | MB_TYPE_P1L0, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L0 | MB_TYPE_P1L0, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L1 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L1 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_16X8 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X16 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 2 },
+    PMbInfo { typ: MB_TYPE_8X8 | MB_TYPE_P0L0 | MB_TYPE_P1L0, partition_count: 4 },
+    PMbInfo { typ: MB_TYPE_8X8 | MB_TYPE_P0L1 | MB_TYPE_P1L1, partition_count: 4 },
+    PMbInfo { typ: MB_TYPE_8X8 | MB_TYPE_P0L0 | MB_TYPE_P0L1 | MB_TYPE_P1L0 | MB_TYPE_P1L1, partition_count: 4 },
 ];
 
 /// `ff_h264_golomb_to_intra4x4_cbp[48]`.

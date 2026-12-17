@@ -5840,7 +5840,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-71: H.264 decoder now supports CABAC (all I/P/B context tables, residual 4x4/8x8/DC, mb types, sub types, ref idx, MVD, CBP, QP delta, 8x8 flag, PCM) and B slices (L0/L1/bi, weighted bi explicit+implicit, temporal and spatial direct, B_SKIP, list construction/reorder) in both CAVLC and CABAC, plus High-profile inter 8x8DCT. Oracle: 19 tests - 10 original CAVLC + 9 new CABAC/B/High fixtures pixel-exact (64x48, 66x50, weighted, spatial direct, all-intra 8x8, QP-42 escapes). Known residuals: temporal-direct rare chroma mismatch (2 frames), one 320x192 multi-ref B stream. Still PENDING for PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit."
   },
   {
    "c_file": "libavcodec/h264_cavlc.c",
@@ -5966,7 +5966,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-59: H.264 baseline decoder (h264.rs ~7k lines + h264_tables.rs): CAVLC, Annex B + AVCC, arbitrary packetization, I16x16/I4x4/I8x8 intra, P slices 16x16..4x4, multi-ref, ref reordering, P_SKIP, MV pred, qpel luma + bilinear chroma MC, weighted pred, scaling lists, VUI, POC 0/1/2, MMCO/sliding window, DPB reorder, deblocking of intra, High-profile 8x8 intra. 8 oracle tests pixel-exact except deblocking of inter MBs (maxdiff 2, documented). PARTIAL: CABAC, B slices, PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit, inter 8x8 not implemented. Stays PENDING until CABAC/B-slices and the inter deblock bS issue are resolved."
+   "notes": "wave-71: H.264 decoder now supports CABAC (all I/P/B context tables, residual 4x4/8x8/DC, mb types, sub types, ref idx, MVD, CBP, QP delta, 8x8 flag, PCM) and B slices (L0/L1/bi, weighted bi explicit+implicit, temporal and spatial direct, B_SKIP, list construction/reorder) in both CAVLC and CABAC, plus High-profile inter 8x8DCT. Oracle: 19 tests - 10 original CAVLC + 9 new CABAC/B/High fixtures pixel-exact (64x48, 66x50, weighted, spatial direct, all-intra 8x8, QP-42 escapes). Known residuals: temporal-direct rare chroma mismatch (2 frames), one 320x192 multi-ref B stream. Still PENDING for PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit."
   },
   {
    "c_file": "libavcodec/h264addpx_template.c",
@@ -6011,7 +6011,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-59: H.264 baseline decoder (h264.rs ~7k lines + h264_tables.rs): CAVLC, Annex B + AVCC, arbitrary packetization, I16x16/I4x4/I8x8 intra, P slices 16x16..4x4, multi-ref, ref reordering, P_SKIP, MV pred, qpel luma + bilinear chroma MC, weighted pred, scaling lists, VUI, POC 0/1/2, MMCO/sliding window, DPB reorder, deblocking of intra, High-profile 8x8 intra. 8 oracle tests pixel-exact except deblocking of inter MBs (maxdiff 2, documented). PARTIAL: CABAC, B slices, PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit, inter 8x8 not implemented. Stays PENDING until CABAC/B-slices and the inter deblock bS issue are resolved."
+   "notes": "wave-71: H.264 decoder now supports CABAC (all I/P/B context tables, residual 4x4/8x8/DC, mb types, sub types, ref idx, MVD, CBP, QP delta, 8x8 flag, PCM) and B slices (L0/L1/bi, weighted bi explicit+implicit, temporal and spatial direct, B_SKIP, list construction/reorder) in both CAVLC and CABAC, plus High-profile inter 8x8DCT. Oracle: 19 tests - 10 original CAVLC + 9 new CABAC/B/High fixtures pixel-exact (64x48, 66x50, weighted, spatial direct, all-intra 8x8, QP-42 escapes). Known residuals: temporal-direct rare chroma mismatch (2 frames), one 320x192 multi-ref B stream. Still PENDING for PAFF/MBAFF, FMO/ASO, data partitioning, 4:2:2/4:4:4, 9-14 bit."
   },
   {
    "c_file": "libavcodec/h264dsp.c",
