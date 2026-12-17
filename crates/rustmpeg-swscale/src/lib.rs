@@ -1,22 +1,36 @@
-//! `rustmpeg-swscale` — libswscale core.
+//! `rustmpeg-swscale` - libswscale core: scaling and pixel-format conversion.
 //!
-//! Implemented paths (wave-2, all scalar-oracle verified in tests):
-//! - Plane scaling: point (nearest), bilinear, bicubic (Catmull-Rom /
-//!   B-spline selectable via param B/C like upstream `sws_init_scale`
-//!   filter init), with swscale's center-aligned sampling convention
-//!   (`src = (dst + 0.5) * src_size/dst_size - 0.5` with filter support
-//!   clamping). Filter coefficient generation mirrors
-//!   `libswscale/slice.c initFilter` for BILINEAR/BICUBIC/POINT.
-//! - Format conversion for the graph-critical set: yuv420p/yuv422p/
-//!   yuv444p/gray8 ↔ rgb24/bgr24/graya, yuv420p ↔ nv12, same-format copy.
-//!   YUV→RGB uses BT.601 limited-range coefficients from
-//!   `ff_yuv2rgb_coeffs[AVCOL_SPC_BT601]` (fixed-point MMX-style table
-//!   semantics documented per-function).
+//! Implemented paths (all scalar and oracle verified in
+//! `tests/oracle_swscale.rs`):
+//! - Direct unscaled YUV -> packed RGB converters (`yuv2rgb.c`
+//!   `YUV420FUNC`/`YUV422FUNC` + `ff_yuv2rgb_c_init_tables`) for
+//!   yuv420p/yuv422p -> rgb24/bgr24/rgba/bgra.
+//! - Unscaled same-format / planar / gray copy converters
+//!   (`swscale_unscaled.c` `planarCopyWrapper`, `packedCopyWrapper`).
+//! - `bgr24ToYv12Wrapper` (`rgb2rgb.c` `ff_rgb24toyv12_c`) including the
+//!   `input_rgb2yuv_table` construction from `utils.c`.
+//! - The general scaler graph (`slice.c` `initFilter`, `hscale.c` and
+//!   `vscale.c` scalar kernels, `output.c`/`input.c` conversion plumbing) for
+//!   8-bit planar YUV <-> packed RGB, gray, and 16-bit gray sources with
+//!   bilinear/bicubic/point filters, including full-chroma-interpolation
+//!   outputs and range conversion.
+//!
+//! See `tests/convert/README.md` for the oracle fixture matrix.
 
 #![forbid(unsafe_code)]
 
 pub mod convert;
+pub mod filter;
+pub mod fmt;
+pub mod general;
+pub mod hscale;
 pub mod scale;
+pub mod sws;
+pub mod unscaled;
+pub mod yuv2rgb;
 
 pub use convert::{convert_frame, sws_scale_frame, ConvertError};
-pub use scale::{bilinear_scale_plane, bicubic_scale_plane, point_scale_plane, SwsContext, SWS_AREA, SWS_BICUBIC, SWS_BILINEAR, SWS_FAST_BILINEAR, SWS_LANCZOS, SWS_POINT};
+pub use scale::{
+    SwsContext, SWS_ACCURATE_RND, SWS_AREA, SWS_BICUBIC, SWS_BICUBLIN, SWS_BILINEAR,
+    SWS_FAST_BILINEAR, SWS_FULL_CHR_H_INT, SWS_LANCZOS, SWS_POINT,
+};

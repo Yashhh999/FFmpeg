@@ -1,0 +1,475 @@
+//! Context initialisation and conversion dispatch - the scalar core of
+//! `libswscale/swscale.c` + `utils.c` (`sws_init_context`), restricted to the
+//! formats this crate implements.
+//!
+//! The dispatch order mirrors `ff_sws_init_single_context`:
+//! 1. unscaled direct converters (`ff_get_unscaled_swscale`, yuv2rgb.c),
+//! 2. otherwise the general scaler graph (hscale -> vscale -> output).
+
+use crate::fmt;
+use crate::fmt::desc;
+use crate::scale::{SwsContext, SWS_ACCURATE_RND, SWS_BICUBIC};
+use crate::unscaled::{self, SrcPlane};
+use crate::yuv2rgb::{self, Yuv2RgbTables};
+use rustmpeg_util::imgutils::{av_image_fill_linesizes, av_image_fill_plane_sizes};
+use rustmpeg_util::pixfmt::*;
+use rustmpeg_util::{AVBuffer, AVFrame};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SwsError(pub i32);
+
+/// Dither selection (subset of `SwsDither`; the CLI default is AUTO).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dither {
+    None,
+    Auto,
+    Bayer,
+}
+
+/// Output plane storage used by the converters.
+pub struct PlaneBufs {
+    pub data: [Vec<u8>; 4],
+    pub stride: [i32; 4],
+}
+
+impl PlaneBufs {
+    pub fn new(w: i32, h: i32, fmt: i32) -> Result<Self, SwsError> {
+        let stride = av_image_fill_linesizes(fmt, w).map_err(|_| SwsError(-22))?;
+        let sizes = av_image_fill_plane_sizes(fmt, h, &stride).map_err(|_| SwsError(-22))?;
+        let mut data: [Vec<u8>; 4] = Default::default();
+        for p in 0..4 {
+            if sizes[p] > 0 {
+                data[p] = vec![0u8; sizes[p] as usize];
+            }
+        }
+        Ok(Self { data, stride })
+    }
+
+    pub fn into_frame(self, w: i32, h: i32, fmt: i32) -> AVFrame {
+        let mut out = AVFrame::new();
+        out.width = w;
+        out.height = h;
+        out.format = fmt;
+        for p in 0..4 {
+            out.linesize[p] = self.stride[p];
+            if !self.data[p].is_empty() {
+                out.buf[p] = Some(AVBuffer::from_bytes(&self.data[p]));
+                out.data_offset[p] = 0;
+            }
+        }
+        out
+    }
+}
+
+/// Internal negotiated conversion state.
+#[derive(Debug, Clone)]
+pub struct Sws {
+    pub src_w: i32,
+    pub src_h: i32,
+    pub dst_w: i32,
+    pub dst_h: i32,
+    pub src_fmt: i32,
+    pub dst_fmt: i32,
+    pub flags: i32,
+    pub param: [f64; 2],
+    pub src_range: bool,
+    pub dst_range: bool,
+    pub dither: Dither,
+    pub chr_src_h_sub: i32,
+    pub chr_src_v_sub: i32,
+    pub chr_dst_h_sub: i32,
+    pub chr_dst_v_sub: i32,
+    pub chr_src_w: i32,
+    pub chr_src_h: i32,
+    pub chr_dst_w: i32,
+    pub chr_dst_h: i32,
+    pub src_bpc: i32,
+    pub dst_bpc: i32,
+    pub need_alpha: bool,
+    pub full_chr_h_int: bool,
+    pub lum_x_inc: i64,
+    pub lum_y_inc: i64,
+    pub chr_x_inc: i64,
+    pub chr_y_inc: i64,
+    pub op: Op,
+}
+
+#[derive(Debug, Clone)]
+pub enum Op {
+    /// `planarCopyWrapper`
+    CopyPlanar,
+    /// `packedCopyWrapper`
+    CopyPacked,
+    /// unscaled direct YUV -> packed RGB (`ff_yuv2rgb_get_func_ptr`)
+    Yuv2Rgb { tables: Yuv2RgbTables, yuv420: bool },
+    /// `bgr24ToYv12Wrapper`
+    Bgr24ToYv12 { rgb2yuv: unscaled::Rgb2YuvTable },
+    /// general scaler graph
+    General(Box<crate::general::GeneralCtx>),
+}
+
+fn is_planar_gray(fmt: i32) -> bool {
+    fmt::is_gray(fmt) && !fmt::is_alpha(fmt)
+}
+
+/// `handle_jpeg`: gray formats (and YUVJ) are full range.
+fn is_jpeg_range(fmt: i32) -> bool {
+    fmt::is_gray(fmt)
+        || matches!(
+            fmt,
+            AV_PIX_FMT_YUVJ420P | AV_PIX_FMT_YUVJ444P
+        )
+}
+
+fn even(v: i32) -> bool {
+    v & 1 == 0
+}
+
+impl Sws {
+    /// `sws_init_context` subset. Returns the negotiated converter.
+    pub fn init(
+        src_w: i32,
+        src_h: i32,
+        src_fmt: i32,
+        dst_w: i32,
+        dst_h: i32,
+        dst_fmt: i32,
+        flags_in: i32,
+        param: [f64; 2],
+    ) -> Result<Self, SwsError> {
+        if src_w < 1 || src_h < 1 || dst_w < 1 || dst_h < 1 {
+            return Err(SwsError(-22));
+        }
+        desc(src_fmt).ok_or(SwsError(-22))?;
+        desc(dst_fmt).ok_or(SwsError(-22))?;
+
+        let mut flags = flags_in;
+        // default scaler when none selected
+        let scaler_mask = crate::scale::SWS_SCALER_MASK;
+        if flags & scaler_mask == 0 {
+            flags |= SWS_BICUBIC;
+        } else if (flags & scaler_mask).count_ones() > 1 {
+            return Err(SwsError(-22));
+        }
+        let unscaled = src_w == dst_w && src_h == dst_h;
+
+        let (mut chr_src_h_sub, chr_src_v_sub) = fmt::chroma_sub_sample(src_fmt);
+        let (mut chr_dst_h_sub, chr_dst_v_sub) = fmt::chroma_sub_sample(dst_fmt);
+
+        // For any RGB destination with odd width (or non-subsampled input
+        // chroma), swscale forces full chroma interpolation.
+        let mut full_chr_h_int = flags & crate::scale::SWS_FULL_CHR_H_INT != 0;
+        if fmt::is_any_rgb(dst_fmt) && !full_chr_h_int {
+            if dst_w & 1 != 0 {
+                full_chr_h_int = true;
+                flags |= crate::scale::SWS_FULL_CHR_H_INT;
+            }
+            if chr_src_h_sub == 0 && chr_src_v_sub == 0 {
+                full_chr_h_int = true;
+                flags |= crate::scale::SWS_FULL_CHR_H_INT;
+            }
+        }
+        if fmt::is_any_rgb(dst_fmt) && !full_chr_h_int {
+            chr_dst_h_sub = 1;
+        }
+
+        // Drop every other pixel for chroma calculation unless the user wants
+        // full chroma input (utils.c).
+        if fmt::is_any_rgb(src_fmt)
+            && src_w & 1 == 0
+            && flags & crate::scale::SWS_FULL_CHR_H_INP == 0
+            && ((dst_w >> chr_dst_h_sub) <= (src_w >> 1)
+                || flags & crate::scale::SWS_FAST_BILINEAR != 0)
+        {
+            chr_src_h_sub = 1;
+        }
+
+        let chr_src_w = (src_w + (1 << chr_src_h_sub) - 1) >> chr_src_h_sub;
+        let chr_src_h = (src_h + (1 << chr_src_v_sub) - 1) >> chr_src_v_sub;
+        let chr_dst_w = (dst_w + (1 << chr_dst_h_sub) - 1) >> chr_dst_h_sub;
+        let chr_dst_h = (dst_h + (1 << chr_dst_v_sub) - 1) >> chr_dst_v_sub;
+
+        let src_bpc = fmt::depth(src_fmt).max(8);
+        let dst_bpc = fmt::depth(dst_fmt).max(8);
+        let need_alpha = fmt::is_alpha(src_fmt) && fmt::is_alpha(dst_fmt);
+
+        // `sws_init_context`: sws->src_range |= handle_jpeg(src_format) and
+        // the same for the destination (gray formats are JPEG/full range by
+        // convention). RGB formats then have their range forced to limited
+        // by `range_override_needed()` in sws_setColorspaceDetails.
+        let mut src_range = is_jpeg_range(src_fmt);
+        let mut dst_range = is_jpeg_range(dst_fmt);
+        if !fmt::is_yuv(src_fmt) && !fmt::is_gray(src_fmt) {
+            src_range = false;
+        }
+        if !fmt::is_yuv(dst_fmt) && !fmt::is_gray(dst_fmt) {
+            dst_range = false;
+        }
+
+        let lum_x_inc = (((src_w as i64) << 16) + (dst_w >> 1) as i64) / dst_w as i64;
+        let lum_y_inc = (((src_h as i64) << 16) + (dst_h >> 1) as i64) / dst_h as i64;
+        let chr_x_inc = (((chr_src_w as i64) << 16) + (chr_dst_w >> 1) as i64) / chr_dst_w as i64;
+        let chr_y_inc = (((chr_src_h as i64) << 16) + (chr_dst_h >> 1) as i64) / chr_dst_h as i64;
+
+        let mut ctx = Self {
+            src_w,
+            src_h,
+            dst_w,
+            dst_h,
+            src_fmt,
+            dst_fmt,
+            flags,
+            param,
+            src_range,
+            dst_range,
+            dither: Dither::Auto,
+            chr_src_h_sub,
+            chr_src_v_sub,
+            chr_dst_h_sub,
+            chr_dst_v_sub,
+            chr_src_w,
+            chr_src_h,
+            chr_dst_w,
+            chr_dst_h,
+            src_bpc,
+            dst_bpc,
+            need_alpha,
+            full_chr_h_int,
+            lum_x_inc,
+            lum_y_inc,
+            chr_x_inc,
+            chr_y_inc,
+            op: Op::CopyPlanar,
+        };
+
+        if let Some(op) = ctx.try_unscaled(unscaled) {
+            ctx.op = op;
+            return Ok(ctx);
+        }
+        let general = crate::general::GeneralCtx::init(&ctx)?;
+        ctx.op = Op::General(Box::new(general));
+        Ok(ctx)
+    }
+
+    /// `ff_get_unscaled_swscale` for the formats this crate supports.
+    fn try_unscaled(&mut self, unscaled: bool) -> Option<Op> {
+        let src_fmt = self.src_fmt;
+        let dst_fmt = self.dst_fmt;
+        let flags = self.flags;
+
+        // The unscaled converters are only eligible when the ranges match or
+        // the destination is RGB (`ff_sws_init_single_context`).
+        if !(self.src_range == self.dst_range || fmt::is_any_rgb(dst_fmt)) {
+            return None;
+        }
+
+        if !unscaled {
+            return None;
+        }
+
+        // yuv2bgr: YUV420P/YUV422P -> any RGB (even dst height, no accurate
+        // rounding, AUTO/BAYER dither).
+        if (src_fmt == AV_PIX_FMT_YUV420P || src_fmt == AV_PIX_FMT_YUV422P)
+            && fmt::is_any_rgb(dst_fmt)
+            && flags & SWS_ACCURATE_RND == 0
+            && matches!(self.dither, Dither::Bayer | Dither::Auto)
+            && even(self.dst_h)
+            && !fmt::is_alpha(src_fmt)
+        {
+            if let Some(tables) = self.try_yuv2rgb_tables() {
+                return Some(Op::Yuv2Rgb {
+                    tables,
+                    yuv420: src_fmt == AV_PIX_FMT_YUV420P,
+                });
+            }
+        }
+
+        // bgr24toYV12
+        if src_fmt == AV_PIX_FMT_BGR24
+            && dst_fmt == AV_PIX_FMT_YUV420P
+            && flags & SWS_ACCURATE_RND == 0
+            && even(self.dst_w)
+        {
+            let rgb2yuv = unscaled::fill_rgb2yuv_table(fmt::get_coefficients(fmt::SWS_CS_DEFAULT));
+            return Some(Op::Bgr24ToYv12 { rgb2yuv });
+        }
+
+        // simple copy
+        let same_sub = self.chr_dst_h_sub == self.chr_src_h_sub
+            && self.chr_dst_v_sub == self.chr_src_v_sub;
+        if src_fmt == dst_fmt
+            || (fmt::is_planar_yuv(src_fmt) && is_planar_gray(dst_fmt))
+            || (fmt::is_planar_yuv(dst_fmt) && is_planar_gray(src_fmt))
+            || (is_planar_gray(dst_fmt) && is_planar_gray(src_fmt))
+            || (fmt::is_planar_yuv(src_fmt) && fmt::is_planar_yuv(dst_fmt) && same_sub)
+        {
+            if fmt::is_packed(src_fmt) {
+                return Some(Op::CopyPacked);
+            }
+            return Some(Op::CopyPlanar);
+        }
+        None
+    }
+
+    fn try_yuv2rgb_tables(&self) -> Option<Yuv2RgbTables> {
+        let bpp = fmt::bits_per_pixel(self.dst_fmt);
+        if !matches!(bpp, 24 | 32) {
+            return None;
+        }
+        Some(yuv2rgb::yuv2rgb_c_init_tables(
+            self.dst_fmt,
+            self.src_fmt,
+            fmt::get_coefficients(fmt::SWS_CS_DEFAULT),
+            self.src_range,
+            0,
+            1 << 16,
+            1 << 16,
+        ))
+    }
+
+    /// Convert a whole frame.
+    pub fn convert(&self, src: &AVFrame) -> Result<AVFrame, SwsError> {
+        let mut planes = PlaneBufs::new(self.dst_w, self.dst_h, self.dst_fmt)?;
+        match &self.op {
+            Op::CopyPlanar => self.run_planar_copy(src, &mut planes)?,
+            Op::CopyPacked => self.run_packed_copy(src, &mut planes)?,
+            Op::Yuv2Rgb { tables, yuv420 } => {
+                self.run_yuv2rgb(src, &mut planes, tables, *yuv420)?
+            }
+            Op::Bgr24ToYv12 { rgb2yuv } => self.run_bgr24_to_yv12(src, &mut planes, rgb2yuv)?,
+            Op::General(ctx) => ctx.run(src, &mut planes)?,
+        }
+        let mut dst = planes.into_frame(self.dst_w, self.dst_h, self.dst_fmt);
+        dst.pts = src.pts;
+        dst.time_base = src.time_base;
+        dst.pkt_duration = src.pkt_duration;
+        Ok(dst)
+    }
+
+    fn run_planar_copy(&self, src: &AVFrame, dst: &mut PlaneBufs) -> Result<(), SwsError> {
+        let mut src_planes: [Option<SrcPlane<'_>>; 4] = [None, None, None, None];
+        let mut src_stride = [0i32; 4];
+        for p in 0..4 {
+            if src.buf[p].is_some() {
+                let data = src.plane(p);
+                if !data.is_empty() {
+                    src_planes[p] = Some(SrcPlane {
+                        data,
+                        stride: src.linesize[p] as i64,
+                    });
+                    src_stride[p] = src.linesize[p];
+                }
+            }
+        }
+        let [d0, d1, d2, d3] = &mut dst.data;
+        unscaled::planar_copy(
+            self.src_fmt,
+            self.dst_fmt,
+            self.src_w,
+            src_planes,
+            src_stride,
+            [d0, d1, d2, d3],
+            dst.stride,
+            0,
+            self.src_h,
+            self.src_range,
+            self.dst_range,
+        );
+        Ok(())
+    }
+
+    fn run_packed_copy(&self, src: &AVFrame, dst: &mut PlaneBufs) -> Result<(), SwsError> {
+        let sp = SrcPlane {
+            data: src.plane(0),
+            stride: src.linesize[0] as i64,
+        };
+        let linesize0 = av_image_fill_linesizes(self.src_fmt, self.src_w)
+            .map_err(|_| SwsError(-22))?[0];
+        unscaled::packed_copy(
+            self.src_w,
+            sp,
+            &mut dst.data[0],
+            dst.stride[0],
+            0,
+            self.src_h,
+            linesize0,
+        );
+        Ok(())
+    }
+
+    fn run_yuv2rgb(
+        &self,
+        src: &AVFrame,
+        dst: &mut PlaneBufs,
+        tables: &Yuv2RgbTables,
+        yuv420: bool,
+    ) -> Result<(), SwsError> {
+        let src_rows = [
+            yuv2rgb::PlaneRow {
+                data: src.plane(0),
+                stride: src.linesize[0] as i64,
+            },
+            yuv2rgb::PlaneRow {
+                data: src.plane(1),
+                stride: src.linesize[1] as i64,
+            },
+            yuv2rgb::PlaneRow {
+                data: src.plane(2),
+                stride: src.linesize[2] as i64,
+            },
+        ];
+        yuv2rgb::yuv2rgb_direct(
+            tables,
+            src_rows,
+            &mut dst.data[0],
+            dst.stride[0] as usize,
+            self.dst_w,
+            self.dst_h,
+            yuv420,
+            self.dst_fmt,
+        );
+        Ok(())
+    }
+
+    fn run_bgr24_to_yv12(
+        &self,
+        src: &AVFrame,
+        dst: &mut PlaneBufs,
+        rgb2yuv: &unscaled::Rgb2YuvTable,
+    ) -> Result<(), SwsError> {
+        let src_stride = src.linesize[0] as usize;
+        let lum_stride = dst.stride[0] as usize;
+        let chrom_stride = dst.stride[1] as usize;
+        let src_data = src.plane(0);
+        let [y, u, v, _a] = &mut dst.data;
+        unscaled::rgb24_to_yv12(
+            src_data,
+            src_stride,
+            y,
+            lum_stride,
+            u,
+            v,
+            chrom_stride,
+            self.src_w,
+            self.src_h,
+            rgb2yuv,
+        );
+        Ok(())
+    }
+}
+
+impl From<SwsContext> for Sws {
+    fn from(ctx: SwsContext) -> Self {
+        Sws::init(
+            ctx.src_w,
+            ctx.src_h,
+            ctx.src_fmt,
+            ctx.dst_w,
+            ctx.dst_h,
+            ctx.dst_fmt,
+            ctx.flags,
+            ctx.param,
+        )
+        .unwrap_or_else(|e| panic!("invalid swscale context: {}", e.0))
+    }
+}

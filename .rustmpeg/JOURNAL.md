@@ -2780,3 +2780,8 @@
 ## wave-71 - full AVOption + AVFrame (2026-12-17)
 - [DONE] opt.c -> util/src/opt.rs, frame.c -> util/src/frame.rs. 258/258 option groups from real ffmpeg help text match byte-for-byte; 108 lib tests.
 - Traps: av_opt_get refuses offset 0 (av_opt_get_int does not); llrint ties-to-even; rational fast path stores unreduced pairs; flags have their own range; VIDEO_RATE missing from read_number; opt_list filters any-bit vs defaults all-bit; array freed before the size_min check; av_frame_ref on an empty frame is EINVAL.
+
+## wave-71 - swscale scalar core (2026-12-17)
+- [DONE] hscale.c, hscale_fast_bilinear.c, swscale_unscaled.c, utils.c (initFilter) -> rustmpeg-swscale. 19 fixtures BYTE-EXACT (YUV<->RGB, full-chroma, gray, rgb24toyv12, 16-bit input, bilinear scales).
+- [PARTIAL] input.c/output.c/vscale.c/rgb2rgb.c: multi-tap vertical output differs +-1 on ~1-2% of samples; many template paths unported. Documented, left PENDING.
+- Traps: initFilter reads filter2[i*filter2Size] without +j; normalized rows can sum to 16385/4097; SWS_SCALE_AREA == SWS_BICUBIC; RGB32 mask naming is inverted and the shift is logical; only horizontal chroma subsampling is forced for RGB output; gray is full range.
