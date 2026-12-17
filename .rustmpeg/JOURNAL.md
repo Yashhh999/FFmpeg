@@ -2839,3 +2839,8 @@
 ## wave-74 - misc demuxers 4: VQF/WSD/SMJPEG (2026-12-18)
 - [DONE] vqf.c, wsddec.c, smjpeg.c+smjpegdec.c+smjpegenc.c -> formats-raw. 78 crafted/real fixtures vs ffprobe 9.1; SMJPEG muxer replay byte-identical.
 - Traps: WSD streams get time base 1/90000 and a channel mask 0 is EINVAL (count kept); WSD huge offsets truncate into a negative error; VQF carries bits across packets; ffio_read_size short reads are INVALIDDATA not EOF; SMJPEG flattens TXT chunks into key = value; the SMJPEG video header writes nb_frames = 0.
+
+## wave-74 - ASF demuxer + muxer (2026-12-18)
+- [DONE] asf.c/asf_tags.c/asfdec_f.c/asfenc.c -> new crate rustmpeg-formats-asf. 14 oracle tests; 9 fixtures + 2 asf_stream variants BYTE-IDENTICAL remux.
+- Traps: payload timestamps are ms + preroll (3100); asfdec sets only dts (compute_pkt_fields fills pts); av_dict_set swap-remove rotates metadata order; the muxer rewrites the header at trailer (patch_header) while asf_stream patches inline; guess_pkt_duration must run before asfenc.
+- Limits: asfcrypt DRM unsupported (no DES/RC4), WM/Picture not surfaced, no parser layer.

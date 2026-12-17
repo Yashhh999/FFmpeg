@@ -41,6 +41,7 @@ members = [
     "crates/rustmpeg-formats-flv",
     "crates/rustmpeg-formats-mpegps",
     "crates/rustmpeg-formats-nut",
+    "crates/rustmpeg-formats-asf",
 ]
 
 [workspace.package]

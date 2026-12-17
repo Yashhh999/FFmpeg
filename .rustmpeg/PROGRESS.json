@@ -22037,19 +22037,19 @@
    "c_file": "libavformat/asf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-asf/src/asf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: ASF/WMV/WMA container (new crate rustmpeg-formats-asf): header objects, packets with preroll, simple index + seek, codecpar via riff tables, metadata (MULTIKEY|DEDUP ordering), language tables; muxer with header rewrite at trailer (patch_header), markers, stream variant; asf_stream inline chunk patching. Oracle: 9 fixtures (wmv2+wmav2/wmav1/wmv1, mp3, aac, metadata, 2s, multi-stream with languages, fragmented) all remux BYTE-IDENTICAL to ffmpeg 9.1, plus asf_stream variants. Limits: asfcrypt DRM unsupported, WM/Picture not surfaced, no parser layer. Traps: payload timestamps are ms+preroll; asfdec sets only dts; av_dict_set swap-remove rotates metadata order; guess_pkt_duration must run before asfenc."
   },
   {
    "c_file": "libavformat/asf_tags.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-asf/src/guid.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: ASF/WMV/WMA container (new crate rustmpeg-formats-asf): header objects, packets with preroll, simple index + seek, codecpar via riff tables, metadata (MULTIKEY|DEDUP ordering), language tables; muxer with header rewrite at trailer (patch_header), markers, stream variant; asf_stream inline chunk patching. Oracle: 9 fixtures (wmv2+wmav2/wmav1/wmv1, mp3, aac, metadata, 2s, multi-stream with languages, fragmented) all remux BYTE-IDENTICAL to ffmpeg 9.1, plus asf_stream variants. Limits: asfcrypt DRM unsupported, WM/Picture not surfaced, no parser layer. Traps: payload timestamps are ms+preroll; asfdec sets only dts; av_dict_set swap-remove rotates metadata order; guess_pkt_duration must run before asfenc."
   },
   {
    "c_file": "libavformat/asfcrypt.c",
@@ -22064,19 +22064,19 @@
    "c_file": "libavformat/asfdec_f.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-asf/src/asfdec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: ASF/WMV/WMA container (new crate rustmpeg-formats-asf): header objects, packets with preroll, simple index + seek, codecpar via riff tables, metadata (MULTIKEY|DEDUP ordering), language tables; muxer with header rewrite at trailer (patch_header), markers, stream variant; asf_stream inline chunk patching. Oracle: 9 fixtures (wmv2+wmav2/wmav1/wmv1, mp3, aac, metadata, 2s, multi-stream with languages, fragmented) all remux BYTE-IDENTICAL to ffmpeg 9.1, plus asf_stream variants. Limits: asfcrypt DRM unsupported, WM/Picture not surfaced, no parser layer. Traps: payload timestamps are ms+preroll; asfdec sets only dts; av_dict_set swap-remove rotates metadata order; guess_pkt_duration must run before asfenc."
   },
   {
    "c_file": "libavformat/asfenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-asf/src/asfenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-74: ASF/WMV/WMA container (new crate rustmpeg-formats-asf): header objects, packets with preroll, simple index + seek, codecpar via riff tables, metadata (MULTIKEY|DEDUP ordering), language tables; muxer with header rewrite at trailer (patch_header), markers, stream variant; asf_stream inline chunk patching. Oracle: 9 fixtures (wmv2+wmav2/wmav1/wmv1, mp3, aac, metadata, 2s, multi-stream with languages, fragmented) all remux BYTE-IDENTICAL to ffmpeg 9.1, plus asf_stream variants. Limits: asfcrypt DRM unsupported, WM/Picture not surfaced, no parser layer. Traps: payload timestamps are ms+preroll; asfdec sets only dts; av_dict_set swap-remove rotates metadata order; guess_pkt_duration must run before asfenc."
   },
   {
    "c_file": "libavformat/assdec.c",

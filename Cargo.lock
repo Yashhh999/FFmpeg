@@ -141,6 +141,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustmpeg-formats-asf"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-codecs-audio",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
 name = "rustmpeg-formats-au"
 version = "0.1.0"
 dependencies = [
@@ -247,6 +257,7 @@ version = "0.1.0"
 dependencies = [
  "rustmpeg-bitstream",
  "rustmpeg-codec-core",
+ "rustmpeg-codecs-audio",
  "rustmpeg-format-core",
  "rustmpeg-util",
 ]
@@ -265,6 +276,16 @@ name = "rustmpeg-formats-mpegts"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-codec-core",
+ "rustmpeg-format-core",
+ "rustmpeg-util",
+]
+
+[[package]]
+name = "rustmpeg-formats-mxf"
+version = "0.1.0"
+dependencies = [
+ "rustmpeg-codec-core",
+ "rustmpeg-codecs-audio",
  "rustmpeg-format-core",
  "rustmpeg-util",
 ]
