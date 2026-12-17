@@ -2867,3 +2867,7 @@
 - 52 fixtures now BYTE-EXACT (33 added): multi-tap vertical, same-size RGB<->YUV, packed YUV/NV12 input, alpha YUVA, high-depth/BE, 16-bit intermediates.
 - Root cause of the +-1: C ROUNDED_DIV is sign-aware; the port used (a+b/2)/b. Also fixed 16-bit row byte lengths, 16-bit range conversion, 8->19-bit hscale selection, YUVA alpha.
 - Remaining: same-size bit-depth/planarize conversions (swscale_unscaled), packed YUV output, 16-bit packed RGB input.
+
+## wave-76 - filter batch 24: maskedthreshold/phase/pseudocolor/selectivecolor/weave (2026-12-18)
+- [DONE] 5 filters -> filters24.rs. 5 oracle tests byte-exact (80 output streams).
+- Traps: phase mode reassignment lives in the analysis else branch and its int accumulator wraps; pseudocolor positional shorthand starts at c0; weave vs doubleweave differ in prev-frame lifetime; Windows case-insensitive fixture names.

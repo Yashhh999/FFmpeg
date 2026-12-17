@@ -19724,10 +19724,10 @@
    "c_file": "libavfilter/vf_maskedthreshold.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters24.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-76: maskedthreshold (filters24.rs): threshold 0..65535, planes 0..15, mode abs/diff; pairs source/reference by index (sync=1). 8-bit paths. 12 oracle cases byte-exact."
   },
   {
    "c_file": "libavfilter/vf_maskfun.c",
@@ -20093,10 +20093,10 @@
    "c_file": "libavfilter/vf_phase.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters24.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-76: phase (filters24.rs): all 9 modes p t b T B u U a A; the C mode reassignment is inside the analysis else branch; inner loop advances by linesize per row; 8-bit accumulator wraps as C int. 16 oracle cases byte-exact."
   },
   {
    "c_file": "libavfilter/vf_photosensitivity.c",
@@ -20165,10 +20165,10 @@
    "c_file": "libavfilter/vf_pseudocolor.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters24.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-76: pseudocolor (filters24.rs): c0..c3 expressions (11 vars), index 0..3, 21 presets, opacity; LUT built via rustmpeg-util av_expr; all 65536 entries evaluated even at 8-bit; positional shorthand starts at c0 (so preset= is required). 31 oracle cases byte-exact."
   },
   {
    "c_file": "libavfilter/vf_psnr.c",
@@ -20390,10 +20390,10 @@
    "c_file": "libavfilter/vf_selectivecolor.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters24.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-76: selectivecolor (filters24.rs): correction_method absolute/relative, 9 range strings with sscanf semantics (option floats use av_strtod), psfile, five scale functions, RGB/CMYK classes. 10 oracle cases byte-exact incl. a real PS file."
   },
   {
    "c_file": "libavfilter/vf_separatefields.c",
@@ -20984,10 +20984,10 @@
    "c_file": "libavfilter/vf_weave.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters24.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-76: weave/doubleweave (filters24.rs): first_field top/bottom; weave consumes pairs, doubleweave alternates on frame_count_out before the frame; odd heights drop compensation rows on chroma. 11 oracle cases byte-exact."
   },
   {
    "c_file": "libavfilter/vf_xbr.c",

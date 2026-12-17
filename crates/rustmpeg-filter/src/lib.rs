@@ -28,6 +28,7 @@ pub mod filters20;
 pub mod filters21;
 pub mod filters22;
 pub mod filters23;
+pub mod filters24;
 pub mod graph;
 
 pub use filters::{create_filter, AresampleFilter, FormatFilter, NullFilter, ScaleFilter};
