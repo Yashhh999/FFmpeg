@@ -2693,3 +2693,7 @@
 ## wave-66 - MP2 encoder + MACE + IMC (2026-12-17)
 - [DONE] mpegaudioenc.c -> mp2enc.rs (7/7 byte-identical), mace.c -> mace.rs (4/4 sample-exact), imc.c -> imc.rs (full FATE sample bit-exact f32).
 - Traps: ff_vector_fmul_window_c advances win/src by len and writes the second half reversed; MP2 padding is a fractional accumulator with a padded final frame; mixed f32/f64 C expressions; MACE wraps in i16.
+
+## wave-66 - CAVS decoder (2026-12-17)
+- [DONE] cavsdec.c/cavs.c/cavsdata.c/cavs_parser.c/cavsdsp.c -> codecs-video/src/cavs.rs + cavs_tables.rs. FATE sample 170/170 frames pixel-exact (I/P/B, B-direct, B-symmetric, DPB reorder).
+- Traps: table generators must evaluate enums/macros; luma_scan[1]=8 is set in init; mv[7]/mv[19] init to un_mv; prediction uses un-deblocked borders saved before filtering; DPB swap order; set_mvs relies on C fallthrough.

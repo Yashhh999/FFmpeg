@@ -3380,10 +3380,10 @@
    "c_file": "libavcodec/cavs.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cavs.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: CAVS (AVS1-P2 JiZhun) decoder (cavs.rs + cavs_tables.rs): arithmetic decoding, I/P/B incl. B-direct and B-symmetric, intra/inter MC, qpel, IDCT, deblocking with pre-deblock borders, DPB with low_delay reordering; JiZhun profile only (AVS+ PATCHWELCOME), always yuv420p. Oracle: FATE cavs.mpg (720x576) 170/170 output frames pixel-exact vs ffmpeg 9.1; 4-frame prefix embedded + parser/truncation/garbage tests. Traps: non-evaluated enum tables (mv_scan), luma_scan[1]=8 set in init, mv[7]/mv[19] un_mv init, filter advance quirks, DPB swap order, set_mvs C fallthrough."
   },
   {
    "c_file": "libavcodec/cavs_aec.c",
@@ -3398,37 +3398,37 @@
    "c_file": "libavcodec/cavs_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cavs.rs (CavsParser)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: CAVS (AVS1-P2 JiZhun) decoder (cavs.rs + cavs_tables.rs): arithmetic decoding, I/P/B incl. B-direct and B-symmetric, intra/inter MC, qpel, IDCT, deblocking with pre-deblock borders, DPB with low_delay reordering; JiZhun profile only (AVS+ PATCHWELCOME), always yuv420p. Oracle: FATE cavs.mpg (720x576) 170/170 output frames pixel-exact vs ffmpeg 9.1; 4-frame prefix embedded + parser/truncation/garbage tests. Traps: non-evaluated enum tables (mv_scan), luma_scan[1]=8 set in init, mv[7]/mv[19] un_mv init, filter advance quirks, DPB swap order, set_mvs C fallthrough."
   },
   {
    "c_file": "libavcodec/cavsdata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cavs_tables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: CAVS (AVS1-P2 JiZhun) decoder (cavs.rs + cavs_tables.rs): arithmetic decoding, I/P/B incl. B-direct and B-symmetric, intra/inter MC, qpel, IDCT, deblocking with pre-deblock borders, DPB with low_delay reordering; JiZhun profile only (AVS+ PATCHWELCOME), always yuv420p. Oracle: FATE cavs.mpg (720x576) 170/170 output frames pixel-exact vs ffmpeg 9.1; 4-frame prefix embedded + parser/truncation/garbage tests. Traps: non-evaluated enum tables (mv_scan), luma_scan[1]=8 set in init, mv[7]/mv[19] un_mv init, filter advance quirks, DPB swap order, set_mvs C fallthrough."
   },
   {
    "c_file": "libavcodec/cavsdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cavs.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: CAVS (AVS1-P2 JiZhun) decoder (cavs.rs + cavs_tables.rs): arithmetic decoding, I/P/B incl. B-direct and B-symmetric, intra/inter MC, qpel, IDCT, deblocking with pre-deblock borders, DPB with low_delay reordering; JiZhun profile only (AVS+ PATCHWELCOME), always yuv420p. Oracle: FATE cavs.mpg (720x576) 170/170 output frames pixel-exact vs ffmpeg 9.1; 4-frame prefix embedded + parser/truncation/garbage tests. Traps: non-evaluated enum tables (mv_scan), luma_scan[1]=8 set in init, mv[7]/mv[19] un_mv init, filter advance quirks, DPB swap order, set_mvs C fallthrough."
   },
   {
    "c_file": "libavcodec/cavsdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cavs.rs (scalar DSP)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-66: CAVS (AVS1-P2 JiZhun) decoder (cavs.rs + cavs_tables.rs): arithmetic decoding, I/P/B incl. B-direct and B-symmetric, intra/inter MC, qpel, IDCT, deblocking with pre-deblock borders, DPB with low_delay reordering; JiZhun profile only (AVS+ PATCHWELCOME), always yuv420p. Oracle: FATE cavs.mpg (720x576) 170/170 output frames pixel-exact vs ffmpeg 9.1; 4-frame prefix embedded + parser/truncation/garbage tests. Traps: non-evaluated enum tables (mv_scan), luma_scan[1]=8 set in init, mv[7]/mv[19] un_mv init, filter advance quirks, DPB swap order, set_mvs C fallthrough."
   },
   {
    "c_file": "libavcodec/cbrt_data.c",
