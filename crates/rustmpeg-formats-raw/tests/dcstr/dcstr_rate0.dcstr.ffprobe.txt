@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+dcstr_rate0.bin: Invalid data found when processing input

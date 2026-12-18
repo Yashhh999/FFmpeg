@@ -11,7 +11,7 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::AVFormatContext;
-use rustmpeg_util::{av_rescale_rnd_raw, pkt_flag, AvRounding, AVERROR_EOF, AVPacket};
+use rustmpeg_util::{AVERROR_EOF, AVPacket, AvRounding, av_rescale_rnd_raw, pkt_flag};
 
 /// `SANE_CHUNK_SIZE` (utils.c).
 const SANE_CHUNK_SIZE: i32 = 50_000_000;
@@ -31,14 +31,12 @@ pub struct PcmState {
 #[must_use]
 pub fn exact_bits_per_sample(codec_id: i32) -> i32 {
     match codec_id {
-        AV_CODEC_ID_PCM_S8
-        | AV_CODEC_ID_PCM_U8
-        | AV_CODEC_ID_PCM_ALAW
-        | AV_CODEC_ID_PCM_MULAW => 8,
+        AV_CODEC_ID_PCM_S8 | AV_CODEC_ID_PCM_U8 | AV_CODEC_ID_PCM_ALAW | AV_CODEC_ID_PCM_MULAW => 8,
         AV_CODEC_ID_PCM_S16BE
         | AV_CODEC_ID_PCM_S16LE
         | AV_CODEC_ID_PCM_U16BE
         | AV_CODEC_ID_PCM_U16LE => 16,
+        AV_CODEC_ID_DERF_DPCM | AV_CODEC_ID_WADY_DPCM => 8,
         AV_CODEC_ID_PCM_S24BE
         | AV_CODEC_ID_PCM_S24LE
         | AV_CODEC_ID_PCM_U24BE
@@ -62,7 +60,10 @@ pub fn exact_bits_per_sample(codec_id: i32) -> i32 {
 #[must_use]
 pub fn bits_per_sample(codec_id: i32) -> i32 {
     match codec_id {
-        AV_CODEC_ID_ADPCM_IMA_WAV | AV_CODEC_ID_ADPCM_MS | AV_CODEC_ID_ADPCM_IMA_QT => 4,
+        AV_CODEC_ID_ADPCM_IMA_WAV
+        | AV_CODEC_ID_ADPCM_MS
+        | AV_CODEC_ID_ADPCM_IMA_QT
+        | AV_CODEC_ID_ADPCM_AICA => 4,
         _ => exact_bits_per_sample(codec_id),
     }
 }
@@ -88,11 +89,14 @@ pub fn pcm_default_packet_size(par: &AVCodecParameters) -> i64 {
     let mut bitrate = par.bit_rate;
 
     // Don't trust the codecpar bitrate if we can calculate it ourselves.
-    if bits > 0 && par.sample_rate > 0 && par.ch_layout.nb_channels > 0
+    if bits > 0
+        && par.sample_rate > 0
+        && par.ch_layout.nb_channels > 0
         && i64::from(par.sample_rate) * i64::from(par.ch_layout.nb_channels)
             < i64::MAX / i64::from(bits)
     {
-        bitrate = i64::from(bits) * i64::from(par.sample_rate) * i64::from(par.ch_layout.nb_channels);
+        bitrate =
+            i64::from(bits) * i64::from(par.sample_rate) * i64::from(par.ch_layout.nb_channels);
     }
 
     let nb_samples = if bitrate > 0 {
@@ -191,10 +195,7 @@ pub fn av_get_packet(io: &mut dyn AvioRead, size: i32) -> Result<AVPacket, i32> 
 }
 
 /// `ff_pcm_read_packet` (libavformat/pcm.c), literal port.
-pub fn pcm_read_packet(
-    ctx: &AVFormatContext,
-    io: &mut dyn AvioRead,
-) -> Result<AVPacket, i32> {
+pub fn pcm_read_packet(ctx: &AVFormatContext, io: &mut dyn AvioRead) -> Result<AVPacket, i32> {
     let Some(st) = ctx.streams.first() else {
         return Err(-22);
     };
@@ -263,11 +264,7 @@ pub fn pcm_read_seek(
     let pos = scaled * i64::from(block_align);
 
     // ffstream(st)->cur_dts = av_rescale(pos, tb.den, byte_rate * tb.num);
-    state.pts = rustmpeg_util::av_rescale(
-        pos,
-        tb_den,
-        byte_rate.wrapping_mul(tb_num),
-    );
+    state.pts = rustmpeg_util::av_rescale(pos, tb_den, byte_rate.wrapping_mul(tb_num));
     io.avio_seek(pos + state.data_offset, 0)?;
     Ok(())
 }

@@ -19,6 +19,8 @@
 //!
 //! More small demuxers: Metal Gear Solid: The Twin Snakes (MGSTS), Eurocom
 //! MUSX, Renderware TeXture Dictionary (TXD) and Konami PS2 MTAF.
+//!
+//! WADY (Marble), Sega DC STR and MIDI Sample Dump Standard (SDS) demuxers.
 
 #![forbid(unsafe_code)]
 
@@ -28,6 +30,7 @@ pub mod ast;
 pub mod bfi;
 pub mod bmv;
 pub mod brstm;
+pub mod dcstr;
 pub mod dfa;
 pub mod filmstrip;
 pub mod fourxm;
@@ -52,6 +55,7 @@ pub mod ppm;
 pub mod pvf;
 pub mod rawvideo;
 pub mod rso;
+pub mod sds;
 pub mod sdx;
 pub mod sol;
 pub mod sox;
@@ -63,6 +67,7 @@ pub mod tmv;
 pub mod txd;
 pub mod vag;
 pub mod vqf;
+pub mod wady;
 pub mod xa;
 pub mod xvag;
 pub mod wavarc;
@@ -78,6 +83,7 @@ pub use ast::{AstDemuxer, AstMuxer};
 pub use bfi::BfiDemuxer;
 pub use bmv::BmvDemuxer;
 pub use brstm::BrstmDemuxer;
+pub use dcstr::DcstrDemuxer;
 pub use dfa::DfaDemuxer;
 pub use filmstrip::{FilmstripDemuxer, FilmstripMuxer};
 pub use fourxm::FourxmDemuxer;
@@ -99,6 +105,7 @@ pub use nistsphere::NistsphereDemuxer;
 pub use oma::OmaDemuxer;
 pub use pvf::PvfDemuxer;
 pub use rso::{RsoDemuxer, RsoMuxer};
+pub use sds::SdsDemuxer;
 pub use sdx::SdxDemuxer;
 pub use sol::SolDemuxer;
 pub use sox::{SoxDemuxer, SoxMuxer};
@@ -112,6 +119,7 @@ pub use vag::VagDemuxer;
 pub use vqf::VqfDemuxer;
 pub use xa::XaDemuxer;
 pub use xvag::XvagDemuxer;
+pub use wady::WadyDemuxer;
 pub use wavarc::WavArcDemuxer;
 pub use westwood_aud::{WsaudDemuxer, WsaudMuxer};
 pub use wsd::WsdDemuxer;

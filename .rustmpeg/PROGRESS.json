@@ -22622,10 +22622,10 @@
    "c_file": "libavformat/dcstr.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/dcstr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: Sega DC STR demuxer (formats-raw/src/dcstr.rs): marker at offset 213 (needs >=224 probe bytes), channels multiplied by the last field, block_align = align*channels, only codecs 4/16 supported (PATCHWELCOME otherwise), av_get_packet keeps CORRUPT on the partial tail. 9 crafted fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/demux.c",
@@ -26015,10 +26015,10 @@
    "c_file": "libavformat/sdsdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sds.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: MIDI SDS demuxer (formats-raw/src/sds.rs): bit depth selects 2/3/4-byte expansion and 240/160/120 packet size, 7-bit packed period (0 = 16000 Hz), duration from file size; the avio_feof latch makes a file ending on a packet boundary return INVALIDDATA (explicit eof_reached flag cleared by seeks); unsigned wrapping in byte2_read. 9 crafted fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/sdxdec.c",
@@ -27059,10 +27059,10 @@
    "c_file": "libavformat/wady.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/wady.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: WADY demuxer (formats-raw/src/wady.rs): probe checks magic/extradata/channels/rate but read_header checks none (forced demux works on bad magic); packet size from av_get_bits_per_sample(WADY_DPCM)=8; ff_pcm_read_packet clears CORRUPT on short reads. No muxer upstream; 9 crafted fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/wavarc.c",

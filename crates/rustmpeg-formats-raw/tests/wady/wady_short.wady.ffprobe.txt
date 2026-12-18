@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[wady @ 000002792cf32f00] Failed to read extradata of size 1
+wady_short.bin: Invalid data found when processing input

@@ -3020,3 +3020,7 @@
 ## wave-91 - audio codecs batch 6: PCM Blu-ray (+PAMF), PCM DVD, S302M encoder (2026-12-18)
 - [DONE] pcm-bluray.c, pcm-dvd.c, s302menc.c -> codecs-audio. 20 oracle tests, all byte-exact.
 - Traps: av_channel_layout_default picks the first table entry per count (3 -> 2.1, 5 -> 5.0(back)); Blu-ray pads even channels and reorders LFE last; DVD packets can end mid-block; S302M VUCF framing is stateful.
+
+## wave-91 - misc formats 12: WADY/DCSTR/SDS (2026-12-18)
+- [DONE] wady.c, dcstr.c, sdsdec.c -> formats-raw. 27 crafted fixtures vs ffprobe 9.1 (3 tests), payload md5-checked.
+- Traps: WADY read_header validates nothing; DCSTR marker at 213 and block_align = align*channels; SDS has an avio_feof latch (file ending on a packet boundary is INVALIDDATA) and unsigned wrapping in byte2_read.

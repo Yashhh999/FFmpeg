@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+sds_bad_depth.bin: Invalid data found when processing input

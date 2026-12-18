@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[dcstr @ 000001ff6d644d80] invalid number of channels 2 x 0
+dcstr_mult0.bin: Invalid data found when processing input
