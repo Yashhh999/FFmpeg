@@ -3056,10 +3056,10 @@
    "c_file": "libavcodec/bsf/jpegapp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpegapp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-126: jpegapp BSF (jpegapp.rs JpegAppFilter): APP0 is replaced only when bytes 2-3 after SOI are exactly FF E0 (a fill byte keeps the old APP0); sidecar read errors are sticky, packet errors are not; one record per packet in order; binary AVOption is a hex string on the CLI. 7 CLI cases byte-identical + trait roundtrip."
   },
   {
    "c_file": "libavcodec/bsf/lcevc_merge.c",
@@ -5360,10 +5360,10 @@
    "c_file": "libavcodec/flashsvenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/flashsv_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-126: FlashSV encoder (flashsv_enc.rs): 64x64 bottom-up blocks, 4/12/4/12-bit header, prediction, GOP/keyframe logic. At compression_level 0 all 4 packets BYTE-IDENTICAL; at default level the header/prediction/inflated blocks are identical (only zlib entropy differs - no deflate compressor exists in the workspace). Traps: copy_region_enc uses dx as the bottom-up row and dy as x; prev stride differs; blocks v-major; I_frame recomputed after encoding."
   },
   {
    "c_file": "libavcodec/flicvideo.c",
@@ -6764,10 +6764,10 @@
    "c_file": "libavcodec/jfdctfst.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jfdctfst.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-126: AAN FDCT (jfdctfst.rs): ff_fdct_ifast and _248 - 256 blocks x both functions exactly match the upstream C compiled with gcc -O2 -fwrapv. Every store truncates to int16; MULTIPLY descales immediately; DC gain 64; overflow wraps."
   },
   {
    "c_file": "libavcodec/jfdctint.c",
@@ -6899,10 +6899,10 @@
    "c_file": "libavcodec/jpegxl_parse.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpegxl_parse.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-126: JPEG XL codestream header parser (jpegxl_parse.rs): width/height/coded size/bit depth/alpha/gray match ffprobe (libjxl) for 7 streams; collect matches jxlc, split jxlp, size-0 and short buffers; never panics. Traps: LE bitstream (get_bits1 is LSB-first); int->unsigned comparisons mean get_bits_left() < name_len never errors when negative; jxlp position accounting omits the 4-byte partial index."
   },
   {
    "c_file": "libavcodec/jpegxl_parser.c",

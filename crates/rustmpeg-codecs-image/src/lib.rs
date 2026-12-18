@@ -67,6 +67,10 @@ pub mod lzwenc;
 
 pub mod faxcompr;
 pub mod jfdctint;
+pub mod jfdctfst;
+pub mod jpegapp;
+pub mod jpegxl_parse;
+pub mod flashsv_enc;
 pub mod scpr;
 pub mod scpr3;
 pub mod rw2;
@@ -143,6 +147,12 @@ pub use cri::CriDecoder;
 pub use mss4::Mss4Decoder;
 pub use scpr::ScprDecoder;
 pub use rw2::Rw2Decoder;
+pub use flashsv_enc::FlashSvEncoder;
+pub use jfdctfst::{ff_fdct_ifast, ff_fdct_ifast248};
+pub use jpegapp::JpegAppFilter;
+pub use jpegxl_parse::{
+    ff_jpegxl_collect_codestream_header, ff_jpegxl_parse_codestream_header, JxlMetadata,
+};
 pub use dxvenc::DxvEncoder;
 pub use hapenc::HapEncoder;
 pub use lzwenc::{LzwEncoder, LzwMode};

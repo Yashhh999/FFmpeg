@@ -3262,3 +3262,7 @@
 ## wave-125b - misc formats 27: ADP/DFPWM/RL2 (2026-12-19)
 - [DONE] adp.c, dfpwmdec.c, rl2.c -> formats-raw. 14 fixtures vs ffprobe 9.1 (7 tests).
 - Traps: ADP probe is a strict 32-byte repetition heuristic with no magic and its short tail stays CORRUPT; DFPWM has no probe; RL2 timestamps come from index entries with ff_add_index_entry overwrite semantics.
+
+## wave-126 - image codecs batch 15: jpegapp BSF/FlashSV enc/FDCT/JPEG XL parser (2026-12-19)
+- [DONE] bsf/jpegapp.c, flashsvenc.c, jfdctfst.c, jpegxl_parse.c -> codecs-image. 17 oracle tests.
+- Traps: APP0 replaced only for exact FF E0 after SOI; FlashSV copy_region_enc swaps dx/dy meanings and recomputes I_frame; FDCT stores truncate to int16 and wrap; JPEG XL is an LE bitstream with int->unsigned comparison quirks.
