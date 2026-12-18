@@ -1,0 +1,1 @@
+codec=cdtoons source=handcrafted geometry=320x160 packets=6 frames=6

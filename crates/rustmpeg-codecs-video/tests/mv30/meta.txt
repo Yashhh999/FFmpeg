@@ -1,0 +1,1 @@
+codec=mv30 source=samples.ffmpeg.org/V-codecs/mv30.avi (first 8 packets) geometry=320x240 packets=8 frames=8

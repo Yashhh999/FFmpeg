@@ -1,0 +1,1 @@
+codec=prosumer container=AVI/BT20 source=handcrafted geometry=32x16 packets=6 frames=6
