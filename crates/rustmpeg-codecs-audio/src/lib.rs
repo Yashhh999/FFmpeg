@@ -91,6 +91,9 @@ pub mod qdm2_tables;
 pub mod shorten;
 pub mod g726;
 pub mod pcm;
+pub mod pcm_bluray;
+pub mod pcm_dvd;
+pub mod s302menc;
 pub mod speex;
 pub mod speex_tables;
 pub mod aacenc;
@@ -119,6 +122,9 @@ pub mod rka;
 pub mod qdmc;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
+pub use pcm_bluray::{PcmBlurayDecoder, PcmPamfDecoder};
+pub use pcm_dvd::PcmDvdDecoder;
+pub use s302menc::S302mEncoder;
 
 pub use adpcm::{AdpcmDecoder, AdpcmEncoder};
 pub use adx::AdxDecoder;

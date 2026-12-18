@@ -3016,3 +3016,7 @@
 ## wave-91 - video codecs batch 4: EACMV/TrueMotion2RT/EATGV/EATGQ (2026-12-18)
 - [DONE] eacmv.c, truemotion2rt.c, eatgv.c, eatgq.c (+eaidct) -> codecs-video. 5 oracle tests; embedded prefixes pixel-exact.
 - Traps: EATGV/EATGQ are LE bitstream readers; the EA IDCT has its own constants and a transposed column pass with block[0] += 4; EATGQ mixes unchecked header accessors with checked block reads.
+
+## wave-91 - audio codecs batch 6: PCM Blu-ray (+PAMF), PCM DVD, S302M encoder (2026-12-18)
+- [DONE] pcm-bluray.c, pcm-dvd.c, s302menc.c -> codecs-audio. 20 oracle tests, all byte-exact.
+- Traps: av_channel_layout_default picks the first table entry per count (3 -> 2.1, 5 -> 5.0(back)); Blu-ray pads even channels and reorders LFE last; DVD packets can end mid-block; S302M VUCF framing is stateful.

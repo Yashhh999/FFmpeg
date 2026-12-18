@@ -10220,10 +10220,10 @@
    "c_file": "libavcodec/pcm-bluray.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/pcm_bluray.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: PCM Blu-ray decoder (pcm_bluray.rs, plus PcmPamfDecoder from the same file): 16/24-bit, mono/stereo/5.0/5.1/2-2/7.1 vectors byte-exact vs ffmpeg 9.1 (real encoder). Blu-ray stores an even channel count (mono/5.0 pad a channel; LFE written last, sides/backs swapped). 20-bit sources rejected like upstream. Limits: PAMF parameter validation unit-tested only (no container sample)."
   },
   {
    "c_file": "libavcodec/pcm-blurayenc.c",
@@ -10238,10 +10238,10 @@
    "c_file": "libavcodec/pcm-dvd.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/pcm_dvd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: PCM DVD decoder (pcm_dvd.rs): 16-bit stereo and 24-bit mono/5.1/8ch vectors plus a 0.25 s FATE prefix byte-exact. Packets may end mid-block - leftovers carry over and a packet can yield no frame; 20-bit groups differ mono vs multi-channel. Limit: the 20-bit decode path is ported but not oracle-covered (no 20-bit encoder/sample)."
   },
   {
    "c_file": "libavcodec/pcm-dvda.c",
@@ -12074,10 +12074,10 @@
    "c_file": "libavcodec/s302menc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/s302menc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: SMPTE 302M encoder (s302menc.rs): 16-bit stereo/5.1 and 24-bit stereo packets BYTE-IDENTICAL; 20-bit re-encode of an oracle-decoded FATE vector byte-identical; round-trips through our decoder. Traps: VUCF framing bit every 192 samples (stateful across packets), hard-coded 48000 bit rate, unchecked bytestream reads rely on zero padding."
   },
   {
    "c_file": "libavcodec/samidec.c",
