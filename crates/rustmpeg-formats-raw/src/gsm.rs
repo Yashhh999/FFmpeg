@@ -12,8 +12,8 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::AvioRead;
-use rustmpeg_format_core::context::{InputFormat, AVFormatContext};
-use rustmpeg_util::{av_reduce, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
+use rustmpeg_util::{AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce};
 
 /// `GSM_BLOCK_SIZE` (bytes per frame).
 const GSM_BLOCK_SIZE: usize = 33;
@@ -93,12 +93,19 @@ impl InputFormat for GsmDemuxer {
         "raw GSM"
     }
 
-    fn read_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioRead) -> Result<(), i32> {
+    fn read_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioRead,
+    ) -> Result<(), i32> {
         let st = ctx.new_stream();
         st.codecpar.codec_type = AVMEDIA_TYPE_AUDIO;
         st.codecpar.codec_id = AV_CODEC_ID_GSM;
         // AV_CHANNEL_LAYOUT_MONO
-        st.codecpar.ch_layout = ChannelLayout { mask: 0x4, nb_channels: 1 };
+        st.codecpar.ch_layout = ChannelLayout {
+            mask: 0x4,
+            nb_channels: 1,
+        };
         st.codecpar.sample_rate = self.sample_rate;
         // int arithmetic upstream: ((33 * 8) * sample_rate) / 160, wrapping
         // like C for sample rates near the option maximum.
@@ -108,8 +115,11 @@ impl InputFormat for GsmDemuxer {
             / GSM_BLOCK_SAMPLES as i32;
         st.codecpar.bit_rate = i64::from(bit_rate);
         // avpriv_set_pts_info(st, 64, GSM_BLOCK_SAMPLES, GSM_SAMPLE_RATE)
-        let (num, den, _exact) =
-            av_reduce(GSM_BLOCK_SAMPLES, i64::from(GSM_SAMPLE_RATE), i64::from(i32::MAX));
+        let (num, den, _exact) = av_reduce(
+            GSM_BLOCK_SAMPLES,
+            i64::from(GSM_SAMPLE_RATE),
+            i64::from(i32::MAX),
+        );
         if num > 0 && den > 0 {
             st.time_base = AVRational::new(num, den);
         }
@@ -136,7 +146,11 @@ impl InputFormat for GsmDemuxer {
         if size < GSM_BLOCK_SIZE {
             // av_get_packet() returns AVERROR_EOF when nothing was read and
             // the partial size otherwise; gsm_read_packet maps both.
-            return Err(if size == 0 { AVERROR_EOF } else { AVERROR_INVALIDDATA });
+            return Err(if size == 0 {
+                AVERROR_EOF
+            } else {
+                AVERROR_INVALIDDATA
+            });
         }
         let mut pkt = AVPacket::new(&data);
         pkt.pos = pos;

@@ -23,12 +23,10 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
-use rustmpeg_util::{av_reduce, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational, av_reduce};
 
-use crate::muxio::{wb16, AvioWriteSeek};
-use crate::pcm::{
-    bits_per_sample, pcm_read_packet, pcm_read_seek, PcmState,
-};
+use crate::muxio::{AvioWriteSeek, wb16};
+use crate::pcm::{PcmState, bits_per_sample, pcm_read_packet, pcm_read_seek};
 
 /// `RSO_HEADER_SIZE` (rso.h).
 pub const RSO_HEADER_SIZE: i64 = 8;
@@ -69,7 +67,13 @@ pub fn codec_get_tag(id: i32) -> u32 {
 
 /// `ff_toupper4` (riff.c): ASCII uppercase of the four tag bytes.
 fn toupper4(tag: u32) -> u32 {
-    let up = |b: u32| if (b'a' as u32..=b'z' as u32).contains(&b) { b - 32 } else { b };
+    let up = |b: u32| {
+        if (b'a' as u32..=b'z' as u32).contains(&b) {
+            b - 32
+        } else {
+            b
+        }
+    };
     up(tag & 0xff)
         | (up((tag >> 8) & 0xff) << 8)
         | (up((tag >> 16) & 0xff) << 16)
@@ -233,7 +237,11 @@ impl OutputFormat for RsoMuxer {
         "Lego Mindstorms RSO"
     }
 
-    fn write_header(&mut self, ctx: &mut AVFormatContext, io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         let Some(st) = ctx.streams.first() else {
             return Err(AVERROR_INVALIDDATA);
         };
@@ -279,7 +287,11 @@ impl OutputFormat for RsoMuxer {
         }
     }
 
-    fn write_trailer(&mut self, _ctx: &mut AVFormatContext, io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_trailer(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         // Non-seekable AvioWrite: upstream patches the size field here. Use
         // write_trailer_seekable / patch_header with a seekable sink.
         io.avio_flush()

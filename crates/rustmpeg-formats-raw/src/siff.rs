@@ -22,10 +22,8 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
-use rustmpeg_util::{
-    av_reduce, mktag, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational,
-};
 use rustmpeg_util::pixfmt::AV_PIX_FMT_PAL8;
+use rustmpeg_util::{AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, mktag};
 
 use crate::pcm::{av_get_packet, ffio_limit};
 
@@ -124,9 +122,7 @@ impl SiffDemuxer {
 #[must_use]
 pub fn probe_bytes(data: &[u8]) -> i32 {
     let b = |i: usize| data.get(i).copied().unwrap_or(0);
-    let rl32 = |off: usize| {
-        u32::from_le_bytes([b(off), b(off + 1), b(off + 2), b(off + 3)])
-    };
+    let rl32 = |off: usize| u32::from_le_bytes([b(off), b(off + 1), b(off + 2), b(off + 3)]);
     let tag = rl32(8);
     if rl32(0) != TAG_SIFF || (tag != TAG_VBV1 && tag != TAG_SOUN) {
         return 0;
@@ -294,10 +290,7 @@ impl InputFormat for SiffDemuxer {
             .streams
             .first()
             .map_or(AVRational::new(0, 1), |st| st.time_base);
-        let audio_tb = ctx
-            .streams
-            .get(1)
-            .map_or(video_tb, |st| st.time_base);
+        let audio_tb = ctx.streams.get(1).map_or(video_tb, |st| st.time_base);
         if self.has_video() {
             if self.cur_frame >= self.frames {
                 return Err(AVERROR_EOF);
@@ -331,12 +324,14 @@ impl InputFormat for SiffDemuxer {
                 if i64::from(self.pktsize) < 2 + i64::from(self.sndsize) + i64::from(self.gmcsize) {
                     return Err(AVERROR_INVALIDDATA);
                 }
-                let size = self.pktsize.wrapping_sub(self.sndsize).wrapping_sub(self.gmcsize as u32).wrapping_sub(2);
+                let size = self
+                    .pktsize
+                    .wrapping_sub(self.sndsize)
+                    .wrapping_sub(self.gmcsize as u32)
+                    .wrapping_sub(2);
                 let size = ffio_limit(io, size as i32);
                 // av_new_packet(pkt, size + gmcsize + 2)
-                let alloc = size
-                    .wrapping_add(self.gmcsize)
-                    .wrapping_add(2);
+                let alloc = size.wrapping_add(self.gmcsize).wrapping_add(2);
                 if alloc < 0 || alloc >= i32::MAX - 64 {
                     return Err(-22); // AVERROR(EINVAL)
                 }
@@ -354,7 +349,8 @@ impl InputFormat for SiffDemuxer {
                 }
                 let got = self.read_eof(
                     io,
-                    &mut payload[2 + self.gmcsize as usize..2 + self.gmcsize as usize + size as usize],
+                    &mut payload
+                        [2 + self.gmcsize as usize..2 + self.gmcsize as usize + size as usize],
                 );
                 if got != size {
                     return Err(AVERROR_INVALIDDATA);

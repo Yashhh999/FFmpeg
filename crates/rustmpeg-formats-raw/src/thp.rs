@@ -21,9 +21,9 @@
 
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
-use rustmpeg_format_core::context::{probe_score, AVFormatContext, InputFormat};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat, probe_score};
 use rustmpeg_util::{
-    av_d2q, av_reduce, mktag, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational,
+    AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_d2q, av_reduce, mktag,
 };
 
 use crate::pcm::av_get_packet;
@@ -235,7 +235,8 @@ impl InputFormat for ThpDemuxer {
                 st.codecpar.codec_tag = 0;
                 st.codecpar.width = avio_rb32(io) as i32;
                 st.codecpar.height = avio_rb32(io) as i32;
-                st.codecpar.sample_rate = (f64::from(self.fps.num) / f64::from(self.fps.den)) as i32;
+                st.codecpar.sample_rate =
+                    (f64::from(self.fps.num) / f64::from(self.fps.den)) as i32;
                 st.nb_frames = i64::from(self.framecnt);
                 st.duration = i64::from(self.framecnt);
                 self.video_stream_index = st.index;
@@ -316,8 +317,7 @@ impl InputFormat for ThpDemuxer {
             pkt.stream_index = self.audio_stream_index;
             if audiosize >= 8 {
                 let d = pkt.data();
-                pkt.duration =
-                    i64::from(u32::from_be_bytes([d[4], d[5], d[6], d[7]]));
+                pkt.duration = i64::from(u32::from_be_bytes([d[4], d[5], d[6], d[7]]));
             }
             self.audiosize = 0;
             self.frame += 1;

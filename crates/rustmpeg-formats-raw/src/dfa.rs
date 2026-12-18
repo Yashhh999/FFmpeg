@@ -22,9 +22,9 @@
 
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
-use rustmpeg_format_core::context::{probe_score, AVFormatContext, InputFormat};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat, probe_score};
 use rustmpeg_util::{
-    av_reduce, mktag, pkt_flag, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational,
+    AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, mktag, pkt_flag,
 };
 
 use crate::pcm::{av_get_packet, ffio_limit};
@@ -319,12 +319,8 @@ impl InputFormat for DfaDemuxer {
                 append_packet(&mut tracked, &mut data, &mut flags, 12)?;
             }
             let n = data.len();
-            let frame_size = u32::from_le_bytes([
-                data[n - 8],
-                data[n - 7],
-                data[n - 6],
-                data[n - 5],
-            ]);
+            let frame_size =
+                u32::from_le_bytes([data[n - 8], data[n - 7], data[n - 6], data[n - 5]]);
             if frame_size > i32::MAX as u32 - 4 {
                 return Err(AVERROR_INVALIDDATA);
             }

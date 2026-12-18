@@ -12,9 +12,9 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
-use rustmpeg_util::{av_reduce, AVERROR_INVALIDDATA, AVPacket, AVRational};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce};
 
-use crate::pcm::{pcm_read_packet, pcm_read_seek, PcmState};
+use crate::pcm::{PcmState, pcm_read_packet, pcm_read_seek};
 
 /// `FF_SANE_NB_CHANNELS` (libavcodec/internal.h).
 const FF_SANE_NB_CHANNELS: i32 = 512;

@@ -24,9 +24,7 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
-use rustmpeg_util::{
-    AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational,
-};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational};
 
 use crate::muxio::AvioWriteSeek;
 use crate::pcm::av_get_packet;
@@ -42,8 +40,14 @@ pub const AUD_CHUNK_SIGNATURE: u32 = 0x0000_DEAF;
 /// demuxer can produce.
 fn channel_layout_default(nb_channels: i32) -> ChannelLayout {
     match nb_channels {
-        1 => ChannelLayout { mask: 0x4, nb_channels: 1 }, // AV_CH_LAYOUT_MONO
-        2 => ChannelLayout { mask: 0x3, nb_channels: 2 }, // AV_CH_LAYOUT_STEREO
+        1 => ChannelLayout {
+            mask: 0x4,
+            nb_channels: 1,
+        }, // AV_CH_LAYOUT_MONO
+        2 => ChannelLayout {
+            mask: 0x3,
+            nb_channels: 2,
+        }, // AV_CH_LAYOUT_STEREO
         n => ChannelLayout {
             mask: 0,
             nb_channels: n,
@@ -149,11 +153,8 @@ impl InputFormat for WsaudDemuxer {
             }
         }
         st.time_base = {
-            let (num, den, _exact) = rustmpeg_util::av_reduce(
-                1,
-                i64::from(sample_rate),
-                i64::from(i32::MAX),
-            );
+            let (num, den, _exact) =
+                rustmpeg_util::av_reduce(1, i64::from(sample_rate), i64::from(i32::MAX));
             if num > 0 && den > 0 {
                 AVRational::new(num, den)
             } else {
@@ -214,9 +215,7 @@ impl InputFormat for WsaudDemuxer {
                 return Err(AVERROR_INVALIDDATA);
             }
             // 2 samples/byte, 1 or 2 samples per frame depending on stereo.
-            pkt.duration = i64::from(
-                (chunk_size * 2) / st.codecpar.ch_layout.nb_channels,
-            );
+            pkt.duration = i64::from((chunk_size * 2) / st.codecpar.ch_layout.nb_channels);
             // av_get_packet() unrefs an empty packet: pos resets to -1.
             if pkt.size() == 0 {
                 pkt.pos = -1;

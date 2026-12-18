@@ -22,7 +22,7 @@ use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
 use rustmpeg_util::{AVERROR_INVALIDDATA, AVPacket, AVRational};
 
-use crate::pcm::{pcm_read_packet, pcm_read_seek, PcmState};
+use crate::pcm::{PcmState, pcm_read_packet, pcm_read_seek};
 
 /// `sdx_probe`: the "SDX:" magic only.
 ///

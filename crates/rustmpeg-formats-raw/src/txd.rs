@@ -166,7 +166,11 @@ impl InputFormat for TxdDemuxer {
         "Renderware TeXture Dictionary"
     }
 
-    fn read_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioRead) -> Result<(), i32> {
+    fn read_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioRead,
+    ) -> Result<(), i32> {
         let st = ctx.new_stream();
         st.codecpar.codec_type = AVMEDIA_TYPE_VIDEO;
         st.codecpar.codec_id = AV_CODEC_ID_TXD;

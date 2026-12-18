@@ -19,7 +19,7 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
-use rustmpeg_util::{av_reduce, AVERROR_EOF, AVPacket, AVRational};
+use rustmpeg_util::{AVERROR_EOF, AVPacket, AVRational, av_reduce};
 
 /// `frame_size[4]` (bytes per frame, including the leading byte).
 const FRAME_SIZE: [usize; 4] = [24, 20, 4, 1];
@@ -68,7 +68,11 @@ impl InputFormat for G7231Demuxer {
         "G.723.1"
     }
 
-    fn read_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioRead) -> Result<(), i32> {
+    fn read_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioRead,
+    ) -> Result<(), i32> {
         let st = ctx.new_stream();
         st.codecpar.codec_type = AVMEDIA_TYPE_AUDIO;
         st.codecpar.codec_id = AV_CODEC_ID_G723_1;

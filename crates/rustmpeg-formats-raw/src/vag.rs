@@ -25,7 +25,7 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
-use rustmpeg_util::{av_reduce, mktag, AVERROR_INVALIDDATA, AVPacket, AVRational};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, mktag};
 
 use crate::pcm::av_get_packet;
 
@@ -159,7 +159,8 @@ impl InputFormat for VagDemuxer {
             );
         }
         // avpriv_set_pts_info(st, 64, 1, sample_rate)
-        let (num, den, _exact) = av_reduce(1, i64::from(st.codecpar.sample_rate), i64::from(i32::MAX));
+        let (num, den, _exact) =
+            av_reduce(1, i64::from(st.codecpar.sample_rate), i64::from(i32::MAX));
         if num > 0 && den > 0 {
             st.time_base = AVRational::new(num, den);
         }

@@ -27,11 +27,11 @@ use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
 use rustmpeg_util::{
-    av_reduce, av_rescale_rnd_raw, mktag, AVPacket, AVRational, AvRounding, AVERROR_EOF,
-    AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME,
+    AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational, AvRounding,
+    av_reduce, av_rescale_rnd_raw, mktag,
 };
 
-use crate::muxio::{fill_zero, wb16, wb32, wb64, wfourcc, wl32, AvioWriteSeek};
+use crate::muxio::{AvioWriteSeek, fill_zero, wb16, wb32, wb64, wfourcc, wl32};
 use crate::pcm::av_get_packet;
 
 /// `AVPROBE_SCORE_MAX`.

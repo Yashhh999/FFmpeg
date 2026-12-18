@@ -9,9 +9,9 @@
 
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
-use rustmpeg_format_core::context::{InputFormat, OutputFormat, AVFormatContext};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
 use rustmpeg_util::imgutils::av_image_get_buffer_size;
-use rustmpeg_util::{AVRational, AVERROR_EOF, AVPacket};
+use rustmpeg_util::{AVERROR_EOF, AVPacket, AVRational};
 
 /// Rawvideo demuxer state.
 #[derive(Debug)]
@@ -40,7 +40,12 @@ impl RawvideoDemuxer {
 
 impl Default for RawvideoDemuxer {
     fn default() -> Self {
-        Self::new(rustmpeg_util::AV_PIX_FMT_YUV420P, 0, 0, AVRational::new(25, 1))
+        Self::new(
+            rustmpeg_util::AV_PIX_FMT_YUV420P,
+            0,
+            0,
+            AVRational::new(25, 1),
+        )
     }
 }
 
@@ -57,11 +62,16 @@ impl InputFormat for RawvideoDemuxer {
         "rawvideo"
     }
 
-    fn read_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioRead) -> Result<(), i32> {
+    fn read_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioRead,
+    ) -> Result<(), i32> {
         if self.width <= 0 || self.height <= 0 || self.pix_fmt < 0 {
             return Err(-22);
         }
-        self.frame_size = av_image_get_buffer_size(self.pix_fmt, self.width, self.height, 1).map_err(|e| e.code())?;
+        self.frame_size = av_image_get_buffer_size(self.pix_fmt, self.width, self.height, 1)
+            .map_err(|e| e.code())?;
         self.pts = 0;
         let st = ctx.new_stream();
         st.codecpar.codec_type = AVMEDIA_TYPE_VIDEO;
@@ -80,7 +90,11 @@ impl InputFormat for RawvideoDemuxer {
         Ok(())
     }
 
-    fn read_packet(&mut self, ctx: &mut AVFormatContext, io: &mut dyn AvioRead) -> Result<AVPacket, i32> {
+    fn read_packet(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        io: &mut dyn AvioRead,
+    ) -> Result<AVPacket, i32> {
         if self.frame_size <= 0 {
             return Err(AVERROR_EOF);
         }
@@ -130,7 +144,11 @@ impl OutputFormat for RawvideoMuxer {
         "rawvideo"
     }
 
-    fn write_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         if ctx.streams.is_empty() {
             return Err(-22);
         }
@@ -138,12 +156,21 @@ impl OutputFormat for RawvideoMuxer {
         Ok(())
     }
 
-    fn write_packet(&mut self, _ctx: &mut AVFormatContext, io: &mut dyn AvioWrite, pkt: &AVPacket) -> Result<(), i32> {
+    fn write_packet(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        io: &mut dyn AvioWrite,
+        pkt: &AVPacket,
+    ) -> Result<(), i32> {
         io.avio_write(pkt.data())?;
         Ok(())
     }
 
-    fn write_trailer(&mut self, _ctx: &mut AVFormatContext, io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_trailer(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         io.avio_flush()
     }
 }
@@ -176,6 +203,9 @@ mod tests {
         let f = dec.receive_frame().unwrap();
         assert_eq!((f.width, f.height, f.format), (64, 48, AV_PIX_FMT_YUV420P));
         assert_eq!(f.plane(0)[0], 100);
-        assert_eq!(demux.read_packet(&mut ctx, &mut io).unwrap_err(), AVERROR_EOF);
+        assert_eq!(
+            demux.read_packet(&mut ctx, &mut io).unwrap_err(),
+            AVERROR_EOF
+        );
     }
 }

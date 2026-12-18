@@ -29,7 +29,7 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
 use rustmpeg_util::{
-    av_reduce, mktag, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational,
+    AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational, av_reduce, mktag,
 };
 
 use crate::pcm::av_get_packet;
@@ -192,8 +192,7 @@ impl InputFormat for MusxDemuxer {
                         st.codecpar.sample_rate = avio_rl32(io) as i32;
                     }
                     st.codecpar.codec_id = AV_CODEC_ID_ADPCM_IMA_DAT4;
-                    st.codecpar.block_align =
-                        0x20 * st.codecpar.ch_layout.nb_channels;
+                    st.codecpar.block_align = 0x20 * st.codecpar.ch_layout.nb_channels;
                 }
                 t if t == mktag(b'W', b'I', b'I', b'_') as u32 => {
                     avio_skip(io, 44);
@@ -212,8 +211,7 @@ impl InputFormat for MusxDemuxer {
                         return Err(AVERROR_INVALIDDATA);
                     }
                     st.codecpar.sample_rate = avio_rl32(io) as i32;
-                    st.codecpar.block_align =
-                        0x20 * st.codecpar.ch_layout.nb_channels;
+                    st.codecpar.block_align = 0x20 * st.codecpar.ch_layout.nb_channels;
                 }
                 t if t == mktag(b'X', b'E', b'_', b'_') as u32 => {
                     st.codecpar.codec_id = AV_CODEC_ID_ADPCM_IMA_DAT4;

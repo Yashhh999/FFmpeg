@@ -21,7 +21,7 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
-use rustmpeg_util::{av_reduce, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational};
+use rustmpeg_util::{AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce};
 
 use crate::pcm::av_get_packet;
 
@@ -167,7 +167,8 @@ impl InputFormat for XaDemuxer {
         }
 
         st.codecpar.bit_rate = i64::from(clip_int_max(
-            15 * i64::from(st.codecpar.ch_layout.nb_channels) * 8
+            15 * i64::from(st.codecpar.ch_layout.nb_channels)
+                * 8
                 * i64::from(st.codecpar.sample_rate)
                 / 28,
         ));

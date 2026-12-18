@@ -28,7 +28,7 @@ use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
 use rustmpeg_util::pixfmt::AV_PIX_FMT_RGBA;
 use rustmpeg_util::{
-    mktag, AVPacket, AVRational, AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME,
+    AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational, mktag,
 };
 
 use crate::muxio::{fill_zero, wb16, wb32};
@@ -297,8 +297,8 @@ impl OutputFormat for FilmstripMuxer {
         wb16(io, st.codecpar.width as u32)?;
         wb16(io, st.codecpar.height as u32)?;
         wb16(io, 0)?; // leading
-                      // TODO upstream: should be avg_frame_rate. C divides by
-                      // time_base.num (UB when 0); the port writes 0 instead.
+        // TODO upstream: should be avg_frame_rate. C divides by
+        // time_base.num (UB when 0); the port writes 0 instead.
         let rate = if st.time_base.num > 0 {
             st.time_base.den / st.time_base.num
         } else {

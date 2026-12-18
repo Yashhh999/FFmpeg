@@ -78,7 +78,7 @@ pub fn ppm_mux_packet(frame: &AVFrame) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rustmpeg_util::{pixfmt::AV_PIX_FMT_RGB24, AVBuffer, AVFrame};
+    use rustmpeg_util::{AVBuffer, AVFrame, pixfmt::AV_PIX_FMT_RGB24};
 
     #[test]
     fn ppm_header_and_roundtrip() {

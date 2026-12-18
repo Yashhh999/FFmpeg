@@ -24,16 +24,25 @@ use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
 use rustmpeg_util::samplefmt::AV_SAMPLE_FMT_S16;
-use rustmpeg_util::{av_reduce, AVERROR_INVALIDDATA, AVPacket, AVRational};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce};
 
 use crate::pcm::pcm_read_packet;
 
 /// `av_channel_layout_default()` for the only counts FWSE can produce.
 fn channel_layout_default(nb_channels: i32) -> ChannelLayout {
     match nb_channels {
-        1 => ChannelLayout { mask: 0x4, nb_channels: 1 }, // AV_CH_LAYOUT_MONO
-        2 => ChannelLayout { mask: 0x3, nb_channels: 2 }, // AV_CH_LAYOUT_STEREO
-        n => ChannelLayout { mask: 0, nb_channels: n },
+        1 => ChannelLayout {
+            mask: 0x4,
+            nb_channels: 1,
+        }, // AV_CH_LAYOUT_MONO
+        2 => ChannelLayout {
+            mask: 0x3,
+            nb_channels: 2,
+        }, // AV_CH_LAYOUT_STEREO
+        n => ChannelLayout {
+            mask: 0,
+            nb_channels: n,
+        },
     }
 }
 
@@ -147,7 +156,8 @@ impl InputFormat for FwseDemuxer {
         avio_skip(io, i64::from(start_offset) - pos);
 
         // avpriv_set_pts_info(st, 64, 1, sample_rate)
-        let (num, den, _exact) = av_reduce(1, i64::from(st.codecpar.sample_rate), i64::from(i32::MAX));
+        let (num, den, _exact) =
+            av_reduce(1, i64::from(st.codecpar.sample_rate), i64::from(i32::MAX));
         if num > 0 && den > 0 {
             st.time_base = AVRational::new(num, den);
         }

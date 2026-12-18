@@ -6,8 +6,8 @@
 use rustmpeg_bitstream::reader::GetBitContext;
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
-use rustmpeg_format_core::context::{InputFormat, OutputFormat, AVFormatContext};
-use rustmpeg_util::{AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
+use rustmpeg_util::{AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket};
 
 fn get_ur_golomb_shorten(gb: &mut GetBitContext, k: i32) -> u32 {
     let mut i = 0u32;
@@ -120,7 +120,11 @@ impl InputFormat for ShortenDemuxer {
         Ok(())
     }
 
-    fn read_packet(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioRead) -> Result<AVPacket, i32> {
+    fn read_packet(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioRead,
+    ) -> Result<AVPacket, i32> {
         if !self.started || self.pos >= self.data.len() {
             return Err(AVERROR_EOF);
         }
@@ -161,7 +165,11 @@ impl OutputFormat for ShortenMuxer {
         "raw Shorten"
     }
 
-    fn write_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         let st = ctx.streams.first().ok_or(-22)?;
         if st.codecpar.codec_id != AV_CODEC_ID_SHORTEN {
             return Err(-22);
@@ -171,7 +179,12 @@ impl OutputFormat for ShortenMuxer {
         Ok(())
     }
 
-    fn write_packet(&mut self, _ctx: &mut AVFormatContext, io: &mut dyn AvioWrite, pkt: &AVPacket) -> Result<(), i32> {
+    fn write_packet(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        io: &mut dyn AvioWrite,
+        pkt: &AVPacket,
+    ) -> Result<(), i32> {
         if !self.started {
             return Err(-22);
         }
@@ -179,7 +192,11 @@ impl OutputFormat for ShortenMuxer {
         Ok(())
     }
 
-    fn write_trailer(&mut self, _ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_trailer(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         Ok(())
     }
 }

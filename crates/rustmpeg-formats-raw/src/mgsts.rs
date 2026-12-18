@@ -36,7 +36,7 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
 use rustmpeg_util::{
-    av_d2q, av_reduce, mktag, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational,
+    AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_d2q, av_reduce, mktag,
 };
 
 use crate::pcm::av_get_packet;

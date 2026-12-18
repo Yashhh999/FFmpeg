@@ -101,7 +101,11 @@ impl InputFormat for BmvDemuxer {
         "Discworld II BMV"
     }
 
-    fn read_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioRead) -> Result<(), i32> {
+    fn read_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioRead,
+    ) -> Result<(), i32> {
         let video = ctx.new_stream();
         video.codecpar.codec_type = AVMEDIA_TYPE_VIDEO;
         video.codecpar.codec_id = AV_CODEC_ID_BMV_VIDEO;

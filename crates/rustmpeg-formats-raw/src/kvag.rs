@@ -24,7 +24,7 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
-use rustmpeg_util::{av_reduce, pkt_flag, AVPacket, AVRational, AVERROR_EOF, AVERROR_INVALIDDATA};
+use rustmpeg_util::{AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, pkt_flag};
 
 use crate::pcm::av_get_packet;
 

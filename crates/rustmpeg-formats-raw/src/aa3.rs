@@ -24,7 +24,7 @@ use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
 use rustmpeg_util::{AVERROR_INVALIDDATA, AVPacket};
 
-use crate::oma::{self, codecid, OmaDemuxer};
+use crate::oma::{self, OmaDemuxer, codecid};
 
 /// ATRAC3-in-AA3 demuxer (OMA header parser restricted to ATRAC3).
 #[derive(Debug, Default)]

@@ -6,8 +6,8 @@
 
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
-use rustmpeg_format_core::context::{InputFormat, OutputFormat, AVFormatContext};
-use rustmpeg_util::{AVRational, AVERROR_EOF, AVERROR_INVALIDDATA, AV_NOPTS_VALUE};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
+use rustmpeg_util::{AV_NOPTS_VALUE, AVERROR_EOF, AVERROR_INVALIDDATA, AVRational};
 
 const PACKET_SIZE: usize = 1020;
 
@@ -26,7 +26,11 @@ impl G726Demuxer {
     #[must_use]
     pub fn new(code_size: i32, sample_rate: i32, little_endian: bool) -> Self {
         Self {
-            code_size: if (2..=5).contains(&code_size) { code_size } else { 4 },
+            code_size: if (2..=5).contains(&code_size) {
+                code_size
+            } else {
+                4
+            },
             sample_rate: if sample_rate > 0 { sample_rate } else { 8000 },
             little_endian,
             data: Vec::new(),
@@ -107,7 +111,11 @@ impl InputFormat for G726Demuxer {
             st.start_time = AV_NOPTS_VALUE;
             st.duration = dur_tb;
         }
-        ctx.format_name = if self.little_endian { "g726le".to_string() } else { "g726".to_string() };
+        ctx.format_name = if self.little_endian {
+            "g726le".to_string()
+        } else {
+            "g726".to_string()
+        };
         ctx.format_long_name = self.long_name().to_string();
         ctx.start_time = AV_NOPTS_VALUE;
         ctx.duration = (total_samples as i128 * 1_000_000 / self.sample_rate.max(1) as i128) as i64;
@@ -116,7 +124,11 @@ impl InputFormat for G726Demuxer {
         Ok(())
     }
 
-    fn read_packet(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioRead) -> Result<rustmpeg_util::AVPacket, i32> {
+    fn read_packet(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioRead,
+    ) -> Result<rustmpeg_util::AVPacket, i32> {
         if !self.started || self.pos >= self.data.len() {
             return Err(AVERROR_EOF);
         }
@@ -151,7 +163,10 @@ pub struct G726Muxer {
 impl G726Muxer {
     #[must_use]
     pub fn new(little_endian: bool) -> Self {
-        Self { started: false, little_endian }
+        Self {
+            started: false,
+            little_endian,
+        }
     }
 }
 
@@ -168,9 +183,17 @@ impl OutputFormat for G726Muxer {
         }
     }
 
-    fn write_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         let st = ctx.streams.first().ok_or(-22)?;
-        let want = if self.little_endian { AV_CODEC_ID_ADPCM_G726LE } else { AV_CODEC_ID_ADPCM_G726 };
+        let want = if self.little_endian {
+            AV_CODEC_ID_ADPCM_G726LE
+        } else {
+            AV_CODEC_ID_ADPCM_G726
+        };
         if st.codecpar.codec_id != want {
             return Err(-22);
         }
@@ -179,7 +202,12 @@ impl OutputFormat for G726Muxer {
         Ok(())
     }
 
-    fn write_packet(&mut self, _ctx: &mut AVFormatContext, io: &mut dyn AvioWrite, pkt: &rustmpeg_util::AVPacket) -> Result<(), i32> {
+    fn write_packet(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        io: &mut dyn AvioWrite,
+        pkt: &rustmpeg_util::AVPacket,
+    ) -> Result<(), i32> {
         if !self.started {
             return Err(-22);
         }
@@ -187,7 +215,11 @@ impl OutputFormat for G726Muxer {
         Ok(())
     }
 
-    fn write_trailer(&mut self, _ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_trailer(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         Ok(())
     }
 }

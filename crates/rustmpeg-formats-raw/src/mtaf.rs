@@ -15,9 +15,7 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
-use rustmpeg_util::{
-    av_reduce, mktag, AVERROR_INVALIDDATA, AVPacket, AVRational,
-};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, mktag};
 
 use crate::pcm::av_get_packet;
 
@@ -137,8 +135,7 @@ impl InputFormat for MtafDemuxer {
         st.codecpar.codec_id = AV_CODEC_ID_ADPCM_MTAF;
         st.codecpar.ch_layout.nb_channels = 2 * stream_count as i32;
         st.codecpar.sample_rate = 48000;
-        st.codecpar.block_align =
-            0x110 * st.codecpar.ch_layout.nb_channels / 2;
+        st.codecpar.block_align = 0x110 * st.codecpar.ch_layout.nb_channels / 2;
         st.time_base = set_pts_info(st.time_base, 1, i64::from(st.codecpar.sample_rate));
 
         // Seek result ignored upstream.

@@ -26,9 +26,7 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
-use rustmpeg_util::{
-    av_reduce, pkt_flag, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational,
-};
+use rustmpeg_util::{AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, pkt_flag};
 
 use crate::pcm::av_get_packet;
 
@@ -202,10 +200,7 @@ impl InputFormat for YopDemuxer {
 
         // 1840 samples per frame, 1 nibble per sample; hence 1840/2 = 920.
         if self.audio_block_length < 920
-            || self
-                .audio_block_length
-                .wrapping_add(self.palette_size)
-                >= self.frame_size
+            || self.audio_block_length.wrapping_add(self.palette_size) >= self.frame_size
         {
             return Err(AVERROR_INVALIDDATA);
         }
@@ -304,10 +299,14 @@ impl InputFormat for YopDemuxer {
         }
         let pos_min = 0i64;
         let pos_max = io.avio_size().wrapping_sub(i64::from(self.frame_size));
-        let frame_count = pos_max.wrapping_sub(pos_min).wrapping_div(i64::from(self.frame_size));
+        let frame_count = pos_max
+            .wrapping_sub(pos_min)
+            .wrapping_div(i64::from(self.frame_size));
         // FFMAX(0, FFMIN(frame_count, ts))
         let timestamp = ts.min(frame_count).max(0);
-        let frame_pos = timestamp.wrapping_mul(i64::from(self.frame_size)).wrapping_add(pos_min);
+        let frame_pos = timestamp
+            .wrapping_mul(i64::from(self.frame_size))
+            .wrapping_add(pos_min);
         if io.avio_seek(frame_pos, 0).is_err() {
             return Err(-1);
         }

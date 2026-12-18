@@ -5,8 +5,8 @@
 
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
-use rustmpeg_format_core::context::{InputFormat, OutputFormat, AVFormatContext};
-use rustmpeg_util::{AVRational, AVERROR_EOF, AVERROR_INVALIDDATA, AV_NOPTS_VALUE};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
+use rustmpeg_util::{AV_NOPTS_VALUE, AVERROR_EOF, AVERROR_INVALIDDATA, AVRational};
 
 const RAW_PACKET_SIZE: usize = 1024;
 
@@ -84,12 +84,17 @@ impl InputFormat for G722Demuxer {
         Ok(())
     }
 
-    fn read_packet(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioRead) -> Result<rustmpeg_util::AVPacket, i32> {
+    fn read_packet(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioRead,
+    ) -> Result<rustmpeg_util::AVPacket, i32> {
         if !self.started || self.pos >= self.data.len() {
             return Err(AVERROR_EOF);
         }
         let end = (self.pos + RAW_PACKET_SIZE).min(self.data.len());
-        let mut pkt = rustmpeg_util::AVPacket::new(&self.data[self.pos..self.pos + (end - self.pos)]);
+        let mut pkt =
+            rustmpeg_util::AVPacket::new(&self.data[self.pos..self.pos + (end - self.pos)]);
         pkt.stream_index = 0;
         pkt.pts = self.next_pts;
         pkt.dts = self.next_pts;
@@ -126,7 +131,11 @@ impl OutputFormat for G722Muxer {
         "raw G.722"
     }
 
-    fn write_header(&mut self, ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         let st = ctx.streams.first().ok_or(-22)?;
         if st.codecpar.codec_id != AV_CODEC_ID_ADPCM_G722 {
             return Err(-22);
@@ -136,7 +145,12 @@ impl OutputFormat for G722Muxer {
         Ok(())
     }
 
-    fn write_packet(&mut self, _ctx: &mut AVFormatContext, io: &mut dyn AvioWrite, pkt: &rustmpeg_util::AVPacket) -> Result<(), i32> {
+    fn write_packet(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        io: &mut dyn AvioWrite,
+        pkt: &rustmpeg_util::AVPacket,
+    ) -> Result<(), i32> {
         if !self.started {
             return Err(-22);
         }
@@ -144,7 +158,11 @@ impl OutputFormat for G722Muxer {
         Ok(())
     }
 
-    fn write_trailer(&mut self, _ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_trailer(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         Ok(())
     }
 }

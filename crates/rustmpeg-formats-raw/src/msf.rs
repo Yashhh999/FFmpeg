@@ -24,7 +24,7 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
-use rustmpeg_util::{av_reduce, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational, av_reduce};
 
 use crate::pcm::{av_get_packet, exact_bits_per_sample};
 
@@ -196,8 +196,13 @@ impl InputFormat for MsfDemuxer {
                 st.codecpar.codec_id = AV_CODEC_ID_ADPCM_PSX;
             }
             4 | 5 | 6 => {
-                st.codecpar.block_align =
-                    (if codec == 4 { 96 } else if codec == 5 { 152 } else { 192 }) * channels;
+                st.codecpar.block_align = (if codec == 4 {
+                    96
+                } else if codec == 5 {
+                    152
+                } else {
+                    192
+                }) * channels;
                 if channels > i32::from(u16::MAX) / 2048 {
                     return Err(AVERROR_INVALIDDATA);
                 }
@@ -236,7 +241,8 @@ impl InputFormat for MsfDemuxer {
         avio_skip(io, 0x40 - pos);
 
         // avpriv_set_pts_info(st, 64, 1, sample_rate)
-        let (num, den, _exact) = av_reduce(1, i64::from(st.codecpar.sample_rate), i64::from(i32::MAX));
+        let (num, den, _exact) =
+            av_reduce(1, i64::from(st.codecpar.sample_rate), i64::from(i32::MAX));
         if num > 0 && den > 0 {
             st.time_base = AVRational::new(num, den);
         }

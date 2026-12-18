@@ -20,8 +20,8 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::AvioRead;
-use rustmpeg_format_core::context::{InputFormat, AVFormatContext};
-use rustmpeg_util::{av_reduce, mktag, pkt_flag, AVERROR_EOF, AVPacket, AVRational};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
+use rustmpeg_util::{AVERROR_EOF, AVPacket, AVRational, av_reduce, mktag, pkt_flag};
 
 /// `MAX_SIZE` in sol.c (packet read size).
 const MAX_SIZE: usize = 4096;
@@ -96,9 +96,18 @@ fn sol_channels(magic: u32, type_: u32) -> i32 {
 /// `av_channel_layout_default()` for the only counts SOL can produce.
 fn channel_layout_default(nb_channels: i32) -> ChannelLayout {
     match nb_channels {
-        1 => ChannelLayout { mask: 0x4, nb_channels: 1 }, // AV_CH_LAYOUT_MONO
-        2 => ChannelLayout { mask: 0x3, nb_channels: 2 }, // AV_CH_LAYOUT_STEREO
-        n => ChannelLayout { mask: 0, nb_channels: n },
+        1 => ChannelLayout {
+            mask: 0x4,
+            nb_channels: 1,
+        }, // AV_CH_LAYOUT_MONO
+        2 => ChannelLayout {
+            mask: 0x3,
+            nb_channels: 2,
+        }, // AV_CH_LAYOUT_STEREO
+        n => ChannelLayout {
+            mask: 0,
+            nb_channels: n,
+        },
     }
 }
 

@@ -30,10 +30,10 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
-use rustmpeg_util::{av_reduce, mktag, AVERROR_INVALIDDATA, AVPacket, AVRational};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, mktag};
 
-use crate::muxio::{fill_zero, wb32, wb64, wfourcc, wl32, wl64, AvioWriteSeek};
-use crate::pcm::{pcm_read_packet, pcm_read_seek, PcmState};
+use crate::muxio::{AvioWriteSeek, fill_zero, wb32, wb64, wfourcc, wl32, wl64};
+use crate::pcm::{PcmState, pcm_read_packet, pcm_read_seek};
 
 /// `SOX_FIXED_HDR` (sox.h): size of the fixed header without the magic.
 pub const SOX_FIXED_HDR: u32 = 4 + 8 + 8 + 4 + 4;
@@ -246,7 +246,10 @@ impl InputFormat for SoxDemuxer {
             ffio_read_size(io, &mut comment)?;
             // av_dict_set(&s->metadata, "comment", comment): the value is a
             // C string.
-            let len = comment.iter().position(|&b| b == 0).unwrap_or(comment.len());
+            let len = comment
+                .iter()
+                .position(|&b| b == 0)
+                .unwrap_or(comment.len());
             comment.truncate(len);
             self.comment = Some(comment);
         }
@@ -258,8 +261,7 @@ impl InputFormat for SoxDemuxer {
         st.codecpar.bit_rate = i64::from(st.codecpar.sample_rate)
             * i64::from(st.codecpar.bits_per_coded_sample)
             * i64::from(channels);
-        st.codecpar.block_align =
-            st.codecpar.bits_per_coded_sample * channels / 8;
+        st.codecpar.block_align = st.codecpar.bits_per_coded_sample * channels / 8;
 
         let (num, den, _exact) =
             av_reduce(1, i64::from(st.codecpar.sample_rate), i64::from(i32::MAX));
@@ -357,14 +359,21 @@ impl OutputFormat for SoxMuxer {
         "SoX (Sound eXchange) native"
     }
 
-    fn write_header(&mut self, ctx: &mut AVFormatContext, io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_header(
+        &mut self,
+        ctx: &mut AVFormatContext,
+        io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         let Some(st) = ctx.streams.first() else {
             return Err(-22);
         };
         let par = &st.codecpar;
         let comment = self.comment.clone().unwrap_or_default();
         // strlen(): stop at the first NUL.
-        let comment_len = comment.iter().position(|&b| b == 0).unwrap_or(comment.len());
+        let comment_len = comment
+            .iter()
+            .position(|&b| b == 0)
+            .unwrap_or(comment.len());
         let comment_size = (comment_len + 7) & !7usize;
 
         self.header_size = i64::from(SOX_FIXED_HDR) + comment_size as i64;
@@ -410,7 +419,11 @@ impl OutputFormat for SoxMuxer {
         }
     }
 
-    fn write_trailer(&mut self, _ctx: &mut AVFormatContext, _io: &mut dyn AvioWrite) -> Result<(), i32> {
+    fn write_trailer(
+        &mut self,
+        _ctx: &mut AVFormatContext,
+        _io: &mut dyn AvioWrite,
+    ) -> Result<(), i32> {
         // Non-seekable AvioWrite: upstream skips the sample-count update.
         // Use write_trailer_seekable / patch_header with a seekable sink.
         Ok(())

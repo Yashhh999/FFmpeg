@@ -21,8 +21,8 @@
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::AvioRead;
-use rustmpeg_format_core::context::{probe_score, AVFormatContext, InputFormat};
-use rustmpeg_util::{av_reduce, mktag, AVERROR_INVALIDDATA, AVPacket, AVRational};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat, probe_score};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, mktag};
 
 use crate::pcm::pcm_read_packet;
 
@@ -38,19 +38,19 @@ const XMD_TAG: u32 = mktag(b'x', b'm', b'd', 0) as u32;
 #[must_use]
 pub fn channel_layout_default(nb_channels: i32) -> ChannelLayout {
     let mask = match nb_channels {
-        1 => 0x4,                    // mono
-        2 => 0x3,                    // stereo
-        3 => 0xB,                    // 2.1
-        4 => 0x107,                  // 4.0
-        5 => 0x37,                   // 5.0
-        6 => 0x3F,                   // 5.1
-        7 => 0x70F,                  // 6.1
-        8 => 0x63F,                  // 7.1
-        10 => 0x2D_60F,              // 5.1.4
-        12 => 0x2F_E0F,              // 5.1.6
-        14 => 0x2F_E3F,              // 7.1.6
-        16 => 0x30_0002_D6FF,        // 9.1.6
-        24 => 0x01F8_0003_FFFF,      // 22.2
+        1 => 0x4,               // mono
+        2 => 0x3,               // stereo
+        3 => 0xB,               // 2.1
+        4 => 0x107,             // 4.0
+        5 => 0x37,              // 5.0
+        6 => 0x3F,              // 5.1
+        7 => 0x70F,             // 6.1
+        8 => 0x63F,             // 7.1
+        10 => 0x2D_60F,         // 5.1.4
+        12 => 0x2F_E0F,         // 5.1.6
+        14 => 0x2F_E3F,         // 7.1.6
+        16 => 0x30_0002_D6FF,   // 9.1.6
+        24 => 0x01F8_0003_FFFF, // 22.2
         _ => 0,
     };
     if mask != 0 {
@@ -126,12 +126,7 @@ pub fn probe_bytes(data: &[u8]) -> i32 {
             | (u32::from(b(off + 2)) << 16)
             | (u32::from(b(off + 3)) << 24)
     };
-    if (rl32(0) & 0xFF_FFFF) != XMD_TAG
-        || b(3) == 0
-        || b(3) > 2
-        || rl16(4) == 0
-        || rl32(6) == 0
-    {
+    if (rl32(0) & 0xFF_FFFF) != XMD_TAG || b(3) == 0 || b(3) > 2 || rl16(4) == 0 || rl32(6) == 0 {
         return 0;
     }
     probe_score::MAX / 3

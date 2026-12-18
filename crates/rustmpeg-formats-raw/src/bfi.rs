@@ -32,9 +32,9 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_codec_core::traits::AVERROR_EAGAIN;
 use rustmpeg_format_core::avio::AvioRead;
-use rustmpeg_format_core::context::{probe_score, AVFormatContext, InputFormat};
+use rustmpeg_format_core::context::{AVFormatContext, InputFormat, probe_score};
 use rustmpeg_util::pixfmt::AV_PIX_FMT_PAL8;
-use rustmpeg_util::{av_reduce, mktag, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational};
+use rustmpeg_util::{AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, mktag};
 
 use crate::pcm::av_get_packet;
 

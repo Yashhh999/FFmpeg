@@ -19,10 +19,10 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
 use rustmpeg_util::{
-    av_reduce, AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational,
+    AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVPacket, AVRational, av_reduce,
 };
 
-use crate::pcm::{pcm_read_packet, pcm_read_seek, PcmState};
+use crate::pcm::{PcmState, pcm_read_packet, pcm_read_seek};
 
 /// `avio_skip`: seek when possible, otherwise read and discard.
 fn avio_skip(io: &mut dyn AvioRead, offset: i64) {
@@ -340,11 +340,7 @@ impl NistsphereDemuxer {
 impl InputFormat for NistsphereDemuxer {
     fn probe(&self, data: &[u8]) -> i32 {
         // AV_RL64(buf) == AV_RL64("NIST_1A\n") is a plain 8-byte compare.
-        if c_prefix(data, b"NIST_1A\n") {
-            100
-        } else {
-            0
-        }
+        if c_prefix(data, b"NIST_1A\n") { 100 } else { 0 }
     }
 
     fn name(&self) -> &'static str {
@@ -395,12 +391,8 @@ impl InputFormat for NistsphereDemuxer {
 
                 if strcasecmp(&coding, b"pcm") {
                     if st.codecpar.codec_id == AV_CODEC_ID_NONE {
-                        st.codecpar.codec_id = get_pcm_codec_id(
-                            st.codecpar.bits_per_coded_sample,
-                            false,
-                            be,
-                            0xFFFF,
-                        );
+                        st.codecpar.codec_id =
+                            get_pcm_codec_id(st.codecpar.bits_per_coded_sample, false, be, 0xFFFF);
                     }
                 } else if strcasecmp(&coding, b"alaw") {
                     st.codecpar.codec_id = AV_CODEC_ID_PCM_ALAW;

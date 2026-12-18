@@ -21,10 +21,10 @@ use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::{AvioRead, AvioWrite};
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat, OutputFormat};
-use rustmpeg_util::{av_reduce, AVPacket, AVRational, AVERROR_INVALIDDATA};
+use rustmpeg_util::{AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce};
 
-use crate::muxio::{fill_zero, wl32, AvioWriteSeek};
-use crate::pcm::{av_get_packet, pcm_read_seek, PcmState};
+use crate::muxio::{AvioWriteSeek, fill_zero, wl32};
+use crate::pcm::{PcmState, av_get_packet, pcm_read_seek};
 
 /// `AT1_SU_SIZE`: one ATRAC1 super unit per channel.
 pub const AT1_SU_SIZE: i32 = 212;
@@ -107,7 +107,7 @@ pub fn default_layout(channels: i32) -> ChannelLayout {
             return ChannelLayout {
                 mask: 0,
                 nb_channels: n,
-            }
+            };
         }
     };
     ChannelLayout::from_mask(mask)

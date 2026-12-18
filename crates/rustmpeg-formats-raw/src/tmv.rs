@@ -25,7 +25,7 @@ use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
 use rustmpeg_util::pixfmt::AV_PIX_FMT_PAL8;
 use rustmpeg_util::{
-    av_reduce, mktag, pkt_flag, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational,
+    AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, mktag, pkt_flag,
 };
 
 use crate::pcm::av_get_packet;
@@ -46,9 +46,18 @@ const PROBE_MAX_FPS: u32 = 120;
 /// `av_channel_layout_default()` for the only counts TMV can produce.
 fn channel_layout_default(nb_channels: i32) -> ChannelLayout {
     match nb_channels {
-        1 => ChannelLayout { mask: 0x4, nb_channels: 1 }, // AV_CH_LAYOUT_MONO
-        2 => ChannelLayout { mask: 0x3, nb_channels: 2 }, // AV_CH_LAYOUT_STEREO
-        n => ChannelLayout { mask: 0, nb_channels: n },
+        1 => ChannelLayout {
+            mask: 0x4,
+            nb_channels: 1,
+        }, // AV_CH_LAYOUT_MONO
+        2 => ChannelLayout {
+            mask: 0x3,
+            nb_channels: 2,
+        }, // AV_CH_LAYOUT_STEREO
+        n => ChannelLayout {
+            mask: 0,
+            nb_channels: n,
+        },
     }
 }
 

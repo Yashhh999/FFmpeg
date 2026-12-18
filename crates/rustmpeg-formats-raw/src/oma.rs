@@ -40,10 +40,10 @@ use rustmpeg_codec_core::codec_par::ChannelLayout;
 use rustmpeg_format_core::avio::AvioRead;
 use rustmpeg_format_core::context::{AVFormatContext, InputFormat};
 use rustmpeg_util::{
-    av_reduce, av_rescale, pkt_flag, AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational,
+    AVERROR_EOF, AVERROR_INVALIDDATA, AVPacket, AVRational, av_reduce, av_rescale, pkt_flag,
 };
 
-use crate::pcm::{av_get_packet, bits_per_sample, pcm_read_seek, PcmState};
+use crate::pcm::{PcmState, av_get_packet, bits_per_sample, pcm_read_seek};
 
 /// `EA3_HEADER_SIZE` (oma.h).
 pub const EA3_HEADER_SIZE: usize = 96;
@@ -236,7 +236,10 @@ pub fn id3v2_read(io: &mut dyn AvioRead) {
         }
         if id3v2_match(&buf, b"ea3") {
             // id3v2_parse() seeks to the end of the tag (plus footer).
-            avio_skip(io, i64::from(id3v2_tag_len(&buf)) - ID3V2_HEADER_SIZE as i64);
+            avio_skip(
+                io,
+                i64::from(id3v2_tag_len(&buf)) - ID3V2_HEADER_SIZE as i64,
+            );
         } else {
             let _ = io.avio_seek(off, 0);
             break;
@@ -375,7 +378,10 @@ impl OmaDemuxer {
         }
         pkt.stream_index = 0;
         pkt.pos = pos;
-        let codec_id = ctx.streams.first().map_or(AV_CODEC_ID_NONE, |st| st.codecpar.codec_id);
+        let codec_id = ctx
+            .streams
+            .first()
+            .map_or(AV_CODEC_ID_NONE, |st| st.codecpar.codec_id);
         if codec_id == AV_CODEC_ID_ATRAC3AL {
             pkt.duration = 1024;
             pkt.pts = i64::from(pts) * 1024;
@@ -428,8 +434,7 @@ impl InputFormat for OmaDemuxer {
             return Err(-1);
         }
 
-        let codec_params =
-            u32::from(buf[33]) << 16 | u32::from(buf[34]) << 8 | u32::from(buf[35]);
+        let codec_params = u32::from(buf[33]) << 16 | u32::from(buf[34]) << 8 | u32::from(buf[35]);
 
         let st = ctx.new_stream();
         st.start_time = 0;
@@ -442,7 +447,8 @@ impl InputFormat for OmaDemuxer {
         let framesize: i32;
         match buf[32] {
             codecid::ATRAC3 => {
-                let samplerate = i32::from(OMA_SRATE_TAB[((codec_params >> 13) & 7) as usize]) * 100;
+                let samplerate =
+                    i32::from(OMA_SRATE_TAB[((codec_params >> 13) & 7) as usize]) * 100;
                 if samplerate == 0 {
                     return Err(AVERROR_INVALIDDATA);
                 }
@@ -451,8 +457,7 @@ impl InputFormat for OmaDemuxer {
                 let jsflag = ((codec_params >> 17) & 1) as i32;
                 st.codecpar.ch_layout = ChannelLayout::from_mask(0x3); // stereo
                 st.codecpar.sample_rate = samplerate;
-                st.codecpar.bit_rate =
-                    i64::from(samplerate) * i64::from(framesize) / (1024 / 8);
+                st.codecpar.bit_rate = i64::from(samplerate) * i64::from(framesize) / (1024 / 8);
 
                 // Fake ATRAC3 extradata (WAV format).
                 let mut edata = vec![0u8; 14];
@@ -471,17 +476,16 @@ impl InputFormat for OmaDemuxer {
                 if channel_id == 0 {
                     return Err(AVERROR_INVALIDDATA);
                 }
-                st.codecpar.ch_layout = ChannelLayout::from_mask(
-                    OMA_CHID_TO_NATIVE_LAYOUT[(channel_id - 1) as usize],
-                );
+                st.codecpar.ch_layout =
+                    ChannelLayout::from_mask(OMA_CHID_TO_NATIVE_LAYOUT[(channel_id - 1) as usize]);
                 framesize = ((codec_params & 0x3FF) * 8 + 8) as i32;
-                let samplerate = i32::from(OMA_SRATE_TAB[((codec_params >> 13) & 7) as usize]) * 100;
+                let samplerate =
+                    i32::from(OMA_SRATE_TAB[((codec_params >> 13) & 7) as usize]) * 100;
                 if samplerate == 0 {
                     return Err(AVERROR_INVALIDDATA);
                 }
                 st.codecpar.sample_rate = samplerate;
-                st.codecpar.bit_rate =
-                    i64::from(samplerate) * i64::from(framesize) / (2048 / 8);
+                st.codecpar.bit_rate = i64::from(samplerate) * i64::from(framesize) / (2048 / 8);
                 set_pts_info(st, samplerate);
             }
             codecid::AAC | codecid::MP3 => {
@@ -545,7 +549,10 @@ impl InputFormat for OmaDemuxer {
         ts: i64,
         by_bytes: bool,
     ) -> Result<(), i32> {
-        let codec_id = ctx.streams.first().map_or(AV_CODEC_ID_NONE, |st| st.codecpar.codec_id);
+        let codec_id = ctx
+            .streams
+            .first()
+            .map_or(AV_CODEC_ID_NONE, |st| st.codecpar.codec_id);
         if codec_id == AV_CODEC_ID_ATRAC3PAL || codec_id == AV_CODEC_ID_ATRAC3AL {
             return Err(-1);
         }
