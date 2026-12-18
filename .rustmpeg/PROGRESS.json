@@ -18797,10 +18797,10 @@
    "c_file": "libavfilter/vf_datascope.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters45.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-114: filter batch 45 (filters45.rs) - 45 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. datascope/pixscope/oscilloscope: D = ((chars - dformat) >> 2) + dformat*2 selects the printf string; color2 fills with the picked colour but writes text reversed; pixscope needs >= 640x480; oscilloscope parity from frame_count_in. Link colours use C defaults."
   },
   {
    "c_file": "libavfilter/vf_dblur.c",
@@ -20291,10 +20291,10 @@
    "c_file": "libavfilter/vf_sab.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters45.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-114: filter batch 45 (filters45.rs) - 45 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. sab: Gaussian pre-filter via a local GeneralCtx with ported filters, upstream initFilter reduce-loop quirk, sign-aware ROUNDED_DIV, avpriv_mirror borders."
   },
   {
    "c_file": "libavfilter/vf_scale.c",
@@ -20480,10 +20480,10 @@
    "c_file": "libavfilter/vf_signature.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters45.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-114: filter batch 45 (filters45.rs) - 45 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. signature (with signature_lookup): midcoarse is never reset, ternary digits wrap in uint8, conflist uses signed division before abs, the Holk scan never visits offset 0, pairs compare frame objects. One input stream per instance (lookup_signatures for pairs); dims < 32 guarded as EINVAL (C SIGFPE)."
   },
   {
    "c_file": "libavfilter/vf_siti.c",
@@ -20696,10 +20696,10 @@
    "c_file": "libavfilter/vf_tonemap.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters45.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-114: filter batch 45 (filters45.rs) - 45 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. tonemap: all algorithms + param rewrites, peak 10 for untagged SDR / 100 for ST.2084, MIX expands without parentheses, float/double mixing at each assignment. gbrpf32/gbrapf32 exact."
   },
   {
    "c_file": "libavfilter/vf_tonemap_opencl.c",
@@ -21074,10 +21074,10 @@
    "c_file": "libavfilter/vf_zoompan.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters45.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-114: filter batch 45 (filters45.rs) - 45 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. zoompan: all 29 expression variables (the enum index order swaps out_time/time), the clipped-but-unaligned x/y feed the next frame, only the sampling offset is chroma-aligned. YUV/YUVA/GRAY byte-exact; gbrp scaling returns EINVAL (no planar-RGB scaler)."
   },
   {
    "c_file": "libavfilter/vf_zscale.c",

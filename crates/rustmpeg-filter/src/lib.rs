@@ -49,6 +49,7 @@ pub mod filters41;
 pub mod filters42;
 pub mod filters43;
 pub mod filters44;
+pub mod filters45;
 pub mod graph;
 
 pub use filters::{create_filter, AresampleFilter, FormatFilter, NullFilter, ScaleFilter};
@@ -127,4 +128,3 @@ mod tests {
         assert_eq!(g.nodes.len(), 2);
     }
 }
-pub mod filters45;

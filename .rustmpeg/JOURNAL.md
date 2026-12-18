@@ -3187,3 +3187,7 @@
 ## wave-113 - misc formats 24: HCOM/OSQ/LVF demuxers + CRC muxer (2026-12-19)
 - [DONE] hcom.c, osq.c, lvfdec.c, crcenc.c -> formats-raw. 29 fixtures vs ffprobe 9.1; CRC muxer byte-identical.
 - Traps: OSQ extradata is file bytes 8..56; LVF hardcodes the audio stream index to 1 (audio-only always INVALIDDATA) and captures pos at entry; HCOM probe needs 132 bytes; CRC is Adler-32 seeded 1 written only in the trailer.
+
+## wave-114 - filter batch 45: zoompan/tonemap/sab/signature/datascope (2026-12-19)
+- [DONE] vf_zoompan.c, vf_tonemap.c, vf_sab.c, vf_signature.c, vf_datascope.c -> filters45.rs. 45 oracle tests byte-exact.
+- Traps: zoompan swaps out_time/time in its enum index order; tonemap MIX expands without parentheses and mixes float/double; signature never resets midcoarse and its Holk scan cannot see offset 0; datascope color2 fills one colour but writes the text reversed.
