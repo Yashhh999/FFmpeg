@@ -3274,3 +3274,7 @@
 ## wave-129 - audio parsers batch 14: SBC/GSM/ADX/G.723.1 + ParseContext (2026-12-19)
 - [DONE] sbc_parser.c, gsm_parser.c, adx_parser.c, g723_1_parser.c -> codecs-audio (8 oracle tests; 3 sample-exact, G.723.1 packet-exact). [PARTIAL] parser.c: ParseContext/ff_combine_frame core delivered in parse_context.rs; the registry stays PENDING until the full parser API is ported.
 - Traps: SBC buffers a frame ending exactly at the buffer end and re-emits it with consumed 0; ADX finds its header via a masked rolling state64; MS-GSM uses block_align with duration 320.
+
+## wave-130 - util batch 5: LFG/TEA/XTEA/Twofish (2026-12-19)
+- [DONE] lfg.c, tea.c, xtea.c, twofish.c -> rustmpeg-util. 18 tests vs real upstream test binaries/harnesses.
+- Traps: LFG seeding rewrites only part of its MD5 buffer each round; TEA decrypt starts at delta*(rounds/2) and CBC updates the IV before writing; Twofish h nesting is q1[q0[q0[y]^l]^L0].

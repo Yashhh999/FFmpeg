@@ -181,6 +181,23 @@ pub use des::{
     av_des_alloc, av_des_crypt, av_des_crypt_inplace, av_des_init, av_des_mac, AVDES,
 };
 
+pub mod lfg;
+pub use lfg::{av_bmg_get, av_lfg_get, av_lfg_init, av_lfg_init_from_data, av_mlfg_get, AVLFG};
+
+pub mod tea;
+pub use tea::{av_tea_alloc, av_tea_crypt, av_tea_crypt_inplace, av_tea_init, AVTEA, TEA_DELTA};
+
+pub mod xtea;
+pub use xtea::{
+    av_xtea_alloc, av_xtea_crypt, av_xtea_crypt_inplace, av_xtea_init, av_xtea_le_crypt,
+    av_xtea_le_crypt_inplace, av_xtea_le_init, AVXTEA, XTEA_DELTA,
+};
+
+pub mod twofish;
+pub use twofish::{
+    av_twofish_alloc, av_twofish_crypt, av_twofish_crypt_inplace, av_twofish_init, AVTWOFISH,
+};
+
 pub use avstring::{
     av_append_path_component, av_asprintf, av_basename, av_dirname, av_escape,
     av_get_token, av_match_list, av_match_name, av_strcasecmp, av_stristart, av_stristr,
