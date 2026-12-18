@@ -3162,3 +3162,7 @@
 ## wave-109 - misc formats 22: AMR/QCP/TAK (2026-12-18)
 - [DONE] amr.c (demux+mux), qcp.c, takdec.c -> formats-raw. 7 oracle tests; 45 fixtures vs ffprobe 9.1; AMR mux byte-identical.
 - Traps: avio_read_partial returns AVERROR_EOF while avio_read returns 0; TAK needs a sticky-EOF wrapper and its streaminfo is LE bit-packed with CRC-24 seeded 0xCE04B7; QCP swallows a byte on odd positions and wraps unsigned sizes.
+
+## wave-110 - audio codecs batch 11: CNG enc/WavArc dec/ADTS header+parser (2026-12-18)
+- [DONE] cngenc.c, wavarc.c, adts_header.c, adts_parser.c -> codecs-audio. 14 tests; CNG packets byte-identical, WavArc sample-exact, ADTS headers field-exact.
+- Traps: WavArc LPC sum>>4 is an arithmetic shift before the cast; a decode step may consume 0 while emitting a frame; 0CPY S16 is big-endian; the ADTS rate table has 16 entries and size*8*rate wraps unsigned.

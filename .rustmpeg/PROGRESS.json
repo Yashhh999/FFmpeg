@@ -1526,19 +1526,19 @@
    "c_file": "libavcodec/adts_header.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/adts.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-110: ADTS header parse (adts.rs, ff_adts_header_parse*): 149 headers field-exact against the compiled upstream C; the real tone.aac stream walks exactly. Trap: the rate table has 16 C entries (13 real + 3 zeros) and size*8*sample_rate wraps as unsigned."
   },
   {
    "c_file": "libavcodec/adts_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/adts.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-110: ADTS parser wrappers (adts.rs, av_adts_header_parse/avpriv_adts_header_parse): same C harness plus wrapper tests. Trap: avpriv_adts_header_parse frees an allocated struct on failure but leaves a caller-provided one zeroed/filled."
   },
   {
    "c_file": "libavcodec/adx.c",
@@ -3884,10 +3884,10 @@
    "c_file": "libavcodec/cngenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/cngenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-110: CNG (comfort noise) encoder (cngenc.rs): 13/13 11-byte packets byte-identical to ffmpeg 9.1 comfortnoise. The CNG decoder was out of scope."
   },
   {
    "c_file": "libavcodec/codec_desc.c",
@@ -14495,10 +14495,10 @@
    "c_file": "libavcodec/wavarc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wavarc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-110: WavArc decoder (wavarc.rs): 6 crafted streams decoded by ffmpeg 9.1 - every frame sample-exact (S16/U8, mono/stereo): 0CPY, 1DIF (types 0-8), 2SLP (0-9), 5ELP (0-12 + an AC block). Traps: the LPC `sum >> 4` is an arithmetic shift on int before the cast; a decode step may consume 0 while emitting a frame (retry the tail); 0CPY S16 byte-swaps words (big-endian samples); partial bytes persist via skip and a C quirk leaves bitstream_index unadvanced. Limits: 3NLP/4ALP share 2SLP but are exercised only through it."
   },
   {
    "c_file": "libavcodec/wavpack.c",

@@ -133,6 +133,9 @@ pub mod ffwavesynth;
 pub mod lpc;
 pub mod ra144enc;
 pub mod lsp;
+pub mod cngenc;
+pub mod wavarc;
+pub mod adts;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 pub use pcm_bluray::{PcmBlurayDecoder, PcmPamfDecoder};
@@ -196,6 +199,8 @@ pub use fastaudio::FastAudioDecoder;
 pub use rka::RkaDecoder;
 pub use roqaudioenc::RoqDpcmEncoder;
 pub use qdmc::QdmcDecoder;
+pub use cngenc::CngEncoder;
+pub use wavarc::WavArcDecoder;
 
 pub use aac::AacDecoder;
 
