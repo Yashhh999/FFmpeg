@@ -3266,3 +3266,7 @@
 ## wave-126 - image codecs batch 15: jpegapp BSF/FlashSV enc/FDCT/JPEG XL parser (2026-12-19)
 - [DONE] bsf/jpegapp.c, flashsvenc.c, jfdctfst.c, jpegxl_parse.c -> codecs-image. 17 oracle tests.
 - Traps: APP0 replaced only for exact FF E0 after SOI; FlashSV copy_region_enc swaps dx/dy meanings and recomputes I_frame; FDCT stores truncate to int16 and wrap; JPEG XL is an LE bitstream with int->unsigned comparison quirks.
+
+## wave-128 - util batch 4: buffer/Blowfish/Camellia/DES (2026-12-19)
+- [DONE] buffer.c, blowfish.c, camellia.c, des.c -> rustmpeg-util. 18 oracle tests (upstream vectors + OpenSSL differential).
+- Traps: pool opaque getter returns the buffer opaque; pool_free waits for outstanding buffers; Blowfish F() needs wrapping_add; upstream DES tests use overlapping buffers.

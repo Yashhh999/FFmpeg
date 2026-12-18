@@ -154,6 +154,33 @@ pub use hash::{
     av_hash_update, AvHashContext, AvHashType, AV_HASH_MAX_SIZE, AV_NUM_HASHES,
 };
 
+pub mod buffer;
+pub use buffer::{
+    av_buffer_alloc, av_buffer_allocz, av_buffer_create, av_buffer_default_free,
+    av_buffer_get_opaque, av_buffer_get_ref_count, av_buffer_is_writable, av_buffer_make_writable,
+    av_buffer_pool_buffer_get_opaque, av_buffer_pool_get, av_buffer_pool_init,
+    av_buffer_pool_init2, av_buffer_pool_uninit, av_buffer_realloc, av_buffer_ref,
+    av_buffer_replace, av_buffer_unref, AVBufferFree, AVBufferOpaque, AVBufferPool,
+    AVBufferPoolAlloc, AVBufferPoolAlloc2, AVBufferPoolFree, AVBufferRef, AV_BUFFER_FLAG_READONLY,
+};
+
+pub mod blowfish;
+pub use blowfish::{
+    av_blowfish_alloc, av_blowfish_crypt, av_blowfish_crypt_ecb, av_blowfish_crypt_inplace,
+    av_blowfish_init, AVBlowfish, AV_BF_ROUNDS,
+};
+
+pub mod camellia;
+pub use camellia::{
+    av_camellia_alloc, av_camellia_crypt, av_camellia_crypt_inplace, av_camellia_init, AVCAMELLIA,
+    AV_CAMELLIA_SIZE,
+};
+
+pub mod des;
+pub use des::{
+    av_des_alloc, av_des_crypt, av_des_crypt_inplace, av_des_init, av_des_mac, AVDES,
+};
+
 pub use avstring::{
     av_append_path_component, av_asprintf, av_basename, av_dirname, av_escape,
     av_get_token, av_match_list, av_match_name, av_strcasecmp, av_stristart, av_stristr,

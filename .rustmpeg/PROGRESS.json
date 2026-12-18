@@ -27500,10 +27500,10 @@
    "c_file": "libavutil/blowfish.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/blowfish.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-128: blowfish.rs - all 34 published vectors pass. F() uses explicit wrapping_add for C unsigned wrap."
   },
   {
    "c_file": "libavutil/bprint.c",
@@ -27518,19 +27518,19 @@
    "c_file": "libavutil/buffer.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/buffer.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-128: buffer.rs - AVBuffer/AVBufferRef/AVBufferPool over Arc. Oracle: 18 batch-4 tests + upstream vectors. Traps: pool opaque getter returns the buffer's opaque, not the pool's; pool_free runs only after the last buffer returns even post-uninit; OOM via av_max_alloc honoured for data and checked for metadata. Limits: C pointers map to Arc+Box<dyn Any>, in-place aliasing exposed as *_inplace fns, allocated data is zeroed."
   },
   {
    "c_file": "libavutil/camellia.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/camellia.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-128: camellia.rs - RFC 3713 vectors pass; SP tables computed once via OnceLock. Invalid key bits rejected; short key slices panic (C reads OOB)."
   },
   {
    "c_file": "libavutil/cast5.c",
@@ -27590,10 +27590,10 @@
    "c_file": "libavutil/des.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/des.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-128: des.rs - DES Monte-Carlo chains and the MAC (CBC last block) pass; the default non-CONFIG_SMALL build with precomputed S_boxes_P_shuffle. Trap: upstream tests use overlapping dst = src + delay buffers so blocks feed forward."
   },
   {
    "c_file": "libavutil/detection_bbox.c",
