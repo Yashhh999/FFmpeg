@@ -3236,3 +3236,8 @@
 ## wave-121 - image codecs batch 14: SCPR/RW2/DXV enc (2026-12-19)
 - [DONE] scpr.c (105/105 frames exact), rw2dec.c (15 crafted files byte-exact), dxvenc.c (packets byte-identical) -> codecs-image. [PARTIAL] scpr3.c ported with no v3 sample available - left PENDING.
 - Traps: SCPR builds output from current_frame before the swap and returns a vertically flipped frame; RW2 magic is IIU\0 and its 2x2 order is TL,BL,TR,BR; DXV probes its hash at hash+1.
+
+## wave-122 - full MPEG-TS muxer (2026-12-19)
+- [DONE] mpegtsenc.c -> formats-mpegts/src/mux.rs. 26 FULL-FILE byte-identical muxes + section-level PMT matrix (29 tests).
+- Traps: the CLI interleaves by DTS before the muxer (ties: stream index); parser latency reorders demux output; max_delay defaults to 700000us; section CRC is appended; AC-3 parse starts after crc1; System-B switches the PMT stream type to 0x06.
+- Limits: single service, no LATM, PCE copy rejected.

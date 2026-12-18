@@ -24442,8 +24442,8 @@
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
    "rust_module": "rustmpeg-formats-mpegts/src/mux.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-53 MPEG-TS mux: PAT/PMT/PES with PCR/PTS, ADTS/AC-3 audio framing; oracle: system ffmpeg decodes/remuxes our TS byte-exact for 3 fixtures"
+   "oracle": "PASS",
+   "notes": "wave-122: MPEG-TS muxer (mpegtsenc.c full): PAT/PMT/SDT/NIT, CRC-32/MPEG-2 appended over the section body, PES with PCR + adaptation stuffing, VBR/CBR muxrate, dedicated PCR pid, null packets, next_pcr scheduling, audio PES accumulation, Opus control header, AAC ADTS, H.264/HEVC/VVC AUD, M2TS, System-B AC-3 descriptors, DVB/ARIB descriptors, single service. Oracle: 26 FULL-FILE BYTE-IDENTICAL muxes (mpeg2+mp2, h264+aac/ac3, hevc, multi3, language/descriptor, CBR/pcr pid/pcr period, nit, discontinuity, tables v3, no-rai, at-frames, pes size, copyts 0.7s, periods, custom ids, system B, m2ts) + section-identical PMT matrix (29 tests / 30 fixtures). Traps: the CLI interleaves packets by DTS before the muxer (test reproduces sort_by_key((dts, index))); parser latency reorders demux output (order manifests used); max_delay default 700000us; section CRC is appended, not overwritten; AC-3 header parse starts after crc1; System-B switches the stream type to 0x06. Limits: single service (no AVProgram), LATM not implemented, PCE copy rejected."
   },
   {
    "c_file": "libavformat/mpegvideodec.c",
