@@ -270,6 +270,45 @@ impl VlcTable {
         elem.sym
     }
 
+    /// `get_vlc2` over a little-endian reader with subtable descent
+    /// (`SHOW_UBITS_LE` + `GET_VLC` semantics, i.e. `VLC_INIT_OUTPUT_LE`
+    /// tables). On failure the reader is rewound (as [`Self::get_vlc2`]).
+    pub fn get_vlc2_le_depth(&self, gb: &mut GetBitContext, max_depth: i32) -> i32 {
+        if max_depth < 1 || self.table.is_empty() {
+            return -1;
+        }
+        let start = gb.get_bits_count();
+        let mut base: usize = 0;
+        let mut level_bits: i32 = self.bits;
+        let mut lookups: i32 = 0;
+        loop {
+            lookups += 1;
+            if !(1..=32).contains(&level_bits) {
+                gb.skip_bits_long(start - gb.get_bits_count());
+                return -1;
+            }
+            let idx = gb.show_bits_le(level_bits) as usize;
+            let elem = match self.table.get(base.wrapping_add(idx)) {
+                Some(e) => *e,
+                None => {
+                    gb.skip_bits_long(start - gb.get_bits_count());
+                    return -1;
+                }
+            };
+            if elem.len > 0 {
+                gb.skip_bits(elem.len);
+                return elem.sym;
+            }
+            if elem.len == 0 || lookups >= max_depth {
+                gb.skip_bits_long(start - gb.get_bits_count());
+                return -1;
+            }
+            gb.skip_bits(level_bits);
+            base = elem.sym as usize;
+            level_bits = -elem.len;
+        }
+    }
+
     /// `ff_vlc_init_from_lengths`: canonical codes are derived from
     /// `lens` **in input order** (upstream requires "left nodes in the
     /// corresponding tree first" — do not sort). `len == 0` skips,
@@ -652,6 +691,513 @@ fn fill_level(
         fill_level(table, child_offset, child_bits, &group)?;
     }
     Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Literal release/9.1 `vlc.c` API: flags, wrapped inputs, static tables.
+//
+// The functions above are the original wave-12e port used by the codecs.
+// The API below follows upstream's `ff_vlc_init_*` signatures (including
+// `VLC_INIT_*` flags and `wrap`/`size` table views) and the `build_table`
+// algorithm literally (32-bit left-aligned codes, longer codes sorted
+// first for sparse init, `VLC_INIT_OUTPUT_LE` placement via `bitswap_32`).
+// ---------------------------------------------------------------------------
+
+/// `VLC_INIT_USE_STATIC` (`vlc.h`).
+pub const VLC_INIT_USE_STATIC: i32 = 1;
+/// `VLC_INIT_STATIC_OVERLONG` (`vlc.h`).
+pub const VLC_INIT_STATIC_OVERLONG: i32 = 2 | VLC_INIT_USE_STATIC;
+/// `VLC_INIT_INPUT_LE` (`vlc.h`): LSB of the input code is the first bit
+/// to be read.
+pub const VLC_INIT_INPUT_LE: i32 = 4;
+/// `VLC_INIT_OUTPUT_LE` (`vlc.h`): the table is for a little-endian
+/// bitstream reader.
+pub const VLC_INIT_OUTPUT_LE: i32 = 8;
+/// `VLC_INIT_LE` = `INPUT_LE | OUTPUT_LE`.
+pub const VLC_INIT_LE: i32 = VLC_INIT_INPUT_LE | VLC_INIT_OUTPUT_LE;
+
+/// Safe-layer cap on the total number of `VLCElem`s a table may occupy.
+/// Upstream would grow until the allocator fails; this returns
+/// `AVERROR(ENOMEM)` instead (documented deviation). 16 Mi elements is
+/// far above any table in the FFmpeg tree.
+pub const VLC_MAX_TABLE_ELEMS: usize = 1 << 24;
+
+/// A typed view over an input table, mirroring `GET_DATA(v, table, i,
+/// wrap, size)` from `vlc.c`: `i` is the element index, `wrap` the
+/// element stride (C's byte `wrap` divided by the element size), and
+/// the element type encodes `size` (1, 2 or 4).
+#[derive(Debug, Clone, Copy)]
+pub enum VlcData<'a> {
+    U8(&'a [u8]),
+    U16(&'a [u16]),
+    U32(&'a [u32]),
+    /// Signed 16-bit symbols; read back as their raw 16-bit pattern,
+    /// exactly like `GET_DATA` into `int16_t`.
+    I16(&'a [i16]),
+}
+
+impl VlcData<'_> {
+    /// Element at index `i`, or `None` past the end (C would read out of
+    /// bounds; the safe port reports invalid data instead).
+    #[inline]
+    fn get(self, i: usize) -> Option<u32> {
+        match self {
+            VlcData::U8(d) => d.get(i).map(|&v| v as u32),
+            VlcData::U16(d) => d.get(i).map(|&v| v as u32),
+            VlcData::U32(d) => d.get(i).copied(),
+            VlcData::I16(d) => d.get(i).map(|&v| v as u16 as u32),
+        }
+    }
+}
+
+/// `GET_DATA` with a stride in elements.
+#[inline]
+fn get_data(table: VlcData<'_>, i: usize, wrap: usize) -> Option<u32> {
+    table.get(i.checked_mul(wrap)?)
+}
+
+/// `VLCcode` from `vlc.c` (`code` is always left-aligned: first
+/// bit-to-be-read in the MSB).
+#[derive(Debug, Clone, Copy)]
+struct InitCode {
+    bits: u8,
+    symbol: i32,
+    code: u32,
+}
+
+/// `ZERO_ELEM` analogue of C's zero-initialized table memory (upstream
+/// fills unused entries with `sym = -1` only at the end of each level).
+const ZERO_ELEM: VlcElem = VlcElem { sym: 0, len: 0 };
+
+fn alloc_table(table: &mut Vec<VlcElem>, size: usize) -> Result<usize, i32> {
+    if table.len().saturating_add(size) > VLC_MAX_TABLE_ELEMS {
+        return Err(rustmpeg_util::error::averror(12)); // ENOMEM
+    }
+    let index = table.len();
+    table.resize(index + size, ZERO_ELEM);
+    Ok(index)
+}
+
+/// `build_table` from `vlc.c` (recursive; appends subtables to `table`).
+fn build_table_literal(
+    table: &mut Vec<VlcElem>,
+    table_nb_bits: i32,
+    codes: &mut [InitCode],
+    flags: i32,
+) -> Result<usize, i32> {
+    if table_nb_bits > 30 {
+        return Err(rustmpeg_util::error::averror(22)); // EINVAL
+    }
+    let table_size = 1usize << table_nb_bits;
+    let table_index = alloc_table(table, table_size)?;
+
+    let mut i = 0usize;
+    while i < codes.len() {
+        let n0 = codes[i].bits as i32;
+        let first_code = codes[i].code;
+        let symbol = codes[i].symbol;
+        let mut k = i + 1;
+
+        if n0 <= table_nb_bits {
+            /* no need to add another table */
+            let mut j = (first_code >> (32 - table_nb_bits)) as usize;
+            let nb = 1usize << (table_nb_bits - n0);
+            let mut inc = 1usize;
+            if flags & VLC_INIT_OUTPUT_LE != 0 {
+                j = u32::reverse_bits(first_code) as usize; // bitswap_32
+                inc = 1usize << n0;
+            }
+            for _ in 0..nb {
+                if j >= table_size {
+                    // Upstream indexes out of bounds here for malformed
+                    // input; the safe port reports invalid data.
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                let old = table[table_index + j];
+                if (old.len != 0 || old.sym != 0) && (old.len != n0 || old.sym != symbol) {
+                    return Err(AVERROR_INVALIDDATA);
+                }
+                table[table_index + j] = VlcElem {
+                    sym: symbol,
+                    len: n0,
+                };
+                j += inc;
+            }
+        } else {
+            /* fill auxiliary table recursively */
+            let mut n = n0 - table_nb_bits;
+            let code_prefix = first_code >> (32 - table_nb_bits);
+            let mut subtable_bits = n;
+            codes[i].bits = n as u8;
+            codes[i].code = first_code.wrapping_shl(table_nb_bits as u32);
+            while k < codes.len() {
+                n = codes[k].bits as i32 - table_nb_bits;
+                if n <= 0 {
+                    break;
+                }
+                let code = codes[k].code;
+                if code >> (32 - table_nb_bits) != code_prefix {
+                    break;
+                }
+                codes[k].bits = n as u8;
+                codes[k].code = code.wrapping_shl(table_nb_bits as u32);
+                subtable_bits = subtable_bits.max(n);
+                k += 1;
+            }
+            subtable_bits = subtable_bits.min(table_nb_bits);
+            let j = if flags & VLC_INIT_OUTPUT_LE != 0 {
+                (u32::reverse_bits(code_prefix) >> (32 - table_nb_bits)) as usize
+            } else {
+                code_prefix as usize
+            };
+            if j >= table_size {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            table[table_index + j].len = -subtable_bits;
+            let index = build_table_literal(table, subtable_bits, &mut codes[i..k], flags)?;
+            table[table_index + j].sym = index as i32;
+        }
+
+        i = k;
+    }
+
+    for e in &mut table[table_index..table_index + table_size] {
+        if e.len == 0 {
+            e.sym = -1;
+        }
+    }
+
+    Ok(table_index)
+}
+
+/// `vlc_common_end` + `build_table` for an owned table.
+fn vlc_finish(
+    nb_bits: i32,
+    mut codes: Vec<InitCode>,
+    entries: Vec<VlcCode>,
+    flags: i32,
+) -> Result<VlcTable, i32> {
+    if !(1..=30).contains(&nb_bits) {
+        // Upstream has no check for nb_bits <= 0 (UB); > 30 fails in
+        // build_table. The safe port rejects the whole range.
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let root_bits = nb_bits.min(MAX_LEVEL_BITS);
+    let mut table = Vec::new();
+    build_table_literal(&mut table, root_bits, &mut codes, flags)?;
+    let max_len = entries.iter().map(|e| e.len).max().unwrap_or(0);
+    Ok(VlcTable {
+        bits: root_bits,
+        table,
+        max_len,
+        entries,
+    })
+}
+
+/// `ff_vlc_init_sparse` from release/9.1 with the full `VLC_INIT_*`
+/// flags. Inputs are typed views with an element stride (`wrap`);
+/// `nb_codes` entries are read. Returns `AVERROR(EINVAL)` for
+/// too-long/oversized codes (as upstream), `AVERROR_INVALIDDATA` for
+/// conflicting codes or short input, and `AVERROR(ENOMEM)` past
+/// [`VLC_MAX_TABLE_ELEMS`].
+pub fn ff_vlc_init_sparse_flags(
+    nb_bits: i32,
+    nb_codes: usize,
+    bits: VlcData<'_>,
+    bits_wrap: usize,
+    codes: VlcData<'_>,
+    codes_wrap: usize,
+    symbols: Option<VlcData<'_>>,
+    symbols_wrap: usize,
+    flags: i32,
+) -> Result<VlcTable, i32> {
+    if !(1..=30).contains(&nb_bits) {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let mut buf: Vec<InitCode> = Vec::new();
+    for pass in 0..2 {
+        for i in 0..nb_codes {
+            let len = get_data(bits, i, bits_wrap).ok_or(AVERROR_INVALIDDATA)?;
+            let keep = if pass == 0 {
+                len > nb_bits as u32
+            } else {
+                len != 0 && len <= nb_bits as u32
+            };
+            if !keep {
+                continue;
+            }
+            if len > 3 * nb_bits as u32 || len > 32 {
+                return Err(rustmpeg_util::error::averror(22)); // EINVAL
+            }
+            let code = get_data(codes, i, codes_wrap).ok_or(AVERROR_INVALIDDATA)?;
+            if code as u64 >= 1u64 << len {
+                return Err(rustmpeg_util::error::averror(22)); // EINVAL
+            }
+            let code = if flags & VLC_INIT_INPUT_LE != 0 {
+                u32::reverse_bits(code) // bitswap_32
+            } else {
+                code << (32 - len)
+            };
+            let symbol = match symbols {
+                Some(s) => {
+                    // Assignment to VLCBaseType (int16_t).
+                    (get_data(s, i, symbols_wrap).ok_or(AVERROR_INVALIDDATA)? as u16 as i16) as i32
+                }
+                None => (i as u16 as i16) as i32,
+            };
+            buf.push(InitCode {
+                bits: len as u8,
+                symbol,
+                code,
+            });
+        }
+        if pass == 0 {
+            // AV_QSORT(compare_vlcspec): sort by code >> 1.
+            buf.sort_by_key(|c| c.code >> 1);
+        }
+    }
+    let entries = buf
+        .iter()
+        .map(|c| VlcCode {
+            sym: c.symbol,
+            len: c.bits as i32,
+            code: c.code >> (32 - c.bits as u32),
+        })
+        .collect();
+    vlc_finish(nb_bits, buf, entries, flags)
+}
+
+/// `ff_vlc_init_from_lengths` from release/9.1 with flags, `lens_wrap`
+/// (in elements) and wrapped symbols. `VLC_INIT_INPUT_LE` is ignored,
+/// as upstream documents.
+pub fn ff_vlc_init_from_lengths_flags(
+    nb_bits: i32,
+    nb_codes: usize,
+    lens: &[i8],
+    lens_wrap: usize,
+    symbols: Option<VlcData<'_>>,
+    symbols_wrap: usize,
+    offset: i32,
+    flags: i32,
+) -> Result<VlcTable, i32> {
+    if !(1..=30).contains(&nb_bits) {
+        return Err(AVERROR_INVALIDDATA);
+    }
+    let len_max = 32.min(3 * nb_bits);
+    let mut code: u64 = 0;
+    let mut buf: Vec<InitCode> = Vec::new();
+
+    for i in 0..nb_codes {
+        let idx = i.checked_mul(lens_wrap).ok_or(AVERROR_INVALIDDATA)?;
+        let mut len = *lens.get(idx).ok_or(AVERROR_INVALIDDATA)? as i32;
+        let sym = if len > 0 {
+            match symbols {
+                Some(s) => get_data(s, i, symbols_wrap).ok_or(AVERROR_INVALIDDATA)?,
+                None => i as u32,
+            }
+        } else {
+            0
+        };
+        if len > 0 {
+            buf.push(InitCode {
+                bits: len as u8,
+                symbol: (sym.wrapping_add(offset as u32) as u16 as i16) as i32,
+                code: code as u32,
+            });
+        } else if len < 0 {
+            len = -len;
+        } else {
+            continue;
+        }
+        if len > len_max {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let shift = (32 - len) as u32;
+        if code & ((1u64 << shift) - 1) != 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        code += 1u64 << shift;
+        if code > u32::MAX as u64 + 1 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+    }
+
+    let entries = buf
+        .iter()
+        .map(|c| VlcCode {
+            sym: c.symbol,
+            len: c.bits as i32,
+            code: c.code >> (32 - c.bits as u32),
+        })
+        .collect();
+    vlc_finish(nb_bits, buf, entries, flags)
+}
+
+/// `ff_vlc_init_table_from_lengths`: initialize one static table.
+/// Returns `AVERROR(ENOMEM)` instead of aborting when `table` is too
+/// small (`VLC_INIT_USE_STATIC` is added automatically).
+#[allow(clippy::too_many_arguments)]
+pub fn ff_vlc_init_table_from_lengths(
+    table: &mut [VlcElem],
+    nb_bits: i32,
+    nb_codes: usize,
+    lens: &[i8],
+    lens_wrap: usize,
+    symbols: Option<VlcData<'_>>,
+    symbols_wrap: usize,
+    offset: i32,
+    flags: i32,
+) -> Result<(), i32> {
+    let vlc = ff_vlc_init_from_lengths_flags(
+        nb_bits,
+        nb_codes,
+        lens,
+        lens_wrap,
+        symbols,
+        symbols_wrap,
+        offset,
+        flags | VLC_INIT_USE_STATIC,
+    )?;
+    if vlc.table.len() > table.len() {
+        return Err(rustmpeg_util::error::averror(12)); // ENOMEM (C aborts)
+    }
+    table[..vlc.table.len()].copy_from_slice(&vlc.table);
+    Ok(())
+}
+
+/// `ff_vlc_init_table_sparse`: initialize one static table from codes.
+#[allow(clippy::too_many_arguments)]
+pub fn ff_vlc_init_table_sparse(
+    table: &mut [VlcElem],
+    nb_bits: i32,
+    nb_codes: usize,
+    bits: VlcData<'_>,
+    bits_wrap: usize,
+    codes: VlcData<'_>,
+    codes_wrap: usize,
+    symbols: Option<VlcData<'_>>,
+    symbols_wrap: usize,
+    flags: i32,
+) -> Result<(), i32> {
+    let vlc = ff_vlc_init_sparse_flags(
+        nb_bits,
+        nb_codes,
+        bits,
+        bits_wrap,
+        codes,
+        codes_wrap,
+        symbols,
+        symbols_wrap,
+        flags | VLC_INIT_USE_STATIC,
+    )?;
+    if vlc.table.len() > table.len() {
+        return Err(rustmpeg_util::error::averror(12)); // ENOMEM (C aborts)
+    }
+    table[..vlc.table.len()].copy_from_slice(&vlc.table);
+    Ok(())
+}
+
+/// `VLCInitState` (`vlc.h`): a cursor over a static `VLCElem` array.
+pub struct VlcInitState<'a> {
+    table: &'a mut [VlcElem],
+    pos: usize,
+}
+
+impl<'a> VlcInitState<'a> {
+    /// `VLC_INIT_STATE(table)`.
+    pub fn new(table: &'a mut [VlcElem]) -> Self {
+        Self { table, pos: 0 }
+    }
+
+    /// Elements left after the tables initialized so far.
+    pub fn remaining(&self) -> usize {
+        self.table.len() - self.pos
+    }
+
+    /// Offset of the next table inside the original array.
+    pub fn position(&self) -> usize {
+        self.pos
+    }
+
+    /// View of the tables initialized so far.
+    pub fn initialized(&self) -> &[VlcElem] {
+        &self.table[..self.pos]
+    }
+
+    fn push(&mut self, vlc: &VlcTable) -> Result<usize, i32> {
+        let size = vlc.table.len();
+        if size > self.remaining() {
+            return Err(rustmpeg_util::error::averror(12)); // ENOMEM (C aborts)
+        }
+        let start = self.pos;
+        self.table[start..start + size].copy_from_slice(&vlc.table);
+        self.pos += size;
+        Ok(start)
+    }
+
+    /// `ff_vlc_init_tables_from_lengths`: returns the offset of the
+    /// initialized table. `VLC_INIT_STATIC_OVERLONG` is added.
+    #[allow(clippy::too_many_arguments)]
+    pub fn init_from_lengths(
+        &mut self,
+        nb_bits: i32,
+        nb_codes: usize,
+        lens: &[i8],
+        lens_wrap: usize,
+        symbols: Option<VlcData<'_>>,
+        symbols_wrap: usize,
+        offset: i32,
+        flags: i32,
+    ) -> Result<usize, i32> {
+        let vlc = ff_vlc_init_from_lengths_flags(
+            nb_bits,
+            nb_codes,
+            lens,
+            lens_wrap,
+            symbols,
+            symbols_wrap,
+            offset,
+            flags | VLC_INIT_STATIC_OVERLONG,
+        )?;
+        self.push(&vlc)
+    }
+
+    /// `ff_vlc_init_tables_sparse`. `VLC_INIT_STATIC_OVERLONG` is added.
+    #[allow(clippy::too_many_arguments)]
+    pub fn init_sparse(
+        &mut self,
+        nb_bits: i32,
+        nb_codes: usize,
+        bits: VlcData<'_>,
+        bits_wrap: usize,
+        codes: VlcData<'_>,
+        codes_wrap: usize,
+        symbols: Option<VlcData<'_>>,
+        symbols_wrap: usize,
+        flags: i32,
+    ) -> Result<usize, i32> {
+        let vlc = ff_vlc_init_sparse_flags(
+            nb_bits,
+            nb_codes,
+            bits,
+            bits_wrap,
+            codes,
+            codes_wrap,
+            symbols,
+            symbols_wrap,
+            flags | VLC_INIT_STATIC_OVERLONG,
+        )?;
+        self.push(&vlc)
+    }
+}
+
+/// `ff_vlc_free`: release the table. In Rust the `Vec` is freed on drop;
+/// this clears it explicitly (subsequent use decodes nothing).
+pub fn ff_vlc_free(vlc: &mut VlcTable) {
+    vlc.bits = 0;
+    vlc.table = Vec::new();
+    vlc.max_len = 0;
+    vlc.entries = Vec::new();
 }
 
 #[cfg(test)]

@@ -11,6 +11,7 @@
 pub mod golomb;
 pub mod inflate;
 pub mod golomb_tables;
+pub mod rangecoder;
 pub mod reader;
 pub mod writer;
 
@@ -20,7 +21,11 @@ pub use golomb::{
     put_se_golomb, put_ue_golomb, se_from_ue,
 };
 pub use reader::{sign_extend32, GetBitContext};
-pub use writer::{PutBitContext, BUF_BITS};
+pub use rangecoder::{
+    ff_build_rac_states, ff_rac_terminate, get_rac, get_rac_count, put_rac, refill,
+    renorm_encoder, RangeCoder, MAX_OVERREAD,
+};
+pub use writer::{ff_copy_bits, ff_put_string, PutBitContext, BUF_BITS};
 
 pub use inflate::{deflate_zlib_fixed, deflate_zlib_stored, inflate_raw, inflate_zlib};
 

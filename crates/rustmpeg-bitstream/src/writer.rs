@@ -322,6 +322,85 @@ impl PutBitContext {
     pub fn put_bits_left(&self, buf_end_off: usize) -> i32 {
         (buf_end_off as i32 - self.buf_ptr as i32) * 8 - BUF_BITS + self.bit_left
     }
+
+    /// Append raw bytes at the current byte position (`memcpy` +
+    /// `skip_put_bytes` in `ff_copy_bits`). Requires byte alignment
+    /// (`bit_left == BUF_BITS`, i.e. after `flush_put_bits`).
+    pub fn put_bytes_at_ptr(&mut self, src: &[u8]) {
+        debug_assert_eq!(self.bit_left, BUF_BITS);
+        for &b in src {
+            self.push_byte(b);
+        }
+    }
+}
+
+/// `ff_put_string` from `libavcodec/bitstream.c`: write a NUL-terminated
+/// string (`string` is read up to its first NUL byte), optionally
+/// including the terminating NUL.
+pub fn ff_put_string(pb: &mut PutBitContext, string: &[u8], terminate_string: bool) {
+    for &ch in string {
+        if ch == 0 {
+            break;
+        }
+        pb.put_bits(8, ch as u64);
+    }
+    if terminate_string {
+        pb.put_bits(8, 0);
+    }
+}
+
+/// `AV_RB16` with zero-fill past the end (C relies on input padding).
+#[inline]
+fn rb16(src: &[u8], off: usize) -> u16 {
+    let hi = src.get(off).copied().unwrap_or(0);
+    let lo = src.get(off + 1).copied().unwrap_or(0);
+    ((hi as u16) << 8) | lo as u16
+}
+
+/// `ff_copy_bits` from `libavcodec/bitstream.c`: append `length` bits
+/// from `src` (MSB-first) to `pb`.
+///
+/// Literal port of the release/9.1 function for the reference build
+/// (`CONFIG_SMALL == 0`). The fast path (16+ words and 32-bit aligned
+/// output) copies whole bytes; the slow path writes 16-bit words. Both
+/// produce identical bits. `put_bits` masks the trailing partial word
+/// exactly like upstream (`AV_RB16(...) >> (16 - bits)`), except that a
+/// zero-bit tail does not read past `src` (C would overread its padding).
+pub fn ff_copy_bits(pb: &mut PutBitContext, src: &[u8], length: i32) {
+    if length <= 0 {
+        return;
+    }
+    let length = length as usize;
+    let words = length >> 4;
+    let bits = length & 15;
+    let mut i = 0usize;
+
+    if words < 16 || pb.put_bits_count() & 7 != 0 {
+        for k in 0..words {
+            pb.put_bits(16, rb16(src, 2 * k) as u64);
+        }
+    } else {
+        while pb.put_bits_count() & 31 != 0 {
+            pb.put_bits(8, src.get(i).copied().unwrap_or(0) as u64);
+            i += 1;
+        }
+        pb.flush_put_bits();
+        // memcpy(put_bits_ptr(pb), src + i, 2*words - i) followed by
+        // skip_put_bytes. A short src is zero-filled here (C would read
+        // out of bounds; callers pass at least ceil(length/8) bytes).
+        let end = 2 * words;
+        let avail = end.min(src.len());
+        if i < avail {
+            pb.put_bytes_at_ptr(&src[i..avail]);
+        }
+        for _ in avail..end {
+            pb.put_bytes_at_ptr(&[0]);
+        }
+    }
+
+    if bits != 0 {
+        pb.put_bits(bits as i32, (rb16(src, 2 * words) >> (16 - bits)) as u64);
+    }
 }
 
 #[cfg(test)]

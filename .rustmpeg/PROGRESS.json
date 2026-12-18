@@ -2714,10 +2714,10 @@
    "c_file": "libavcodec/bitstream.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bitstream/src/writer.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-132: bitstream.c helpers in rustmpeg-bitstream/src/writer.rs: ff_put_string, ff_copy_bits (16-bit slow path and 32-bit aligned memcpy fast path), PutBitContext::put_bytes_at_ptr. Golden/round-trip vectors in oracle_vlc.rs. Limits: CONFIG_SMALL == 0 assumed; a short source is zero-filled instead of overread; the zero-bit tail read is skipped."
   },
   {
    "c_file": "libavcodec/bitstream_filters.c",
@@ -11345,10 +11345,10 @@
    "c_file": "libavcodec/rangecoder.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bitstream/src/rangecoder.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-132: rangecoder.rs - full RangeCoder port (init encoder/decoder, build_rac_states, rac_terminate, renorm, get_rac_count, put_rac, refill, get_rac, MAX_OVERREAD) plus free functions. Golden bytes/states are exact output from release/9.1 rangecoder.c compiled with gcc; the roundtrip stress test ports tests/rangecoder.c (LCG instead of LFG). Trap: the decoder needs ff_build_rac_states too or it desynchronizes."
   },
   {
    "c_file": "libavcodec/rasc.c",
@@ -13778,7 +13778,7 @@
    "rust_module": "rustmpeg-bitstream/src/vlc.rs",
    "status": "DONE",
    "oracle": "KAT_PASS",
-   "notes": "wave-12e VLC init/get_vlc2 port (BE only, documented caps)"
+   "notes": "wave-132 extension: vlc.rs now has the literal 9.1 build_table engine and full API - VLC_INIT flags (USE_STATIC, STATIC_OVERLONG, INPUT_LE, OUTPUT_LE, LE) with bitswap transforms, wrapped input views, ff_vlc_init_sparse_flags, ff_vlc_init_from_lengths_flags (offset, open-end lengths), static table builders, VlcInitState, ff_vlc_free, get_vlc2_le_depth. Oracle: 150 random codebooks x 300 symbols vs a prefix-tree walk, wrapped/LE/OUTPUT_LE trials, invalid cases. Note the pre-existing in-crate builder is NOT layout-identical to upstream (it allows 16-bit subtables at any level) though it decodes identically."
   },
   {
    "c_file": "libavcodec/vmdaudio.c",

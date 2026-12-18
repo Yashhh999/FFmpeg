@@ -3282,3 +3282,7 @@
 ## wave-131 - filter batch 48: convolve/deconvolve/xcorrelate/fftfilt/fftdnoiz + av_tx FFT core (2026-12-19)
 - [DONE] vf_convolve.c, vf_fftfilt.c, vf_fftdnoiz.c -> filters48.rs. 25 oracle tests byte-exact; the scalar float FFT/RDFT core is bit-exact against compiled release/9.1 libavutil tx.
 - Traps: convolve FFT length 1 << av_log2(2n-1); xcorrelate normalizes per plane and overwrites in place; fftfilt RDFT length is strictly greater than the width; fftdnoiz duplicates the first frame for prev and flushes at EOF.
+
+## wave-132 - bitstream: vlc.c full API, bitstream.c, rangecoder.c (2026-12-19)
+- [DONE] bitstream.c, rangecoder.c -> rustmpeg-bitstream; vlc.c extended to the literal 9.1 build_table engine with every VLC_INIT flag, sparse/static builders and VlcInitState. 9 oracle tests (random codebooks vs prefix-tree walk, wrapped/LE views, range-coder goldens).
+- Traps: sparse init must process longer codes first while from_lengths must not sort; an LE PutBitContext needs reversed canonical codes; the decoder needs ff_build_rac_states.
