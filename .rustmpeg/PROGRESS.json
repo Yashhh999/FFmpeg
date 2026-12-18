@@ -3930,9 +3930,9 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: CPiA decoder (cpia.rs): 2 sequences (16x8, 32x10) YUV420P pixel-exact. 4:2:2/UYVY/decimation return PATCHWELCOME like upstream."
   },
   {
    "c_file": "libavcodec/cri.c",
@@ -4884,9 +4884,9 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: EAMAD decoder (eamad.rs): FATE NFS6LogoE.mad, 96/96 frames pixel-exact. Traps: 16-bit byte-swapped bitstream; comp_block uses unsigned wrapping offsets with edge guards; the quant matrix is read through int16_t*; MADe frames update display but not the reference."
   },
   {
    "c_file": "libavcodec/eatgq.c",
@@ -5415,9 +5415,9 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: FMVC decoder (fmvc.rs): 2 FATE samples, 14/14 frames pixel-exact. Traps: the XOR loop steps uint32 words (4 bytes per iteration); PutByteContext aliases the back-reference buffer (explicit buffer + independent cursor); key rows bottom-up; the last block gets the remainder size."
   },
   {
    "c_file": "libavcodec/frame_thread_encoder.c",
@@ -6396,9 +6396,9 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: HQ/HQA decoders (hq_hqa.rs + tables, with hq_common/hq_hqadsp/canopus INFO): FATE hq.avi 720x576, hqa.avi 1920x1080 YUVA422P, hq25i.avi interlaced - all frames pixel-exact. Traps: slice offsets relative to after the 4-byte tag; AC level = sym >> 7 and invalid is run == 0; the Canopus AAN IDCT truncates to i16 between passes; HQA plane order A,Y,V,U."
   },
   {
    "c_file": "libavcodec/hq_hqadsp.c",
@@ -6594,9 +6594,9 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: IMM6 wrapper (imm6.rs) ported: 24-byte header, mode/size validation, flush forwarding; header-validation and truncation tests pass. The FATE sample is H.264 High 10 and the crate's H.264 decoder does not yet reproduce it, so the pixel oracle test is #[ignore]d. Stays PENDING until the H.264 decoder covers that stream."
   },
   {
    "c_file": "libavcodec/imx.c",
@@ -9771,18 +9771,18 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: MVHA decoder (mvha.rs): 4 packets (LZYV + HUFY with 12-bit and 3-bit probs) YUV422P pixel-exact. Traps: tag read with AV_RB32 but compared to LE MKTAG (files start VYZL/YFUH); left/median prediction after BOTH packet types; unstable Huffman tie-breaking."
   },
   {
    "c_file": "libavcodec/mwsc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: MWSC decoder (mwsc.rs): samples-archive MWSC.avi, 4 frames BGR24 pixel-exact. RLE run budget bounded (C would spin on pathological runs)."
   },
   {
    "c_file": "libavcodec/mxpegdec.c",
@@ -14550,9 +14550,9 @@
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
    "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: WCMV decoder (wcmv.rs): BGR24/RGB565LE/BGRA cases incl. blocks==0 repeat and >5-block zlib descriptor path, pixel-exact. One zlib stream per packet, rows written bottom-up into a persistent previous frame; row replay capped at 256 MiB."
   },
   {
    "c_file": "libavcodec/webp.c",

@@ -3079,3 +3079,8 @@
 ## wave-96 - misc formats 16: VC-1 test, FLIC, MM (2026-12-18)
 - [DONE] vc1test.c + vc1testenc.c, flic.c, mm.c -> formats-raw. 4 oracle test groups; 45 fixtures vs ffprobe 9.1; the vc1test muxer is byte-identical.
 - Traps: FLIC captures pkt->pos once before the chunk scan; VC-1 extradata is a raw sequence header; MM chunk length includes the preamble; TFTD bit_rate uses the video rate (0).
+
+## wave-96 - image batch 10 + video batch 7 (2026-12-18)
+- [DONE] mwsc.c, cpia.c, wcmv.c, mvha.c -> codecs-image (+ inflate_safe: the shared one-shot inflate can loop forever on truncated input - bounded port used).
+- [DONE] fmvc.c, eamad.c, hq_hqa.c -> codecs-video (pixel-exact on FATE). [PENDING] imm6.c: wrapper ported and tested, but the FATE sample is H.264 High 10 that the crate decoder does not yet reproduce.
+- Traps: MVHA tag is RB32 compared to LE MKTAG; FMVC XOR steps 32-bit words; HQ slice offsets are post-tag; EAMAD uses int16 quant reinterpretation.
