@@ -3758,10 +3758,10 @@
    "c_file": "libavcodec/celp_math.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/celp_math.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-118: celp_math (celp_math.rs): ff_log2_q15 (both table variants), ff_exp2, ff_dot_product, ff_scalarproduct_float_c, CelpMathContext. KAT vs upstream C compiled with and without -DG729_BITEXACT - all lines bit-exact. Note: ff_exp2 returns 0x80001 at power 0 despite the header comment."
   },
   {
    "c_file": "libavcodec/cfhd.c",
@@ -6944,10 +6944,10 @@
    "c_file": "libavcodec/kbdwin.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/kbdwin.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-118: kbdwin (kbdwin.rs): Kaiser-Bessel window float + Q31 fixed. KAT vs upstream C with a verbatim av_bessel_i0: 3672 lines match. Note: rustmpeg-util's av_bessel_i0 has a real bug (q2 evaluated with 6 coefficients instead of 8, wrong for x > 15) - kbdwin carries a correct local port; odd n overflows lrint in C and saturates here."
   },
   {
    "c_file": "libavcodec/kgv1dec.c",
@@ -9581,10 +9581,10 @@
    "c_file": "libavcodec/msgsmdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/msgsmdec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-118: MS-GSM decoder (msgsmdec.rs + gsm.rs decode_block_le): 65-byte blocks read LSB-first, two 260-bit frames, mode = (65 - block_align)/3 exactly like ff_msgsm_decode_block. Oracle: libgsm_ms encode and ffmpeg decode, 25 blocks x 320 samples max error 0, plus a mode-8 (nBlockAlign 41) vector. The BE path is untouched (oracle_gsm still passes). Limits: only modes 0/8 oracle-covered."
   },
   {
    "c_file": "libavcodec/msmpeg4.c",

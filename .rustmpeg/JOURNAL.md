@@ -3204,3 +3204,7 @@
 - 79 fixtures now BYTE-EXACT (27 added): planar bit-depth conversions (full DITHER_COPY), NV12/NV21 both ways, yuv422p<->packed YUV, 16-bit packed RGB input, gray8/gray16.
 - Traps: DITHER_COPY tail loops differ from the main loop; dither table index is src_depth-dst_depth and row i&7; upstream packed-YUV output is not slice-safe (references use -filter_threads 1).
 - Still not ported: packed YUV output via the general graph, NV24/NV42, P010/P016, palette, Bayer, planar-RGB/RGB16 wrappers, bswap_16bpc/32bpc.
+
+## wave-118 - audio codecs batch 13: MS-GSM/celp_math/kbdwin (2026-12-19)
+- [DONE] msgsmdec.c, celp_math.c, kbdwin.c -> codecs-audio. 5 oracle tests; MS-GSM sample-exact (mode 0 + mode 8), celp_math and kbdwin bit-exact vs compiled C.
+- Bug found: rustmpeg-util av_bessel_i0 evaluates q2 with 6 coefficients instead of 8 (wrong for x > 15). kbdwin carries a correct local port; the util bug is being fixed separately.

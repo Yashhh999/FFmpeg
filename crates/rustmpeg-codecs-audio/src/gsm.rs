@@ -136,20 +136,34 @@ impl GsmDecoder {
     }
 
     fn decode_block(&mut self, gb: &mut GetBitContext, mode: usize) -> [i16; 160] {
+        self.decode_block_inner(gb, mode, false)
+    }
+
+    /// Literal port of `gsm_decode_block()` while `msgsmdec.c` compiles
+    /// `gsmdec_template.c` with `BITSTREAM_READER_LE`: same syntax, but every
+    /// field is read LSB-first from the 65-byte Microsoft GSM block.
+    pub(crate) fn decode_block_le(&mut self, gb: &mut GetBitContext, mode: usize) -> [i16; 160] {
+        self.decode_block_inner(gb, mode, true)
+    }
+
+    fn decode_block_inner(&mut self, gb: &mut GetBitContext, mode: usize, le: bool) -> [i16; 160] {
+        let get = |gb: &mut GetBitContext, n: i32| -> u32 {
+            if le { gb.get_bits_le(n) } else { gb.get_bits(n) }
+        };
         // lar into current slot
         let idx = self.lar_idx;
-        self.lar[idx][0] = Self::decode_log_area(gb.get_bits(6) as i32, 13107, 1 << 15);
-        self.lar[idx][1] = Self::decode_log_area(gb.get_bits(6) as i32, 13107, 1 << 15);
-        self.lar[idx][2] = Self::decode_log_area(gb.get_bits(5) as i32, 13107, (1 << 14) + 2048 * 2);
-        self.lar[idx][3] = Self::decode_log_area(gb.get_bits(5) as i32, 13107, (1 << 14) - 2560 * 2);
-        self.lar[idx][4] = Self::decode_log_area(gb.get_bits(4) as i32, 19223, (1 << 13) + 94 * 2);
-        self.lar[idx][5] = Self::decode_log_area(gb.get_bits(4) as i32, 17476, (1 << 13) - 1792 * 2);
-        self.lar[idx][6] = Self::decode_log_area(gb.get_bits(3) as i32, 31454, (1 << 12) - 341 * 2);
-        self.lar[idx][7] = Self::decode_log_area(gb.get_bits(3) as i32, 29708, (1 << 12) - 1144 * 2);
+        self.lar[idx][0] = Self::decode_log_area(get(gb, 6) as i32, 13107, 1 << 15);
+        self.lar[idx][1] = Self::decode_log_area(get(gb, 6) as i32, 13107, 1 << 15);
+        self.lar[idx][2] = Self::decode_log_area(get(gb, 5) as i32, 13107, (1 << 14) + 2048 * 2);
+        self.lar[idx][3] = Self::decode_log_area(get(gb, 5) as i32, 13107, (1 << 14) - 2560 * 2);
+        self.lar[idx][4] = Self::decode_log_area(get(gb, 4) as i32, 19223, (1 << 13) + 94 * 2);
+        self.lar[idx][5] = Self::decode_log_area(get(gb, 4) as i32, 17476, (1 << 13) - 1792 * 2);
+        self.lar[idx][6] = Self::decode_log_area(get(gb, 3) as i32, 31454, (1 << 12) - 341 * 2);
+        self.lar[idx][7] = Self::decode_log_area(get(gb, 3) as i32, 29708, (1 << 12) - 1144 * 2);
         for i in 0..4 {
-            let lag = (gb.get_bits(7) as i32).clamp(40, 120);
-            let gain_idx = gb.get_bits(2) as i32;
-            let offset = gb.get_bits(2) as usize;
+            let lag = (get(gb, 7) as i32).clamp(40, 120);
+            let gain_idx = get(gb, 2) as i32;
+            let offset = get(gb, 2) as usize;
             let gain = GSM_LONG_TERM_GAIN_TAB[gain_idx as usize] as i32;
             let dst_base = 120 + i * 40;
             for k in 0..40 {
@@ -159,10 +173,10 @@ impl GsmDecoder {
             let bits_idx = GSM_APCM_MODES[mode][i];
             let frame_bits = GSM_APCM_BITS_BY_IDX[bits_idx];
             // apcm_dequant_add on ref_buf[dst_base+offset ..]
-            let maxidx = gb.get_bits(6) as usize;
+            let maxidx = get(gb, 6) as usize;
             let tab = &GSM_DEQUANT_TAB[maxidx];
             for k in 0..13 {
-                let val = gb.get_bits(frame_bits[k]) as usize;
+                let val = get(gb, frame_bits[k]) as usize;
                 let di = dst_base + offset + 3 * k;
                 self.ref_buf[di] = self.ref_buf[di].wrapping_add(tab[GSM_REQUANT_TAB[frame_bits[k] as usize][val] as usize]);
             }
