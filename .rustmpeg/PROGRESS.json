@@ -6809,10 +6809,10 @@
    "c_file": "libavcodec/jpeg2000_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpeg2000_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: JPEG 2000 parser (jpeg2000_parser.rs): can return a negative next (JP2 signature in a later chunk) relying on ParseContext overread, clamped to 0; JP2 container packets interleave 40-byte headers with codestreams. Oracle-exact."
   },
   {
    "c_file": "libavcodec/jpeg2000dec.c",
@@ -6917,10 +6917,10 @@
    "c_file": "libavcodec/jpegxs_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpegxs_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: JPEG XS parser (jpegxs_parser.rs): state -1 is u32::MAX; no COMPLETE_FRAMES path; PIH reports even dimensions (37x23 encodes as 36x22). Packet + header-field oracle exact."
   },
   {
    "c_file": "libavcodec/jrevdct.c",
@@ -8942,10 +8942,10 @@
    "c_file": "libavcodec/mjpeg_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/mjpeg_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: MJPEG parser (mjpeg_parser.rs): marker-size tracking skips entropy data (FF D8 FF C0 inside compressed data does not split); 11 chunk sizes + random chunking per fixture, packet sizes/bytes identical to ffprobe 9.1."
   },
   {
    "c_file": "libavcodec/mjpegbdec.c",
@@ -8996,10 +8996,10 @@
    "c_file": "libavcodec/mjpegenc_huffman.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/mjpegenc_huffman.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: MJPEG Huffman helper (mjpegenc_huffman.rs): validated by upstream-C golden tables (no standalone bitstream exists). Upstream qsort is unstable for tied probabilities - this port uses a stable sort and asserts bits[] exactly with val[] as a probability-ordered multiset."
   },
   {
    "c_file": "libavcodec/mlp.c",
@@ -22595,19 +22595,19 @@
    "c_file": "libavformat/dauddec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/daud.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: D-Cinema audio demuxer (formats-raw/src/daud.rs): pcm_s24daud, 5.1(side) mask 0x60F (not the 6ch default 0x3F), 96 kHz, block_align 18, tb 1/96000; no read_probe (probe 0 - extension detection is outside the interface); sticky avio_feof emits a zero-size packet at a boundary (drained by the harness). 3 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/daudenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/daud.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: D-Cinema audio muxer (daud.rs): byte-identical replay of the demuxed packets vs the system daud muxer. Limit: the pcm_rechunk BSF daud_init installs is not part of the muxer (packets are fed as the filter produces them); avio_wb16 truncates the packet size to 16 bits."
   },
   {
    "c_file": "libavformat/dca_sample_rate_tab.c",
@@ -22649,10 +22649,10 @@
    "c_file": "libavformat/derf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/derf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: Xilam DERF demuxer (formats-raw/src/derf.rs): mono/stereo/odd headers, 2048*channels-byte packets, unsigned data_size/channels duration; no muxer upstream. 8 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/dfa.c",
@@ -23540,10 +23540,10 @@
    "c_file": "libavformat/ilbc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ilbc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: iLBC storage demuxer + muxer (formats-raw/src/ilbc.rs): mode 20/30, 38/50-byte frames, duration 160/240; a short final frame becomes INVALIDDATA (dropped). 7 fixtures; mux replay byte-identical to the system ilbc muxer."
   },
   {
    "c_file": "libavformat/imf_cpl.c",

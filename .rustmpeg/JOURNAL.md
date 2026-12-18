@@ -3045,3 +3045,9 @@
 ## wave-91 - filter batch 36: pixdesctest/showinfo/signalstats/readeia608/dctdnoiz (2026-12-18)
 - [DONE] vf_pixdesctest.c, vf_showinfo.c, vf_signalstats.c, vf_readeia608.c, vf_dctdnoiz.c -> filters36.rs. 29 oracle tests exact.
 - Traps: dctdnoiz sigma_th is an int parameter and its IDCT add-path associates as (old+a)+b; signalstats hue is atan2f(u-128, v-128) as int16; showinfo checksums include padding; readeia608 truncates its float window.
+
+## wave-93 - DAUD/iLBC/DERF formats + image parsers 9 + PCM/DFPWM encoders (2026-12-18)
+- [DONE] dauddec/daudenc, ilbc, derf -> formats-raw (mux replays byte-identical).
+- [DONE] mjpeg_parser, jpeg2000_parser, jpegxs_parser, mjpegenc_huffman -> codecs-image (19 tests, packet-exact).
+- [DONE] pcm-blurayenc, pcm-dvdenc, dfpwmenc -> codecs-audio (17 tests, byte-exact).
+- Traps: daud 5.1(side) 0x60F and sticky EOF; ilbc short frame dropped; MJPEG parser must skip entropy data; JPEG2000 parser can return a negative next; JXS PIH reports even dims; upstream Huffman qsort is unstable.
