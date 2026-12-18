@@ -3146,3 +3146,7 @@
 - [DONE] imx.c, prosumer.c, cdtoons.c, mv30.c -> codecs-video (9 tests; every frame exact, MV30 on a real sample).
 - [DONE] ra144enc.c, lpc.c, lsp.c -> codecs-audio (8 tests; RA-144 packets byte-identical, LPC/LSP bit-exact vs compiled C).
 - Traps: ProSumer discard default is 95 and bytestream2 clamps; MV30 IDCT is unsigned-wrapping; evaluate_lls receives the previous model pointer and factor/covar alias one matrix.
+
+## wave-106 - image codecs batch 12: fax/jfdctint/MagicYUV enc/ProRes enc (2026-12-18)
+- [DONE] faxcompr.c, jfdctint.c, magicyuvenc.c, proresenc_anatoliy.c -> codecs-image. 25 tests; fax pixel-exact, both encoders byte-identical.
+- Traps: put_bits is unmasked in release C, AV_QSORT is FFmpeg's own quicksort, 444 chroma block order differs from luma, fdctdsp picks islow_10 for ProRes.

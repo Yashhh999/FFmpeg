@@ -57,6 +57,8 @@ use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::*;
 use std::collections::VecDeque;
 
+use crate::faxcompr;
+
 // ---------------------------------------------------------------------------
 // Pixel formats referenced by tiff.c whose constants are not declared in
 // `rustmpeg-util`'s pixfmt module (values are the upstream AVPixelFormat
@@ -1406,11 +1408,58 @@ fn decode_strip_body(
         TIFF_DEFLATE | TIFF_ADOBE_DEFLATE => unpack_deflate(st, src, width, lines, sink),
         TIFF_LZW => unpack_lzw(st, src, width, lines, sink),
         TIFF_RAW | TIFF_PACKBITS => unpack_raw_packbits(st, src, width, lines, sink),
-        TIFF_CCITT_RLE | TIFF_G3 | TIFF_G4 => Err(AVERROR_PATCHWELCOME),
+        TIFF_CCITT_RLE | TIFF_G3 | TIFF_G4 => unpack_fax(st, src, width, lines, sink),
         TIFF_JPEG | TIFF_NEWJPEG => Err(AVERROR_PATCHWELCOME),
         TIFF_LZMA => Err(AVERROR_PATCHWELCOME),
         _ => Err(AVERROR_INVALIDDATA),
     }
+}
+
+/// `tiff_unpack_fax` - CCITT RLE / Group 3 / Group 4 strips
+/// (`faxcompr.c`). The fax decoder writes packed rows into the strip
+/// destination; for sub-byte paletted output each row is then expanded to
+/// one palette index per pixel, exactly like upstream.
+fn unpack_fax(
+    st: &TiffState,
+    src: &[u8],
+    width: usize,
+    lines: i32,
+    sink: &mut RowSink,
+) -> Result<(), i32> {
+    let pix_fmt = sink.pix_fmt;
+    let (data, stride) = match &mut sink.mode {
+        SinkMode::Plane { data, stride } => (&mut **data, *stride),
+        // Upstream rejects YUV/GRAY12 before reaching the fax unpacker.
+        _ => return Err(AVERROR_INVALIDDATA),
+    };
+    // deinvert_buffer: fill_order 1 stores bits LSB-first.
+    let deinverted;
+    let src: &[u8] = if st.fill_order != 0 {
+        deinverted = src.iter().map(|b| b.reverse_bits()).collect::<Vec<u8>>();
+        &deinverted
+    } else {
+        src
+    };
+    faxcompr::ccitt_unpack(
+        st.width,
+        lines,
+        src,
+        data,
+        stride,
+        st.compr,
+        st.fax_opts,
+    )?;
+    if st.bpp < 8 && pix_fmt == AV_PIX_FMT_PAL8 {
+        for line in 0..lines.max(0) as usize {
+            let start = line * stride;
+            if start >= data.len() {
+                break;
+            }
+            let end = (start + stride).min(data.len());
+            horizontal_fill_inplace(st.bpp, &mut data[start..end], width as i32);
+        }
+    }
+    Ok(())
 }
 
 fn unpack_raw_packbits(
@@ -3702,11 +3751,8 @@ mod tests {
 
     #[test]
     fn unsupported_features_error_cleanly() {
-        // CCITT fax (G3/G4/RLE), JPEG and LZMA are not ported.
+        // JPEG and LZMA are not ported (CCITT fax is, via faxcompr.rs).
         for compr in [
-            TIFF_CCITT_RLE as u16,
-            TIFF_G3 as u16,
-            TIFF_G4 as u16,
             TIFF_JPEG as u16,
             TIFF_NEWJPEG as u16,
             TIFF_LZMA as u16,
@@ -3714,6 +3760,16 @@ mod tests {
             assert_eq!(
                 decode_tiff(&gray_tiff_with_compr(compr)).unwrap_err(),
                 AVERROR_PATCHWELCOME,
+                "compression {compr}"
+            );
+        }
+        // CCITT fax now decodes: a 4x1 strip of zero bytes decodes to the
+        // reference line pattern (upstream continues after a line error
+        // when err_recognition has no AV_EF_EXPLODE), so it must not be a
+        // PATCHWELCOME anymore.
+        for compr in [TIFF_CCITT_RLE as u16, TIFF_G3 as u16, TIFF_G4 as u16] {
+            assert!(
+                decode_tiff(&gray_tiff_with_compr(compr)).is_ok(),
                 "compression {compr}"
             );
         }

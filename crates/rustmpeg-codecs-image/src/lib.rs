@@ -62,6 +62,11 @@ pub mod imm5;
 pub mod midivid;
 pub mod cri;
 
+pub mod faxcompr;
+pub mod jfdctint;
+pub mod magicyuvenc;
+pub mod proresenc_anatoliy;
+
 mod inflate_safe;
 
 // Image parsers (split arbitrary byte streams into complete image packets).

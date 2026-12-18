@@ -5081,10 +5081,10 @@
    "c_file": "libavcodec/faxcompr.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/faxcompr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-106: fax decoder (faxcompr.rs, wired into tiff.rs for G3/G4/RLE strips): FATE CCITT_fax samples (2464x3248) pixel-exact; never-panic on truncation. get_vlc2 == -1 is unreachable, put_line chunks 16-bit; the port bounds-checks before writing where C does not (malformed input only)."
   },
   {
    "c_file": "libavcodec/fdctdsp.c",
@@ -6773,10 +6773,10 @@
    "c_file": "libavcodec/jfdctint.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jfdctint.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-106: jfdctint (jfdctint.rs, _8 and _10): exercised by the byte-exact ProRes encoder test (fdctdsp picks ff_jpeg_fdct_islow_10 for ProRes)."
   },
   {
    "c_file": "libavcodec/jfdctint_template.c",
@@ -8033,10 +8033,10 @@
    "c_file": "libavcodec/magicyuvenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/magicyuvenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-106: MagicYUV encoder (magicyuvenc.rs): 9 cases (yuv420p/422p/444p/gray/gbrp/yuva444p, left/gradient/median predictors, 1-3 slices, odd sizes, padded linesize) - packets and extradata layout byte-identical to ffmpeg 9.1. slices/thread_count explicit options."
   },
   {
    "c_file": "libavcodec/mathtables.c",
@@ -10958,10 +10958,10 @@
    "c_file": "libavcodec/proresenc_anatoliy.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/proresenc_anatoliy.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-106: ProRes encoder (proresenc_anatoliy.rs): 9 cases (proxy/lt/standard/hq/4444/xq, 422p10/444p10/+alpha, odd 50x34, interlaced) - all packets BYTE-IDENTICAL. Traps: put_bits is unmasked in release C (alpha negative difference corrupts bits - ported literally), AV_QSORT is FFmpeg's own quicksort (tie order matters), 444 chroma block order differs from luma."
   },
   {
    "c_file": "libavcodec/proresenc_kostya.c",
