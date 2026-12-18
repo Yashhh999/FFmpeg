@@ -2777,10 +2777,10 @@
    "c_file": "libavcodec/bmvaudio.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/bmvaudio.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-79: BMV audio decoder (bmvaudio.rs): all 21 audio packets of FATE SURFING-partial.BMV sample-exact."
   },
   {
    "c_file": "libavcodec/bmvvideo.c",
@@ -4559,10 +4559,10 @@
    "c_file": "libavcodec/dss_sp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dss_sp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-79: DSS SP decoder (dss_sp.rs): sp.dss 120 frames + full sp-paused/olympus variants sample-exact. Traps: DSS_SP_FORMULA casts to int BEFORE >> 15 (arithmetic shift); mixed signed/unsigned arithmetic wrapped explicitly. Limit: variable-rate frames implemented but not oracle-testable (the 9.1 DSS demuxer rejects codec 1)."
   },
   {
    "c_file": "libavcodec/dstdec.c",
@@ -13073,10 +13073,10 @@
    "c_file": "libavcodec/truespeech.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/truespeech.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-79: TrueSpeech decoder (truespeech.rs): FATE a6.wav 120-packet prefix sample-exact (max error 0). Trap: the pinned dev source has two later fixes the 9.1 oracle does not have - the port follows 9.1; (unsigned) accumulator sums overflow int (wrapping)."
   },
   {
    "c_file": "libavcodec/tscc.c",
@@ -14720,10 +14720,10 @@
    "c_file": "libavcodec/ws-snd1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ws_snd1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-79: Westwood SND1 decoder (ws_snd1.rs): all 11 packets of FATE ws_snd.vqa sample-exact (40,639 u8 samples)."
   },
   {
    "c_file": "libavcodec/x86/aacencdsp_init.c",

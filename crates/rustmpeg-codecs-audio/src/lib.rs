@@ -100,6 +100,10 @@ pub mod aacenc_mdct;
 pub mod aacenc_psy;
 pub mod aacenc_tables;
 pub mod aacenc_tns;
+pub mod truespeech;
+pub mod bmvaudio;
+pub mod dss_sp;
+pub mod ws_snd1;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 
@@ -144,6 +148,10 @@ pub use qdm2::Qdm2Decoder;
 pub use shorten::ShortenDecoder;
 pub use g726::G726Decoder;
 pub use speex::SpeexDecoder;
+pub use truespeech::TruespeechDecoder;
+pub use bmvaudio::BmvAudioDecoder;
+pub use dss_sp::DssSpDecoder;
+pub use ws_snd1::WsSnd1Decoder;
 
 pub use aac::AacDecoder;
 

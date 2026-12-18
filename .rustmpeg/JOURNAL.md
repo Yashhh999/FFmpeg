@@ -2907,3 +2907,7 @@
 ## wave-79 - misc formats 6: XMD/DFA/Westwood AUD/THP (2026-12-18)
 - [DONE] xmd.c, dfa.c, westwood_aud.c + westwood_audenc.c, thp.c -> formats-raw. 53 fixtures vs ffprobe 9.1; Westwood AUD muxer byte-identical.
 - Traps: DFA probe reads offset 16 and its sticky EOF flag matters; XMD never validates the magic; THP fps is an f32 bit pattern with an inverted time base; WSAUD empty IMA packets reset pos.
+
+## wave-79 - audio codecs batch: TrueSpeech/DSS SP/BMV audio/Westwood SND1 (2026-12-18)
+- [DONE] truespeech.c, dss_sp.c, bmvaudio.c, ws-snd1.c -> codecs-audio. 8 oracle tests, all sample-exact (max error 0).
+- Traps: the pinned TrueSpeech source is newer than the 9.1 oracle (port follows 9.1); DSS_SP_FORMULA casts to int before >> 15; mixed signed/unsigned arithmetic wrapped explicitly.
