@@ -1,0 +1,4 @@
+[stderr]
+[filmstrip @ 0000015e19173340] [IMGUTILS @ 00000030019ff0c0] Picture size 0x0 is invalid
+flm_short.flm: Invalid data found when processing input
+[rc=1]

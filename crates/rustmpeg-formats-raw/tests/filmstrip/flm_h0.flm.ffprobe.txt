@@ -1,0 +1,4 @@
+[stderr]
+[filmstrip @ 000001bf9ca02e40] [IMGUTILS @ 000000b0993ff060] Picture size 32x0 is invalid
+flm_h0.flm: Invalid data found when processing input
+[rc=1]

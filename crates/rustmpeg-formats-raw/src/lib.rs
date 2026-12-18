@@ -13,14 +13,20 @@
 //!
 //! Further small demuxers: 4X Technologies (4xm), MTV, BRSTM/BFSTM
 //! (Nintendo/Binary Cafe streams) and the NC camera feed.
+//!
+//! Small audio/video containers with a muxer too: AST (Audio Stream), MD
+//! STUDIO audio (AEA) and Adobe Filmstrip (demux + mux each).
 
 #![forbid(unsafe_code)]
 
 pub mod aa3;
+pub mod aea;
+pub mod ast;
 pub mod bfi;
 pub mod bmv;
 pub mod brstm;
 pub mod dfa;
+pub mod filmstrip;
 pub mod fourxm;
 pub mod fwse;
 pub mod g722;
@@ -57,10 +63,13 @@ pub mod yop;
 pub mod yuv4mpeg;
 
 pub use aa3::Aa3Demuxer;
+pub use aea::{AeaDemuxer, AeaMuxer};
+pub use ast::{AstDemuxer, AstMuxer};
 pub use bfi::BfiDemuxer;
 pub use bmv::BmvDemuxer;
 pub use brstm::BrstmDemuxer;
 pub use dfa::DfaDemuxer;
+pub use filmstrip::{FilmstripDemuxer, FilmstripMuxer};
 pub use fourxm::FourxmDemuxer;
 pub use g722::{G722Demuxer, G722Muxer};
 pub use gsm::GsmDemuxer;

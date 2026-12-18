@@ -21794,19 +21794,19 @@
    "c_file": "libavformat/aeadec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/aea.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: AEA demuxer (formats-raw/src/aea.rs): native-endian 16-bit probe words 212 bytes apart with a moving stride, av_channel_layout_default masks (mono = FC 0x4), title metadata. 16 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/aeaenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/aea.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: AEA muxer (aea.rs): byte-identical to the ffmpeg 9.1 muxer output (remux with -c copy; no ATRAC1 encoder exists)."
   },
   {
    "c_file": "libavformat/afc.c",
@@ -22100,10 +22100,10 @@
    "c_file": "libavformat/ast.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ast.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: AST shared tag/header helpers (formats-raw/src/ast.rs), exercised by the 14 demux and 5 mux oracle cases."
   },
   {
    "c_file": "libavformat/astcdec.c",
@@ -22127,19 +22127,19 @@
    "c_file": "libavformat/astdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ast.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: AST demuxer (formats-raw/src/ast.rs): codec tag table (tag 0 = ADPCM_AFC, ff_toupper4 second pass), per-channel chunk size with unsigned wrap, integer probe scores (100/8=12, 100/3*2=66). 14 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/astenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ast.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: AST muxer (ast.rs): byte-identical to ffmpeg 9.1 for mono/stereo/4ch/3ch and loop points (trailer patch via write_trailer_seekable)."
   },
   {
    "c_file": "libavformat/async.c",
@@ -22928,19 +22928,19 @@
    "c_file": "libavformat/filmstripdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/filmstrip.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: Filmstrip demuxer (formats-raw/src/filmstrip.rs): no upstream probe (probe returns 0 - extension detection is outside the interface); an ignored failed seek on short files parses the header from offset 0; leading padding skipped per frame but not by seek; rate 0 keeps 1/90000. 13 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/filmstripenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/filmstrip.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: Filmstrip muxer (filmstrip.rs): byte-identical to ffmpeg 9.1 for 3 real files; write_trailer_seekable for the write-only IO."
   },
   {
    "c_file": "libavformat/fitsdec.c",

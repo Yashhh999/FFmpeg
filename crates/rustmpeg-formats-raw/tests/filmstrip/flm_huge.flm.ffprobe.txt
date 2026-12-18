@@ -1,0 +1,4 @@
+[stderr]
+[filmstrip @ 0000025b77203680] [IMGUTILS @ 0000005cae5ff100] Picture size 65535x65535 is invalid
+flm_huge.flm: Invalid data found when processing input
+[rc=1]

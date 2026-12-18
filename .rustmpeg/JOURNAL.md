@@ -2955,3 +2955,7 @@
 ## wave-85 - filter batch 29: field/separatefields/dblur/tile/lumakey (2026-12-18)
 - [DONE] vf_field.c, vf_separatefields.c, vf_dblur.c, vf_tile.c, vf_lumakey.c -> filters29.rs. 7 oracle tests byte-exact.
 - Traps: field/separatefields only move plane pointers and double linesizes; the angle is computed in double before narrowing; tile needs the draw matrix/range rules; lrintf keeps the low 32 bits.
+
+## wave-85 - misc formats 9: AST/AEA/Filmstrip (2026-12-18)
+- [DONE] astdec/astenc/ast.c, aeadec/aeaenc, filmstripdec/filmstripenc -> formats-raw. 43 fixtures vs ffprobe 9.1; all three muxers byte-identical.
+- Traps: tag 0 maps to ADPCM_AFC; AST probe is integer math; chunk size is per-channel with unsigned wrap; AEA probe compares words 212 bytes apart; Filmstrip's failed seek on short files parses from offset 0.

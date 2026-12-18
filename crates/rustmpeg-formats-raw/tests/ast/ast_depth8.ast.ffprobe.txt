@@ -1,0 +1,5 @@
+[stderr]
+[ast @ 0000025ba5c05400] depth 8 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[ast @ 0000025ba5c05400] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+ast_depth8.ast: Invalid data found when processing input
+[rc=1]

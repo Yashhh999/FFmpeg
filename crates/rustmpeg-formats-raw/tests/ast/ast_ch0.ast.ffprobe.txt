@@ -1,0 +1,3 @@
+[stderr]
+ast_ch0.ast: Invalid data found when processing input
+[rc=1]

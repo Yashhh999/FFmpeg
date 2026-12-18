@@ -1,0 +1,4 @@
+[stderr]
+[filmstrip @ 000001d277973040] magic number not found
+flm_bad_magic.flm: Invalid data found when processing input
+[rc=1]

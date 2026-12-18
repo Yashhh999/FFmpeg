@@ -1,0 +1,3 @@
+[stderr]
+aea_trunc.aea: Invalid data found when processing input
+[rc=1]

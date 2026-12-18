@@ -1,0 +1,4 @@
+[stderr]
+[aea @ 0000028dde6a49c0] Channels 9 not supported!
+aea_ch9.aea: Invalid data found when processing input
+[rc=1]

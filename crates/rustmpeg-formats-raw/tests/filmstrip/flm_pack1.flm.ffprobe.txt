@@ -1,0 +1,5 @@
+[stderr]
+[filmstrip @ 0000021c2a1d3540] Unsupported packing method is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[filmstrip @ 0000021c2a1d3540] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+flm_pack1.flm: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

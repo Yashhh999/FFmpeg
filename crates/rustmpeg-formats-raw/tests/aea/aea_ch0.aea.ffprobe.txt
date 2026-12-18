@@ -1,0 +1,4 @@
+[stderr]
+[aea @ 0000021c29ae3480] Channels 0 not supported!
+aea_ch0.aea: Invalid data found when processing input
+[rc=1]

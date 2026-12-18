@@ -1,0 +1,4 @@
+[stderr]
+[aea @ 000001fb2b554880] Channels 0 not supported!
+aea_hdr_only.aea: Invalid data found when processing input
+[rc=1]
