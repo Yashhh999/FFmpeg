@@ -3041,3 +3041,7 @@
 ## wave-92 - misc formats 13: AVR/EPAF/BIT (2026-12-18)
 - [DONE] avr.c, epafdec.c, bit.c (demux+mux) -> formats-raw. 8 oracle tests; 37 fixtures vs ffprobe 9.1; BIT muxer byte-identical.
 - Traps: AVR probe scores supported channels lower than unsupported; bps=12 mixes 16-bit packet sizing with a 12-bit align; EPAF read_header never checks the magic and the probe magic selects endianness; BIT size counts bits AND words, zero-size frames are empty packets.
+
+## wave-91 - filter batch 36: pixdesctest/showinfo/signalstats/readeia608/dctdnoiz (2026-12-18)
+- [DONE] vf_pixdesctest.c, vf_showinfo.c, vf_signalstats.c, vf_readeia608.c, vf_dctdnoiz.c -> filters36.rs. 29 oracle tests exact.
+- Traps: dctdnoiz sigma_th is an int parameter and its IDCT add-path associates as (old+a)+b; signalstats hue is atan2f(u-128, v-128) as int16; showinfo checksums include padding; readeia608 truncates its float window.

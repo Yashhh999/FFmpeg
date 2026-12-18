@@ -18815,10 +18815,10 @@
    "c_file": "libavfilter/vf_dctdnoiz.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters36.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: dctdnoiz (filters36.rs): sigma/overlap/expr/n; sigma_th is an int parameter (4.5 truncates to 4), weights divide in double, and the IDCT add-path is (old+a)+b - a one-ulp difference otherwise propagates to ~8% of bytes. Direct writable-frame path only; 8-bit. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_deband.c",
@@ -20111,10 +20111,10 @@
    "c_file": "libavfilter/vf_pixdesctest.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters36.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: pixdesctest (filters36.rs): no options, any video format; 8-bit non-BE shift-0 path and PAL8 palette copy oracle-tested. 29 oracle tests for batch 36."
   },
   {
    "c_file": "libavfilter/vf_pixelize.c",
@@ -20219,10 +20219,10 @@
    "c_file": "libavfilter/vf_readeia608.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters36.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: readeia608 (filters36.rs): scan_min/scan_max/spw/chp/lp; meanf window truncates, scan_max clipped to height-1 before the min>max check. 8-bit only; testsrc2 has no valid captions so the oracle checks byte-exact pass-through + empty metadata (full logic implemented). Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_readvitc.c",
@@ -20426,10 +20426,10 @@
    "c_file": "libavfilter/vf_showinfo.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters36.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: showinfo (filters36.rs): checksum, udu_sei_as_ascii; per-frame pixel/checksum/mean/stdev/color section complete (side-data dumpers not reproduced - fixtures carry none); checksums cover the full linesize while pixelcount counts bytes; %g formatting needed for exact text. Oracle config lines and per-frame text exact."
   },
   {
    "c_file": "libavfilter/vf_showpalette.c",
@@ -20471,10 +20471,10 @@
    "c_file": "libavfilter/vf_signalstats.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters36.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: signalstats (filters36.rs): stat flags (tout/vrep/brng), out modes, highlight color (default yellow -> YUV 210/16/146); hue is atan2f(u-128, v-128) stored as int16 and sat is truncated hypotf. 8-bit only. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_signature.c",
