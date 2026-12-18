@@ -24,10 +24,14 @@
 //!
 //! D-Cinema audio (DAUD, demux + mux), iLBC storage (demux + mux) and Xilam
 //! DERF demuxer.
+//!
+//! Berkeley/IRCAM/CARL (demux + mux), AFC and Sony PS2 ADS.
 
 #![forbid(unsafe_code)]
 
 pub mod aa3;
+pub mod ads;
+pub mod afc;
 pub mod aea;
 pub mod ast;
 pub mod avr;
@@ -49,6 +53,7 @@ pub mod gsm;
 pub mod shorten;
 pub mod g726;
 pub mod ilbc;
+pub mod ircam;
 pub mod kvag;
 pub mod mgsts;
 mod muxio;
@@ -87,6 +92,8 @@ pub mod yop;
 pub mod yuv4mpeg;
 
 pub use aa3::Aa3Demuxer;
+pub use ads::AdsDemuxer;
+pub use afc::AfcDemuxer;
 pub use aea::{AeaDemuxer, AeaMuxer};
 pub use ast::{AstDemuxer, AstMuxer};
 pub use avr::AvrDemuxer;
@@ -108,6 +115,7 @@ pub use fwse::FwseDemuxer;
 pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
 pub use ilbc::{IlbcDemuxer, IlbcMuxer};
+pub use ircam::{IrcamDemuxer, IrcamMuxer};
 pub use kvag::KvagDemuxer;
 pub use mgsts::MgstsDemuxer;
 pub use msf::MsfDemuxer;

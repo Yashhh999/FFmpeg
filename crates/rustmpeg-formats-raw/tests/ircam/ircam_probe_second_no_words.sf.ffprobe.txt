@@ -1,0 +1,3 @@
+[stderr]
+ircam_probe_second_no_words.sf: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+ads_rate0.ads: Invalid data found when processing input
+[rc=1]

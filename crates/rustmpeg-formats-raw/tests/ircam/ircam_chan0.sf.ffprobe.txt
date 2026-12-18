@@ -1,0 +1,3 @@
+[stderr]
+ircam_chan0.sf: Invalid data found when processing input
+[rc=1]

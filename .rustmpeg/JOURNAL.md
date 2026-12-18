@@ -3063,3 +3063,7 @@
 ## wave-94 - util batch 2: dict/log/channel_layout/bprint (2026-12-18)
 - [DONE] dict.c (opt.rs), log.c (log.rs), channel_layout.c (frame.rs), bprint.c (bprint.rs). 19 oracle tests; whole util crate 203 passed.
 - Traps: AVBPrint automatic capacity is 1004 (1024-20); masked_description needs strictly increasing ids; retype returns 1 for lossy success; av_dict_copy collapses duplicates unless MULTIKEY; the workspace ffmpeg.exe shadows the oracle on PATH.
+
+## wave-94 - misc formats 15: IRCAM/AFC/ADS (2026-12-18)
+- [DONE] ircam.c+ircamdec.c+ircamenc.c, afc.c, ads.c -> formats-raw. 10 oracle tests; 36 fixtures vs ffprobe 9.1; IRCAM mux byte-identical.
+- Traps: IRCAM probe precedence A || B && C && D; the muxer only accepts the LE tag table; AFC data_end = rb32+32 and short reads are CORRUPT; ADS reads SSbd inside its 12-byte skip and divides before multiplying for duration; lrintf on Windows is 32-bit long.

@@ -21767,10 +21767,10 @@
    "c_file": "libavformat/ads.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ads.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: Sony PS2 ADS/SS2 demuxer (ads.rs): SSbd at offset 32 inside the 12-byte skip (size read at 36), probe needs both magics, duration = (size-0x40)/16/channels*28 (division before multiply), align overflow guard. 11 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/adtsenc.c",
@@ -21812,10 +21812,10 @@
    "c_file": "libavformat/afc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/afc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: AFC demuxer (afc.rs): data_end = rb32 + 32, packets capped at 18*128, short reads CORRUPT, size <= 0 is EOF; 1-byte extradata. Probe is 0 (no read_probe). 5 oracle fixtures + edge unit tests."
   },
   {
    "c_file": "libavformat/aiff.c",
@@ -23666,28 +23666,28 @@
    "c_file": "libavformat/ircam.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ircam.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: IRCAM common (formats-raw/src/ircam.rs): magic tables and field endianness selection. The muxer only accepts the LE table. 18 crafted fixtures + 5 byte-identical mux references vs ffmpeg 9.1."
   },
   {
    "c_file": "libavformat/ircamdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ircam.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: IRCAM demuxer (ircam.rs): all 7 magics, codec tags, error paths (rate 0 keeps the default 0/1 time base, channels 513 ENOSYS, unknown tag, bad magic, truncation). Probe precedence A || B && C && D. 18 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/ircamenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ircam.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: IRCAM muxer (ircam.rs): byte-identical to ffmpeg 9.1 for 5 fixtures (alternate-magic inputs normalized to 0x0001A364)."
   },
   {
    "c_file": "libavformat/isom.c",

@@ -1,0 +1,3 @@
+[stderr]
+ads_align0.ads: Invalid data found when processing input
+[rc=1]

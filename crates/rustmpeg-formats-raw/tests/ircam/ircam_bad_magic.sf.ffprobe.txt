@@ -1,0 +1,3 @@
+[stderr]
+ircam_bad_magic.sf: Invalid data found when processing input
+[rc=1]

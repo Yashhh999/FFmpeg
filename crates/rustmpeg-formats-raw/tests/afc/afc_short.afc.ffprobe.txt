@@ -1,0 +1,14 @@
+[stderr]
+Ignoring attempt to set invalid timebase 1/0 for st:0
+[adpcm_afc @ 000001dd0e828680] Invalid sample rate: 0
+[afc @ 000001dd0e7829c0] Failed to open codec in avformat_find_stream_info
+[adpcm_afc @ 000001dd0e828680] Invalid sample rate: 0
+[afc @ 000001dd0e7829c0] Failed to open codec in avformat_find_stream_info
+[afc @ 000001dd0e7829c0] Could not find codec parameters for stream 0 (Audio: adpcm_afc, 0 channels): unspecified sample format
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, afc, from 'afc_short.afc':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Audio: adpcm_afc, stereo
+[adpcm_afc @ 000001dd0e828a40] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]

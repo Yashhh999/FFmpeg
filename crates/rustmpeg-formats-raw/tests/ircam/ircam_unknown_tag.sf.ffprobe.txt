@@ -1,0 +1,4 @@
+[stderr]
+[ircam @ 000001610b2c2dc0] unknown tag 9999
+ircam_unknown_tag.sf: Invalid data found when processing input
+[rc=1]
