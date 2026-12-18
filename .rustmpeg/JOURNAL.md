@@ -2967,3 +2967,7 @@
 ## wave-86 - audio codecs batch 4: DPCM/S302M/VIMA (2026-12-18)
 - [DONE] dpcm.c, s302m.c, vima.c -> codecs-audio. 12 oracle tests, all sample-exact.
 - Traps: C truncations preserved (SDX2 wrap, Gremlin unclipped, SOL mono double update); VIMA hint is int8_t; S302M tiny packets rejected instead of dividing by zero.
+
+## wave-86 - filter batch 30: fieldorder/framestep/lagfun/maskfun/removegrain (2026-12-18)
+- [DONE] 5 filters -> filters30.rs. 9 oracle tests (85 cases) byte-exact.
+- Traps: framestep keeps indices 0,2,4 (counter checked before forwarding); fieldorder iterates every plane and the bff in-place pass aliases; maskfun default sum=10 yields the pre-filled frame; removegrain skip flags are global across planes.

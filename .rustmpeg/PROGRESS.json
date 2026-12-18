@@ -19157,10 +19157,10 @@
    "c_file": "libavfilter/vf_fieldorder.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters30.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: fieldorder (filters30.rs): order bff/tff; the h-line loop runs over every plane (safe only because accepted formats have no vertical subsampling); the bff in-place pass aliases a shifted row and h<=2 uses step 0. Oracle byte-exact (tff path)."
   },
   {
    "c_file": "libavfilter/vf_fillborders.c",
@@ -19238,10 +19238,10 @@
    "c_file": "libavfilter/vf_framestep.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters30.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: framestep (filters30.rs): step 1..INT_MAX; keeps 0-based indices 0,2,4 for step=2 (counter checked before forwarding). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_frc_amf.c",
@@ -19571,10 +19571,10 @@
    "c_file": "libavfilter/vf_lagfun.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters30.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: lagfun (filters30.rs): decay 0..1, planes 0..15; float state persists across frames, lrintf ties-to-even. 8-bit template only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_latticepal.c",
@@ -19733,10 +19733,10 @@
    "c_file": "libavfilter/vf_maskfun.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters30.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: maskfun (filters30.rs): low/high/fill/sum 0..65535, planes; default sum=10 trips the row check so default output is the pre-filled frame; fill clamped to the format max; max_sum at configure time. 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_mcdeint.c",
@@ -20255,10 +20255,10 @@
    "c_file": "libavfilter/vf_removegrain.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters30.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: removegrain (filters30.rs): m0..m3 0..24, all 24 modes oracle-tested; skip_odd/skip_even become global once any plane selects 13/15 or 14/16; 1-px-wide plane write clamped. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_removelogo.c",
