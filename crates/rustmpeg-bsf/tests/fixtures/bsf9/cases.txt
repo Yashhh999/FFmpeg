@@ -1,0 +1,16 @@
+vvc_md_pass|vvc_annexb|vvc_metadata
+vvc_md_remove|vvc_annexb|vvc_metadata=aud=remove
+vvc_md_insert_noaud|vvc_noaud|vvc_metadata=aud=insert
+vvc_mp4_md_pass|vvc_mp4|vvc_metadata
+vvc_mp4_md_insert|vvc_mp4|vvc_metadata=aud=insert
+vvc_mp4_md_remove|vvc_mp4|vvc_metadata=aud=remove
+vvc_mp4_m2a|vvc_mp4|vvc_mp4toannexb
+dovi_bl|hevc_dovi|dovi_split=mode=bl
+dovi_bl_rpu|hevc_dovi|dovi_split=mode=bl_rpu
+dovi_el|hevc_dovi|dovi_split=mode=el
+dovi_el_rpu|hevc_dovi|dovi_split=mode=el_rpu
+lcevc_md_pass|lcevc_crafted|lcevc_metadata
+lcevc_md_vui|lcevc_crafted|lcevc_metadata=video_format=1
+lcevc_md_vui2|lcevc_crafted|lcevc_metadata=colour_primaries=9:chroma_sample_loc_type=2:overscan_appropriate_flag=1:video_full_range_flag=1
+lcevc_md_delfiller|lcevc_crafted|lcevc_metadata=delete_filler=1
+lcevc_md_vui_delfiller|lcevc_crafted|lcevc_metadata=video_format=1:delete_filler=1

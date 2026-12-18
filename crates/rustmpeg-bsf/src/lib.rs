@@ -1,4 +1,4 @@
-//! libavcodec bitstream filters (`libavcodec/bsf/`).
+﻿//! libavcodec bitstream filters (`libavcodec/bsf/`).
 //!
 //! 1:1 ports from FFmpeg release/9.1 of: `null`, `noise`, `chomp`,
 //! `dump_extradata` (exposed as `dump_extra`), `extract_extradata`, `mjpeg2jpeg`,
@@ -7,7 +7,9 @@
 //! `vp9_superframe_split` and `vp9_raw_reorder`, `setts`, `showinfo`,
 //! `side_data`, `remove_extra`, `text2movsub`/`mov2textsub`, `imxdump`,
 //! `av1_frame_merge`, `av1_frame_split`, `av1_metadata`, `eac3_core`,
-//! `truehd_core`, `mpeg2_metadata`, `opus_metadata` and `dv_error_marker`.
+//! `truehd_core`, `mpeg2_metadata`, `opus_metadata`, `dv_error_marker`,
+//! `dovi_split`, `h266_metadata` (`vvc_metadata`), `lcevc_metadata` and
+//! `vvc_mp4toannexb`.
 //!
 //! Every filter implements [`rustmpeg_codec_core::traits::BitstreamFilter`]:
 //! `init` receives the input codec parameters (`AVBSFContext.par_in`), and
@@ -32,6 +34,7 @@ pub mod av1_frame_split;
 pub mod av1_metadata;
 pub mod chomp;
 pub mod dca_core;
+pub mod dovi_split;
 pub mod dump_extradata;
 pub mod dv_error_marker;
 pub mod eac3_core;
@@ -44,9 +47,13 @@ pub mod h264_metadata;
 pub mod h264_mp4toannexb;
 mod h265_cbs;
 pub mod h265_metadata;
+mod h266_cbs;
+pub mod h266_metadata;
 pub mod hapqa_extract;
 pub mod hevc_mp4toannexb;
 pub mod imx_dump_header;
+mod lcevc_cbs;
+pub mod lcevc_metadata;
 pub mod media100_to_mjpegb;
 pub mod mjpeg2jpeg;
 pub mod mjpega_dump_header;
@@ -72,6 +79,7 @@ pub mod vp9_metadata;
 pub mod vp9_raw_reorder;
 pub mod vp9_superframe;
 pub mod vp9_superframe_split;
+pub mod vvc_mp4toannexb;
 
 pub use aac_adtstoasc::AacAdtsToAscBsf;
 pub use av1_frame_merge::Av1FrameMergeBsf;
@@ -79,6 +87,7 @@ pub use av1_frame_split::Av1FrameSplitBsf;
 pub use av1_metadata::Av1MetadataBsf;
 pub use chomp::ChompBsf;
 pub use dca_core::DcaCoreBsf;
+pub use dovi_split::DoviSplitBsf;
 pub use dump_extradata::{DumpExtradataBsf, DUMP_FREQ_ALL, DUMP_FREQ_KEYFRAME};
 pub use dv_error_marker::DvErrorMarkerBsf;
 pub use eac3_core::Eac3CoreBsf;
@@ -88,9 +97,11 @@ pub use filter_units::FilterUnitsBsf;
 pub use h264_metadata::H264MetadataBsf;
 pub use h264_mp4toannexb::H264Mp4ToAnnexBBsf;
 pub use h265_metadata::H265MetadataBsf;
+pub use h266_metadata::H266MetadataBsf;
 pub use hapqa_extract::HapqaExtractBsf;
 pub use hevc_mp4toannexb::HevcMp4ToAnnexBBsf;
 pub use imx_dump_header::ImxDumpHeaderBsf;
+pub use lcevc_metadata::LcevcMetadataBsf;
 pub use media100_to_mjpegb::Media100ToMjpegBBsf;
 pub use mjpeg2jpeg::Mjpeg2JpegBsf;
 pub use mjpega_dump_header::MjpegaDumpHeaderBsf;
@@ -115,6 +126,7 @@ pub use vp9_metadata::Vp9MetadataBsf;
 pub use vp9_raw_reorder::Vp9RawReorderBsf;
 pub use vp9_superframe::Vp9SuperframeBsf;
 pub use vp9_superframe_split::Vp9SuperframeSplitBsf;
+pub use vvc_mp4toannexb::VvcMp4ToAnnexBBsf;
 
 use rustmpeg_util::AVPacket;
 
@@ -153,20 +165,26 @@ pub(crate) fn get_side_data(pkt: &AVPacket, ty: i32) -> Option<&[u8]> {
         .map(|(_, d)| d.as_slice())
 }
 
-/// `av_packet_side_data_remove`: removes exactly ONE entry of `ty` (the last
-/// matching one), replacing it with the last array element, exactly like the
-/// C implementation (which iterates backwards and breaks on first match).
-pub(crate) fn remove_side_data(pkt: &mut AVPacket, ty: i32) {
-    let mut nb = pkt.side_data.len();
+/// `av_packet_side_data_remove` on a side data array: removes exactly ONE
+/// entry of `ty` (the last matching one), replacing it with the last array
+/// element, exactly like the C implementation (which iterates backwards and
+/// breaks on first match).
+pub(crate) fn remove_side_data_typed(side_data: &mut Vec<(i32, Vec<u8>)>, ty: i32) {
+    let mut nb = side_data.len();
     for i in (0..nb).rev() {
-        if pkt.side_data[i].0 != ty {
+        if side_data[i].0 != ty {
             continue;
         }
         nb -= 1;
-        pkt.side_data.swap(i, nb);
-        pkt.side_data.truncate(nb);
+        side_data.swap(i, nb);
+        side_data.truncate(nb);
         break;
     }
+}
+
+/// `av_packet_side_data_remove` on a packet.
+pub(crate) fn remove_side_data(pkt: &mut AVPacket, ty: i32) {
+    remove_side_data_typed(&mut pkt.side_data, ty);
 }
 
 /// Big-endian 16-bit read (`AV_RB16`) of the first two bytes, zero-filled

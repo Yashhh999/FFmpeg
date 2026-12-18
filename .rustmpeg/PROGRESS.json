@@ -2903,10 +2903,10 @@
    "c_file": "libavcodec/bsf/dovi_split.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-82: dovi_split BSF (bsf/src/dovi_split.rs): splits Dolby Vision BL/EL/RPU NALs (modes bl/bl_rpu/el/el_rpu), DOVI_CONF/HEVC_CONF par_out handling (coded_side_data supplied via a setter - no such field on AVCodecParameters). Oracle byte-identical on x265+injected RPU/EL streams. Trap: ff_h2645_extract_rbsp keeps one trailing zero of the next start code."
   },
   {
    "c_file": "libavcodec/bsf/dts2pts.c",
@@ -3020,10 +3020,10 @@
    "c_file": "libavcodec/bsf/h266_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-82: vvc_metadata BSF (bsf/src/h266_metadata.rs + h266_cbs.rs): AUD insert/remove derived from slice types (B=2 beats P=1) and min temporal id. Single-layer only (VPS id > 0 or nuh_layer_id != 0 rejected). Oracle byte-identical for Annex B and VVCC inputs."
   },
   {
    "c_file": "libavcodec/bsf/hapqa_extract.c",
@@ -3074,10 +3074,10 @@
    "c_file": "libavcodec/bsf/lcevc_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-82: lcevc_metadata BSF (bsf/src/lcevc_metadata.rs + lcevc_cbs.rs): VUI block insertion and filler deletion; process blocks raw-carried and replayed. Crafted LCEVC NALs (no encoder exists) - oracle byte-identical for the 6 option cases."
   },
   {
    "c_file": "libavcodec/bsf/media100_to_mjpegb.c",
@@ -3326,10 +3326,10 @@
    "c_file": "libavcodec/bsf/vvc_mp4toannexb.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-82: vvc_mp4toannexb BSF (bsf/src/vvc_mp4toannexb.rs): VVCC extradata -> Annex B with IRAP extradata injection. Oracle byte-identical on a libvvenc MP4 stream (par_out extradata compared). VVC zero-byte rule: type 12..18 or first unit."
   },
   {
    "c_file": "libavcodec/bsfgraph.c",

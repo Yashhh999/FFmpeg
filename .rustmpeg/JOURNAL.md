@@ -2931,3 +2931,7 @@
 ## wave-82 - video codecs batch 2: CYUV/AURA, FRWU, VCR1, Tiertex SEQ (2026-12-18)
 - [DONE] cyuv.c, frwu.c, vcr1.c, tiertexseqv.c -> codecs-video. 16 oracle tests; prefixes byte-exact, full samples exact in dev.
 - Traps: CYUV raw branch resets stream_ptr and writes bottom-up; AURA shifts table pointers; Tiertex is an LE bitstream with persistent frame/palette; VCR1's size check bounds all indexing.
+
+## wave-82 - BSF batch 6: dovi_split/vvc_mp4toannexb/vvc_metadata/lcevc_metadata (2026-12-18)
+- [DONE] dovi_split.c, vvc_mp4toannexb.c, h266_metadata.c, lcevc_metadata.c -> rustmpeg-bsf (+ h266_cbs.rs, lcevc_cbs.rs). 2 oracle tests / 16 cases byte-identical, par_out extradata compared.
+- Traps: RBSP extraction keeps a trailing zero of the next start code; VVC zero-byte rule type 12..18 vs LCEVC first unit only; VVC NAL type is in byte 1; AUD pic_type B=2 beats P=1; the MPEG-TS muxer rewrites VVC payloads.

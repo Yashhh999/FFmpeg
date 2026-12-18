@@ -118,6 +118,12 @@ impl<'a> CbsReader<'a> {
         self.gb.show_bits(8)
     }
 
+    /// `show_bits(s, n)` (peek without consuming).
+    #[inline]
+    pub(crate) fn show_bits(&self, n: i32) -> u32 {
+        self.gb.show_bits(n)
+    }
+
     #[inline]
     pub(crate) fn skip_bits_long(&mut self, n: i32) {
         self.gb.skip_bits_long(n);
