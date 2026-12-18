@@ -27509,10 +27509,10 @@
    "c_file": "libavutil/bprint.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/bprint.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: bprint.c -> bprint.rs (init/init_for_buffer, grow/alloc, chars, append_data, printf, strftime buffering logic, get_buffer, clear, finalize, escape). AUTOMATIC capacity is 1024-20 = 1004 (FF_PAD_STRUCTURE). Oracle: upstream tests/bprint.c vectors. Limits: fmt::Arguments instead of varargs, POSIX-subset strftime, fixed-size buffer modeled as owned Vec."
   },
   {
    "c_file": "libavutil/buffer.c",
@@ -27545,10 +27545,10 @@
    "c_file": "libavutil/channel_layout.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/frame.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: channel_layout.c completed in frame.rs (names/descriptions, index/channel from string, standard, subset, retype, custom_init, canonical order, ambisonic describing). masked_description requires strictly increasing ids (FR+FL stays custom); retype returns 1 for a lossy success. Oracle: ffmpeg -layouts tables and anullsrc round-trips."
   },
   {
    "c_file": "libavutil/container_fifo.c",
@@ -27608,10 +27608,10 @@
    "c_file": "libavutil/dict.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/opt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: dict.c completed in opt.rs (all 10 public functions; av_dict_get_string goes through the real bprint port). AV_DICT_MULTIKEY collapses duplicates otherwise; DONT_STRDUP flags are no-ops (Rust ownership); NULL values render as empty strings. 19-test oracle batch 2 (CLI metadata, ffmetadata escaping, round-trips)."
   },
   {
    "c_file": "libavutil/display.c",
@@ -28022,10 +28022,10 @@
    "c_file": "libavutil/log.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/log.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: log.c -> log.rs (level/flag state, get_level_str, sanitize, format_line, av_log_format_line2, default callback with repeat skipping + ANSI colors, av_vlog, av_log_once, avpriv_request_sample/report_missing_feature, category/item names). Limits: messages are preformatted strings; no AVClass.get_category field; Win32 console coloring not ported; time is UTC. Oracle: -loglevel level+debug prefixes."
   },
   {
    "c_file": "libavutil/log2_tab.c",

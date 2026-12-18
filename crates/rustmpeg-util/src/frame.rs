@@ -48,9 +48,10 @@
 //!   checks; a C frame whose `data` points at the end of the plane is not
 //!   representable, so out-of-range rows are skipped.
 //! * `av_frame_apply_cropping()` alignment uses the modeled 64-byte base.
-//! * `AVChannelLayout` parsing covers names, masks, `Nc`/`NC`/`N channels`,
-//!   `FL+FR` lists and `ambisonic N`; the full upstream custom-name and
-//!   ambisonic retyping logic is simplified (documented on each function).
+//! * `AVChannelLayout` is a full port of `channel_layout.c`: parsing,
+//!   describing, index/subset lookups and retyping. The C `opaque` field is
+//!   not modeled and custom channel names are truncated to the C 16-byte
+//!   field at a UTF-8 boundary.
 
 use crate::bprint::AVBPrint;
 use crate::error::{AVERROR_BUG, AV_NOPTS_VALUE};
@@ -249,6 +250,12 @@ fn chan_is_ambi(x: i32) -> bool {
     (AV_CHAN_AMBISONIC_BASE..=AV_CHAN_AMBISONIC_END).contains(&x)
 }
 
+/// C `(int)strtol(...)` conversion: truncating on LP64, identity on Windows.
+#[allow(clippy::unnecessary_cast)]
+fn clong_to_int(v: core::ffi::c_long) -> i32 {
+    v as i32
+}
+
 /// One `channel_names[]` entry (the C table is sparse, indexed by channel id).
 fn channel_name_entry(channel_id: i32) -> Option<(&'static str, &'static str)> {
     CHANNEL_NAMES
@@ -276,7 +283,7 @@ fn bprint_finish_into(bp: &AVBPrint, buf: Option<&mut [u8]>) {
 /// `%[^)]` conversion succeeded, exactly like the C code relying on the
 /// `chlist = av_strdup(str)` initial value.
 fn sscanf_channel_list(s: &str) -> (i32, String) {
-    let (count, pos) = crate::opt::c_strtol(s, 10);
+    let (_count, pos) = crate::opt::c_strtol(s, 10);
     if pos == 0 {
         return (0, s.to_string());
     }
@@ -303,7 +310,6 @@ fn sscanf_channel_list(s: &str) -> (i32, String) {
     if p == start {
         return (1, s.to_string());
     }
-    let _ = count;
     (2, s[start..p].to_string())
 }
 
@@ -381,7 +387,7 @@ pub fn av_channel_from_string(s: &str) -> i32 {
         if i < 0 || i > core::ffi::c_long::from(AV_CHAN_AMBISONIC_END - AV_CHAN_AMBISONIC_BASE) {
             return AV_CHAN_NONE;
         }
-        return AV_CHAN_AMBISONIC_BASE + i as i32;
+        return AV_CHAN_AMBISONIC_BASE + clong_to_int(i);
     }
     if let Some((id, _, _)) = CHANNEL_NAMES.iter().find(|(_, name, _)| *name == s) {
         return *id;
@@ -396,7 +402,7 @@ pub fn av_channel_from_string(s: &str) -> i32 {
     let mut endptr = 0usize;
     if let Some(p) = s.strip_prefix("USR") {
         let (v, e) = crate::opt::c_strtol(p, 0);
-        id = v as i32;
+        id = clong_to_int(v);
         endptr = e;
     }
     if id >= 0 && endptr == s.len().saturating_sub(3) {
@@ -581,7 +587,7 @@ impl AVChannelLayout {
             if order < 0 || (order as i64 + 1) > i64::from(i32::MAX) / (order as i64 + 1) {
                 return Err(EINVAL);
             }
-            let order = order as i32;
+            let order = clong_to_int(order);
             let tail = &rest[end..];
             if !tail.is_empty() && !tail.starts_with('+') {
                 return Err(EINVAL);
@@ -642,7 +648,7 @@ impl AVChannelLayout {
                         || end_par.is_some_and(|i| i + 1 < s.len())
                         || {
                             let (count, _) = crate::opt::c_strtol(s, 10);
-                            count as i32 != layout.nb_channels
+                            count != core::ffi::c_long::from(layout.nb_channels)
                         })
                 {
                     return Err(EINVAL);
@@ -653,8 +659,8 @@ impl AVChannelLayout {
             Err(e) => return Err(e),
         }
 
-        let (mask, end) = crate::opt::c_strtoull(s, 0);
-        if end == s.len() && !s.contains('-') && mask != 0 {
+        let (mask, end, overflow) = crate::opt::c_strtoull_checked(s, 0);
+        if !overflow && end == s.len() && !s.contains('-') && mask != 0 {
             return Self::from_mask(mask);
         }
         let (channels, end) = crate::opt::c_strtol(s, 10);

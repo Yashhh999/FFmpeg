@@ -21,8 +21,9 @@
 //! `av_opt_get_array_size`, `av_opt_get_array`, `av_opt_set_array`) and
 //! `av_opt_flag_is_set`.
 //!
-//! The `AVDictionary` (dict.c) subset that opt.c relies on is implemented
-//! here as [`AVDictionary`] because frame.c's metadata field needs it too.
+//! `AVDictionary` (dict.c) is implemented here as [`AVDictionary`] because
+//! opt.c and frame.c's metadata field need it; `av_dict_get_string` uses the
+//! `bprint.c` port in [`crate::bprint`].
 //!
 //! # Rust model
 //!
@@ -882,18 +883,70 @@ pub fn c_strtol(s: &str, base: u32) -> (core::ffi::c_long, usize) {
     (v as core::ffi::c_long, i)
 }
 
+/// C `strtoull`-style prefix parse (64-bit unsigned): `(value, end_index,
+/// overflow)`. Overflow saturates to `u64::MAX` and reports `true` (the C
+/// `errno = ERANGE` case); a leading `-` negates the result like strtoull.
+#[must_use]
+pub fn c_strtoull_checked(s: &str, base: u32) -> (u64, usize, bool) {
+    let bytes = s.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() && matches!(bytes[i], b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r') {
+        i += 1;
+    }
+    let mut negative = false;
+    if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
+        negative = bytes[i] == b'-';
+        i += 1;
+    }
+    let mut base = base;
+    if base == 0 || base == 16 {
+        if i + 1 < bytes.len()
+            && bytes[i] == b'0'
+            && (bytes[i + 1] == b'x' || bytes[i + 1] == b'X')
+            && bytes.get(i + 2).is_some_and(|c| c.is_ascii_hexdigit())
+        {
+            i += 2;
+            base = 16;
+        } else if base == 0 {
+            base = if bytes.get(i) == Some(&b'0') { 8 } else { 10 };
+        }
+    }
+    let start_digits = i;
+    let mut acc = 0u64;
+    let mut overflow = false;
+    while i < bytes.len() {
+        let d = match bytes[i] {
+            c @ b'0'..=b'9' => u32::from(c - b'0'),
+            c @ (b'a'..=b'z' | b'A'..=b'Z') => u32::from(av_toupper(c) - b'A') + 10,
+            _ => break,
+        };
+        if d >= base {
+            break;
+        }
+        let (mul, o1) = acc.overflowing_mul(u64::from(base));
+        let (add, o2) = mul.overflowing_add(u64::from(d));
+        overflow |= o1 || o2;
+        acc = add;
+        i += 1;
+    }
+    if i == start_digits {
+        return (0, 0, false);
+    }
+    if overflow {
+        acc = u64::MAX;
+    }
+    if negative {
+        acc = acc.wrapping_neg();
+    }
+    (acc, i, overflow)
+}
+
 /// C `strtoull`-style prefix parse (64-bit unsigned), returns
 /// `(value, end_index)`.
 #[must_use]
 pub fn c_strtoull(s: &str, base: u32) -> (u64, usize) {
-    let (v, end) = c_strtol(s, base);
-    if v < 0 {
-        // strtoull negates the unsigned magnitude; the common use here is
-        // mask parsing where a leading '-' marks an invalid layout anyway.
-        (v as i128 as u64, end)
-    } else {
-        (v as u64, end)
-    }
+    let (v, end, _) = c_strtoull_checked(s, base);
+    (v, end)
 }
 
 // -------------------------------------------------- av_parse_video_size/rate
