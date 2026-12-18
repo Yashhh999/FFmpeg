@@ -19445,10 +19445,10 @@
    "c_file": "libavfilter/vf_huesaturation.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters28.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-83: huesaturation (filters28.rs): hue -180..180, saturation/intensity, colors flags, strength, rw/gw/bw, lightness; flags parsing follows opt.c (no min/max enforcement); color alpha truncates. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_hwdownload.c",
@@ -19679,10 +19679,10 @@
    "c_file": "libavfilter/vf_lut2.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters28.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-83: lut2/tlut2 (filters28.rs): c0..c3, d 0..16; 8-bit only (d>8 rejected). Trap: the double->uint16 LUT store is UB in C - the port reproduces x86 cvttsd2si+truncate (negative wraps). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_lut3d.c",
@@ -20129,10 +20129,10 @@
    "c_file": "libavfilter/vf_pp7.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters28.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-83: pp7 (filters28.rs): qp 0..64 (QP side-data table not modelled, 0 = passthrough like C), mode hard/soft/medium; int16 block/temp aliasing split into separate regions; signed height-y+7. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_premultiply.c",
@@ -20723,10 +20723,10 @@
    "c_file": "libavfilter/vf_tpad.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters28.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-83: tpad (filters28.rs): start/stop, add/clone modes, durations, color; link frame rate/color range are public fields (not in Link); stop=-1 emits nothing further. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_transpose.c",
@@ -20858,10 +20858,10 @@
    "c_file": "libavfilter/vf_vectorscope.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters28.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-83: vectorscope (filters28.rs + CGA font tables): mode 0..5, x/y, intensity, envelope, graticule, opacity, flags, bgopacity, l/hthreshold, colorspace auto/601/709, tint0/1. Trap: every output plane ends with a negative linesize - the port explicitly reverses rows. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_vflip.c",

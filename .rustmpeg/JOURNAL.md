@@ -2935,3 +2935,7 @@
 ## wave-82 - BSF batch 6: dovi_split/vvc_mp4toannexb/vvc_metadata/lcevc_metadata (2026-12-18)
 - [DONE] dovi_split.c, vvc_mp4toannexb.c, h266_metadata.c, lcevc_metadata.c -> rustmpeg-bsf (+ h266_cbs.rs, lcevc_cbs.rs). 2 oracle tests / 16 cases byte-identical, par_out extradata compared.
 - Traps: RBSP extraction keeps a trailing zero of the next start code; VVC zero-byte rule type 12..18 vs LCEVC first unit only; VVC NAL type is in byte 1; AUD pic_type B=2 beats P=1; the MPEG-TS muxer rewrites VVC payloads.
+
+## wave-83 - filter batch 28: lut2/tlut2/tpad/huesaturation/pp7/vectorscope (2026-12-18)
+- [DONE] 5 filters -> filters28.rs. 8 oracle tests byte-exact.
+- Traps: lut2 LUT store reproduces x86 cvttsd2si truncation; vectorscope flips output planes to negative linesize (explicit row reversal needed); flags have no min/max enforcement; pp7 aliases int16 block/temp.
