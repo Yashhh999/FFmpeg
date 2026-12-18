@@ -2903,3 +2903,7 @@
 ## wave-78 - util core batch: mem/avstring/parseutils/timecode (2026-12-18)
 - [DONE] mem.c, avstring.c, parseutils.c, timecode.c -> rustmpeg-util. 19 CLI-derived oracle tests + units.
 - Traps: NTSC timecode adjust mixes unsigned/int; av_utf8_decode top==0 underflows; av_memcpy_backptr overlaps; %Y does not skip whitespace and %J caps at 4 digits; strtok skips delimiter runs.
+
+## wave-79 - misc formats 6: XMD/DFA/Westwood AUD/THP (2026-12-18)
+- [DONE] xmd.c, dfa.c, westwood_aud.c + westwood_audenc.c, thp.c -> formats-raw. 53 fixtures vs ffprobe 9.1; Westwood AUD muxer byte-identical.
+- Traps: DFA probe reads offset 16 and its sticky EOF flag matters; XMD never validates the magic; THP fps is an f32 bit pattern with an inverted time base; WSAUD empty IMA packets reset pos.

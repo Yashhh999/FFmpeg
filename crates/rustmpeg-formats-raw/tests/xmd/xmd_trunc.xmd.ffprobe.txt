@@ -1,0 +1,3 @@
+[stderr]
+xmd_trunc.xmd: Invalid data found when processing input
+[rc=1]

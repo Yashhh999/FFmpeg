@@ -1,0 +1,4 @@
+[stderr]
+[dfa @ 0000021ab6c132c0] Invalid magic for DFA
+dfa_empty.dfa: Invalid data found when processing input
+[rc=1]

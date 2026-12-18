@@ -1,0 +1,4 @@
+[stderr]
+[dfa @ 000002928bc83480] Invalid magic for DFA
+dfa_bad_magic.dfa: Invalid data found when processing input
+[rc=1]

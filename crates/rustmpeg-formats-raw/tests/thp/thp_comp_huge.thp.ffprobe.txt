@@ -1,0 +1,3 @@
+[stderr]
+thp_comp_huge.thp: Invalid data found when processing input
+[rc=1]

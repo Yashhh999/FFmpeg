@@ -1,0 +1,3 @@
+[stderr]
+thp_bad_fps.thp: Invalid data found when processing input
+[rc=1]

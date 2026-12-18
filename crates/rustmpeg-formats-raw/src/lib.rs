@@ -7,10 +7,14 @@
 //! FFmpeg release/9.1: MSF, PVF, RSO (demux + mux), SoX (demux + mux),
 //! SIFF, VQF (TwinVQ), WSD (DSD), SMJPEG (demux + mux), FWSE (Capcom MT
 //! Framework), SDX (Sample Dump eXchange) and TMV (8088flex).
+//!
+//! Small demuxers added in the same style: Konami XMD, Chronomaster DFA,
+//! Westwood Studios AUD (demux + mux) and THP.
 
 #![forbid(unsafe_code)]
 
 pub mod aa3;
+pub mod dfa;
 pub mod fwse;
 pub mod g722;
 pub mod gsm;
@@ -31,15 +35,19 @@ pub mod sox;
 pub mod siff;
 pub mod smjpeg;
 pub mod svag;
+pub mod thp;
 pub mod tmv;
 pub mod vag;
 pub mod vqf;
 pub mod xvag;
 pub mod wavarc;
+pub mod westwood_aud;
 pub mod wsd;
+pub mod xmd;
 pub mod yuv4mpeg;
 
 pub use aa3::Aa3Demuxer;
+pub use dfa::DfaDemuxer;
 pub use g722::{G722Demuxer, G722Muxer};
 pub use gsm::GsmDemuxer;
 pub use fwse::FwseDemuxer;
@@ -57,12 +65,15 @@ pub use sox::{SoxDemuxer, SoxMuxer};
 pub use siff::SiffDemuxer;
 pub use smjpeg::{SmjpegDemuxer, SmjpegMuxer};
 pub use svag::SvagDemuxer;
+pub use thp::ThpDemuxer;
 pub use tmv::TmvDemuxer;
 pub use vag::VagDemuxer;
 pub use vqf::VqfDemuxer;
 pub use xvag::XvagDemuxer;
 pub use wavarc::WavArcDemuxer;
+pub use westwood_aud::{WsaudDemuxer, WsaudMuxer};
 pub use wsd::WsdDemuxer;
+pub use xmd::XmdDemuxer;
 pub use ppm::{ppm_mux_packet, ppm_parse_header, PpmHeader};
 pub use rawvideo::{RawvideoDemuxer, RawvideoMuxer};
 pub use yuv4mpeg::{Yuv4mpegDemuxer, Yuv4mpegHeader, Yuv4mpegMuxer};

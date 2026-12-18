@@ -1,0 +1,3 @@
+[stderr]
+thp_no_video.thp: Invalid data found when processing input
+[rc=1]

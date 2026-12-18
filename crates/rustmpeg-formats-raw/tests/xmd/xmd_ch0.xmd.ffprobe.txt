@@ -1,0 +1,3 @@
+[stderr]
+xmd_ch0.xmd: Invalid data found when processing input
+[rc=1]

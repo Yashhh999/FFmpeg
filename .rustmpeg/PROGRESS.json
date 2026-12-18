@@ -22658,10 +22658,10 @@
    "c_file": "libavformat/dfa.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/dfa.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-79: DFA demuxer (formats-raw/src/dfa.rs): probe checks byte 16 (padding), not mspf; sticky avio_feof emulated; partial chunk returns a CORRUPT packet then EOF. 12 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/dfpwmdec.c",
@@ -26654,10 +26654,10 @@
    "c_file": "libavformat/thp.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/thp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-79: THP demuxer (formats-raw/src/thp.rs): component table order, fps f32->f64->av_d2q with inverted time base, signed compcount, duplicate components break the loop, audio duration from payload bytes 4..8. 14 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/tiertexseq.c",
@@ -27158,19 +27158,19 @@
    "c_file": "libavformat/westwood_aud.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/westwood_aud.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-79: Westwood AUD demuxer (formats-raw/src/westwood_aud.rs): SND1, codec bytes 1/99, pos=-1 for SND1 packets, empty IMA packets reset pos, duration = size*2/channels. 15 fixtures incl. 2 real files, all match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/westwood_audenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/westwood_aud.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-79: Westwood AUD muxer (westwood_aud.rs): byte-identical to ffmpeg -c:a adpcm_ima_ws -f wsaud output incl. the trailer size patch (write_trailer_seekable for the write-only IO); the 16-bit flag is derived locally (av_get_exact_bits_per_sample does not list ADPCM_IMA_WS)."
   },
   {
    "c_file": "libavformat/westwood_vqa.c",
@@ -27275,10 +27275,10 @@
    "c_file": "libavformat/xmd.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/xmd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-79: XMD demuxer (formats-raw/src/xmd.rs): Konami XMD, probe recognizes 1-2 channels only, the demuxer never validates the magic, duration uses unsigned (size/block_align)*32. 12 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/xmv.c",

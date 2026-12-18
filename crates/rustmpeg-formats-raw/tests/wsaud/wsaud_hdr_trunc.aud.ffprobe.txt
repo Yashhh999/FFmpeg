@@ -1,0 +1,3 @@
+[stderr]
+wsaud_hdr_trunc.aud: Invalid data found when processing input
+[rc=1]

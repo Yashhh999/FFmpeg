@@ -1,0 +1,14 @@
+[stderr]
+[adpcm_xmd @ 000001995bd1b3c0] Invalid number of channels
+[xmd @ 000001995bc63240] Failed to open codec in avformat_find_stream_info
+[adpcm_xmd @ 000001995bd1b3c0] Decoder requires channel layout to be set
+    Last message repeated 1 times
+[xmd @ 000001995bc63240] Failed to open codec in avformat_find_stream_info
+[xmd @ 000001995bc63240] Could not find codec parameters for stream 0 (Audio: adpcm_xmd, 48000 Hz, 0 channels): unspecified number of channels
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, xmd, from 'xmd_ch8.xmd':
+  Duration: 00:00:00.03, bitrate: 2021 kb/s
+  Stream #0:0: Audio: adpcm_xmd, 48000 Hz, 7.1
+[adpcm_xmd @ 000001995bd21a00] Invalid number of channels
+Could not open codec for input stream 0
+[rc=1]
