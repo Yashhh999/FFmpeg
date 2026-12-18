@@ -1,0 +1,4 @@
+[stderr]
+[yop @ 000002db51393800] YOP has invalid header
+yop_palette_over.yop: Invalid data found when processing input
+[rc=1]

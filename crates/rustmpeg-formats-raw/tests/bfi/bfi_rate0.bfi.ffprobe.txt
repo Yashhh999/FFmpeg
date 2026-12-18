@@ -1,0 +1,4 @@
+[stderr]
+[bfi @ 0000015715df4c80] Invalid sample rate 0
+bfi_rate0.bfi: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+bfi_nframes_neg.bfi: Invalid data found when processing input
+[rc=1]

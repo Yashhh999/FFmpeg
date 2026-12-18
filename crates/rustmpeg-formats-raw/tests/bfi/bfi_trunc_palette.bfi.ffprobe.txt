@@ -1,0 +1,3 @@
+[stderr]
+bfi_trunc_palette.bfi: Invalid data found when processing input
+[rc=1]

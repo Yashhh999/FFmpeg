@@ -1,0 +1,4 @@
+[stderr]
+[yop @ 000001db345027c0] YOP has invalid header
+yop_short_audio.yop: Invalid data found when processing input
+[rc=1]

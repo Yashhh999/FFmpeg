@@ -1,0 +1,4 @@
+[stderr]
+[yop @ 000001e91e6e2a40] Failed to read extradata of size 8
+yop_hdr_short.yop: Invalid data found when processing input
+[rc=1]

@@ -14,6 +14,8 @@
 #![forbid(unsafe_code)]
 
 pub mod aa3;
+pub mod bfi;
+pub mod bmv;
 pub mod dfa;
 pub mod fwse;
 pub mod g722;
@@ -44,9 +46,12 @@ pub mod wavarc;
 pub mod westwood_aud;
 pub mod wsd;
 pub mod xmd;
+pub mod yop;
 pub mod yuv4mpeg;
 
 pub use aa3::Aa3Demuxer;
+pub use bfi::BfiDemuxer;
+pub use bmv::BmvDemuxer;
 pub use dfa::DfaDemuxer;
 pub use g722::{G722Demuxer, G722Muxer};
 pub use gsm::GsmDemuxer;
@@ -74,6 +79,7 @@ pub use wavarc::WavArcDemuxer;
 pub use westwood_aud::{WsaudDemuxer, WsaudMuxer};
 pub use wsd::WsdDemuxer;
 pub use xmd::XmdDemuxer;
+pub use yop::YopDemuxer;
 pub use ppm::{ppm_mux_packet, ppm_parse_header, PpmHeader};
 pub use rawvideo::{RawvideoDemuxer, RawvideoMuxer};
 pub use yuv4mpeg::{Yuv4mpegDemuxer, Yuv4mpegHeader, Yuv4mpegMuxer};

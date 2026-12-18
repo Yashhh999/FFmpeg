@@ -22298,10 +22298,10 @@
    "c_file": "libavformat/bfi.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/bfi.rs (BfiDemuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: demuxer ported from formats-raw/src/bfi.rs, oracle-tested against ffprobe 9.1 on crafted inputs (no muxer exists upstream). Trap: the on-disk chunk magic is IVAS while C compares MKTAG(SAVI) big-endian; sticky avio_feof emulated."
   },
   {
    "c_file": "libavformat/bink.c",
@@ -22352,10 +22352,10 @@
    "c_file": "libavformat/bmv.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/bmv.rs (BmvDemuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: demuxer ported from formats-raw/src/bmv.rs, oracle-tested against ffprobe 9.1 on crafted inputs (no muxer exists upstream). No probe (force -f bmv); audio sub-packet precedes the video half; payload[0]*65+1 < chunk_size required."
   },
   {
    "c_file": "libavformat/boadec.c",
@@ -27311,10 +27311,10 @@
    "c_file": "libavformat/yop.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/yop.rs (YopDemuxer)",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: demuxer ported from formats-raw/src/yop.rs, oracle-tested against ffprobe 9.1 on crafted inputs (no muxer exists upstream). Video packet delivered one call later with data[0] overwritten by the odd-frame marker and KEY set; audio pos forced to the frame start; seek has no stream index."
   },
   {
    "c_file": "libavformat/yuv4mpegdec.c",
