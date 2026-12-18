@@ -324,6 +324,16 @@ fn optimize_colors(block: &Block, pmax16: &mut u16, pmin16: &mut u16) {
     );
 }
 
+fn av_clip_uint8(a: i32) -> u8 {
+    if a < 0 {
+        0
+    } else if a > 255 {
+        255
+    } else {
+        a as u8
+    }
+}
+
 fn av_clip_uintp2(a: i32, p: u32) -> i32 {
     if a & !((1i32 << p) - 1) != 0 {
         (!a >> 31) & ((1i32 << p) - 1)
@@ -560,4 +570,38 @@ pub fn dxt5_block(dst: &mut [u8], block: &Block) {
     let (alpha, color) = dst.split_at_mut(8);
     compress_alpha(alpha, block);
     compress_color(color, block);
+}
+
+/// `rgba2ycocg()`: convert one RGBA pixel to unscaled YCoCg.
+fn rgba2ycocg(dst: &mut [u8], pixel: &[u8]) {
+    let r = pixel[0] as i32;
+    let g = (pixel[1] as i32 + 1) >> 1;
+    let b = pixel[2] as i32;
+    let t = (2 + r + b) >> 2;
+
+    dst[0] = av_clip_uint8(128 + ((r - b + 1) >> 1)); /* Co */
+    dst[1] = av_clip_uint8(128 + g - t); /* Cg */
+    dst[2] = 0;
+    dst[3] = av_clip_uint8(g + t); /* Y */
+}
+
+/// `dxt5ys_block()`: DXT5-YCoCg compression (reorder to YCoCg, then run the
+/// ordinary DXT5 alpha + color compressors).
+pub fn dxt5ys_block(dst: &mut [u8], block: &Block) {
+    let mut reorder = [0u8; 64];
+    for y in 0..4 {
+        for x in 0..4 {
+            let src = [
+                block.px(x, y, 0),
+                block.px(x, y, 1),
+                block.px(x, y, 2),
+                block.px(x, y, 3),
+            ];
+            rgba2ycocg(&mut reorder[x * 4 + y * 16..x * 4 + y * 16 + 4], &src);
+        }
+    }
+    let reordered = Block::new(&reorder, 0, 16);
+    let (alpha, color) = dst.split_at_mut(8);
+    compress_alpha(alpha, &reordered);
+    compress_color(color, &reordered);
 }

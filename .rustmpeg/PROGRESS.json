@@ -6161,10 +6161,10 @@
    "c_file": "libavcodec/hapenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/hapenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-111: HAP encoder (hapenc.rs + snappy compressor + texturedspenc DXT5-YCoCg): 10 packets byte-identical (Hap1/Hap5/HapY, none/snappy, 1/4/16 chunks). Trap: the snappy hash mask is a BYTE offset into a uint16_t table (element (hash & mask) >> 1) and kMaxHashTableBits is 15, not 14. Matches the oracle's baseline (non-SSE4.2) hash path."
   },
   {
    "c_file": "libavcodec/hashtable.c",
@@ -7997,10 +7997,10 @@
    "c_file": "libavcodec/lzwenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/lzwenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-111: LZW encoder (lzwenc.rs, LzwMode): TIFF strips (rgb24/gray8/rgba) and a GIF LZW sub-block stream - all BYTE-IDENTICAL to ffmpeg 9.1 output. (LZW encoders already existed privately inside gif.rs/tiff.rs; this is the standalone entry.) Small buffers are rejected like C."
   },
   {
    "c_file": "libavcodec/m101.c",
@@ -9725,10 +9725,10 @@
    "c_file": "libavcodec/mss4.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/mss4.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-111: MSS4 decoder (mss4.rs + mss34dsp helpers): FATE mts2 sample.xesc (1368x768 YUV444P) - all 17 frames asserted by per-plane FNV-1a-64, frame 0 raw pixel-exact. Traps: mss34dsp is unsigned wrapping with per-pass rounding (SOP_ROW a*65536+0x2000 vs SOP_COL (a+32)*65536); chroma 8x8 DCT expanded 2x2 into YUV444 via 16-bit 0x101 writes; picture/prev_dc/dc_cache/prev_vec persist across packets and prev_vec stores the truncated u8. Side data (EXIF/display matrix/raw colour) is not exported."
   },
   {
    "c_file": "libavcodec/msvideo1.c",

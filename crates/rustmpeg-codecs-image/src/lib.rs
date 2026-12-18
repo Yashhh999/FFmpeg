@@ -61,6 +61,9 @@ pub mod imm4;
 pub mod imm5;
 pub mod midivid;
 pub mod cri;
+pub mod mss4;
+pub mod hapenc;
+pub mod lzwenc;
 
 pub mod faxcompr;
 pub mod jfdctint;
@@ -133,6 +136,9 @@ pub use imm4::Imm4Decoder;
 pub use imm5::Imm5Decoder;
 pub use midivid::MidiVidDecoder;
 pub use cri::CriDecoder;
+pub use mss4::Mss4Decoder;
+pub use hapenc::HapEncoder;
+pub use lzwenc::{LzwEncoder, LzwMode};
 
 pub use parse_context::{CombineResult, ParseContext, END_NOT_FOUND};
 pub use bmp_parser::BmpParser;
@@ -147,3 +153,6 @@ pub use pnm_parser::{pnm_decode_header, PnmHeaderCtx, PnmParser};
 pub use qoi_parser::QoiParser;
 pub use xbm_parser::XbmParser;
 pub use xwd_parser::XwdParser;
+
+
+

@@ -3170,3 +3170,8 @@
 ## wave-110 - video codecs batch 10: DV + RTV1 + SheerVideo (2026-12-18)
 - [DONE] dvdec.c/dv.c/dv_profile.c/dvdata.c (DV SD 4:1:1/4:2:0/4:2:2 pixel-exact) and rtv1.c. [PARTIAL] sheervideo.c: only YbYr is implemented and exact - left PENDING.
 - Traps: dv_init_static folds the sign bit into the VLC; y_ptr uses (mb_y*linesize + mb_x) << 3; edge chroma writes into padding; RTV1 keeps the previous block state; Sheer chroma +128 wraps.
+
+## wave-111 - image codecs batch 13: MSS4/HAP enc/LZW enc (2026-12-18)
+- [DONE] mss4.c, hapenc.c, lzwenc.c -> codecs-image. MSS4 all 17 FATE frames asserted, HAP 10 packets and LZW TIFF/GIF streams byte-identical.
+- The agent also wrote a second RTV1 port into the image crate; it duplicated the committed video-crate one, so I removed it before committing.
+- Traps: MSS4 rounding differs per pass and state persists across packets; snappy's hash mask is a byte offset and kMaxHashTableBits is 15.
