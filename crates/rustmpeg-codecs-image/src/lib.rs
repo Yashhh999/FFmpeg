@@ -38,6 +38,10 @@ pub mod brenderpix;
 pub mod vble;
 pub mod yuv4;
 pub mod fits;
+pub mod psd;
+pub mod qdrw;
+pub mod txd;
+pub mod vqc;
 
 // Image parsers (split arbitrary byte streams into complete image packets).
 pub mod parse_context;
@@ -70,6 +74,10 @@ pub use brenderpix::BrenderPixDecoder;
 pub use vble::VbleDecoder;
 pub use yuv4::Yuv4Encoder;
 pub use fits::FitsEncoder;
+pub use psd::PsdDecoder;
+pub use qdrw::QdrwDecoder;
+pub use txd::TxdDecoder;
+pub use vqc::VqcDecoder;
 
 pub use parse_context::{CombineResult, ParseContext, END_NOT_FOUND};
 pub use pnm_parser::{pnm_decode_header, PnmHeaderCtx, PnmParser};

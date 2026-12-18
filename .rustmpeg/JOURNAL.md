@@ -2919,3 +2919,7 @@
 ## wave-80 - filter batch 27: swaprect/pixelize/cas/chromanr/amplify (2026-12-18)
 - [DONE] 5 filters -> filters27.rs. 6 oracle tests byte-exact.
 - Traps: cas adds two extrema (mn+mn2) instead of min/max; pixelize reduces block_w[0]; amplify drops the tail at EOF and blends from the middle frame; chromanr chooses its variant from float thresholds but compares ints; swaprect preserves the overlapping memcpy order.
+
+## wave-80 - image codecs batch 4: PSD/QuickDraw/TXD/VQC (2026-12-18)
+- [DONE] psd.c, qdrw.c, txd.c, vqcdec.c -> codecs-image. 9 tests; 36 samples/frames pixel-exact vs ffmpeg 9.1.
+- Traps: PSD is channel-major and its bitmap pixel_size is 0; QuickDraw RGB555 is a native u16 write and decode_rle wraps; TXD takes demuxed texture packets; VQC needs AVI dimensions.

@@ -11003,10 +11003,10 @@
    "c_file": "libavcodec/psd.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/psd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: PSD decoder (psd.rs): raw/RLE 8/16-bit, GBRP(A), GRAY, PAL8, MONOWHITE, YA8, duotone, CMYK - 14 samples pixel-exact vs ffmpeg 9.1. Traps: channel-major source layout, bitmap pixel_size 0 (use (w+7)>>3). Limits: ZIP modes PATCHWELCOME, >30000 dims rejected, MULTICHANNEL/LAB unsupported like upstream."
   },
   {
    "c_file": "libavcodec/psymodel.c",
@@ -11093,10 +11093,10 @@
    "c_file": "libavcodec/qdrw.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/qdrw.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: QuickDraw PICT decoder (qdrw.rs): 7 samples (TRU256.PCT RGB24, tess19.pct PAL8, crafted PackBits bpp 8/4/2, DirectBits RGB555/ARGB) pixel-exact. Traps: RGB555 is a native-endian u16 array; decode_rle wraps pos += step. Limits: rowbytes <= 250 DirectBits and PACKBITS RGB555 are upstream dead paths; version 1 unsupported."
   },
   {
    "c_file": "libavcodec/qoadec.c",
@@ -13172,10 +13172,10 @@
    "c_file": "libavcodec/txd.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/txd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: TXD decoder (txd.rs): 14 frames pixel-exact (DXT1 x11, DXT3 odd 387x249, PAL8 512x512, crafted depth-32 RGBA). Trap: the decoder consumes texture PACKETS from the txd demuxer, not whole .txd files. Limits: versions 8-9, depths 8/16/32, d3d formats 0/DXT1/DXT3/0x15/0x16."
   },
   {
    "c_file": "libavcodec/ulti.c",
@@ -14135,10 +14135,10 @@
    "c_file": "libavcodec/vqcdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/vqc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: VQC decoder (vqc.rs): FATE samp1.avi frame pixel-exact. Limits: width multiple of 16, subversion 5 required (upstream init checks)."
   },
   {
    "c_file": "libavcodec/vulkan.c",
