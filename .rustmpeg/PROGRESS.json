@@ -4739,10 +4739,10 @@
    "c_file": "libavcodec/dxtory.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/dxtory.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-92: Dxtory decoder (dxtory.rs): 1 real FATE frame + 10 crafted v1/v2 streams (RGB24, vflip, YUV444/420/410, RGB565/555, v2 slices/margins/LE bitstream, odd 37x23) all pixel-exact via the system oracle. Traps: v1 410 odd-margin loop overwrites the row start and overreads up to 9 bytes (zero padding mimicked); linesizes stay aligned. Limit: v2 LRU backrefs only covered by never-panic tests."
   },
   {
    "c_file": "libavcodec/dxv.c",
@@ -5216,10 +5216,10 @@
    "c_file": "libavcodec/fic.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/fic.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-92: Mirillis FIC decoder (fic.rs): FATE partial sample, first 2 decodable frames YUV420P exact (I, P/skip, RGBA cursor overlay); the golden IDCT test matches a gcc-built upstream reference. Trap: ctx->frame (pre-cursor) is the reget source while final_frame (post-cursor) is re-emitted for skip packets. Limit: later packets fail upstream too."
   },
   {
    "c_file": "libavcodec/file_open.c",
@@ -11912,10 +11912,10 @@
    "c_file": "libavcodec/rscc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/rscc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-92: RSCC/ISCC decoder (rscc.rs): FATE 8/16/24/32 bpp + pip samples, 11 frames PAL8/RGB555LE/BGR24/BGR0/BGRA pixel-exact (deflated data). Traps: AVI packet side data forces palette alpha 0xFF while extradata keeps 0; the reference frame is bottom-up and persists copy-on-write. Limits: only decodable prefixes (later packets fail upstream with Insufficient input); raw pixel and deflated tile-table paths unexercised."
   },
   {
    "c_file": "libavcodec/rtjpeg.c",
@@ -15539,10 +15539,10 @@
    "c_file": "libavcodec/xl.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/xl.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-92: Miro VideoXL decoder (xl.rs): FATE pig-vixl.avi, all 40 frames YUV411P pixel-exact. Trap: the row cursor walks backwards (signed isize)."
   },
   {
    "c_file": "libavcodec/xma_parser.c",

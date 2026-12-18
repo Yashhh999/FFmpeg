@@ -3033,3 +3033,7 @@
 ## wave-91 - filter batch 35: owdenoise/showpalette/tmidequalizer/colordetect/addroi (2026-12-18)
 - [DONE] vf_owdenoise.c, vf_showpalette.c, vf_tmidequalizer.c, vf_colordetect.c, vf_addroi.c -> filters35.rs. 31 oracle tests exact.
 - Traps: showpalette outputs RGB32 (bgra on LE) and changes dimensions; tmidequalizer divides by hsize not the pixel count; colordetect threshold*255 via lrintf; addroi side data is byte-packed with per-entry strides; detelecine 9.1 is not oracle-stable.
+
+## wave-92 - image codecs batch 8: XL/FIC/RSCC/Dxtory (2026-12-18)
+- [DONE] xl.c, fic.c, rscc.c, dxtory.c -> codecs-image. 12 oracle tests; all embedded frames pixel-exact vs ffmpeg 9.1.
+- Traps: FIC re-emits the post-cursor frame for skips but regets from the pre-cursor frame; RSCC AVI side data forces palette alpha; Dxtory v1 odd-margin loop overwrites the row start.

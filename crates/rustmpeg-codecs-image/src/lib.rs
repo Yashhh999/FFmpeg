@@ -49,6 +49,10 @@ pub mod png_parser;
 pub mod photocd;
 pub mod qtrle;
 pub mod iff;
+pub mod xl;
+pub mod fic;
+pub mod rscc;
+pub mod dxtory;
 
 // Image parsers (split arbitrary byte streams into complete image packets).
 pub mod parse_context;
@@ -96,6 +100,10 @@ pub use png_parser::PngParser;
 pub use photocd::PhotocdDecoder;
 pub use qtrle::{QtrleDecoder, QtrleEncoder};
 pub use iff::IffDecoder;
+pub use xl::XlDecoder;
+pub use fic::FicDecoder;
+pub use rscc::RsccDecoder;
+pub use dxtory::DxtoryDecoder;
 
 pub use parse_context::{CombineResult, ParseContext, END_NOT_FOUND};
 pub use bmp_parser::BmpParser;
