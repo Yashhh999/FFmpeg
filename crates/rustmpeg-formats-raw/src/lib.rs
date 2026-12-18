@@ -29,6 +29,8 @@
 //!
 //! More small demuxers: GameCube RSD, RedSpark and Black Ops Audio (Boa),
 //! plus the Sony OpenMG (OMA) muxer.
+//!
+//! Motion Pixels MVI, Bitmap Brothers JV and LucasArts Smush demuxers.
 
 #![forbid(unsafe_code)]
 
@@ -61,6 +63,7 @@ pub mod shorten;
 pub mod g726;
 pub mod ilbc;
 pub mod ircam;
+pub mod jv;
 pub mod kvag;
 pub mod mgsts;
 pub mod mm;
@@ -69,6 +72,7 @@ pub mod msf;
 pub mod mtaf;
 pub mod mtv;
 pub mod musx;
+pub mod mvi;
 pub mod nc;
 pub mod nistsphere;
 pub mod nsp;
@@ -87,6 +91,7 @@ pub mod sol;
 pub mod sox;
 pub mod siff;
 pub mod smjpeg;
+pub mod smush;
 pub mod svag;
 pub mod svs;
 pub mod thp;
@@ -136,6 +141,7 @@ pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
 pub use ilbc::{IlbcDemuxer, IlbcMuxer};
 pub use ircam::{IrcamDemuxer, IrcamMuxer};
+pub use jv::JvDemuxer;
 pub use kvag::KvagDemuxer;
 pub use mgsts::MgstsDemuxer;
 pub use mm::MmDemuxer;
@@ -144,6 +150,7 @@ pub use mtaf::MtafDemuxer;
 pub use muxio::AvioWriteSeek;
 pub use mtv::MtvDemuxer;
 pub use musx::MusxDemuxer;
+pub use mvi::MviDemuxer;
 pub use nc::NcDemuxer;
 pub use nistsphere::NistsphereDemuxer;
 pub use nsp::NspDemuxer;
@@ -159,6 +166,7 @@ pub use sol::SolDemuxer;
 pub use sox::{SoxDemuxer, SoxMuxer};
 pub use siff::SiffDemuxer;
 pub use smjpeg::{SmjpegDemuxer, SmjpegMuxer};
+pub use smush::SmushDemuxer;
 pub use svag::SvagDemuxer;
 pub use svs::SvsDemuxer;
 pub use thp::ThpDemuxer;

@@ -3137,3 +3137,7 @@
 ## wave-104 - filter batch 43: stack/vif/xpsnr/vmafmotion/fsync (2026-12-18)
 - [DONE] vf_stack.c, vf_vif.c, vf_xpsnr.c, vf_vmafmotion.c, vf_fsync.c -> filters43.rs. 44 oracle tests exact.
 - Traps: xstack h%d in the vertical half adds width (upstream bug); xpsnr discards highds when w_act <= 12; fsync drops the buffered frame when the map ends; vmafmotion's C denominator overflows int.
+
+## wave-104 - misc formats 20: MVI/JV/Smush (2026-12-18)
+- [DONE] mvi.c, jvdec.c, smush.c -> formats-raw. 39 crafted fixtures vs ffprobe 9.1 (7 tests).
+- Traps: MVI's audio accumulator wraps in uint64; JV's banner is at offset 4 and video packets have pos=-1; Smush mixes BE chunk tags with LE SANM fields.

@@ -1,0 +1,4 @@
+[stderr]
+[mvi @ 000001fd74384340] Invalid audio_data_size (1) or frames_count (4)
+mvi_audio_tiny.mvi: Invalid data found when processing input
+[rc=1]

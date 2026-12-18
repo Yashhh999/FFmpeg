@@ -1,0 +1,16 @@
+[stderr]
+Ignoring attempt to set invalid timebase 1/0 for st:0
+[pcm_u8 @ 00000254cf1f36c0] Invalid sample rate: 0
+[jv @ 00000254cf134bc0] Failed to open codec in avformat_find_stream_info
+[pcm_u8 @ 00000254cf1f36c0] Invalid sample rate: 0
+    Last message repeated 1 times
+[jv @ 00000254cf134bc0] Failed to open codec in avformat_find_stream_info
+[jv @ 00000254cf134bc0] Could not find codec parameters for stream 0 (Audio: pcm_u8, 0 channels): unspecified sample rate
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, jv, from 'jv_rate0.jv':
+  Duration: 00:00:00.03, start: 0.000000, bitrate: 51 kb/s
+  Stream #0:0: Audio: pcm_u8, mono
+  Stream #0:1: Video: jv, pal8, 320x200, 40 tbr, 40 tbn
+[pcm_u8 @ 00000254cf1f55c0] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]

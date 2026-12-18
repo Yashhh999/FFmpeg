@@ -1,0 +1,3 @@
+[stderr]
+mvi_empty.mvi: Invalid data found when processing input
+[rc=1]

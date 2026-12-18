@@ -23819,10 +23819,10 @@
    "c_file": "libavformat/jvdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/jv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-104: Bitmap Brothers JV demuxer (formats-raw/src/jv.rs): banner at offset 4 (header read from 80); index validation zeroes bad sizes (no AV_EF_EXPLODE by default); video packets pos=-1 with a 5-byte preamble; seek implements the stream-0 branch (byte flag -> ENOSYS); sticky EOF wrapper. 11 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/ktxdec.c",
@@ -24575,10 +24575,10 @@
    "c_file": "libavformat/mvi.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/mvi.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-104: Motion Pixels MVI demuxer (formats-raw/src/mvi.rs): no read_probe (extension only, local probe 0); the audio accumulator is uint64 and wraps (changes packet sizes 4000 vs 4001); 1 << MVI_FRAC_BITS - 1 is 512; 16-bit size prefix only when w*h < 65536 else 24-bit; CORRUPT from short reads. 11 crafted fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/mvrdec.c",
@@ -26168,10 +26168,10 @@
    "c_file": "libavformat/smush.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/smush.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-104: LucasArts Smush demuxer (formats-raw/src/smush.rs): chunk tags are big-endian MKBETAG but SANM frame count and width/height are little-endian; Wave discards a negative packet result as INVALIDDATA; size arithmetic wraps unsigned. 17 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/sol.c",

@@ -1,0 +1,3 @@
+[stderr]
+smush_anim_no_ahdr.smush: Invalid data found when processing input
+[rc=1]

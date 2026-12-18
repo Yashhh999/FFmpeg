@@ -1,0 +1,3 @@
+[stderr]
+mvi_audio0.mvi: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+smush_sanm_size_bad.smush: Invalid data found when processing input
+[rc=1]

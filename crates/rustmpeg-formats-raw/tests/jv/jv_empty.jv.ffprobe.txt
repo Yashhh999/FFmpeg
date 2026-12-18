@@ -1,0 +1,3 @@
+[stderr]
+jv_empty.jv: Invalid data found when processing input
+[rc=1]

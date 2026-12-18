@@ -1,0 +1,4 @@
+[stderr]
+[mvi @ 000001c428613440] unhandled version (7,214)
+mvi_player_new.mvi: Invalid data found when processing input
+[rc=1]
