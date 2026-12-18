@@ -51,9 +51,9 @@ and, where a system muxer exists, remuxed output is **byte-identical** to
 | `rustmpeg-swresample` | libswresample | Sample-format conversion matrix, rematrix, same-rate path (sinc resampler: in progress) |
 | `rustmpeg-swscale` | libswscale | Bilinear/bicubic scaler init (Q14), literal `yuv2rgb` tables |
 | `rustmpeg-codec-core` | libavcodec traits | Codec IDs (555), `AVCodecParameters`, send/receive traits + registry |
-| `rustmpeg-codecs-audio` | libavcodec audio | PCM/ADPCM/G.711/G.722/G.726/G.728/G.729/GSM/AMR/EVRC/QCELP, MP3, AAC-LC, FLAC (+encoder), Vorbis, ALAC (+encoder), WMA/WMA Pro/WMA Lossless, ATRAC1/3/3+, AC-3/E-AC-3 (+encoder), DCA, MLP/TrueHD, DST, TTA/TAK/WavPack/Monkey's Audio/Shorten/QOA/SBC/aptX (+aptX & G.723.1 encoders), DSD/DST |
-| `rustmpeg-codecs-video` | libavcodec video | MPEG-1/2, MPEG-4 Part 2, MJPEG, Theora/VP3/VP4, VP8, VC-1/WMV3, H.264 Baseline, WMV1/WMV2/MS-MPEG4, SpeedHQ; HuffYUV/FFVHuff + Ut Video + v210/y41p/targa/RPZA encoders |
-| `rustmpeg-codecs-image` | libavcodec image | PNG encode/decode incl. Adam7, EXR, TIFF, JPEG-LS, SGI, Sun raster, XBM, XFace, PCX, GIF, XWD; TIFF/PCX/SGI/GIF/XWD/Sun raster/XBM/XFace encoders |
+| `rustmpeg-codecs-audio` | libavcodec audio | PCM/ADPCM/G.711/G.722/G.726/G.728/G.729/GSM/AMR/EVRC/QCELP, MP3, AAC-LC/HE-AAC/HEv2 (+native AAC encoder), FLAC (+encoder), Vorbis (+encoder), ALAC (+encoder), WMA/WMA Pro/WMA Lossless (+WMA encoder), ATRAC1/3/3+/ATRAC9, AC-3/E-AC-3 (+encoder), DTS core, MLP/TrueHD, DST, TTA/TAK/WavPack/Monkey's Audio/Shorten/QOA/SBC (+SBC encoder)/aptX (+aptX & G.723.1 encoders), Musepack 7/8, Speex, QDM2/QDMC, WavArc, ALS, DSD/DST, MP2 (+encoder), and dozens more |
+| `rustmpeg-codecs-video` | libavcodec video | MPEG-1/2, MPEG-4 Part 2, MJPEG, Theora/VP3/VP4, VP8, VP9, AV1, HEVC (Main/Main10), VC-1/WMV3, H.264 (8/10-bit), CAVS, Dirac/VC-2, DV, and ~80 legacy/game codecs (MSS2, MSCC, Mimic, Mobiclip, VB, AGM, BMV, KMV, TrueMotion 1/2/RT, SVQ1, HQX, NotchLC, Cinepak, ...); encoders HuffYUV/FFVHuff, Ut Video, v210/y41p/targa/RPZA, H.261, MPEG-1/2 |
+| `rustmpeg-codecs-image` | libavcodec image | PNG (incl. Adam7), EXR, TIFF, JPEG-LS, SGI, Sun raster, XBM, XFace, PCX, GIF, XWD, BMP, WebP, PSD, IFF/ILBM, QTRLE, Photo CD, MagicYUV, ProRes, DXV, HAP, QOI, PNM/PAM, DPX, ...; TIFF/PCX/SGI/GIF/XWD/Sun raster/XBM/XFace/BMP/MagicYUV/ProRes/DXV/HAP/LJPEG/QOI/PNM/PAM/DPX/JPEG-LS/EXR/WBMP/HDR/VBN encoders |
 | `rustmpeg-format-core` | libavformat traits | Streams/context timing, AVIO (memory/file), demux/mux traits |
 | `rustmpeg-formats-wav` | RIFF WAV | Demux/mux; payload byte-identical to oracle |
 | `rustmpeg-formats-aiff` | AIFF | Demux/mux, oracle byte-identical |
@@ -81,17 +81,17 @@ and, where a system muxer exists, remuxed output is **byte-identical** to
 | `rustmpeg-formats-dsf` | DSF | Demux of DSD streams (MSB/LSB, ID3 skip), ffprobe-exact |
 | `rustmpeg-formats-aac` | AAC ADTS | Demux/mux, byte-identical remux |
 | `rustmpeg-formats-ivf` | IVF | Demux/mux; in progress |
-| `rustmpeg-bsf` | libavcodec bitstream filters | h264_mp4toannexb, hevc_mp4toannexb, aac_adtstoasc, null, noise, chomp, dump_extra, mjpeg2jpeg (oracle byte-identical) |
-| `rustmpeg-filter` | libavfilter core | Graph negotiation, null/format/scale/aresample, 55+ filters (crop/pad/transpose/flip, eq/hue/unsharp/gblur/compand, fade/drawbox/vignette/colorbalance, adelay/apad/atrim/areverse/asetrate, boxblur/lut/maskedmerge/smartblur, rotate/perspective/curves/blend) |
+| `rustmpeg-bsf` | libavcodec bitstream filters | h264_mp4toannexb, hevc_mp4toannexb, aac_adtstoasc, null, noise, chomp, dump_extra, mjpeg2jpeg, vp9_metadata/superframe/split/raw_reorder, dca_core, prores_metadata, h264_metadata, h265_metadata, extract_extradata, setts, showinfo, side_data, remove_extradata, movsub, imxdump, pcm_rechunk, filter_units, eia608 pair, mpeg4_unpack_bframes, av1_metadata/merge/split, eac3_core, truehd_core, mpeg2_metadata, opus_metadata, dv_error_marker, lcevc_merge/metadata, vvc_mp4toannexb, dovi_split, trace_headers |
+| `rustmpeg-filter` | libavfilter core | Graph negotiation plus several hundred filters across 46 batches (scaling/cropping/colors, blur/denoise, palette, deinterlacing, blending, draw, stack, waveform/vectorscope, audio filters, ...), each with a byte-exact oracle suite |
 | `rustmpeg-cli` | fftools | `ffmpeg` (WAV/MKV/MP4/AVI/rawvideo/PNG/PPM transcode routing; MPEG-1/2, MPEG-4, WMA Pro, ALAC, SpeedHQ, JPEG-LS, EXR, TIFF, Theora/VP3/VP4, MLP/TrueHD decode) + `ffprobe` (WAV/MKV/MP4 probing, csv/default) |
 
 \* AAC has documented deviations on short-window transitions/TNS (see
 `.rustmpeg/JOURNAL.md` wave-8/9); steady-state output is oracle-close.
 
-Not yet implemented (registry `PENDING`): most remaining codecs
-(HEVC, VP9, AV1, Opus, …), hardware acceleration, `libavdevice`,
-`ffplay`, network protocols, the remaining muxers/demuxers and filters,
-and the full FATE suite. This is intentional incremental progress:
+Not yet implemented (registry `PENDING`): the remaining long tail of
+codecs (Opus decoder, VVC, DCA XLL/EXSS, some float decoders, ...),
+hardware acceleration, `libavdevice`, `ffplay`, network protocols, the
+remaining muxers/demuxers and filters, and the full FATE runner. This is intentional incremental progress:
 each wave lands only with tests, per the no-stubs rule in
 [`.rustmpeg/MANIFEST.md`](.rustmpeg/MANIFEST.md).
 
