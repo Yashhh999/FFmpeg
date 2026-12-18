@@ -18293,10 +18293,10 @@
    "c_file": "libavfilter/vf_amplify.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters27.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: amplify (filters27.rs): radius/factor/threshold/tolerance/low/high/planes; temporal sliding window (first 2r+1 frames produce nothing, tail dropped at EOF), output props from the oldest frame while pixels come from the middle. 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_aspect.c",
@@ -18500,10 +18500,10 @@
    "c_file": "libavfilter/vf_cas.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters27.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: cas (filters27.rs): strength 0..1, planes. Trap: upstream mn = mn + mn2 / mx = mx + mx2 (adds two extrema, not min/max); av_clipf NaN clips low; float->int cvttss2si. 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_ccrepack.c",
@@ -18545,10 +18545,10 @@
    "c_file": "libavfilter/vf_chromanr.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters27.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: chromanr (filters27.rs): thres/sizew/sizeh/stepw/steph/threy/threu/threv/distance manhattan|euclidean; the _e variant is chosen from float thresholds (<200) while comparisons use truncated ints; only chroma is searched. 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_chromashift.c",
@@ -20120,10 +20120,10 @@
    "c_file": "libavfilter/vf_pixelize.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters27.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: pixelize (filters27.rs): width/height 1..1024, mode avg/min/max, planes; block_w[0] is reduced to max(1,bw>>log2)<<log2 (upstream quirk) and block sizes are recomputed per frame. 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_pp7.c",
@@ -20606,10 +20606,10 @@
    "c_file": "libavfilter/vf_swaprect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters27.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-80: swaprect (filters27.rs): w/h/x1/y1/x2/y2 expressions (defaults w/2 h/2 w/2 h/2 0 0), re-parsed per frame; overlapping rectangles use the exact memcpy/memmove/memcpy order; geometry av_assert0 -> EINVAL. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_swapuv.c",

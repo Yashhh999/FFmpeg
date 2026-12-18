@@ -2915,3 +2915,7 @@
 ## wave-80 - misc formats 7: BFI/BMV/YOP (2026-12-18)
 - [DONE] bfi.c, bmv.c, yop.c -> formats-raw. 28 crafted fixtures vs ffprobe 9.1 (7 tests).
 - Traps: BFI chunk magic is IVAS (C compares MKTAG(SAVI) BE); BMV has no probe and sends audio before video; YOP delivers video one call late with the odd-frame marker; ffio_read_size short reads are INVALIDDATA in 9.1.
+
+## wave-80 - filter batch 27: swaprect/pixelize/cas/chromanr/amplify (2026-12-18)
+- [DONE] 5 filters -> filters27.rs. 6 oracle tests byte-exact.
+- Traps: cas adds two extrema (mn+mn2) instead of min/max; pixelize reduces block_w[0]; amplify drops the tail at EOF and blends from the middle frame; chromanr chooses its variant from float thresholds but compares ints; swaprect preserves the overlapping memcpy order.
