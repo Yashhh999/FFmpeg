@@ -3150,3 +3150,7 @@
 ## wave-106 - image codecs batch 12: fax/jfdctint/MagicYUV enc/ProRes enc (2026-12-18)
 - [DONE] faxcompr.c, jfdctint.c, magicyuvenc.c, proresenc_anatoliy.c -> codecs-image. 25 tests; fax pixel-exact, both encoders byte-identical.
 - Traps: put_bits is unmasked in release C, AV_QSORT is FFmpeg's own quicksort, 444 chroma block order differs from luma, fdctdsp picks islow_10 for ProRes.
+
+## wave-107 - filter batch 44: grayworld/find_rect/cover_rect/paletteuse/latticepal (2026-12-18)
+- [DONE] vf_grayworld.c, vf_find_rect.c, vf_cover_rect.c, vf_paletteuse.c, vf_latticepal.c -> filters44.rs. 40 oracle tests byte-exact.
+- Traps: cover_rect blur taps are fixed offsets (ox-1/oy-1/ox+w/oy+h); palette Oklab K is (1<<16)-1; AV_QSORT is the UCRT qsort (unstable order observable); latticepal reuses arrays as cursors; paletteuse last_out is post-dither.

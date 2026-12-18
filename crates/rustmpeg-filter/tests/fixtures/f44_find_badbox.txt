@@ -1,0 +1,2 @@
+NFRAMES 4
+SUMMARY x/y min/max are invalid for the current frame

@@ -1,0 +1,112 @@
+digraph {
+    node [style=filled fontsize=10 shape=box]
+ node1 [label="[29447]-2115 -20295 " fillcolor="#0000FD" fontcolor="#FFFFFF"]
+    node9 [label="[19665]-2659 2926 " fillcolor="#223412" fontcolor="#FFFFFF"]
+    node1 -> node9
+        node11 [label=" 13531 4877[2697]" fillcolor="#350000" fontcolor="#FFFFFF"]
+        node9 -> node11
+            node6 [label=" 9340 3791[-375]" fillcolor="#1A000B" fontcolor="#FFFFFF"]
+            node11 -> node6
+                node7 [label=" 12744[3130]-6193 " fillcolor="#1C003D" fontcolor="#FFFFFF"]
+                node6 -> node7
+                    node0 [label="[10774]-800 -7431 " fillcolor="#00003E" fontcolor="#FFFFFF"]
+                    node7 -> node0
+                    node12 [label="[16375]6415 -3954 " fillcolor="#3C003C" fontcolor="#FFFFFF"]
+                    node7 -> node12
+                node19 [label="[17738]6707 2370 " fillcolor="#4F000F" fontcolor="#FFFFFF"]
+                node6 -> node19
+                    node10 [label="[13426]5232 1101 " fillcolor="#33000D" fontcolor="#FFFFFF"]
+                    node19 -> node10
+            node18 [label=" 17140[6132]3441 " fillcolor="#4C0000" fontcolor="#FFFFFF"]
+            node11 -> node18
+                node14 [label=" 14819[5290]2976 " fillcolor="#3D0000" fontcolor="#FFFFFF"]
+                node18 -> node14
+                    node8 [label="[18932]-2820 3899 " fillcolor="#223100" fontcolor="#FFFFFF"]
+                    node14 -> node8
+                    node17 [label="[16837]6035 3372 " fillcolor="#4A0000" fontcolor="#FFFFFF"]
+                    node14 -> node17
+                node22 [label="[19391]6940 3890 " fillcolor="#5B0000" fontcolor="#FFFFFF"]
+                node18 -> node22
+                    node20 [label="[18049]6472 3614 " fillcolor="#520000" fontcolor="#FFFFFF"]
+                    node22 -> node20
+        node28 [label=" 25318[4441]5124 " fillcolor="#6E2F00" fontcolor="#FFFFFF"]
+        node9 -> node28
+            node21 [label=" 23710[1197]4835 " fillcolor="#543700" fontcolor="#FFFFFF"]
+            node28 -> node21
+                node2 [label=" 20444 -5522[4238]" fillcolor="#003D00" fontcolor="#FFFFFF"]
+                node21 -> node2
+                    node3 [label="[21560]-3594 -831 " fillcolor="#003E3D" fontcolor="#FFFFFF"]
+                    node2 -> node3
+                    node13 [label="[22948]-1883 4706 " fillcolor="#3C3E00" fontcolor="#FFFFFF"]
+                    node2 -> node13
+                node16 [label="[20691]1631 4218 " fillcolor="#482A00" fontcolor="#FFFFFF"]
+                node21 -> node16
+                    node15 [label="[19675]1981 3996 " fillcolor="#452500" fontcolor="#FFFFFF"]
+                    node16 -> node15
+            node25 [label="[22565]6132 4543 " fillcolor="#681900" fontcolor="#FFFFFF"]
+            node28 -> node25
+                node24 [label="[20125]7216 4031 " fillcolor="#600000" fontcolor="#FFFFFF"]
+                node25 -> node24
+                    node23 [label="[19832]7116 3967 " fillcolor="#5E0000" fontcolor="#FFFFFF"]
+                    node24 -> node23
+                    node26 [label="[21721]7776 4356 " fillcolor="#6B0000" fontcolor="#FFFFFF"]
+                    node24 -> node26
+                node30 [label="[27230]6950 5488 " fillcolor="#852700" fontcolor="#FFFFFF"]
+                node25 -> node30
+                    node27 [label="[23790]6032 4800 " fillcolor="#6E1F00" fontcolor="#FFFFFF"]
+                    node30 -> node27
+    node37 [label=" 44003[4554]-20 " fillcolor="#BA8494" fontcolor="#000000"]
+    node1 -> node37
+        node32 [label="[45113]-3307 6021 " fillcolor="#94A456" fontcolor="#000000"]
+        node37 -> node32
+            node34 [label=" 44896 369[6074]" fillcolor="#B39653" fontcolor="#000000"]
+            node32 -> node34
+                node33 [label=" 43865[2946]-732 " fillcolor="#AB8A9B" fontcolor="#000000"]
+                node34 -> node33
+                    node31 [label="[44496]-2238 2625 " fillcolor="#8D9F7D" fontcolor="#000000"]
+                    node33 -> node31
+                    node38 [label="[44329]3994 4278 " fillcolor="#C58667" fontcolor="#000000"]
+                    node33 -> node38
+                node36 [label=" 45089 -26[7771]" fillcolor="#B79737" fontcolor="#000000"]
+                node34 -> node36
+                    node35 [label="[44981]21 6997 " fillcolor="#B49745" fontcolor="#000000"]
+                    node36 -> node35
+            node40 [label=" 45567[2384]8287 " fillcolor="#CD8F2D" fontcolor="#000000"]
+            node32 -> node40
+                node4 [label=" 56614 -15282[11729]" fillcolor="#00FE00" fontcolor="#000000"]
+                node40 -> node4
+                    node5 [label="[59161]-9760 -2573 " fillcolor="#01FEFE" fontcolor="#000000"]
+                    node4 -> node5
+                    node54 [label="[63195]-4733 12965 " fillcolor="#FDFE00" fontcolor="#000000"]
+                    node4 -> node54
+                node44 [label=" 46032 3599[8948]" fillcolor="#DA8B1B" fontcolor="#000000"]
+                node40 -> node44
+                    node43 [label="[45880]3787 8493 " fillcolor="#D98A29" fontcolor="#000000"]
+                    node44 -> node43
+        node46 [label=" 45562 5663[7283]" fillcolor="#E08141" fontcolor="#000000"]
+        node37 -> node46
+            node42 [label=" 44759 5255[4644]" fillcolor="#D18264" fontcolor="#000000"]
+            node46 -> node42
+                node52 [label=" 45673 17894[-10931]" fillcolor="#FD00FC" fontcolor="#000000"]
+                node42 -> node52
+                    node29 [label="[34488]7653 -17493 " fillcolor="#7E00FD" fontcolor="#000000"]
+                    node52 -> node29
+                    node39 [label="[44290]6564 828 " fillcolor="#CC7C8C" fontcolor="#000000"]
+                    node52 -> node39
+                node45 [label=" 44958[6372]5155 " fillcolor="#DB7D5E" fontcolor="#000000"]
+                node42 -> node45
+                    node41 [label="[44724]5180 4871 " fillcolor="#D18261" fontcolor="#000000"]
+                    node45 -> node41
+            node50 [label=" 46485[6452]8910 " fillcolor="#EF7F1F" fontcolor="#000000"]
+            node46 -> node50
+                node49 [label=" 46166 5763[8304]" fillcolor="#E7822F" fontcolor="#000000"]
+                node50 -> node49
+                    node47 [label="[45868]5352 8067 " fillcolor="#E28333" fontcolor="#000000"]
+                    node49 -> node47
+                    node48 [label="[46353]4929 9091 " fillcolor="#E58617" fontcolor="#000000"]
+                    node49 -> node48
+                node51 [label=" 40786[14604]8175 " fillcolor="#FC0000" fontcolor="#000000"]
+                node50 -> node51
+                    node53 [label="[47684]7286 9665 " fillcolor="#FD7F00" fontcolor="#000000"]
+                    node51 -> node53
+}

@@ -1,0 +1,25 @@
+NFRAMES 4
+SUMMARY Found at n=0 pts_time=0.000000 x=20 y=10 with score=0.000006
+META 0 lavfi.rect.w=16
+META 0 lavfi.rect.h=12
+META 0 lavfi.rect.x=20
+META 0 lavfi.rect.y=10
+META 0 lavfi.rect.score=0.000006
+SUMMARY Found at n=1 pts_time=0.200000 x=18 y=10 with score=0.000006
+META 1 lavfi.rect.w=16
+META 1 lavfi.rect.h=12
+META 1 lavfi.rect.x=18
+META 1 lavfi.rect.y=10
+META 1 lavfi.rect.score=0.000006
+SUMMARY Found at n=2 pts_time=0.400000 x=16 y=8 with score=0.000006
+META 2 lavfi.rect.w=16
+META 2 lavfi.rect.h=12
+META 2 lavfi.rect.x=16
+META 2 lavfi.rect.y=8
+META 2 lavfi.rect.score=0.000006
+SUMMARY Found at n=3 pts_time=0.600000 x=14 y=8 with score=0.000006
+META 3 lavfi.rect.w=16
+META 3 lavfi.rect.h=12
+META 3 lavfi.rect.x=14
+META 3 lavfi.rect.y=8
+META 3 lavfi.rect.score=0.000006

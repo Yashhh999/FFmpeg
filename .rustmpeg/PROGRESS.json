@@ -18761,10 +18761,10 @@
    "c_file": "libavfilter/vf_cover_rect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters44.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-107: cover_rect (filters44.rs): cover/mode blur|cover; the blur tap math is raw-pointer (left tap always ox-1, top always oy-1, right ox+w, bottom oy+h); metadata values via strtol. Oracle byte-exact incl. a JPEG-decoded cover path."
   },
   {
    "c_file": "libavfilter/vf_crop.c",
@@ -19175,10 +19175,10 @@
    "c_file": "libavfilter/vf_find_rect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters44.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-107: find_rect (filters44.rs): object/threshold/mipmaps/xmin..ymax/discard; object frames supplied via set_object (not ff_load_image); mipmap windows narrow with 2*sub +- 4 and the warm start clamps to +-8; with discard there is no output (StreamFilter interface). Oracle exact incl. the DOT dump."
   },
   {
    "c_file": "libavfilter/vf_flip_vulkan.c",
@@ -19364,10 +19364,10 @@
    "c_file": "libavfilter/vf_grayworld.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters44.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-107: grayworld (filters44.rs): no options; GBRPF32/GBRAPF32 only upstream; float accumulation order kept, only mean a/b subtracted, alpha copy path. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_guided.c",
@@ -19580,10 +19580,10 @@
    "c_file": "libavfilter/vf_latticepal.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters44.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-107: latticepal (filters44.rs): density, max_colors, alpha, refine none/full/residual/batched, dither none/bayer/blue_noise/floyd_steinberg. Traps: list[nb_used]/touched[nb_touched] are cursors not pushes, the cell table resets each frame, prev_pal carries slot stability. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_lcevc.c",
@@ -20075,10 +20075,10 @@
    "c_file": "libavfilter/vf_paletteuse.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters44.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-107: paletteuse (filters44.rs + palette.c Oklab): dither (all modes), bayer_scale, diff_mode, new, alpha_threshold, debug_kdtree; Oklab K = (1<<16)-1 (not 1<<16); AV_QSORT is the UCRT qsort ported from its source (unstable order is observable); last_out must reference the post-dither buffer. Oracle byte-exact incl. the KD-tree dump."
   },
   {
    "c_file": "libavfilter/vf_perspective.c",
