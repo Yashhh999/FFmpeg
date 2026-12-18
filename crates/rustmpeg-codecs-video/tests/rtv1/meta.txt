@@ -1,0 +1,10 @@
+RTV1 (RivaTuner Video) handcrafted packets.
+Packet: 16-byte header ('DXT1' LE tag, flags, width, height) followed by 4x4
+block commands (DXT1 color block, zero-color block, run-length repeat,
+uncompressed 24-bit BGR block).
+Wrapped in a minimal AVI (fourcc RTV1) and decoded with ffmpeg 9.1
+(-cpuflags 0); reference frames are the packed rawvideo bgr0 output.
+rtv1_packets.bin: u32 count, count x u32 size, payloads
+                   (3 packets 16x12 followed by 1 packet 10x6)
+rtv1_frames_16x12.hex: oracle output of the three 16x12 packets
+rtv1_frame_10x6.hex:   oracle output of the odd-sized 10x6 packet

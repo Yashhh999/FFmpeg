@@ -1,0 +1,4 @@
+NTSC 720x480 yuv422p (DVCPRO 50)
+packet_size=240000 frames=1 frame_size=691200
+packets: ffmpeg 9.1 dvvideo encoder (testsrc2 source) muxed to AVI, demuxed with -f data
+reference: ffmpeg 9.1 -cpuflags 0 decoded packed rawvideo

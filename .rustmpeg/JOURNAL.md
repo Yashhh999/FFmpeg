@@ -3166,3 +3166,7 @@
 ## wave-110 - audio codecs batch 11: CNG enc/WavArc dec/ADTS header+parser (2026-12-18)
 - [DONE] cngenc.c, wavarc.c, adts_header.c, adts_parser.c -> codecs-audio. 14 tests; CNG packets byte-identical, WavArc sample-exact, ADTS headers field-exact.
 - Traps: WavArc LPC sum>>4 is an arithmetic shift before the cast; a decode step may consume 0 while emitting a frame; 0CPY S16 is big-endian; the ADTS rate table has 16 entries and size*8*rate wraps unsigned.
+
+## wave-110 - video codecs batch 10: DV + RTV1 + SheerVideo (2026-12-18)
+- [DONE] dvdec.c/dv.c/dv_profile.c/dvdata.c (DV SD 4:1:1/4:2:0/4:2:2 pixel-exact) and rtv1.c. [PARTIAL] sheervideo.c: only YbYr is implemented and exact - left PENDING.
+- Traps: dv_init_static folds the sign bit into the VLC; y_ptr uses (mb_y*linesize + mb_x) << 3; edge chroma writes into padding; RTV1 keeps the previous block state; Sheer chroma +128 wraps.

@@ -1,0 +1,4 @@
+BitJazz SheerVideo YbYr 320x240 yuv422p
+frames=2 frame_size=153600 packet_sizes=[39120, 39137]
+source: samples.ffmpeg.org/ffmpeg-bugs/trac/ticket492/Sheer_YCbCr_8bw_4_2_2.mov
+reference: ffmpeg 9.1 -cpuflags 0 packed rawvideo

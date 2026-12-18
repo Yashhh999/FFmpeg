@@ -1,0 +1,4 @@
+PAL 720x576 yuv411p (DV 25M 4:1:1)
+packet_size=144000 frames=1 frame_size=622080
+packets: ffmpeg 9.1 dvvideo encoder (testsrc2 source) muxed to AVI, demuxed with -f data
+reference: ffmpeg 9.1 -cpuflags 0 decoded packed rawvideo

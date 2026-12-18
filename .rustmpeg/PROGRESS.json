@@ -4586,19 +4586,19 @@
    "c_file": "libavcodec/dv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-110: DV video decoder (dv.rs + rtv1/sheer modules in codecs-video): full DV video-segment decode (3-pass partial-VLC bit buffer), DV profiles, dynamic work-chunk tables, inverse weighting, simple and 2-4-8 IDCT. Oracle: DV 25M 4:1:1 NTSC/PAL, 4:2:0 PAL and DVCPRO 50 4:2:2 NTSC from ffmpeg's own dvvideo encoder - every frame pixel-exact (MD5 + byte prefix). Traps: dv_init_static folds the sign bit into the VLC (both entries' lengths incremented); AC reads a 10-bit root then over-reads subtable bits; y_ptr = (mb_y*linesize + mb_x) << 3; 4:1:1 is 32x8 with four luma blocks in a row; edge chroma writes into padding; field-DCT doubles the write linesize; the partial bit-buffer state is carried exactly. Limit: DVCPRO HD declined PATCHWELCOME; video only (no DV audio)."
   },
   {
    "c_file": "libavcodec/dv_profile.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-110: DV video decoder (dv.rs + rtv1/sheer modules in codecs-video): full DV video-segment decode (3-pass partial-VLC bit buffer), DV profiles, dynamic work-chunk tables, inverse weighting, simple and 2-4-8 IDCT. Oracle: DV 25M 4:1:1 NTSC/PAL, 4:2:0 PAL and DVCPRO 50 4:2:2 NTSC from ffmpeg's own dvvideo encoder - every frame pixel-exact (MD5 + byte prefix). Traps: dv_init_static folds the sign bit into the VLC (both entries' lengths incremented); AC reads a 10-bit root then over-reads subtable bits; y_ptr = (mb_y*linesize + mb_x) << 3; 4:1:1 is 32x8 with four luma blocks in a row; edge chroma writes into padding; field-DCT doubles the write linesize; the partial bit-buffer state is carried exactly. Limit: DVCPRO HD declined PATCHWELCOME; video only (no DV audio)."
   },
   {
    "c_file": "libavcodec/dv_tablegen.c",
@@ -4667,19 +4667,19 @@
    "c_file": "libavcodec/dvdata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-110: DV video decoder (dv.rs + rtv1/sheer modules in codecs-video): full DV video-segment decode (3-pass partial-VLC bit buffer), DV profiles, dynamic work-chunk tables, inverse weighting, simple and 2-4-8 IDCT. Oracle: DV 25M 4:1:1 NTSC/PAL, 4:2:0 PAL and DVCPRO 50 4:2:2 NTSC from ffmpeg's own dvvideo encoder - every frame pixel-exact (MD5 + byte prefix). Traps: dv_init_static folds the sign bit into the VLC (both entries' lengths incremented); AC reads a 10-bit root then over-reads subtable bits; y_ptr = (mb_y*linesize + mb_x) << 3; 4:1:1 is 32x8 with four luma blocks in a row; edge chroma writes into padding; field-DCT doubles the write linesize; the partial bit-buffer state is carried exactly. Limit: DVCPRO HD declined PATCHWELCOME; video only (no DV audio)."
   },
   {
    "c_file": "libavcodec/dvdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-110: DV video decoder (dv.rs + rtv1/sheer modules in codecs-video): full DV video-segment decode (3-pass partial-VLC bit buffer), DV profiles, dynamic work-chunk tables, inverse weighting, simple and 2-4-8 IDCT. Oracle: DV 25M 4:1:1 NTSC/PAL, 4:2:0 PAL and DVCPRO 50 4:2:2 NTSC from ffmpeg's own dvvideo encoder - every frame pixel-exact (MD5 + byte prefix). Traps: dv_init_static folds the sign bit into the VLC (both entries' lengths incremented); AC reads a 10-bit root then over-reads subtable bits; y_ptr = (mb_y*linesize + mb_x) << 3; 4:1:1 is 32x8 with four luma blocks in a row; edge chroma writes into padding; field-DCT doubles the write linesize; the partial bit-buffer state is carried exactly. Limit: DVCPRO HD declined PATCHWELCOME; video only (no DV audio)."
   },
   {
    "c_file": "libavcodec/dvdsub.c",
@@ -11930,10 +11930,10 @@
    "c_file": "libavcodec/rtv1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/rtv1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-110: RivaTuner RTV1 decoder (rtv1.rs): DXT1 block decompressor + run-length/raw-block commands, bottom-up raster, handcrafted AVI fixtures pixel-exact incl. odd 10x6. Traps: DXT1 3-colour mode returns alpha 255 for the 4th colour; raw mode writes a full 32-bit word with zero high byte; the run counter decrements before repeating and previous block state persists."
   },
   {
    "c_file": "libavcodec/rv10.c",
@@ -12239,7 +12239,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-110: SheerVideo decoder (sheer.rs) PARTIAL: only the YbYr format (FATE Sheer_YCbCr_8bw_4_2_2.mov) is implemented and pixel-exact; other Sheer formats return PATCHWELCOME. Traps: chroma +128 is u8 wrapping; the format fourcc is at packet offset 16 and the bitstream at 20. Left PENDING until more formats are covered."
   },
   {
    "c_file": "libavcodec/shorten.c",

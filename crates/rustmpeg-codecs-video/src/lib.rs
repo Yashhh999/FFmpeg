@@ -332,6 +332,12 @@ pub use truemotion2rt::TrueMotion2RtDecoder;
 pub use eatgv::TgvDecoder;
 pub use eatgq::TgqDecoder;
 
+pub mod rtv1;
+pub use rtv1::Rtv1Decoder;
+
+pub mod dv;
+pub use dv::DvDecoder;
+
 pub mod m101;
 pub use m101::M101Decoder;
 pub mod notchlc;
@@ -366,3 +372,6 @@ pub mod cdtoons;
 pub use cdtoons::CdToonsDecoder;
 pub mod mv30;
 pub use mv30::Mv30Decoder;
+
+pub mod sheer;
+pub use sheer::SheerVideoDecoder;

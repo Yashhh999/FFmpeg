@@ -1,0 +1,4 @@
+NTSC 720x480 yuv411p (DV 25M)
+packet_size=120000 frames=2 frame_size=518400
+packets: ffmpeg 9.1 dvvideo encoder (testsrc2 source) muxed to AVI, demuxed with -f data
+reference: ffmpeg 9.1 -cpuflags 0 decoded packed rawvideo
