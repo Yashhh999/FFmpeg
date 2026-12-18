@@ -1,0 +1,9 @@
+sample=samples\duck_sonic3dblast_intro-partial.avi
+codec_name=truemotion1
+codec_tag_string=DUCK
+width=144
+height=160
+pix_fmt=bgr0
+bits_per_raw_sample=None
+extradata_size=None
+packets=6

@@ -3067,3 +3067,7 @@
 ## wave-94 - misc formats 15: IRCAM/AFC/ADS (2026-12-18)
 - [DONE] ircam.c+ircamdec.c+ircamenc.c, afc.c, ads.c -> formats-raw. 10 oracle tests; 36 fixtures vs ffprobe 9.1; IRCAM mux byte-identical.
 - Traps: IRCAM probe precedence A || B && C && D; the muxer only accepts the LE tag table; AFC data_end = rb32+32 and short reads are CORRUPT; ADS reads SSbd inside its 12-byte skip and divides before multiplying for duration; lrintf on Windows is 32-bit long.
+
+## wave-95 - video codecs batch 6: DSICIN/CLLC/EATQI/TrueMotion1 (2026-12-18)
+- [DONE] dsicinvideo.c, cllc.c, eatqi.c, truemotion1.c -> codecs-video. 10 oracle tests; all embedded prefixes pixel-exact.
+- Traps: DSICIN RLE pointer overrun tracked with isize; CLLC payload is 16-bit byte-swapped and its ARGB predictor skips alpha-0; EATQI uses the EA IDCT with 32-bit word byte-swap; TrueMotion1 carries its canvas across packets (copy-on-write) and regenerates predictors only on table changes.

@@ -1,0 +1,9 @@
+sample=samples\cllc_sample-cllc-argb.avi
+codec_name=cllc
+codec_tag_string=CLLC
+width=1280
+height=720
+pix_fmt=argb
+bits_per_raw_sample=8
+extradata_size=None
+packets=2

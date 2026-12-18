@@ -1,0 +1,9 @@
+sample=samples\cllc_sample-cllc-rgb.avi
+codec_name=cllc
+codec_tag_string=CLLC
+width=640
+height=480
+pix_fmt=rgb24
+bits_per_raw_sample=8
+extradata_size=None
+packets=2

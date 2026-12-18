@@ -3866,10 +3866,10 @@
    "c_file": "libavcodec/cllc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cllc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-95: CLLC (Canopus Lossless) decoder (cllc.rs): FATE samples for yuv422p/rgb24/argb, 2-frame prefixes pixel-exact. Traps: payload is 16-bit byte-swapped before the MSB-first reader; VLC tables rebuilt per frame; ARGB predictors update RGB only when alpha != 0; index==0 re-fetch with *5. Blocked YUV returns PATCHWELCOME like upstream."
   },
   {
    "c_file": "libavcodec/cngdec.c",
@@ -4550,10 +4550,10 @@
    "c_file": "libavcodec/dsicinvideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dsicinvideo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-95: Delphine CIN video decoder (dsicinvideo.rs): FATE LOGO-partial.CIN 320x160 PAL8, all 92 frames pixel-exact. Trap: C lets the RLE destination pointer run past the buffer and applies a signed pointer-difference check (tracked with isize); reads past packet end are zero. Limits: only frame types 38/39 and palette type 0 occur in the sample (others ported)."
   },
   {
    "c_file": "libavcodec/dss_sp.c",
@@ -4910,10 +4910,10 @@
    "c_file": "libavcodec/eatqi.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/eatqi.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-95: EA TQI decoder (eatqi.rs): FATE ea-wve networkBackbone-partial.wve 400x192 yuv420p, 26-frame prefix exact (FATE's limit). Traps: payload is 32-bit-word byte-swapped (partial word reads zero), EA IDCT, 64-bit quant math, packet dimensions override the container; damaged MBs still yield a valid frame like upstream."
   },
   {
    "c_file": "libavcodec/elbg.c",
@@ -13046,10 +13046,10 @@
    "c_file": "libavcodec/truemotion1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/truemotion1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-95: Duck TrueMotion 1 decoder (truemotion1.rs + tables): FATE phant2-940.duk (RGB555 16-bit) and sonic3dblast (BGR0 24-bit), 6-packet prefixes pixel-exact. Traps: reget_buffer is copy-on-write so the canvas carries across packets; predictor tables regenerate only when deltaset/vectable change (last_* init 0); GET_NEXT_INDEX/INC_INDEX return early from the whole decoder; wrapping arithmetic. Sprite frames PATCHWELCOME."
   },
   {
    "c_file": "libavcodec/truemotion2.c",

@@ -1,0 +1,9 @@
+sample=samples\duck_phant2-940.duk
+codec_name=truemotion1
+codec_tag_string=DUCK
+width=320
+height=168
+pix_fmt=rgb555le
+bits_per_raw_sample=None
+extradata_size=None
+packets=6

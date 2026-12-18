@@ -1,0 +1,9 @@
+sample=samples\delphine-cin_LOGO-partial.CIN
+codec_name=dsicinvideo
+codec_tag_string=[0][0][0][0]
+width=320
+height=160
+pix_fmt=pal8
+bits_per_raw_sample=None
+extradata_size=None
+packets=12

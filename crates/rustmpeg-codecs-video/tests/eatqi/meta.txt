@@ -1,0 +1,9 @@
+sample=samples\ea-wve_networkBackbone-partial.wve
+codec_name=tqi
+codec_tag_string=[0][0][0][0]
+width=400
+height=192
+pix_fmt=yuv420p
+bits_per_raw_sample=None
+extradata_size=None
+packets=26
