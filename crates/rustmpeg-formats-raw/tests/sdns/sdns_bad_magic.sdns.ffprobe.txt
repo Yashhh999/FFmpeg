@@ -1,0 +1,84 @@
+[PACKET]
+codec_type=audio
+stream_index=0
+pts=N/A
+pts_time=N/A
+dts=N/A
+dts_time=N/A
+duration=N/A
+duration_time=N/A
+size=100
+pos=4096
+flags=K_C
+[/PACKET]
+[STREAM]
+index=0
+codec_name=xma1
+codec_long_name=Xbox Media Audio 1
+profile=unknown
+level=-99
+codec_type=audio
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+sample_fmt=fltp
+sample_rate=48000
+channels=2
+channel_layout=stereo
+bits_per_sample=0
+initial_padding=0
+seek_preroll=0
+id=N/A
+r_frame_rate=0/0
+avg_frame_rate=0/0
+time_base=1/48000
+start_pts=N/A
+start_time=N/A
+duration_ts=N/A
+duration=N/A
+bit_rate=N/A
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=1
+extradata_size=28
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=sdns_bad_magic.sdns
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=sdns
+format_long_name=Xbox SDNS
+start_time=N/A
+duration=N/A
+size=4196
+bit_rate=N/A
+probe_score=1
+[/FORMAT]
+[stderr]
+[sdns @ 0000012e6e4e26c0] Format sdns detected only with low score of 1, misdetection possible!
+[sdns @ 0000012e6e4e26c0] Packet corrupt (stream = 0, dts = NOPTS).
+Input #0, sdns, from 'sdns_bad_magic.sdns':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Audio: xma1, 48000 Hz, stereo, fltp
+[rc=0]

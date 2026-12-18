@@ -21866,10 +21866,10 @@
    "c_file": "libavformat/alp.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/alp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-108: ALP (LEGO Racers) demuxer + muxer (formats-raw/src/alp.rs): 13 fixtures match ffprobe 9.1 and every good fixture re-muxes BYTE-IDENTICALLY to the ffmpeg 9.1 muxer. Traps: the adpcm[6] compare is strncmp(...,6) so the 6th byte is NUL (a 13-byte file probes 99 via padding but read_header fails); header_size is after the first 8 bytes (payload at 16/.tun or 20/.pcm); the rate bound check is unsigned; read_packet clears CORRUPT; duration = size*2/channels; TUN requires 22050 Hz."
   },
   {
    "c_file": "libavformat/amr.c",
@@ -25016,10 +25016,10 @@
    "c_file": "libavformat/pmpdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/pmp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-108: PMP (PSP) demuxer (formats-raw/src/pmp.rs): 12 fixtures; magic/version are never checked in read_header, index size is word>>1 with bit 0 as keyframe, pmp_seek resets the stream cursor and returns -1, a short sub-packet is CORRUPT and an exhausted one EOF. Streams/packets match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/pp_bnk.c",
@@ -25988,10 +25988,10 @@
    "c_file": "libavformat/sdns.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sdns.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-108: SDNS (Xbox XMA1) demuxer (formats-raw/src/sdns.rs): 14 fixtures; stream fields, channel layouts (mono..9.1.6), extradata bytes and packet fields match ffprobe 9.1. Traps: probe reads rate/channels unsigned while the demuxer casts to int (0x80000000 probes 33 but fails); the magic is only checked by the probe."
   },
   {
    "c_file": "libavformat/sdp.c",

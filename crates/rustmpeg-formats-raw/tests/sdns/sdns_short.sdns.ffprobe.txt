@@ -1,0 +1,3 @@
+[stderr]
+sdns_short.sdns: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,5 @@
+[stderr]
+[alp @ 0000020625972ec0] Sample Rate > 44100 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[alp @ 0000020625972ec0] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+alp_rate_over.alp: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

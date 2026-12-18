@@ -3154,3 +3154,7 @@
 ## wave-107 - filter batch 44: grayworld/find_rect/cover_rect/paletteuse/latticepal (2026-12-18)
 - [DONE] vf_grayworld.c, vf_find_rect.c, vf_cover_rect.c, vf_paletteuse.c, vf_latticepal.c -> filters44.rs. 40 oracle tests byte-exact.
 - Traps: cover_rect blur taps are fixed offsets (ox-1/oy-1/ox+w/oy+h); palette Oklab K is (1<<16)-1; AV_QSORT is the UCRT qsort (unstable order observable); latticepal reuses arrays as cursors; paletteuse last_out is post-dither.
+
+## wave-108 - misc formats 21: ALP/SDNS/PMP (2026-12-18)
+- [DONE] alp.c (demux+mux), sdns.c, pmpdec.c -> formats-raw. 6 oracle tests; 39 fixtures vs ffprobe 9.1; ALP mux byte-identical.
+- Traps: ALP adpcm compare includes the NUL and header_size excludes the first 8 bytes; SDNS probe is unsigned while the demuxer casts to int; PMP read_header validates nothing.

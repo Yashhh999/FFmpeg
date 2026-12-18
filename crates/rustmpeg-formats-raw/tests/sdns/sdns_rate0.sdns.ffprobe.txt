@@ -1,0 +1,3 @@
+[stderr]
+sdns_rate0.sdns: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+alp_short.alp: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,4 @@
+[stderr]
+[pmp @ 0000029aabd12c40] Packet too small
+pmp_packet_too_small.pmp: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,4 @@
+[stderr]
+[pmp @ 000002b2912b3940] File ends before first packet
+pmp_first_beyond.pmp: Invalid data found when processing input
+[rc=1]
