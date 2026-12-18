@@ -3179,3 +3179,7 @@
 ## wave-111 - misc formats 23: ACM/EA cdata/FRM/QOA (2026-12-18)
 - [DONE] acm.c, eacdata.c, frmdec.c, qoadec.c -> formats-raw. 28 fixtures vs ffprobe 9.1 (4 oracle tests + 13 units).
 - Traps: ACM extradata includes the BE magic at offset 0 while its fields are LE; QOA's global header is 8 bytes and read_header seeks back 4; QOA frame size < 8 is EINVAL; FRM emits exactly one packet.
+
+## wave-112 - audio codecs batch 12: Nellymoser enc + WMA enc (2026-12-19)
+- [DONE] nellymoserenc.c, wmaenc.c -> codecs-audio. 8 tests; both encoders BYTE-IDENTICAL to ffmpeg 9.1 (oracle needs -cpuflags 0).
+- Traps: release/9.1 wmaenc differs from master (in-place window, no AudioFrameQueue); WMACoef is float; the CLI drops the priming WMA packet; forward MDCT map is SCATTER.

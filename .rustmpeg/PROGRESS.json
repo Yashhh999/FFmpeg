@@ -9815,10 +9815,10 @@
    "c_file": "libavcodec/nellymoserenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/nellymoserenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-112: Nellymoser encoder (nellymoserenc.rs): exact forward 128-point MDCT (split-radix FFT f32, scale enters via sqrt in the twiddle table), LE PutBitContext, greedy + trellis exponent search. Oracle: 3 vectors BYTE-IDENTICAL (44.1k mono) - note the oracle needs -cpuflags 0 (AVX2 codelets round ~2e-8). Keeps its 128-sample delay/flush. Trap: ff_nelly_get_sample_bits mixes int/float comparisons and sum_bits takes truncated short values."
   },
   {
    "c_file": "libavcodec/neon/mpegvideo.c",
@@ -14630,10 +14630,10 @@
    "c_file": "libavcodec/wmaenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wmaenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-112: WMA v1/v2 encoder (wmaenc.rs): ff_wma_init subset, exact forward MDCT up to N=2048 (FFT 1024), exp-VLC exponents, run/level VLC, gain bisection, 'N' padding. Oracle: 5 configs verified, 2 embedded and BYTE-IDENTICAL (v1 stereo 128k, v2 mono 32k noise coding). Traps: release/9.1 differs from master (window applied in place, no AudioFrameQueue) - porting master shifts packets; WMACoef is float (lrint stores an integral float, int level truncates later); the CLI drops the negative-PTS priming packet."
   },
   {
    "c_file": "libavcodec/wmalosslessdec.c",
