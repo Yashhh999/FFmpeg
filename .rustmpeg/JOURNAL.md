@@ -3125,3 +3125,7 @@
 ## wave-102 - video codecs batch 8: NotchLC/TrueMotion2/SVQ1/HQX (2026-12-18)
 - [DONE] notchlc.c, truemotion2.c, svq1dec.c, hqx.c -> codecs-video. 8 oracle tests; every FATE frame MD5-exact.
 - Traps: NotchLC is an LE bitstream with LZ4 history wrap (and the pinned source differs from release/9.1); TrueMotion2's `int ct` shifts arithmetically; SVQ1 rewinds Y but not Yo; HQX CBP is a pre-expanded table with duplicated-nibble symbols.
+
+## wave-103 - image codecs batch 11: IMM4/IMM5/MidiVid/Cintel RAW (2026-12-18)
+- [DONE] imm4.c, imm5.c, midivid.c, cri.c -> codecs-image. 14 oracle tests; all fixtures pixel-exact.
+- Traps: IMM4 byte-swaps the packet then reads BE; IMM5's SPS/PPS sit at fixed offsets before the payload; MidiVid's skip mask is LSB-first but consumed bottom-up; CRI is an LE bitstream.

@@ -3938,10 +3938,10 @@
    "c_file": "libavcodec/cri.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/cri.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-103: Cintel RAW decoder (cri.rs): 10-bit unpack, 12-bit, 16-bit, odd dims, hflip/vflip bayer16le - all pixel-exact. Traps: BITSTREAM_READER_LE (a BE reader gives wrong samples); unpack_10bit checks 4 bytes but reads four LE32 words (zero-fill past end); chunk length skipped after each key. Limit: the compressed cintel_craw path needs gray16 MJPEG (our MJPEG decoder is gray8), so only uncompressed paths are oracle-tested."
   },
   {
    "c_file": "libavcodec/cri_parser.c",
@@ -6575,19 +6575,19 @@
    "c_file": "libavcodec/imm4.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/imm4.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-103: IMM4 decoder (imm4.rs): 1 intra + 3 inter packets pixel-exact yuv420p. Traps: the whole packet is 32-bit byte-swapped before a BE bit reader (partial word relies on padding); VLC tables from exact length/symbol arrays incl. negative incomplete-subtree lengths; prev_frame replaced only on key frames; the index advances before the coefficient store."
   },
   {
    "c_file": "libavcodec/imm5.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/imm5.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-103: IMM5 wrapper (imm5.rs): 4 packets pixel-exact (H.264 payload path). Traps: SPS written at data+24-(sps+pps) with the PPS ending exactly at data+24; new_size can be smaller than the packet; index 17/18 remap only for non-HEVC; the parameter-set table is H.264's even for HEVC. Limit: the HEVC selector is ported but has no sample; receive_frame drains the codec of the last packet like upstream."
   },
   {
    "c_file": "libavcodec/imm6.c",
@@ -8168,10 +8168,10 @@
    "c_file": "libavcodec/midivid.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/midivid.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-103: MidiVid VQ decoder (midivid.rs): 6 crafted packets pixel-exact yuv444p (intra, inter full mask, all-skip, LZSS literals/matches, 257-vector 9-bit indices). Traps: skip mask is LSB-first but filled top-down and consumed bottom-up; 9-bit indices split into an MSB-first plane plus per-block low byte; the frame persists across packets. offset==0 LZSS bytes are uninitialized in C (zero here)."
   },
   {
    "c_file": "libavcodec/mimic.c",

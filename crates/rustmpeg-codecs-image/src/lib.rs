@@ -57,6 +57,10 @@ pub mod mwsc;
 pub mod cpia;
 pub mod wcmv;
 pub mod mvha;
+pub mod imm4;
+pub mod imm5;
+pub mod midivid;
+pub mod cri;
 
 mod inflate_safe;
 
@@ -120,6 +124,10 @@ pub use mwsc::MwscDecoder;
 pub use cpia::CpiaDecoder;
 pub use wcmv::WcmvDecoder;
 pub use mvha::MvhaDecoder;
+pub use imm4::Imm4Decoder;
+pub use imm5::Imm5Decoder;
+pub use midivid::MidiVidDecoder;
+pub use cri::CriDecoder;
 
 pub use parse_context::{CombineResult, ParseContext, END_NOT_FOUND};
 pub use bmp_parser::BmpParser;
