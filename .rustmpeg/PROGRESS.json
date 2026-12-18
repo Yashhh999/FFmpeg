@@ -2759,10 +2759,10 @@
    "c_file": "libavcodec/bmp_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/bmp_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-90: BMP parser (bmp_parser.rs): state window is 8 bytes wide so BM is detected only after 6 more bytes (file size = state >> 16) and the DIB size arrives 16 bytes after BM; the restart path leaves the local state stale while clearing pc.state64. Oracle-exact across 12 chunk sizes."
   },
   {
    "c_file": "libavcodec/bmpenc.c",
@@ -4496,10 +4496,10 @@
    "c_file": "libavcodec/dpx_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/dpx_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-90: DPX parser (dpx_parser.rs): the little-endian magic is XPDS in the file (MKTAG('S','D','P','X')); when ff_combine_frame buffers, dpx_parse returns before resetting frame_start_found, so a later split can have a negative next (clamped to 0). Chunk-size-dependent packet splits are embedded per size. Oracle-exact."
   },
   {
    "c_file": "libavcodec/dpxenc.c",
@@ -5648,10 +5648,10 @@
    "c_file": "libavcodec/gif_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/gif_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-90: GIF parser (gif_parser.rs): signature memcmp reads past the buffer end (zero padding reproduced); duration exposed. Packet sequences match FFmpeg 9.1 for 12 chunk sizes x fixtures, packets partition the input exactly."
   },
   {
    "c_file": "libavcodec/gifdec.c",
@@ -6197,10 +6197,10 @@
    "c_file": "libavcodec/hdr_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/hdr_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-90: HDR parser (hdr_parser.rs): Radiance header scan, exact upstream state machine. Oracle-exact across 12 chunk sizes."
   },
   {
    "c_file": "libavcodec/hdrdec.c",

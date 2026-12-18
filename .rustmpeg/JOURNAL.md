@@ -3000,3 +3000,7 @@
 ## wave-89 - filter batch 33: geq/fps/decimate/backgroundkey/setparams (2026-12-18)
 - [DONE] vf_geq.c, vf_fps.c, vf_decimate.c, vf_backgroundkey.c, vf_setparams.c (+setrange/setfield) -> filters33.rs. 14 oracle tests byte-exact.
 - Traps: geq alpha default is 0 (init runs before config_props); geq double->u8 is cvttsd2si then low byte; fps frames_out lags; decimate drops frame 0 of the first cycle; backgroundkey compares in float.
+
+## wave-90 - image parsers batch 7: GIF/BMP/DPX/HDR (2026-12-18)
+- [DONE] gif_parser.c, bmp_parser.c, dpx_parser.c, hdr_parser.c -> codecs-image. 20 oracle tests, 12 chunk sizes per fixture; packets partition the input exactly.
+- Traps: DPX LE magic is XPDS in the file and its early return skips the state reset (negative next clamped); BMP needs 8 bytes of state; GIF memcmp reads past the end; packet splits genuinely depend on chunk size.

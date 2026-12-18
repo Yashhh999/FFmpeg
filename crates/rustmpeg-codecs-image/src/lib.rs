@@ -52,6 +52,10 @@ pub mod iff;
 
 // Image parsers (split arbitrary byte streams into complete image packets).
 pub mod parse_context;
+pub mod bmp_parser;
+pub mod dpx_parser;
+pub mod gif_parser;
+pub mod hdr_parser;
 pub mod pnm_parser;
 pub mod qoi_parser;
 pub mod xbm_parser;
@@ -94,6 +98,10 @@ pub use qtrle::{QtrleDecoder, QtrleEncoder};
 pub use iff::IffDecoder;
 
 pub use parse_context::{CombineResult, ParseContext, END_NOT_FOUND};
+pub use bmp_parser::BmpParser;
+pub use dpx_parser::DpxParser;
+pub use gif_parser::GifParser;
+pub use hdr_parser::HdrParser;
 pub use pnm_parser::{pnm_decode_header, PnmHeaderCtx, PnmParser};
 pub use qoi_parser::QoiParser;
 pub use xbm_parser::XbmParser;
