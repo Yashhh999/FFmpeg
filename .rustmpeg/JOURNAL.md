@@ -3307,3 +3307,7 @@
 ## wave-137 - swscale continuation 3 (2026-12-19)
 - 143 fixtures now BYTE-EXACT (64 added): bswap, planar RGB wrappers, rgbToRgb kernels, NV24, P010/P016, palette, yvu9, Bayer.
 - Traps: later wrapper assignments override earlier ones; slice-dependent wrappers (yvu9/Bayer) require -filter_threads 1 references; bayer_template has two independent #if selectors; bswap_16bpc ignores srcSliceY and subsamples every plane; fillPlane16's alpha arg is a flag.
+
+## wave-138 - codec framework: avcodec.c + options.c (2026-12-19)
+- [DONE] avcodec.c, options.c -> rustmpeg-codec-core (avcodec.rs, options.rs). The full AVCodecContext option table (398 entries) matches `ffmpeg -h full` byte-exactly (463 rendered lines), and the send/receive state machine is unit-tested.
+- Traps: b/ab alias bit_rate and defaults apply in table order (audio 128000, video 200000); av_opt_get returns Some("") for unset strings; flush is a no-op for encoders without the FLUSH capability.

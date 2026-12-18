@@ -35,6 +35,8 @@ pub trait Encoder {
     fn send_frame(&mut self, frame: Option<&AVFrame>) -> Result<(), i32>;
     /// Pull next encoded packet (`Err(EAGAIN)` needs more frames).
     fn receive_packet(&mut self) -> Result<AVPacket, i32>;
+    /// Flush internal state (avcodec_flush_buffers, AV_CODEC_CAP_ENCODER_FLUSH).
+    fn flush(&mut self) {}
     fn codec_id(&self) -> i32;
     fn name(&self) -> &'static str;
 }
@@ -104,6 +106,22 @@ impl CodecRegistry {
             .iter()
             .find(|(cid, _)| *cid == id)
             .map(|(_, f)| f())
+    }
+
+    /// `avcodec_find_decoder_by_name` (first match on the instance name).
+    pub fn find_decoder_by_name(&self, name: &str) -> Option<Box<dyn Decoder + Send>> {
+        self.decoders
+            .iter()
+            .map(|(_, f)| f())
+            .find(|d| d.name() == name)
+    }
+
+    /// `avcodec_find_encoder_by_name` (first match on the instance name).
+    pub fn find_encoder_by_name(&self, name: &str) -> Option<Box<dyn Encoder + Send>> {
+        self.encoders
+            .iter()
+            .map(|(_, f)| f())
+            .find(|e| e.name() == name)
     }
 }
 
@@ -256,6 +274,11 @@ impl Encoder for IdentityPcmEncoder {
                 }
             }
         }
+    }
+
+    fn flush(&mut self) {
+        self.queue.clear();
+        self.flushed = false;
     }
 
     fn codec_id(&self) -> i32 {

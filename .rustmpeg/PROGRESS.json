@@ -2543,10 +2543,10 @@
    "c_file": "libavcodec/avcodec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/avcodec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-138: avcodec.rs - avcodec_alloc/free_context, open2/close mapped onto the local traits, send/receive wrappers with EAGAIN/EOF semantics, find_encoder/decoder(_by_name), get_name, parameters to/from context, flush. Oracle 8 tests (option help text + state machine units). Limits: symbolic field offsets, no priv_data/threads/hwaccel/BSF/subtitle paths, drain forwarded once, AVERROR_BUG instead of av_assert0."
   },
   {
    "c_file": "libavcodec/avdct.c",
@@ -10031,10 +10031,10 @@
    "c_file": "libavcodec/options.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/options.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-138: options.rs - the full AVCodecContext AVOption table and av_opt access. 398 entries = 111 options + 287 named constants; 463 rendered entries byte-exact against ffmpeg -h full. Traps: b/ab alias bit_rate with defaults applied in table order (audio/NULL context 128000, video 200000); av_opt_get returns Some(\"\") for unset strings; framerate has no AVOption entry."
   },
   {
    "c_file": "libavcodec/opus/celt.c",
