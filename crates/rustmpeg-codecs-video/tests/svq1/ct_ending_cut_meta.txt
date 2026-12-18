@@ -1,0 +1,3 @@
+source=fate-suite svq1_ct_ending_cut.mov
+codec=svq1 pix_fmt=yuv410p width=293 height=178
+packets=20 frames=20 frame_size=58814 prefix_frames=4

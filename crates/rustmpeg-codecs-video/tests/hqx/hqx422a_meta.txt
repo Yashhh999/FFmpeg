@@ -1,0 +1,3 @@
+source=fate-suite hqx422a.avi
+codec=hqx pix_fmt=yuva422p16le width=1920 height=1080
+packets=1 frames=1 frame_size=12441600 prefix_frames=1

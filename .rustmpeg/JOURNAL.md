@@ -3121,3 +3121,7 @@
 ## wave-102 - filter batch 42: exposure/multiply/remap/psnr/colormap (2026-12-18)
 - [DONE] vf_exposure.c, vf_multiply.c, vf_remap.c, vf_psnr.c, vf_colormap.c -> filters42.rs. 33 oracle tests exact.
 - Traps: multiply planes-copy reads the FACTOR input; psnr metadata narrows to float and its printed min/max are swapped; remap addresses map rows in samples; colormap alpha is untouched on non-writable input.
+
+## wave-102 - video codecs batch 8: NotchLC/TrueMotion2/SVQ1/HQX (2026-12-18)
+- [DONE] notchlc.c, truemotion2.c, svq1dec.c, hqx.c -> codecs-video. 8 oracle tests; every FATE frame MD5-exact.
+- Traps: NotchLC is an LE bitstream with LZ4 history wrap (and the pinned source differs from release/9.1); TrueMotion2's `int ct` shifts arithmetically; SVQ1 rewinds Y but not Yo; HQX CBP is a pre-expanded table with duplicated-nibble symbols.

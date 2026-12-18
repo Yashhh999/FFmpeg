@@ -1,0 +1,3 @@
+source=fate-suite tm20.avi
+codec=truemotion2 pix_fmt=bgr24 width=320 height=240
+packets=30 frames=30 frame_size=230400 prefix_frames=4

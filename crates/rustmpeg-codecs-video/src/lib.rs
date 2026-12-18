@@ -334,6 +334,16 @@ pub use eatgq::TgqDecoder;
 
 pub mod m101;
 pub use m101::M101Decoder;
+pub mod notchlc;
+pub use notchlc::NotchLcDecoder;
+pub mod truemotion2;
+pub use truemotion2::TrueMotion2Decoder;
+pub mod svq1;
+pub mod svq1_tables;
+pub use svq1::Svq1Decoder;
+pub mod hqx;
+pub mod hqx_tables;
+pub use hqx::HqxDecoder;
 pub mod v210x;
 pub use v210x::V210xDecoder;
 pub mod cljr_enc;

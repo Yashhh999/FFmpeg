@@ -6413,10 +6413,10 @@
    "c_file": "libavcodec/hqx.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-102: Canopus HQX decoder (hqx.rs + tables, with hq_common/hqxdsp/canopus INFO): both FATE samples exact (YUV422P16/YUVA422P16). Traps: the CBP VLC is a pre-expanded 32-entry prefix table with duplicated-nibble symbols; AC symbols post-process as level = sym>>7, run = sym&0x7F. Dims capped at 16384."
   },
   {
    "c_file": "libavcodec/hqxdsp.c",
@@ -9833,10 +9833,10 @@
    "c_file": "libavcodec/notchlc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-102: NotchLC decoder (notchlc.rs): 2 FATE samples, every frame MD5-exact (YUVA444P12). Traps: BITSTREAM_READER_LE, bytestream2 clamping, LZ4 64 KiB history wrap; the repo pin differs from release/9.1 for the chroma/alpha math - the port follows release/9.1 (the oracle). LZ4 overflow rejected; dims capped 32768 / 2^27 px."
   },
   {
    "c_file": "libavcodec/null.c",
@@ -12524,10 +12524,10 @@
    "c_file": "libavcodec/svq1dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-102: SVQ1 decoder (svq1.rs + tables): FATE ct_ending_cut.mov, 20/20 frames exact (YUV410P). Traps: 22-bit frame code with a 4-word header swap; breadth-first quadtree with byte-offset list entries; uint32 views over int8 codebooks; hpel rounding; Y rewound before delta but Yo not."
   },
   {
    "c_file": "libavcodec/svq1enc.c",
@@ -13055,10 +13055,10 @@
    "c_file": "libavcodec/truemotion2.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-102: TrueMotion 2.0 decoder (truemotion2.rs): FATE tm20.avi, 30/30 frames exact (BGR24). Traps: unsigned stored into int planes - `int ct` in null_res_block shifts arithmetically; per-block-row D/CD resets; ping-pong planes with cur toggled after the copy; 32-bit header word swap."
   },
   {
    "c_file": "libavcodec/truemotion2rt.c",
