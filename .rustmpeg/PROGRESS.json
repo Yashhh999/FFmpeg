@@ -19067,10 +19067,10 @@
    "c_file": "libavfilter/vf_estdif.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters32.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-88: estdif (filters32.rs): mode/parity/deint/rslope/redge/ecost/mcost/dcost/interp; one-frame prev queue with EOF clone/flush; frame_rate carried for the EOF PTS. 8-bit paths. Oracle 16 cases exact."
   },
   {
    "c_file": "libavfilter/vf_exposure.c",
@@ -19400,10 +19400,10 @@
    "c_file": "libavfilter/vf_histogram.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters32.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-88: histogram + thistogram (filters32.rs): level/scale height, display and levels modes, components, opacities, colors mode; thistogram width/envelope/ecolor/slide. Trap: pick_format has_alpha is nb_components%2==0, not the alpha flag; C %f of NaN prints nan; thistogram emits aliased clones in C (copy needed for a stable oracle). 8-bit paths. Oracle 36 cases exact."
   },
   {
    "c_file": "libavfilter/vf_hqdn3d.c",
@@ -19841,10 +19841,10 @@
    "c_file": "libavfilter/vf_mpdecimate.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters32.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-88: mpdecimate (filters32.rs): max/keep/hi/lo/frac/mode/min; 8x8 SAD frame dropper; dropped frames reported as EAGAIN / empty vector. 8-bit only. Oracle 11 cases exact."
   },
   {
    "c_file": "libavfilter/vf_multiply.c",
@@ -20453,10 +20453,10 @@
    "c_file": "libavfilter/vf_shufflepixels.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters32.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-88: shufflepixels (filters32.rs): direction/mode/width/height/seed; AVLFG map; inverse maps write past w*h in C (slack allocated). 8-bit paths. Oracle 14 cases exact."
   },
   {
    "c_file": "libavfilter/vf_shuffleplanes.c",
@@ -20489,10 +20489,10 @@
    "c_file": "libavfilter/vf_siti.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters32.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-88: siti (filters32.rs): print_summary; metadata-only, float SI/TI pipeline; the CLI double summary is modelled as summary(). 8-bit YUV path (10-bit skipped). Oracle metadata exact (6 cases)."
   },
   {
    "c_file": "libavfilter/vf_smartblur.c",

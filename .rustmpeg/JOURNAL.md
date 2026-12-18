@@ -2992,3 +2992,7 @@
 ## wave-88 - misc formats 11: G.723.1/XA/NIST Sphere (2026-12-18)
 - [DONE] g723_1.c, xa.c, nistspheredec.c -> formats-raw. 51 fixtures vs ffprobe 9.1 (7 tests).
 - Traps: G.723.1 packet pos resets to -1; NIST rejects avio_tell >= header_size even on end_head and sticky EOF processes an extra empty line; XA counts full blocks for short packets and clips the bit rate.
+
+## wave-88 - filter batch 32: siti/mpdecimate/shufflepixels/estdif/histogram+thistogram (2026-12-18)
+- [DONE] 5 filters -> filters32.rs. 10 oracle tests byte-exact (112 fixtures).
+- Traps: Rust !tff is bitwise NOT (use tff == 0); pick_format has_alpha is nb_components%2==0; C prints nan for %f of NaN; thistogram aliased clones need ,copy for a stable oracle.
