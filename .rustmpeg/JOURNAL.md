@@ -3270,3 +3270,7 @@
 ## wave-128 - util batch 4: buffer/Blowfish/Camellia/DES (2026-12-19)
 - [DONE] buffer.c, blowfish.c, camellia.c, des.c -> rustmpeg-util. 18 oracle tests (upstream vectors + OpenSSL differential).
 - Traps: pool opaque getter returns the buffer opaque; pool_free waits for outstanding buffers; Blowfish F() needs wrapping_add; upstream DES tests use overlapping buffers.
+
+## wave-129 - audio parsers batch 14: SBC/GSM/ADX/G.723.1 + ParseContext (2026-12-19)
+- [DONE] sbc_parser.c, gsm_parser.c, adx_parser.c, g723_1_parser.c -> codecs-audio (8 oracle tests; 3 sample-exact, G.723.1 packet-exact). [PARTIAL] parser.c: ParseContext/ff_combine_frame core delivered in parse_context.rs; the registry stays PENDING until the full parser API is ported.
+- Traps: SBC buffers a frame ending exactly at the buffer end and re-emits it with consumed 0; ADX finds its header via a masked rolling state64; MS-GSM uses block_align with duration 320.

@@ -141,6 +141,11 @@ pub mod lsp;
 pub mod cngenc;
 pub mod wavarc;
 pub mod adts;
+pub mod parse_context;
+pub mod sbc_parser;
+pub mod g723_1_parser;
+pub mod gsm_parser;
+pub mod adx_parser;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 pub use pcm_bluray::{PcmBlurayDecoder, PcmPamfDecoder};

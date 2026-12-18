@@ -1553,10 +1553,10 @@
    "c_file": "libavcodec/adx_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/adx_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-129: ADX parser (adx_parser.rs): 1379/1379 blocks sample-exact. Header found via a masked rolling state64 match; remaining = i - 7 + header_size + block_size. Output intentionally differs from the demuxer (header kept per packet, EOF block emitted)."
   },
   {
    "c_file": "libavcodec/adxdec.c",
@@ -5522,10 +5522,10 @@
    "c_file": "libavcodec/g723_1_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/g723_1_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-129: G.723.1 parser (g723_1_parser.rs): packet sequence exact. frame_size[4] = {24,20,4,1} x max(1, channels), duration 240. Sample compare skipped: the delivered G.723.1 decoder has a documented residual (<=4 LSB) vs the 9.1 oracle."
   },
   {
    "c_file": "libavcodec/g723_1dec.c",
@@ -5675,10 +5675,10 @@
    "c_file": "libavcodec/gsm_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/gsm_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-129: GSM parser (gsm_parser.rs): 25/25 MS-GSM blocks sample-exact. block_align for MS-GSM gives duration 320 vs 160."
   },
   {
    "c_file": "libavcodec/gsmdec.c",
@@ -10205,7 +10205,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-129: ParseContext/ff_combine_frame core (codecs-audio/src/parse_context.rs), used by the four parsers below. Negative next overread feeds bytes back through state64. 8 oracle tests drive the parsers like libavformat parse_packet (many chunk sizes, retry on zero consumption, EOF flush). PARTIAL: the full parser.c (av_parser_init/parse2/close registry) is not ported yet - stays PENDING."
   },
   {
    "c_file": "libavcodec/parsers.c",
@@ -12110,10 +12110,10 @@
    "c_file": "libavcodec/sbc_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/sbc_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-129: SBC parser (sbc_parser.rs): 344/344 frames sample-exact after decoding. Traps: a frame ending exactly at buffer end is buffered (next >= buf_size -> -1) and re-emitted with consumed 0; mSBC (AD 00 00) is a fixed 57-byte/120-sample/16 kHz mono frame; header replay zero-fills past the buffer."
   },
   {
    "c_file": "libavcodec/sbcdec.c",
