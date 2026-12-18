@@ -1,0 +1,3 @@
+[stderr]
+qoa_chan0.qoa: Invalid data found when processing input
+[rc=1]

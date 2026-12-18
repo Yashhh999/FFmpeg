@@ -1,0 +1,4 @@
+[stderr]
+[frm @ 0000016dc96f29c0] Format frm detected only with low score of 25, misdetection possible!
+frm_bad_idx0.frm: Invalid data found when processing input
+[rc=1]

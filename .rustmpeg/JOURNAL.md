@@ -3175,3 +3175,7 @@
 - [DONE] mss4.c, hapenc.c, lzwenc.c -> codecs-image. MSS4 all 17 FATE frames asserted, HAP 10 packets and LZW TIFF/GIF streams byte-identical.
 - The agent also wrote a second RTV1 port into the image crate; it duplicated the committed video-crate one, so I removed it before committing.
 - Traps: MSS4 rounding differs per pass and state persists across packets; snappy's hash mask is a byte offset and kMaxHashTableBits is 15.
+
+## wave-111 - misc formats 23: ACM/EA cdata/FRM/QOA (2026-12-18)
+- [DONE] acm.c, eacdata.c, frmdec.c, qoadec.c -> formats-raw. 28 fixtures vs ffprobe 9.1 (4 oracle tests + 13 units).
+- Traps: ACM extradata includes the BE magic at offset 0 while its fields are LE; QOA's global header is 8 bytes and read_header seeks back 4; QOA frame size < 8 is EINVAL; FRM emits exactly one packet.

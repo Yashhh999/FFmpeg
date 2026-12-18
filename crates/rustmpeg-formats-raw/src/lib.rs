@@ -31,10 +31,13 @@
 //! plus the Sony OpenMG (OMA) muxer.
 //!
 //! Motion Pixels MVI, Bitmap Brothers JV and LucasArts Smush demuxers.
+//!
+//! Interplay ACM, Electronic Arts cdata, Megalux Frame and QOA demuxers.
 
 #![forbid(unsafe_code)]
 
 pub mod aa3;
+pub mod acm;
 pub mod ads;
 pub mod amr;
 pub mod alp;
@@ -53,10 +56,12 @@ pub mod daud;
 pub mod dcstr;
 pub mod derf;
 pub mod dfa;
+pub mod eacdata;
 pub mod epaf;
 pub mod filmstrip;
 pub mod flic;
 pub mod fourxm;
+pub mod frm;
 pub mod fwse;
 pub mod g722;
 pub mod g723_1;
@@ -85,6 +90,7 @@ pub mod pmp;
 pub mod ppm;
 pub mod pvf;
 pub mod qcp;
+pub mod qoa;
 pub mod rawvideo;
 pub mod redspark;
 pub mod rsd;
@@ -119,6 +125,7 @@ pub mod yop;
 pub mod yuv4mpeg;
 
 pub use aa3::Aa3Demuxer;
+pub use acm::AcmDemuxer;
 pub use ads::AdsDemuxer;
 pub use amr::{AmrDemuxer, AmrMuxer};
 pub use alp::{AlpDemuxer, AlpMuxer, AlpType};
@@ -137,10 +144,12 @@ pub use daud::{DaudDemuxer, DaudMuxer};
 pub use dcstr::DcstrDemuxer;
 pub use derf::DerfDemuxer;
 pub use dfa::DfaDemuxer;
+pub use eacdata::EacdataDemuxer;
 pub use epaf::EpafDemuxer;
 pub use filmstrip::{FilmstripDemuxer, FilmstripMuxer};
 pub use flic::FlicDemuxer;
 pub use fourxm::FourxmDemuxer;
+pub use frm::FrmDemuxer;
 pub use g722::{G722Demuxer, G722Muxer};
 pub use g723_1::G7231Demuxer;
 pub use gsm::GsmDemuxer;
@@ -167,6 +176,7 @@ pub use omaenc::OmaMuxer;
 pub use pmp::PmpDemuxer;
 pub use pvf::PvfDemuxer;
 pub use qcp::QcpDemuxer;
+pub use qoa::QoaDemuxer;
 pub use redspark::RedSparkDemuxer;
 pub use rsd::RsdDemuxer;
 pub use rso::{RsoDemuxer, RsoMuxer};

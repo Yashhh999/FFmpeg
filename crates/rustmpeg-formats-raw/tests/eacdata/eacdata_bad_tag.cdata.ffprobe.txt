@@ -1,0 +1,4 @@
+[stderr]
+[ea_cdata @ 00000283d9c32cc0] unknown header 0x0401
+eacdata_bad_tag.cdata: Operation not permitted
+[rc=1]

@@ -1,0 +1,139 @@
+[PACKET]
+codec_type=audio
+stream_index=0
+pts=0
+pts_time=0.000000
+dts=0
+dts_time=0.000000
+duration=128
+duration_time=0.004000
+size=304
+pos=20
+flags=K__
+data=
+00000000: 0007 0e15 1c23 2a31 383f 464d 545b 6269  .....#*18?FMT[bi
+00000010: 7077 7e85 8c93 9aa1 a8af b6bd c4cb d2d9  pw~.............
+00000020: e0e7 eef5 fc03 0a11 181f 262d 343b 4249  ..........&-4;BI
+00000030: 5057 5e65 6c73 7a81 888f 969d a4ab b2b9  PW^elsz.........
+00000040: c0c7 ced5 dce3 eaf1 f8ff 060d 141b 2229  ..............")
+00000050: 3037 3e45 4c53 5a61 686f 767d 848b 9299  07>ELSZahov}....
+00000060: a0a7 aeb5 bcc3 cad1 d8df e6ed f4fb 0209  ................
+00000070: 1017 1e25 2c33 3a41 484f 565d 646b 7279  ...%,3:AHOV]dkry
+00000080: 8087 8e95 9ca3 aab1 b8bf c6cd d4db e2e9  ................
+00000090: f0f7 fe05 0c13 1a21 282f 363d 444b 5259  .......!(/6=DKRY
+000000a0: 6067 6e75 7c83 8a91 989f a6ad b4bb c2c9  `gnu|...........
+000000b0: d0d7 dee5 ecf3 fa01 080f 161d 242b 3239  ............$+29
+000000c0: 4047 4e55 5c63 6a71 787f 868d 949b a2a9  @GNU\cjqx.......
+000000d0: b0b7 bec5 ccd3 dae1 e8ef f6fd 040b 1219  ................
+000000e0: 2027 2e35 3c43 4a51 585f 666d 747b 8289   '.5<CJQX_fmt{..
+000000f0: 9097 9ea5 acb3 bac1 c8cf d6dd e4eb f2f9  ................
+00000100: 0007 0e15 1c23 2a31 383f 464d 545b 6269  .....#*18?FMT[bi
+00000110: 7077 7e85 8c93 9aa1 a8af b6bd c4cb d2d9  pw~.............
+00000120: e0e7 eef5 fc03 0a11 181f 262d 343b 4249  ..........&-4;BI
+
+[/PACKET]
+[PACKET]
+codec_type=audio
+stream_index=0
+pts=1
+pts_time=0.000031
+dts=1
+dts_time=0.000031
+duration=128
+duration_time=0.004000
+size=304
+pos=324
+flags=K__
+data=
+00000000: 5057 5e65 6c73 7a81 888f 969d a4ab b2b9  PW^elsz.........
+00000010: c0c7 ced5 dce3 eaf1 f8ff 060d 141b 2229  ..............")
+00000020: 3037 3e45 4c53 5a61 686f 767d 848b 9299  07>ELSZahov}....
+00000030: a0a7 aeb5 bcc3 cad1 d8df e6ed f4fb 0209  ................
+00000040: 1017 1e25 2c33 3a41 484f 565d 646b 7279  ...%,3:AHOV]dkry
+00000050: 8087 8e95 9ca3 aab1 b8bf c6cd d4db e2e9  ................
+00000060: f0f7 fe05 0c13 1a21 282f 363d 444b 5259  .......!(/6=DKRY
+00000070: 6067 6e75 7c83 8a91 989f a6ad b4bb c2c9  `gnu|...........
+00000080: d0d7 dee5 ecf3 fa01 080f 161d 242b 3239  ............$+29
+00000090: 4047 4e55 5c63 6a71 787f 868d 949b a2a9  @GNU\cjqx.......
+000000a0: b0b7 bec5 ccd3 dae1 e8ef f6fd 040b 1219  ................
+000000b0: 2027 2e35 3c43 4a51 585f 666d 747b 8289   '.5<CJQX_fmt{..
+000000c0: 9097 9ea5 acb3 bac1 c8cf d6dd e4eb f2f9  ................
+000000d0: 0007 0e15 1c23 2a31 383f 464d 545b 6269  .....#*18?FMT[bi
+000000e0: 7077 7e85 8c93 9aa1 a8af b6bd c4cb d2d9  pw~.............
+000000f0: e0e7 eef5 fc03 0a11 181f 262d 343b 4249  ..........&-4;BI
+00000100: 5057 5e65 6c73 7a81 888f 969d a4ab b2b9  PW^elsz.........
+00000110: c0c7 ced5 dce3 eaf1 f8ff 060d 141b 2229  ..............")
+00000120: 3037 3e45 4c53 5a61 686f 767d 848b 9299  07>ELSZahov}....
+
+[/PACKET]
+[STREAM]
+index=0
+codec_name=adpcm_ea_xas
+codec_long_name=ADPCM Electronic Arts XAS
+profile=unknown
+level=-99
+codec_type=audio
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+sample_fmt=s16p
+sample_rate=32000
+channels=4
+channel_layout=quad
+bits_per_sample=0
+initial_padding=0
+seek_preroll=0
+id=N/A
+r_frame_rate=0/0
+avg_frame_rate=0/0
+time_base=1/32000
+start_pts=0
+start_time=0.000000
+duration_ts=N/A
+duration=N/A
+bit_rate=N/A
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=2
+extradata=
+
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=eacdata_quad.cdata
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=ea_cdata
+format_long_name=Electronic Arts cdata
+start_time=0.000000
+duration=N/A
+size=628
+bit_rate=N/A
+probe_score=12
+[/FORMAT]
+[stderr]
+[ea_cdata @ 000001f286985440] Format ea_cdata detected only with low score of 12, misdetection possible!
+Input #0, ea_cdata, from 'eacdata_quad.cdata':
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Audio: adpcm_ea_xas, 32000 Hz, quad, s16p
+[rc=0]

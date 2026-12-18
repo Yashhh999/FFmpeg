@@ -1,0 +1,105 @@
+[PACKET]
+codec_type=video
+stream_index=0
+pts=N/A
+pts_time=N/A
+dts=N/A
+dts_time=N/A
+duration=N/A
+duration_time=N/A
+size=180
+pos=8
+flags=K__
+data=
+00000000: 030a 1118 1f26 2d34 3b42 4950 575e 656c  .....&-4;BIPW^el
+00000010: 737a 8188 8f96 9da4 abb2 b9c0 c7ce d5dc  sz..............
+00000020: e3ea f1f8 ff06 0d14 1b22 2930 373e 454c  .........")07>EL
+00000030: 535a 6168 6f76 7d84 8b92 99a0 a7ae b5bc  SZahov}.........
+00000040: c3ca d1d8 dfe6 edf4 fb02 0910 171e 252c  ..............%,
+00000050: 333a 4148 4f56 5d64 6b72 7980 878e 959c  3:AHOV]dkry.....
+00000060: a3aa b1b8 bfc6 cdd4 dbe2 e9f0 f7fe 050c  ................
+00000070: 131a 2128 2f36 3d44 4b52 5960 676e 757c  ..!(/6=DKRY`gnu|
+00000080: 838a 9198 9fa6 adb4 bbc2 c9d0 d7de e5ec  ................
+00000090: f3fa 0108 0f16 1d24 2b32 3940 474e 555c  .......$+29@GNU\
+000000a0: 636a 7178 7f86 8d94 9ba2 a9b0 b7be c5cc  cjqx............
+000000b0: d3da e1e8                                ....
+
+[/PACKET]
+[STREAM]
+index=0
+codec_name=rawvideo
+codec_long_name=raw video
+profile=unknown
+level=-99
+codec_type=video
+codec_tag_string=RGB[24]
+codec_tag=0x18424752
+width=10
+height=6
+coded_width=10
+coded_height=6
+has_b_frames=0
+sample_aspect_ratio=N/A
+display_aspect_ratio=N/A
+pix_fmt=rgb24
+color_range=unknown
+color_space=unknown
+color_transfer=unknown
+color_primaries=unknown
+chroma_location=unspecified
+field_order=unknown
+id=N/A
+r_frame_rate=90000/1
+avg_frame_rate=0/0
+time_base=1/90000
+start_pts=N/A
+start_time=N/A
+duration_ts=N/A
+duration=N/A
+bit_rate=N/A
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=1
+extradata=
+
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=frm_rgb24.frm
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=frm
+format_long_name=Megalux Frame
+start_time=N/A
+duration=N/A
+size=188
+bit_rate=N/A
+probe_score=25
+[/FORMAT]
+[stderr]
+[frm @ 000001e287cc31c0] Format frm detected only with low score of 25, misdetection possible!
+Input #0, frm, from 'frm_rgb24.frm':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Video: rawvideo (RGB[24] / 0x18424752), rgb24, 10x6, 90k tbr, 90k tbn
+[rc=0]

@@ -1,0 +1,108 @@
+[PACKET]
+codec_type=video
+stream_index=0
+pts=N/A
+pts_time=N/A
+dts=N/A
+dts_time=N/A
+duration=N/A
+duration_time=N/A
+size=240
+pos=8
+flags=K__
+data=
+00000000: 040b 1219 2027 2e35 3c43 4a51 585f 666d  .... '.5<CJQX_fm
+00000010: 747b 8289 9097 9ea5 acb3 bac1 c8cf d6dd  t{..............
+00000020: e4eb f2f9 0007 0e15 1c23 2a31 383f 464d  .........#*18?FM
+00000030: 545b 6269 7077 7e85 8c93 9aa1 a8af b6bd  T[bipw~.........
+00000040: c4cb d2d9 e0e7 eef5 fc03 0a11 181f 262d  ..............&-
+00000050: 343b 4249 5057 5e65 6c73 7a81 888f 969d  4;BIPW^elsz.....
+00000060: a4ab b2b9 c0c7 ced5 dce3 eaf1 f8ff 060d  ................
+00000070: 141b 2229 3037 3e45 4c53 5a61 686f 767d  ..")07>ELSZahov}
+00000080: 848b 9299 a0a7 aeb5 bcc3 cad1 d8df e6ed  ................
+00000090: f4fb 0209 1017 1e25 2c33 3a41 484f 565d  .......%,3:AHOV]
+000000a0: 646b 7279 8087 8e95 9ca3 aab1 b8bf c6cd  dkry............
+000000b0: d4db e2e9 f0f7 fe05 0c13 1a21 282f 363d  ...........!(/6=
+000000c0: 444b 5259 6067 6e75 7c83 8a91 989f a6ad  DKRY`gnu|.......
+000000d0: b4bb c2c9 d0d7 dee5 ecf3 fa01 080f 161d  ................
+000000e0: 242b 3239 4047 4e55 5c63 6a71 787f 868d  $+29@GNU\cjqx...
+
+[/PACKET]
+[STREAM]
+index=0
+codec_name=rawvideo
+codec_long_name=raw video
+profile=unknown
+level=-99
+codec_type=video
+codec_tag_string=BGR[0]
+codec_tag=0x524742
+width=10
+height=6
+coded_width=10
+coded_height=6
+has_b_frames=0
+sample_aspect_ratio=N/A
+display_aspect_ratio=N/A
+pix_fmt=bgr0
+color_range=unknown
+color_space=unknown
+color_transfer=unknown
+color_primaries=unknown
+chroma_location=unspecified
+field_order=unknown
+id=N/A
+r_frame_rate=90000/1
+avg_frame_rate=0/0
+time_base=1/90000
+start_pts=N/A
+start_time=N/A
+duration_ts=N/A
+duration=N/A
+bit_rate=N/A
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=1
+extradata=
+
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=frm_bgr0.frm
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=frm
+format_long_name=Megalux Frame
+start_time=N/A
+duration=N/A
+size=248
+bit_rate=N/A
+probe_score=25
+[/FORMAT]
+[stderr]
+[frm @ 000001a763b44a40] Format frm detected only with low score of 25, misdetection possible!
+Input #0, frm, from 'frm_bgr0.frm':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Video: rawvideo (BGR[0] / 0x524742), bgr0, 10x6, 90k tbr, 90k tbn
+[rc=0]

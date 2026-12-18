@@ -1,0 +1,4 @@
+[stderr]
+[acm @ 000001fcffe34600] Failed to read extradata of size 14
+acm_short.acm: Invalid data found when processing input
+[rc=1]

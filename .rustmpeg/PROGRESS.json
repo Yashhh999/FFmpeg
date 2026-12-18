@@ -21740,10 +21740,10 @@
    "c_file": "libavformat/acm.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/acm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-111: ACM demuxer (formats-raw/src/acm.rs): extradata starts at offset 0 and INCLUDES the 4-byte BE magic while the duration/channels/rate fields are LE at 4/8/10 and the level/rows word at 12; probe score 66. 7 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/act.c",
@@ -22829,10 +22829,10 @@
    "c_file": "libavformat/eacdata.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/eacdata.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-111: EA cdata demuxer (formats-raw/src/eacdata.rs): adpcm_ea_xas, layout masks unknown/quad/5.1, counter pts, 76*channels-byte packets. 5 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/electronicarts.c",
@@ -23054,10 +23054,10 @@
    "c_file": "libavformat/frmdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/frm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-111: Megalux Frame demuxer (formats-raw/src/frm.rs): rawvideo rgb0/rgb24/bgr0/bgra with alpha complemented; exactly one packet (count guard); trailing bytes never read. 8 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/fsb.c",
@@ -25088,10 +25088,10 @@
    "c_file": "libavformat/qoadec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/qoa.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-111: QOA demuxer (formats-raw/src/qoa.rs): the global header is only 8 bytes and read_header seeks back 4 so packets re-read channels/rate at offset 8; a frame size < 8 returns EINVAL (-22), not INVALIDDATA; mid-stream read errors are hidden by ffprobe but asserted separately. Probe 100. 8 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/qtpalette.c",

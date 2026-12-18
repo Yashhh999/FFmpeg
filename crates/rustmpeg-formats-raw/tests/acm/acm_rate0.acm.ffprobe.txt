@@ -1,0 +1,3 @@
+[stderr]
+acm_rate0.acm: Invalid data found when processing input
+[rc=1]
