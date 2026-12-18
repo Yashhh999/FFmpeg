@@ -1,0 +1,6 @@
+[stderr]
+[avr @ 000001ece4b92bc0] Format avr detected only with low score of 25, misdetection possible!
+[avr @ 000001ece4b92bc0] Bps 0 and sign 65535 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[avr @ 000001ece4b92bc0] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+avr_bps0.avr: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

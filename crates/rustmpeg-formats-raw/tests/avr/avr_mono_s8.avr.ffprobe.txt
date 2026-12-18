@@ -1,0 +1,84 @@
+[PACKET]
+codec_type=audio
+stream_index=0
+pts=0
+pts_time=0.000000
+dts=0
+dts_time=0.000000
+duration=200
+duration_time=0.025000
+size=200
+pos=128
+flags=K__
+data_hash=MD5:3d3b8ec2dafd346d8047189b1eaefeaa
+[/PACKET]
+[STREAM]
+index=0
+codec_name=pcm_s8
+codec_long_name=PCM signed 8-bit
+profile=unknown
+level=-99
+codec_type=audio
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+sample_fmt=u8
+sample_rate=8000
+channels=1
+channel_layout=unknown
+bits_per_sample=8
+initial_padding=0
+seek_preroll=0
+id=N/A
+r_frame_rate=0/0
+avg_frame_rate=0/0
+time_base=1/8000
+start_pts=N/A
+start_time=N/A
+duration_ts=200
+duration=0.025000
+bit_rate=64000
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=1
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=avr_mono_s8.avr
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=avr
+format_long_name=AVR (Audio Visual Research)
+start_time=N/A
+duration=0.025000
+size=328
+bit_rate=104960
+probe_score=25
+[/FORMAT]
+[stderr]
+[avr @ 00000266b7eb45c0] Format avr detected only with low score of 25, misdetection possible!
+[avr @ 00000266b7eb45c0] Estimating duration from bitrate, this may be inaccurate
+Input #0, avr, from 'avr_mono_s8.avr':
+  Duration: 00:00:00.03, bitrate: 104 kb/s
+  Stream #0:0: Audio: pcm_s8, 8000 Hz, 1 channels, u8, 64 kb/s
+[rc=0]

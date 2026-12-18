@@ -22253,10 +22253,10 @@
    "c_file": "libavformat/avr.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/avr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-92: AVR demuxer (formats-raw/src/avr.rs): 128-byte BE header. Probe gives 25 for the actually-supported channel values 0/0xFFFF but 50 for 1..256, while read_header accepts only 0/0xFFFF; bps=12 yields a 16-bit codec with block_align 3 and bits_per_coded_sample 12 (packet size mixes 16-bit rate with 12-bit align); ff_get_pcm_codec_id picks unsigned codecs when sign is 0. 13 crafted fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/avs.c",
@@ -22334,10 +22334,10 @@
    "c_file": "libavformat/bit.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/bit.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-92: G.729 BIT demuxer + muxer (formats-raw/src/bit.rs): bit-level packing; the size field counts bits and 16-bit words (one word per bit); a zero-size frame is a zero-length packet, not EOF. 10 crafted fixtures match ffprobe 9.1 and the muxer output is BYTE-IDENTICAL to ffmpeg 9.1 for both remux references."
   },
   {
    "c_file": "libavformat/bluray.c",
@@ -22847,10 +22847,10 @@
    "c_file": "libavformat/epafdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/epaf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-92: Ensoniq Paris demuxer (formats-raw/src/epaf.rs): 2048-byte header, LE/BE field mode; the probe magic selects which endianness word is compared at offset 8 and read_header never checks the magic; the avio_skip(2024) short-seek behaviour is modelled exactly. 14 crafted fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/evc.c",

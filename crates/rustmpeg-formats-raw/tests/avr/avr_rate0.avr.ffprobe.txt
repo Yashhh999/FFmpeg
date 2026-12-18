@@ -1,0 +1,4 @@
+[stderr]
+[avr @ 0000027da15b2bc0] Format avr detected only with low score of 25, misdetection possible!
+avr_rate0.avr: Invalid data found when processing input
+[rc=1]

@@ -3037,3 +3037,7 @@
 ## wave-92 - image codecs batch 8: XL/FIC/RSCC/Dxtory (2026-12-18)
 - [DONE] xl.c, fic.c, rscc.c, dxtory.c -> codecs-image. 12 oracle tests; all embedded frames pixel-exact vs ffmpeg 9.1.
 - Traps: FIC re-emits the post-cursor frame for skips but regets from the pre-cursor frame; RSCC AVI side data forces palette alpha; Dxtory v1 odd-margin loop overwrites the row start.
+
+## wave-92 - misc formats 13: AVR/EPAF/BIT (2026-12-18)
+- [DONE] avr.c, epafdec.c, bit.c (demux+mux) -> formats-raw. 8 oracle tests; 37 fixtures vs ffprobe 9.1; BIT muxer byte-identical.
+- Traps: AVR probe scores supported channels lower than unsupported; bps=12 mixes 16-bit packet sizing with a 12-bit align; EPAF read_header never checks the magic and the probe magic selects endianness; BIT size counts bits AND words, zero-size frames are empty packets.

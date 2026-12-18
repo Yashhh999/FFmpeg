@@ -1,0 +1,6 @@
+[stderr]
+[avr @ 0000013ae4064800] Format avr detected only with low score of 25, misdetection possible!
+[avr @ 0000013ae4064800] chan 12866 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[avr @ 0000013ae4064800] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+avr_short.avr: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

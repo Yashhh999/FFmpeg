@@ -1,0 +1,3 @@
+[stderr]
+avr_bad_magic.avr: Invalid data found when processing input
+[rc=1]

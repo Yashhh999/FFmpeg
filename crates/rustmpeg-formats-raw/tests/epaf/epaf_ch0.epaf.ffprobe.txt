@@ -1,0 +1,3 @@
+[stderr]
+epaf_ch0.epaf: Invalid data found when processing input
+[rc=1]
