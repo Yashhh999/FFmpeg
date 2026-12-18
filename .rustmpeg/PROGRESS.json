@@ -6539,10 +6539,10 @@
    "c_file": "libavcodec/iff.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/iff.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: IFF/ILBM decoder (iff.rs): 12 samples pixel-exact - ILBM 8/4/1 bpp raw and Byterun1, HAM6, EHB, masking (9-plane to BGRA), PBM, RGB8, RGBN, DEEP RGBA-RLE, two-frame ANIM. Traps: LUT32 groups encode the index MSB-first; byterun plane size differs from the buffer; extract_header increments bpp for masking. Limit: ANIM delta compressions ported but not oracle-tested."
   },
   {
    "c_file": "libavcodec/ilbcdec.c",
@@ -10346,10 +10346,10 @@
    "c_file": "libavcodec/photocd.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/photocd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: Photo CD decoder (photocd.rs): PCD_OPA thumbnail, base/4 and resolution 3 Huffman stage pixel-exact (yuv420p); resolution 4 ported but not sampled. Trap: interp_lowres advances two lines per write and chroma uses the luma width (valid only because dimensions are doubled). lowres/orientation exposed as setters."
   },
   {
    "c_file": "libavcodec/pictordec.c",
@@ -11264,19 +11264,19 @@
    "c_file": "libavcodec/qtrle.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/qtrle.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: QTRLE decoder (qtrle.rs): MOVs from the 9.1 encoder for rgb24/argb/rgb555be/gray plus crafted 1/2/4/8 bpp samples - all 7 bpp modes pixel-exact. Persistent reference frame with copy-on-write AVBuffer semantics."
   },
   {
    "c_file": "libavcodec/qtrleenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/qtrle.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: QTRLE encoder (qtrle.rs QtrleEncoder): packets BYTE-IDENTICAL for rgb24/argb/rgb555be/gray8 (4 frames each incl. unchanged-frame packets). gray8 uses logical_width = width/4 with pixel_size 4."
   },
   {
    "c_file": "libavcodec/r210dec.c",

@@ -2979,3 +2979,8 @@
 ## wave-87 - filter batch 31: extractplanes/alphaextract/blackdetect/kerndeint/delogo/tiltandshift (2026-12-18)
 - [DONE] vf_extractplanes.c, vf_blackdetect.c, vf_kerndeint.c, vf_delogo.c, vf_tiltandshift.c -> filters31.rs. 10 oracle tests byte-exact.
 - Traps: delogo border rows come from logo_y1/y2; the CLI passes a shared frame (out-of-place path); blackdetect needs a literal av_ts_make_time_string2; kerndeint aligns width to 16; ya8 planes=a reads past the pixel.
+
+## wave-87 - image codecs batch 6: PhotoCD/IFF/QTRLE dec+enc (2026-12-18)
+- [DONE] photocd.c, iff.c, qtrle.c, qtrleenc.c -> codecs-image. 9 oracle tests; all samples pixel-exact, QTRLE encoder byte-identical.
+- Traps: PhotoCD interp_lowres writes two lines per step; IFF LUT32 is MSB-first group encoding; QTRLE keeps a persistent reference frame (copy-on-write).
+- Note: rustmpeg-util pixfmt descriptor table is stale for high enum values (RGB0 119 vs 166, RGB444 52 vs 55) - iff.rs avoided it.

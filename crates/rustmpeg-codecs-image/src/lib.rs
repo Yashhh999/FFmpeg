@@ -46,6 +46,9 @@ pub mod ylc;
 pub mod rasc;
 pub mod sga;
 pub mod png_parser;
+pub mod photocd;
+pub mod qtrle;
+pub mod iff;
 
 // Image parsers (split arbitrary byte streams into complete image packets).
 pub mod parse_context;
@@ -86,6 +89,9 @@ pub use ylc::YlcDecoder;
 pub use rasc::RascDecoder;
 pub use sga::SgaDecoder;
 pub use png_parser::PngParser;
+pub use photocd::PhotocdDecoder;
+pub use qtrle::{QtrleDecoder, QtrleEncoder};
+pub use iff::IffDecoder;
 
 pub use parse_context::{CombineResult, ParseContext, END_NOT_FOUND};
 pub use pnm_parser::{pnm_decode_header, PnmHeaderCtx, PnmParser};
