@@ -3055,3 +3055,7 @@
 ## wave-93 - video codecs batch 5: v210x/m101/CLJR enc/SMC enc (2026-12-18)
 - [DONE] v210x.c, m101.c, cljrenc.c, smcenc.c -> codecs-video. 16 oracle tests; decoders pixel-exact, encoders byte-identical.
 - Traps: M101 10-bit writes need the destination row base; AVI strf extradata starts after the 40-byte header; v210x demuxer pads width to a multiple of 48; SMC gop decision uses frame_num % gop_size.
+
+## wave-94 - filter batch 37 finished: nlmeans/framerate/bwdif/qp/ccrepack (2026-12-18)
+- [DONE] vf_nlmeans.c, vf_framerate.c, vf_bwdif.c, vf_qp.c, vf_ccrepack.c -> filters37.rs. 22 oracle tests byte-exact.
+- The bwdif failures were a missing early-out: FILTER1 writes the plain temporal average when the max temporal diff is 0; yadif's FILTER has no such early-out.

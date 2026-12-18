@@ -18473,10 +18473,10 @@
    "c_file": "libavfilter/vf_bwdif.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters37.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: filter batch 37 (filters37.rs) - 22 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. bwdif (with bwdifdsp/yadif_common): deint modes, TFF/BFF, gray. Trap: FILTER1 has an early-out when the max temporal diff is 0 (plain average d) - yadif's FILTER has no such early-out. 8-bit only."
   },
   {
    "c_file": "libavfilter/vf_bwdif_cuda.c",
@@ -18509,10 +18509,10 @@
    "c_file": "libavfilter/vf_ccrepack.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters37.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: filter batch 37 (filters37.rs) - 22 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. ccrepack (with ccfifo): closed-caption repacking."
   },
   {
    "c_file": "libavfilter/vf_chromaber_vulkan.c",
@@ -19229,10 +19229,10 @@
    "c_file": "libavfilter/vf_framerate.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters37.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: filter batch 37 (filters37.rs) - 22 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. framerate: up/down sampling, scene-change detection, full interpolation; the whole 8-bit path is scalar."
   },
   {
    "c_file": "libavfilter/vf_framestep.c",
@@ -19886,10 +19886,10 @@
    "c_file": "libavfilter/vf_nlmeans.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters37.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: filter batch 37 (filters37.rs) - 22 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. nlmeans: s/p/r and chroma options, 8-bit only (scalar templates)."
   },
   {
    "c_file": "libavfilter/vf_nlmeans_opencl.c",
@@ -20192,10 +20192,10 @@
    "c_file": "libavfilter/vf_qp.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters37.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-94: filter batch 37 (filters37.rs) - 22 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. qp: per-block QP visualization over side data."
   },
   {
    "c_file": "libavfilter/vf_quirc.c",
