@@ -11,6 +11,27 @@ use std::io::{Read, Seek, SeekFrom};
 pub const AVSEEK_FLAG_BACKWARD: i32 = 1;
 pub const AVSEEK_FLAG_BYTE: i32 = 2;
 pub const AVSEEK_FLAG_ANY: i32 = 4;
+pub const AVSEEK_FLAG_FRAME: i32 = 8;
+
+/// `AVSEEK_SIZE`: `avio_seek()` returns the size for this flag.
+pub const AVSEEK_SIZE: i32 = 0x10000;
+/// `AVSEEK_FORCE`: do not reuse the buffer contents (avio_seek masks it off).
+pub const AVSEEK_FORCE: i32 = 0x20000;
+
+/// `AVIO_FLAG_*` (avio.h).
+pub const AVIO_FLAG_READ: i32 = 1;
+pub const AVIO_FLAG_WRITE: i32 = 2;
+pub const AVIO_FLAG_READ_WRITE: i32 = AVIO_FLAG_READ | AVIO_FLAG_WRITE;
+pub const AVIO_FLAG_NONBLOCK: i32 = 4;
+pub const AVIO_FLAG_DIRECT: i32 = 8;
+
+/// `AVIO_SEEKABLE_*` (avio.h).
+pub const AVIO_SEEKABLE_NORMAL: i32 = 1;
+pub const AVIO_SEEKABLE_TIME: i32 = 2;
+
+/// `URL_PROTOCOL_FLAG_*` (url.h).
+pub const URL_PROTOCOL_FLAG_NESTED_SCHEME: i32 = 1;
+pub const URL_PROTOCOL_FLAG_NETWORK: i32 = 2;
 
 /// IO traits (AVIOContext read/write/seek/tell/size).
 pub trait AvioRead {

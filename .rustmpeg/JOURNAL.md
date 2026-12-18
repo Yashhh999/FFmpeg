@@ -3212,3 +3212,8 @@
 ## wave-118b - fix av_bessel_i0 in rustmpeg-util (2026-12-19)
 - The Q2 polynomial (8 coefficients) was evaluated with size 6, so I0(x) was wrong for x > 15.
 - Fixed to size 8 and tightened the unit test against the series value I0(20) = 43558282.55955353 (relative error < 1e-9).
+
+## wave-119 - AVIO core: avio.c + aviobuf.c (2026-12-19)
+- [DONE] avio.c -> format-core/src/url.rs (protocol registry, ffurl_*, avio_open/check/close, file+mem protocols). [PARTIAL] aviobuf.c -> aviobuf.rs (buffered IO, dyn buf, readers/writers, limit/seekback/checksum) - PENDING for the remaining helpers (str16, leb/varlen, probe rewind, CRC helpers, AVBPrint line readers).
+- Traps preserved: sticky EOF cleared once by avio_feof with an EAGAIN-only retry; read returns progress even on error; ffio_read_size maps short/EOF to INVALIDDATA; get_str keeps the NUL when maxlen was hit; backward seek on a forward-only stream is EPIPE; branch-3 protocol reseek does not bump seek_count.
+- 38 oracle tests pass.

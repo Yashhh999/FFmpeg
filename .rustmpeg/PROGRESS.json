@@ -22217,10 +22217,10 @@
    "c_file": "libavformat/avio.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/url.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-119: avio.c -> format-core/src/url.rs: URLProtocol/URLContext, protocol registry with scheme/DOS/nested resolution, ffurl_alloc/connect (whitelist -> default -> seekability probe), open/read/write/seek/size/close, retry_transfer_wrapper, ffio_fdopen/ffio_open, avio_open(2)/check/close/find_protocol_name; file and mem protocols. Limits: network protocols and rw_timeout/prefer_libcurl, subfile/crypto/data option parsing, directory IO, AVClass protocol options are not ported. 38 oracle tests (buffered semantics + CLI-derived)."
   },
   {
    "c_file": "libavformat/aviobuf.c",
@@ -22229,7 +22229,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-119: aviobuf.c -> format-core/src/aviobuf.rs (FFIOContext merged into AVIOContext): fill_buffer, avio_read/read_partial, ffio_read_size, r8/rl/rb readers, ff_get_line/chomp, get/put_str, w8/ffio_fill/write/flush/seek/skip/tell/size/feof/pause/seek_time, read_to_bprint, printf, checksum hook, ensure_seekback, limit, write_marker, the full dyn-buffer family and null buf. Traps preserved: sticky eof cleared once by avio_feof with an EAGAIN-only retry; read returns progress even on error; ffio_read_size maps short/EOF to INVALIDDATA; get_str keeps the NUL when maxlen was hit; in-buffer seek clears EOF; backward seek on a forward-only stream is EPIPE; branch-3 protocol reseek does not bump seek_count. PARTIAL - not ported: avio_get_str16le/be, ffio_rewind_with_probe_data, ffio_realloc_buf, varlen/leb readers+writer, ffio_write_lines, ffio_copy_url_options, the CRC helpers, AVBPrint line readers. Stays PENDING until those are ported."
   },
   {
    "c_file": "libavformat/avisynth.c",
