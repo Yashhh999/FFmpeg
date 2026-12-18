@@ -374,19 +374,19 @@
    "c_file": "fftools/ffmpeg_enc.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/ffmpeg_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-119: rustmpeg-cli/src/ffmpeg_enc.rs - EncoderPriv bookkeeping, apply_enc_options, enc_reopen parameter derivation, enc_open, check_recording_time, encode_frame send/receive, frame_encode, flush_encoder, forced_kf_apply, update_video_stats, enc_stats_write, enc_loopback. Mapped: AVCodecContext -> AVCodecParameters + Encoder, sch_enc_send -> packets sink, encoder thread -> synchronous loop. Not ported: hwaccel/hw-frames, subtitle output, the EncStats format parser, the full reinit option queue. Oracle: CLI outputs match system ffmpeg 9.1 for rawvideo/WAV round trips and PPM/PNG (8/8 tests)."
   },
   {
    "c_file": "fftools/ffmpeg_filter.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": "rustmpeg-cli/src/videotrans.rs",
+   "rust_module": "rustmpeg-cli/src/ffmpeg_filter.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-7"
+   "oracle": "PASS",
+   "notes": "wave-119: rustmpeg-cli/src/ffmpeg_filter.rs - Input/OutputFilter, FilterGraph(Thread), DEF_CHOOSE_FORMAT expansions, configure_input/output_video/audio_filter, configure_filtergraph, send_frame/send_eof, read_frames, fg_output_frame/step, choose_out_timebase, adjust_frame_pts_to_encoder_tb, median3, video_sync_process, filter_thread as a synchronous step. Mapped: buffer/abuffer -> seed Link, buffersink -> tail Link + queue, segment parser -> parse_chain. Not ported: sub2video, hwaccel, filter commands, trimming, graph printing, multi-input/output label binding. Fixes PNG output from yuv420p (format/scale negotiation)."
   },
   {
    "c_file": "fftools/ffmpeg_hw.c",

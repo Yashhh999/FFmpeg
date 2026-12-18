@@ -10,6 +10,8 @@ mod opts;
 mod transcode;
 mod mediatrans;
 mod videotrans;
+mod ffmpeg_enc;
+mod ffmpeg_filter;
 
 pub use opts::{parse_commandline, ParseOutcome};
 

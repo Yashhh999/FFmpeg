@@ -3217,3 +3217,9 @@
 - [DONE] avio.c -> format-core/src/url.rs (protocol registry, ffurl_*, avio_open/check/close, file+mem protocols). [PARTIAL] aviobuf.c -> aviobuf.rs (buffered IO, dyn buf, readers/writers, limit/seekback/checksum) - PENDING for the remaining helpers (str16, leb/varlen, probe rewind, CRC helpers, AVBPrint line readers).
 - Traps preserved: sticky EOF cleared once by avio_feof with an EAGAIN-only retry; read returns progress even on error; ffio_read_size maps short/EOF to INVALIDDATA; get_str keeps the NUL when maxlen was hit; backward seek on a forward-only stream is EPIPE; branch-3 protocol reseek does not bump seek_count.
 - 38 oracle tests pass.
+
+## wave-119b - CLI encoder + filter wiring (2026-12-19)
+- [DONE] fftools/ffmpeg_enc.c and fftools/ffmpeg_filter.c -> rustmpeg-cli (ffmpeg_enc.rs, ffmpeg_filter.rs; videotrans.rs drives them).
+- The video CLI path now runs demux -> decode -> filter_thread -> fg_output_frame -> frame_encode -> flush_encoder, which fixes PNG output from yuv420p input (format/scale negotiation).
+- Oracle: 8/8 CLI tests vs system ffmpeg 9.1 (rawvideo round trips byte-identical, PPM byte-identical, PNG decoded-pixel identical, WAV payloads identical, scale geometry).
+- Not ported: hwaccel, subtitle output, filter commands, trimming, multi-input/output graphs. The filter graph model is a single linear chain.
