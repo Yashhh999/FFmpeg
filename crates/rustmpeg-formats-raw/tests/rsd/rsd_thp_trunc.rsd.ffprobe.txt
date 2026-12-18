@@ -1,0 +1,3 @@
+[stderr]
+rsd_thp_trunc.rsd: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,5 @@
+[stderr]
+[rsd @ 000001f81dee3100] Format rsd detected only with low score of 12, misdetection possible!
+[rsd @ 000001f81dee3100] Invalid number of channels: 0
+rsd_ch0.rsd: Invalid data found when processing input
+[rc=1]

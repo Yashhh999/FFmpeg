@@ -1,0 +1,4 @@
+[stderr]
+[redspark @ 000002cef6534900] Invalid sample rate: 0
+redspark_rate0.rsd: Invalid data found when processing input
+[rc=1]

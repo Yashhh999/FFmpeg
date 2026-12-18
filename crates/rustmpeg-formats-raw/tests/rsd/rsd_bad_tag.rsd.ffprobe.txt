@@ -1,0 +1,4 @@
+[stderr]
+[rsd @ 00000270a4a52400] Unknown codec tag: ZZZZ
+rsd_bad_tag.rsd: Invalid data found when processing input
+[rc=1]

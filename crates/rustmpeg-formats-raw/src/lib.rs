@@ -26,6 +26,9 @@
 //! DERF demuxer.
 //!
 //! Berkeley/IRCAM/CARL (demux + mux), AFC and Sony PS2 ADS.
+//!
+//! More small demuxers: GameCube RSD, RedSpark and Black Ops Audio (Boa),
+//! plus the Sony OpenMG (OMA) muxer.
 
 #![forbid(unsafe_code)]
 
@@ -38,6 +41,7 @@ pub mod avr;
 pub mod bfi;
 pub mod bit;
 pub mod bmv;
+pub mod boadec;
 pub mod brstm;
 pub mod daud;
 pub mod dcstr;
@@ -66,10 +70,13 @@ pub mod musx;
 pub mod nc;
 pub mod nistsphere;
 pub mod oma;
+pub mod omaenc;
 mod pcm;
 pub mod ppm;
 pub mod pvf;
 pub mod rawvideo;
+pub mod redspark;
+pub mod rsd;
 pub mod rso;
 pub mod sds;
 pub mod sdx;
@@ -103,6 +110,7 @@ pub use avr::AvrDemuxer;
 pub use bfi::BfiDemuxer;
 pub use bit::{BitDemuxer, BitMuxer};
 pub use bmv::BmvDemuxer;
+pub use boadec::BoaDemuxer;
 pub use brstm::BrstmDemuxer;
 pub use daud::{DaudDemuxer, DaudMuxer};
 pub use dcstr::DcstrDemuxer;
@@ -131,7 +139,10 @@ pub use musx::MusxDemuxer;
 pub use nc::NcDemuxer;
 pub use nistsphere::NistsphereDemuxer;
 pub use oma::OmaDemuxer;
+pub use omaenc::OmaMuxer;
 pub use pvf::PvfDemuxer;
+pub use redspark::RedSparkDemuxer;
+pub use rsd::RsdDemuxer;
 pub use rso::{RsoDemuxer, RsoMuxer};
 pub use sds::SdsDemuxer;
 pub use sdx::SdxDemuxer;

@@ -3101,3 +3101,7 @@
 ## wave-98 - filter batch 40: alphamerge/displace/freezeframes/framepack/removelogo (2026-12-18)
 - [DONE] vf_alphamerge.c, vf_displace.c, vf_freezeframes.c, vf_framepack.c, vf_removelogo.c -> filters40.rs. 38 oracle tests byte-exact.
 - Traps: freezeframes queues source frames while dropping (not lockstep); framepack columns writes averaged chroma twice and frameseq doubles the time base; removelogo blurs in place; displace blank values depend on RGB vs YUV.
+
+## wave-98 - misc formats 17: RSD/RedSpark/Boa demuxers + OMA muxer (2026-12-18)
+- [DONE] rsd.c, redspark.c, boadec.c, omaenc.c -> formats-raw. 9 oracle tests; 52 fixtures vs ffprobe 9.1; OMA muxer byte-identical.
+- Traps: RedSpark probe encryption is identity for plaintext, and its duration is u32 before widening; Boa probe accepts 0 channels then the header returns ENOSYS; RSD reads the data offset only for specific versions; sticky EOF adapters required.

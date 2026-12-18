@@ -1,0 +1,3 @@
+[stderr]
+boa_probe_align.boa: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,15 @@
+[stderr]
+[adpcm_ms @ 0000021c50438200] Invalid number of channels
+[boa @ 0000021c50393300] Failed to open codec in avformat_find_stream_info
+[boa @ 0000021c50393300] Packet corrupt (stream = 0, dts = NOPTS).
+[adpcm_ms @ 0000021c50438200] Decoder requires channel layout to be set
+    Last message repeated 1 times
+[boa @ 0000021c50393300] Failed to open codec in avformat_find_stream_info
+[boa @ 0000021c50393300] Could not find codec parameters for stream 0 (Audio: adpcm_ms, 22050 Hz, 0 channels): unspecified number of channels
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, boa, from 'boa_probe_chan.boa':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Audio: adpcm_ms, 22050 Hz, 9 channels, 793 kb/s
+[adpcm_ms @ 0000021c504388c0] Invalid number of channels
+Could not open codec for input stream 0
+[rc=1]

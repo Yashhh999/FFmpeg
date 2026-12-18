@@ -1,0 +1,3 @@
+[stderr]
+redspark_ch0.rsd: Invalid data found when processing input
+[rc=1]

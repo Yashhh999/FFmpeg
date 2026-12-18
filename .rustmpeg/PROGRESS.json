@@ -22361,10 +22361,10 @@
    "c_file": "libavformat/boadec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/boadec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-98: Black Ops Audio demuxer (formats-raw/src/boadec.rs): probe accepts zero channels (<=8) then the header rejects with ENOSYS; block_align multiplied by channels; data-offset seek. 17 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/bonk.c",
@@ -24899,10 +24899,10 @@
    "c_file": "libavformat/omaenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/omaenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-98: OMA muxer (formats-raw/src/omaenc.rs): 4/4 outputs BYTE-IDENTICAL to ffmpeg 9.1 (ATRAC3 js=0/1, ATRAC3+ stereo/mono incl. a short trailing packet, empty ID3v2.3 ea3 tag + 10-byte padding like upstream with no metadata)."
   },
   {
    "c_file": "libavformat/options.c",
@@ -25196,10 +25196,10 @@
    "c_file": "libavformat/redspark.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/redspark.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-98: RedSpark demuxer (formats-raw/src/redspark.rs): encrypted 4096-byte header (the probe encryption is the identity for plaintext RedSpark), ADPCM-THP extradata, duration = count*14 in unsigned u32 before widening; sticky EOF adapter needed. 13 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/replaygain.c",
@@ -25313,10 +25313,10 @@
    "c_file": "libavformat/rsd.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/rsd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-98: GameCube RSD demuxer (formats-raw/src/rsd.rs): 8 codec tags, duration estimation, THP interleave; the data-offset word is read only for specific versions/codecs (IMA-WAV v2, PCM v!=4, THP-LE), XMA2 duration after the wrapping u32 sum of two sizes, case-insensitive tag fallback. 18 ffprobe references match."
   },
   {
    "c_file": "libavformat/rso.c",

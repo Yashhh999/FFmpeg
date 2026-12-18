@@ -1,0 +1,5 @@
+[stderr]
+[rsd @ 0000017d213d2e40] Codec tag: OGG  is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[rsd @ 0000017d213d2e40] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+rsd_ogg.rsd: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

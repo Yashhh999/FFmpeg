@@ -1,0 +1,3 @@
+[stderr]
+redspark_coef_over.rsd: Invalid data found when processing input
+[rc=1]

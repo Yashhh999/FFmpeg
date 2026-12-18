@@ -1,0 +1,4 @@
+[stderr]
+[rsd @ 000002115a793340] Format rsd detected only with low score of 12, misdetection possible!
+rsd_rate0.rsd: Invalid data found when processing input
+[rc=1]

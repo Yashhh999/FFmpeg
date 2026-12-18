@@ -1,0 +1,17 @@
+[stderr]
+[xma2 @ 000001b618fc10c0] More than 16 channels in 0 streams is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[xma2 @ 000001b618fc10c0] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+[rsd @ 000001b618f036c0] Failed to open codec in avformat_find_stream_info
+[rsd @ 000001b618f036c0] Packet corrupt (stream = 0, dts = NOPTS).
+[xma2 @ 000001b618fc10c0] Decoder requires channel layout to be set
+    Last message repeated 1 times
+[rsd @ 000001b618f036c0] Failed to open codec in avformat_find_stream_info
+[rsd @ 000001b618f036c0] Could not find codec parameters for stream 0 (Audio: xma2 (XMA  / 0x20414D58), 44100 Hz, 0 channels): unspecified number of channels
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, rsd, from 'rsd_xma2.rsd':
+  Duration: 00:00:00.28, bitrate: 62 kb/s
+  Stream #0:0: Audio: xma2 (XMA  / 0x20414D58), 44100 Hz, 1 channels
+[xma2 @ 000001b618fc1d40] More than 16 channels in 0 streams is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[xma2 @ 000001b618fc1d40] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+Could not open codec for input stream 0
+[rc=1]

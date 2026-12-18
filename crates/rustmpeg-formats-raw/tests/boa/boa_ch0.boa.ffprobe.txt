@@ -1,0 +1,3 @@
+[stderr]
+boa_ch0.boa: Function not implemented
+[rc=1]
