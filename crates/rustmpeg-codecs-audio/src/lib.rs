@@ -130,6 +130,9 @@ pub mod mpc;
 pub mod mpc7;
 pub mod mpc8;
 pub mod ffwavesynth;
+pub mod lpc;
+pub mod ra144enc;
+pub mod lsp;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 pub use pcm_bluray::{PcmBlurayDecoder, PcmPamfDecoder};
