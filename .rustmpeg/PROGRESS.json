@@ -10391,10 +10391,10 @@
    "c_file": "libavcodec/png_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/png_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-83: PNG parser (png_parser.rs): packet sizes match ffprobe for every feed chunk size; the uint32 chunk_pos = -1 sentinel and i += chunk_length + for-increment interaction are reproduced; packets decode to the oracle RGBA frames."
   },
   {
    "c_file": "libavcodec/pngdec.c",
@@ -11354,10 +11354,10 @@
    "c_file": "libavcodec/rasc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/rasc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-83: RASC decoder (rasc.rs): 3 FATE samples - all deterministic frames byte-identical (bgr0); cursor frames verified via -skip_cursor. strict_inflate_zlib locates the adler32 by value (the shared inflate tolerates a bad checksum, C zlib rejects it). Limits: MOVE chunks and cursor pal8/rgb555le paths not oracle-covered."
   },
   {
    "c_file": "libavcodec/ratecontrol.c",
@@ -12200,10 +12200,10 @@
    "c_file": "libavcodec/sga.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/sga.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-83: SGA decoder (sga.rs): gameover 44/44 frames byte-identical (pal8+palette), switcht 32-frame prefix MD5-identical. Clamps av_clip(a,0,-1) like C; persistent tile/palette buffers."
   },
   {
    "c_file": "libavcodec/sgidec.c",
@@ -15647,10 +15647,10 @@
    "c_file": "libavcodec/ylc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/ylc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-83: YLC decoder (ylc.rs): samples archive ylc0.avi - all 100 frames MD5-identical to oracle rawvideo (yuyv422), first 2 byte-identical. bytestream2 past-end reads pin the cursor and return 0."
   },
   {
    "c_file": "libavcodec/yop.c",

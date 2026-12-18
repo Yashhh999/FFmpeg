@@ -2939,3 +2939,7 @@
 ## wave-83 - filter batch 28: lut2/tlut2/tpad/huesaturation/pp7/vectorscope (2026-12-18)
 - [DONE] 5 filters -> filters28.rs. 8 oracle tests byte-exact.
 - Traps: lut2 LUT store reproduces x86 cvttsd2si truncation; vectorscope flips output planes to negative linesize (explicit row reversal needed); flags have no min/max enforcement; pp7 aliases int16 block/temp.
+
+## wave-83 - image codecs batch 5: YLC/RASC/SGA/PNG parser (2026-12-18)
+- [DONE] ylc.c, rasc.c, sga.c, png_parser.c -> codecs-image. 9 oracle tests; YLC 100 frames MD5-identical, RASC/SGA byte-identical, PNG parser packet sizes exact.
+- Traps: rawvideo -vsync duplicates frames (use -fps_mode passthrough); RASC needs strict adler32 rejection; PNG parser uses a uint32 -1 sentinel; SGA calls av_clip(a,0,-1).
