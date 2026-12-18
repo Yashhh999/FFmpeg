@@ -1,0 +1,3 @@
+[stderr]
+amr_mc_hdr_only.amr: Invalid data found when processing input
+[rc=1]

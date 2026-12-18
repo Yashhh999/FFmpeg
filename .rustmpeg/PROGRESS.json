@@ -21875,10 +21875,10 @@
    "c_file": "libavformat/amr.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/amr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-109: AMR container demuxer + muxer (formats-raw/src/amr.rs): 13 fixtures; refs use -fflags noparse (the demuxer sets AVSTREAM_PARSE_FULL_RAW); the amr muxer output is BYTE-IDENTICAL to ffmpeg 9.1. Limit: the separate raw amrnb/amrwb demuxers in the same C file are not delivered."
   },
   {
    "c_file": "libavformat/amvenc.c",
@@ -25079,10 +25079,10 @@
    "c_file": "libavformat/qcp.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/qcp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-109: QCP demuxer (formats-raw/src/qcp.rs): 15 fixtures match ffprobe 9.1. Traps: a padding byte is consumed whenever avio_tell is odd before a chunk tag (even if the writer omitted it); data_size is unsigned so short chunks wrap through pkt_size = data_size - 1."
   },
   {
    "c_file": "libavformat/qoadec.c",
@@ -26375,10 +26375,10 @@
    "c_file": "libavformat/takdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/tak.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-109: TAK demuxer (formats-raw/src/tak.rs): 17 fixtures match ffprobe 9.1; TAK streaminfo parser and APE tag reader. Traps: STREAMINFO/LAST_FRAME are little-endian bit-packed (get_bits64 takes the low 32 first); CRC-24/IEEE seeded 0xCE04B7 fails only with AV_EF_EXPLODE; END has no CRC so trailing bytes become packets; sticky EOF wrapper needed. APE binary fields are consumed but not materialized as attachments (text tags exposed)."
   },
   {
    "c_file": "libavformat/tcp.c",

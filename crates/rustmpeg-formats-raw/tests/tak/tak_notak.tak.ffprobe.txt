@@ -1,0 +1,15 @@
+[stderr]
+[tak @ 00000145748b2940] Format tak detected only with low score of 1, misdetection possible!
+[tak @ 000001457496d540] invalid/unsupported bits per sample: 0
+[tak @ 00000145748b2940] Failed to open codec in avformat_find_stream_info
+[tak @ 000001457496d540] invalid/unsupported bits per sample: 0
+    Last message repeated 1 times
+[tak @ 00000145748b2940] Failed to open codec in avformat_find_stream_info
+[tak @ 00000145748b2940] Could not find codec parameters for stream 0 (Audio: tak, 0 channels): unspecified sample rate
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, tak, from 'tak_notak.tak':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Audio: tak, 0 channels
+[tak @ 000001457496dd80] invalid/unsupported bits per sample: 0
+Could not open codec for input stream 0
+[rc=1]

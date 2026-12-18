@@ -1,0 +1,4 @@
+[stderr]
+[qcp @ 000001f6e82b4d80] Unknown codec GUID 00000000000000000000000000000000 {00000000-0000-0000-0000-000000000000}.
+qcp_trunc_fmt.qcp: Invalid data found when processing input
+[rc=1]

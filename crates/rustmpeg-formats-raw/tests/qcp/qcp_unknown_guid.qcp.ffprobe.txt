@@ -1,0 +1,4 @@
+[stderr]
+[qcp @ 000002286bd72f00] Unknown codec GUID 000102030405060708090a0b0c0d0e0f {03020100-0504-0706-0809-0a0b0c0d0e0f}.
+qcp_unknown_guid.qcp: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+qcp_short_guid.qcp: Invalid data found when processing input
+[rc=1]

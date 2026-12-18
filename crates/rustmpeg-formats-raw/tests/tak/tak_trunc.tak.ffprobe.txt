@@ -1,0 +1,3 @@
+[stderr]
+tak_trunc.tak: Invalid data found when processing input
+[rc=1]

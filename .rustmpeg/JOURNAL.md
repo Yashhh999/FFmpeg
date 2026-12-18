@@ -3158,3 +3158,7 @@
 ## wave-108 - misc formats 21: ALP/SDNS/PMP (2026-12-18)
 - [DONE] alp.c (demux+mux), sdns.c, pmpdec.c -> formats-raw. 6 oracle tests; 39 fixtures vs ffprobe 9.1; ALP mux byte-identical.
 - Traps: ALP adpcm compare includes the NUL and header_size excludes the first 8 bytes; SDNS probe is unsigned while the demuxer casts to int; PMP read_header validates nothing.
+
+## wave-109 - misc formats 22: AMR/QCP/TAK (2026-12-18)
+- [DONE] amr.c (demux+mux), qcp.c, takdec.c -> formats-raw. 7 oracle tests; 45 fixtures vs ffprobe 9.1; AMR mux byte-identical.
+- Traps: avio_read_partial returns AVERROR_EOF while avio_read returns 0; TAK needs a sticky-EOF wrapper and its streaminfo is LE bit-packed with CRC-24 seeded 0xCE04B7; QCP swallows a byte on odd positions and wraps unsigned sizes.

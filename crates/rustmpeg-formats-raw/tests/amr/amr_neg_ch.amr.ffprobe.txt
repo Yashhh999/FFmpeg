@@ -1,0 +1,3 @@
+[stderr]
+amr_neg_ch.amr: Invalid data found when processing input
+[rc=1]

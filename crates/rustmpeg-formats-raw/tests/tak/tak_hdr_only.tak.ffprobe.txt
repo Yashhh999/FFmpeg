@@ -1,0 +1,13 @@
+[stderr]
+[tak @ 0000024335ecae80] invalid/unsupported bits per sample: 0
+[tak @ 0000024335e23e00] Failed to open codec in avformat_find_stream_info
+[tak @ 0000024335ecae80] invalid/unsupported bits per sample: 0
+[tak @ 0000024335e23e00] Failed to open codec in avformat_find_stream_info
+[tak @ 0000024335e23e00] Could not find codec parameters for stream 0 (Audio: tak, 0 channels): unspecified sample format
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, tak, from 'tak_hdr_only.tak':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Audio: tak, 0 channels
+[tak @ 0000024335ecb240] invalid/unsupported bits per sample: 0
+Could not open codec for input stream 0
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+tak_dup_streaminfo.tak: Invalid data found when processing input
+[rc=1]

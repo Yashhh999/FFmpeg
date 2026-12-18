@@ -1,0 +1,3 @@
+[stderr]
+qcp_empty.qcp: Invalid data found when processing input
+[rc=1]

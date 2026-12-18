@@ -1,0 +1,3 @@
+[stderr]
+tak_last_frame_bad_size.tak: Invalid data found when processing input
+[rc=1]
