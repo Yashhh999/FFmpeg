@@ -3113,3 +3113,7 @@
 ## wave-100 - misc formats 18: WVE/3DO STR/CDXL (2026-12-18)
 - [DONE] wvedec.c, 3dostr.c, cdxl.c -> formats-raw. 27 fixtures vs ffprobe 9.1 (3 tests); no muxers exist upstream for these.
 - Traps: 3DO chunk tag is SNDS and ctrl_size is unsigned; CDXL audio_size is uint16 (truncates) and its probe mixes endianness; WVE validates almost nothing beyond its probe.
+
+## wave-101 - audio codecs batch 9: PCM DVD-A/HCOM/RoQ DPCM (2026-12-18)
+- [DONE] pcm-dvda.c, hcom.c, roqaudioenc.c -> codecs-audio. 13 tests; PCM DVD-A 16024/16024 exact, HCOM exact both modes, RoQ encoder packets byte-identical.
+- Traps: DVD-A header_size is 3 + private length and group 2 precedes group 1; HCOM dict entries are unsigned; the RoQ chunk preamble IS the encoder packet header.

@@ -6188,10 +6188,10 @@
    "c_file": "libavcodec/hcom.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/hcom.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-101: HCOM decoder (hcom.rs): delta and non-delta coded dictionaries, 1600/1600 samples each exact. Trap: dict_entries is AV_RB16 stored in int (i16 would reject >= 32768); the bit walk always terminates."
   },
   {
    "c_file": "libavcodec/hdr_parser.c",
@@ -10247,10 +10247,10 @@
    "c_file": "libavcodec/pcm-dvda.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/pcm_dvda.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-101: PCM DVD-A decoder (pcm_dvda.rs): FATE pcm_dvda-96k24bit.aob - 16024/16024 samples, max error 0. Trap: header_size = 3 + private_header_length (not 2); group 2 stored before group 1; 24-bit samples left-justified in s32. Inherits upstream PATCHWELCOME for 20-bit groups and mixed group rates."
   },
   {
    "c_file": "libavcodec/pcm-dvdenc.c",
@@ -11858,10 +11858,10 @@
    "c_file": "libavcodec/roqaudioenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/roqaudioenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-101: RoQ DPCM encoder (roqaudioenc.rs): 4 vectors, every packet BYTE-IDENTICAL to ffmpeg 9.1, plus flush and short-last-frame padding tests. Trap: the container chunk preamble is the encoder's 8-byte packet header; the first packet holds the 8-frame pre-roll."
   },
   {
    "c_file": "libavcodec/roqvideo.c",
