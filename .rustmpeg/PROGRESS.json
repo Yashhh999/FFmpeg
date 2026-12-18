@@ -18275,10 +18275,10 @@
    "c_file": "libavfilter/vf_alphamerge.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters40.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-98: alphamerge (filters40.rs): no options; all 8 main formats + gray alpha; output alpha mode STRAIGHT. Trap: packed RGB writes at rgba_map[A], planar copies min(main_linesize, alpha_linesize) per row. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_amf_common.c",
@@ -18950,10 +18950,10 @@
    "c_file": "libavfilter/vf_displace.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters40.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-98: displace (filters40.rs): edge blank/smear/wrap/mirror; 27 8-bit formats, planar and packed. Blank values are {16,128,128,0} for non-RGB and 0 for RGB; mirror applies % on negatives before the >= h correction. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_dnn_classify.c",
@@ -19220,10 +19220,10 @@
    "c_file": "libavfilter/vf_framepack.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters40.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-98: framepack (filters40.rs): sbs/tab/frameseq/lines/columns. Traps: columns chroma length is ceil((out_w/2)>>hsub) with the averaged chroma written twice; frameseq doubles time_base.den/frame_rate.num; non-interleaved modes leave plane 3 untouched (upstream UB). 8-bit list. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_framerate.c",
@@ -19265,10 +19265,10 @@
    "c_file": "libavfilter/vf_freezeframes.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters40.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-98: freezeframes (filters40.rs): first/last/replace. Trap: source frames are NOT consumed while drop && !replace_frame - they queue on input 0 and drain after the replace frame or at EOF. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_frei0r.c",
@@ -20264,10 +20264,10 @@
    "c_file": "libavfilter/vf_removelogo.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters40.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-98: removelogo (filters40.rs): filename mask (binary PGM P5). The direct path blurs in place (blur_pixel reads already-modified pixels); fudge wraps in uint8 but max_mask_size is int. Oracle byte-exact (rect + disc masks, parse from file)."
   },
   {
    "c_file": "libavfilter/vf_repeatfields.c",

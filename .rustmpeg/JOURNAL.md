@@ -3097,3 +3097,7 @@
 - [DONE] imm6.c now fully covered; H.264 multi-slice streams pixel-exact (8-bit CABAC/CAVLC, High10, slice-max-size, 4 slices).
 - Root causes: neighbor_transform_size was only computed in the inter branch of fill_decode_caches (C computes it for every MB, desyncing CABAC context 399+n); pred8x8l DC_128 wrote 128 instead of 1<<(bd-1).
 - Remaining H.264 limits: mono/4:2:2/4:4:4, PAFF/MBAFF, FMO/ASO, data partitioning, SEI side data.
+
+## wave-98 - filter batch 40: alphamerge/displace/freezeframes/framepack/removelogo (2026-12-18)
+- [DONE] vf_alphamerge.c, vf_displace.c, vf_freezeframes.c, vf_framepack.c, vf_removelogo.c -> filters40.rs. 38 oracle tests byte-exact.
+- Traps: freezeframes queues source frames while dropping (not lockstep); framepack columns writes averaged chroma twice and frameseq doubles the time base; removelogo blurs in place; displace blank values depend on RGB vs YUV.
