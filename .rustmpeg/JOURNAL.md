@@ -2951,3 +2951,7 @@
 ## wave-84 - audio codecs batch 3: PAF/CIN/VMD audio (2026-12-18)
 - [DONE] pafaudio.c, dsicinaudio.c, vmdaudio.c -> codecs-audio. 7 tests, every packet byte-exact on FATE samples + a stereo KAT.
 - Traps: VMD chunk_size adds a boolean (channels, not 2*channels); DSICIN's first packet emits a seed sample plus size-2 deltas; PAF ignores trailing bytes but consumes the packet.
+
+## wave-85 - filter batch 29: field/separatefields/dblur/tile/lumakey (2026-12-18)
+- [DONE] vf_field.c, vf_separatefields.c, vf_dblur.c, vf_tile.c, vf_lumakey.c -> filters29.rs. 7 oracle tests byte-exact.
+- Traps: field/separatefields only move plane pointers and double linesizes; the angle is computed in double before narrowing; tile needs the draw matrix/range rules; lrintf keeps the low 32 bits.

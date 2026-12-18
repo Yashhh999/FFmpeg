@@ -18806,10 +18806,10 @@
    "c_file": "libavfilter/vf_dblur.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters29.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: dblur (filters29.rs): angle 0..360, radius 0..8192, planes; IIR recursion both branches; angle*M_PI/180 computed in double then narrowed; av_clip_uint8(lrintf) keeps the low 32 bits. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_dctdnoiz.c",
@@ -19130,10 +19130,10 @@
    "c_file": "libavfilter/vf_field.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters29.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: field (filters29.rs): type top/bottom; no pixel copy - moves plane pointers and doubles linesizes (data_offset/linesize modelled); output height (h+(type==top))/2 with a chroma bottom-field check. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_fieldhint.c",
@@ -19661,10 +19661,10 @@
    "c_file": "libavfilter/vf_lumakey.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters29.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: lumakey (filters29.rs): threshold/tolerance/softness with white/black/so derivation and the exact slice8 integer arithmetic. 8-bit only (slice16 skipped). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_lut.c",
@@ -20399,10 +20399,10 @@
    "c_file": "libavfilter/vf_separatefields.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters29.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: separatefields (filters29.rs): no options; even height checks INVALIDDATA; both fields emitted (bottom first for progressive flags), pts doubling and EOF flush. Pointer/linesize manipulation like C. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_setparams.c",
@@ -20660,10 +20660,10 @@
    "c_file": "libavfilter/vf_tile.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters29.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-85: tile (filters29.rs): layout WxH (av_parse_video_size grammar), nb_frames, margin/padding, color, overlap, init_padding; draw subset ff_draw_init2/color/fill_rectangle/copy_rectangle2 with SMPTE170M for YUV and JPEG default for RGB; multi-output buffering and EOF partial flush. 8-bit drawing. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_tiltandshift.c",
