@@ -1,0 +1,3 @@
+[stderr]
+xa_ch0.xa: Invalid data found when processing input
+[rc=1]

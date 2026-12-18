@@ -23099,10 +23099,10 @@
    "c_file": "libavformat/g723_1.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "Raw demuxer (frame size from byte&3: {24,20,4,1}) not yet ported; decoder g723_1dec.c is DONE."
+   "rust_module": "rustmpeg-formats-raw/src/g723_1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-88: G.723.1 demuxer (formats-raw/src/g723_1.rs): probe is absent (probe returns 0); sets pkt->pos before av_new_packet, which resets pos to -1 (ffprobe prints N/A). 8 fixtures incl. a real encoder stream, all matching ffprobe 9.1."
   },
   {
    "c_file": "libavformat/g726.c",
@@ -24656,10 +24656,10 @@
    "c_file": "libavformat/nistspheredec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/nistsphere.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-88: NIST Sphere demuxer (formats-raw/src/nistsphere.rs): header-size validation rejects avio_tell >= header_size even on end_head; avpriv_set_pts_info(1,0) ignored (1/90000 kept); sticky avio_feof processes one extra empty line; metadata on the demuxer struct. 28 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/nspdec.c",
@@ -27266,10 +27266,10 @@
    "c_file": "libavformat/xa.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/xa.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-88: XA demuxer (formats-raw/src/xa.rs): signed rate converted to unsigned for the time base, bit rate clipped to [0,INT_MAX], sent_bytes counted by the full block for a short final packet (CORRUPT from av_get_packet, cleared by ff_pcm_read_packet). 15 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/xmd.c",

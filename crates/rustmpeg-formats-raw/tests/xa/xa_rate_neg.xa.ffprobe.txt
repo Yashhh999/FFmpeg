@@ -1,0 +1,15 @@
+[stderr]
+st:0 has too large timebase, reducing
+[adpcm_ea_maxis_xa @ 00000165593a6ec0] Invalid sample rate: -22050
+[xa @ 0000016559305b40] Failed to open codec in avformat_find_stream_info
+[adpcm_ea_maxis_xa @ 00000165593a6ec0] Invalid sample rate: -22050
+    Last message repeated 1 times
+[xa @ 0000016559305b40] Failed to open codec in avformat_find_stream_info
+[xa @ 0000016559305b40] Could not find codec parameters for stream 0 (Audio: adpcm_ea_maxis_xa, -22050 Hz, 0 channels): unspecified number of channels
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, xa, from 'xa_rate_neg.xa':
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Audio: adpcm_ea_maxis_xa, -22050 Hz, 1 channels
+[adpcm_ea_maxis_xa @ 00000165593a7280] Invalid sample rate: -22050
+Could not open codec for input stream 0
+[rc=1]

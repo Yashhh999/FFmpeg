@@ -1,0 +1,3 @@
+[stderr]
+nist_nbytes_big.sph: Invalid data found when processing input
+[rc=1]

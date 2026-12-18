@@ -1,0 +1,5 @@
+[stderr]
+[nistsphere @ 000002a8718f5cc0] Failed to parse '' as metadata
+    Last message repeated 2 times
+nist_no_end.sph: Invalid data found when processing input
+[rc=1]

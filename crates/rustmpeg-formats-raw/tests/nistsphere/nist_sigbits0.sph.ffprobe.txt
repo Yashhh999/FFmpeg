@@ -1,0 +1,3 @@
+[stderr]
+nist_sigbits0.sph: Invalid data found when processing input
+[rc=1]

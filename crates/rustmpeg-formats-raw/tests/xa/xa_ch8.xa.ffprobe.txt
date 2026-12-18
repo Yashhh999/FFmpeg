@@ -1,0 +1,15 @@
+[stderr]
+[adpcm_ea_maxis_xa @ 0000018fe812bd80] Invalid number of channels
+[xa @ 0000018fe80755c0] Failed to open codec in avformat_find_stream_info
+[adpcm_ea_maxis_xa @ 0000018fe812bd80] Decoder requires channel layout to be set
+    Last message repeated 1 times
+[xa @ 0000018fe80755c0] Failed to open codec in avformat_find_stream_info
+[xa @ 0000018fe80755c0] Estimating duration from bitrate, this may be inaccurate
+[xa @ 0000018fe80755c0] Could not find codec parameters for stream 0 (Audio: adpcm_ea_maxis_xa, 48000 Hz, 0 channels, 1645 kb/s): unspecified number of channels
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, xa, from 'xa_ch8.xa':
+  Duration: 00:00:00.00, start: 0.000000, bitrate: 1975 kb/s
+  Stream #0:0: Audio: adpcm_ea_maxis_xa, 48000 Hz, 8 channels, 1645 kb/s
+[adpcm_ea_maxis_xa @ 0000018fe812c140] Invalid number of channels
+Could not open codec for input stream 0
+[rc=1]

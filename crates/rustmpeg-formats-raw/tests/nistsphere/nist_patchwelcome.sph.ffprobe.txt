@@ -1,0 +1,5 @@
+[stderr]
+[nistsphere @ 0000021077ec5240] sample byte format 10x is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[nistsphere @ 0000021077ec5240] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+nist_patchwelcome.sph: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

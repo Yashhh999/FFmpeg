@@ -1,0 +1,3 @@
+[stderr]
+nist_hsize_exact.sph: Invalid data found when processing input
+[rc=1]

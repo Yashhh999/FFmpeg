@@ -1,0 +1,3 @@
+[stderr]
+nist_hsize_small.sph: Invalid data found when processing input
+[rc=1]

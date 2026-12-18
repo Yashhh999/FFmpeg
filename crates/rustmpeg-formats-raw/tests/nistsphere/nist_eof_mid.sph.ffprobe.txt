@@ -1,0 +1,4 @@
+[stderr]
+[nistsphere @ 000001d0f28a4940] Failed to parse '' as metadata
+nist_eof_mid.sph: End of file
+[rc=1]

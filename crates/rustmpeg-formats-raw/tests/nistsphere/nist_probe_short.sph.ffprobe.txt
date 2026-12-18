@@ -1,0 +1,3 @@
+[stderr]
+nist_probe_short.sph: Invalid data found when processing input
+[rc=1]

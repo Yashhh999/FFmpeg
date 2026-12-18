@@ -2988,3 +2988,7 @@
 ## wave-88 - pixfmt descriptor table audit (2026-12-18)
 - Fixed the only real mismatches in rustmpeg-util pixfmt.rs: missing opencl (179, HWACCEL) and rgbf16le flags (RGB|FLOAT = 544). The earlier RGB0/RGB444 claim was wrong (release/9.1 has RGB0=119, RGB444LE=52).
 - New oracle_pixfmt test: 270-row upstream fixture round-trips name<->id, flags and exported constants. Limit: comma-separated aliases are not matched by av_pix_fmt_from_name.
+
+## wave-88 - misc formats 11: G.723.1/XA/NIST Sphere (2026-12-18)
+- [DONE] g723_1.c, xa.c, nistspheredec.c -> formats-raw. 51 fixtures vs ffprobe 9.1 (7 tests).
+- Traps: G.723.1 packet pos resets to -1; NIST rejects avio_tell >= header_size even on end_head and sticky EOF processes an extra empty line; XA counts full blocks for short packets and clips the bit rate.

@@ -1,0 +1,15 @@
+[stderr]
+Ignoring attempt to set invalid timebase 1/0 for st:0
+[pcm_s16le @ 000001d33cb2cb80] Invalid sample rate: 0
+[nistsphere @ 000001d33ca73d00] Failed to open codec in avformat_find_stream_info
+[pcm_s16le @ 000001d33cb2cb80] Invalid sample rate: 0
+    Last message repeated 1 times
+[nistsphere @ 000001d33ca73d00] Failed to open codec in avformat_find_stream_info
+[nistsphere @ 000001d33ca73d00] Could not find codec parameters for stream 0 (Audio: pcm_s16le, 0 channels): unspecified sample rate
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, nistsphere, from 'nist_rate0.sph':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Audio: pcm_s16le, 1 channels
+[pcm_s16le @ 000001d33cb31180] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]
