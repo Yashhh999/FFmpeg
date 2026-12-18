@@ -1,0 +1,2 @@
+intro8k: FATE sample INTRO8K-partial.TGV, 320x240 pal8, prefix 6/48 frames (6 packets), ref 466944 bytes raw / 527 zlib; oracle ffmpeg 9.1 -cpuflags 0
+intel_s: FATE sample INTEL_S.TGV, 320x200 pal8, prefix 6/38 frames (6 packets), ref 390144 bytes raw / 188483 zlib; oracle ffmpeg 9.1 -cpuflags 0

@@ -4865,10 +4865,10 @@
    "c_file": "libavcodec/eacmv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/eacmv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: FATE sample decoded against ffmpeg 9.1 -cpuflags 0, embedded prefix byte-exact per plane (full samples not embedded for size). No unsafe/todo. EACMV (eacmv.rs): TITLE.CMV 200x200 pal8, 20-frame prefix of 194."
   },
   {
    "c_file": "libavcodec/eaidct.c",
@@ -4892,19 +4892,19 @@
    "c_file": "libavcodec/eatgq.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/eatgq.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: FATE sample decoded against ffmpeg 9.1 -cpuflags 0, embedded prefix byte-exact per plane (full samples not embedded for size). No unsafe/todo. EA TGQ (eatgq.rs + eaidct): yuv420p, 24-frame prefix of 278. Traps: LE bit reader; the EA IDCT is NOT the JPEG/simple IDCT (own constants, transposed column pass, block[0] += 4); ff_inv_aanscales uint16 quant; get_byteu/skipu in the header vs checked get_byte/skip in macroblocks."
   },
   {
    "c_file": "libavcodec/eatgv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/eatgv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: FATE sample decoded against ffmpeg 9.1 -cpuflags 0, embedded prefix byte-exact per plane (full samples not embedded for size). No unsafe/todo. EA TGV (eatgv.rs): pal8, 6-frame prefixes. Trap: BITSTREAM_READER_LE; GetByteContext overread-to-zero and av_memcpy_backptr with by-design negative counters."
   },
   {
    "c_file": "libavcodec/eatqi.c",
@@ -13064,10 +13064,10 @@
    "c_file": "libavcodec/truemotion2rt.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/truemotion2rt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: FATE sample decoded against ffmpeg 9.1 -cpuflags 0, embedded prefix byte-exact per plane (full samples not embedded for size). No unsafe/todo. TrueMotion 2.0 RT (truemotion2rt.rs): yuv410p, single-frame samples fully covered."
   },
   {
    "c_file": "libavcodec/truespeech.c",

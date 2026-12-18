@@ -167,6 +167,10 @@ pub mod gdv;
 pub mod idcin;
 pub mod cscd;
 pub mod paf;
+pub mod eacmv;
+pub mod truemotion2rt;
+pub mod eatgv;
+pub mod eatgq;
 
 pub use aliaspix::AliasPixDecoder;
 pub use ansi::AnsiDecoder;
@@ -314,3 +318,7 @@ pub use gdv::GdvDecoder;
 pub use idcin::IdcinDecoder;
 pub use cscd::CscdDecoder;
 pub use paf::PafVideoDecoder;
+pub use eacmv::CmvDecoder;
+pub use truemotion2rt::TrueMotion2RtDecoder;
+pub use eatgv::TgvDecoder;
+pub use eatgq::TgqDecoder;

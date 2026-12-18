@@ -1,0 +1,1 @@
+v27: FATE sample v27.tgq, 208x112 yuv420p, prefix 24/278 frames (24 packets), ref 838656 bytes raw / 48177 zlib; oracle ffmpeg 9.1 -cpuflags 0

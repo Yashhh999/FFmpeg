@@ -1,0 +1,2 @@
+tr20_low: FATE sample tr20_low.avi, 208x232 yuv410p, prefix 1/1 frames (1 packets), ref 54288 bytes raw / 28414 zlib; oracle ffmpeg 9.1 -cpuflags 0
+tr20_mid: FATE sample tr20_mid.avi, 208x196 yuv410p, prefix 1/1 frames (1 packets), ref 45864 bytes raw / 24492 zlib; oracle ffmpeg 9.1 -cpuflags 0

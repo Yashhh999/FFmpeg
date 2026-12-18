@@ -3012,3 +3012,7 @@
 ## wave-90 - filter batch 34: blockdetect/blurdetect/scdet/readvitc/photosensitivity (2026-12-18)
 - [DONE] vf_blockdetect.c, vf_blurdetect.c, vf_scdet.c, vf_readvitc.c, vf_photosensitivity.c -> filters34.rs. 51 oracle tests exact.
 - Traps: blockdetect keeps its gradient buffer across frames; blurdetect mixes float/double accumulators; readvitc thresholds are truncated double*255; photosensitivity ring modulus is the frames option.
+
+## wave-91 - video codecs batch 4: EACMV/TrueMotion2RT/EATGV/EATGQ (2026-12-18)
+- [DONE] eacmv.c, truemotion2rt.c, eatgv.c, eatgq.c (+eaidct) -> codecs-video. 5 oracle tests; embedded prefixes pixel-exact.
+- Traps: EATGV/EATGQ are LE bitstream readers; the EA IDCT has its own constants and a transposed column pass with block[0] += 4; EATGQ mixes unchecked header accessors with checked block reads.

@@ -1,0 +1,1 @@
+title: FATE sample TITLE.CMV, 200x200 pal8, prefix 20/194 frames (20 packets), ref 820480 bytes raw / 218586 zlib; oracle ffmpeg 9.1 -cpuflags 0
