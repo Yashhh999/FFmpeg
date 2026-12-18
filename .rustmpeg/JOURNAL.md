@@ -3088,3 +3088,7 @@
 ## wave-96 - filter batch 38: hqx/fspp/idet/pullup/palettegen (2026-12-18)
 - [DONE] vf_hqx.c, vf_fspp.c, vf_idet.c, vf_pullup.c, vf_palettegen.c -> filters38.rs. 25 oracle tests byte-exact.
 - Traps: hqx pattern bits are compressed (DROP4) and quadrant bases are uint32; FIX truncates rather than rounds; pullup get_frame must advance first inside the loop; palettegen qsort comparator yields ascending order and the transparency slot is pal[-1].
+
+## wave-97 - filter batch 39: hsvkey/hsvhold/vaguedenoiser/deshake/ciescope (2026-12-18)
+- [DONE] vf_hsvkey.c, vf_vaguedenoiser.c, vf_deshake.c (+transform.c), vf_ciescope.c -> filters39.rs. 26 oracle tests byte-exact.
+- Traps: hsvkey hue is recomputed in double then narrowed and blend compares > FLT_MIN; deshake's transform is stateful with integer division for center_x but width/2.0 for the pivot; ciescope's tongue outline leaves alpha 0 so the background overwrites it.

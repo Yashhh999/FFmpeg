@@ -18563,10 +18563,10 @@
    "c_file": "libavfilter/vf_ciescope.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters39.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-97: ciescope (filters39.rs): system presets, cie xyy/ucs/luv, gamuts flags, size/intensity/contrast/corrgamma/showwhite/gamma/fill. Traps: the tongue outline leaves alpha 0 so the background is copied over it; background drawn once and cached. Outputs RGBA64. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_codecview.c",
@@ -18914,10 +18914,10 @@
    "c_file": "libavfilter/vf_deshake.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters39.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-97: deshake (filters39.rs + transform.c): x/y/w/h/rx/ry/edge/block size/contrast/search/filename/opencl. Traps: av_clipf on doubles, integer division for center_x but width/2.0 for the pivot, block_angle center (0,0), persistent mv; per-frame transform is stateful (avg smoothing, last accumulation, 0.9 shrink, persistent clamped rect) with ref = previous input. 8-bit. Oracle byte-exact incl. the motion log."
   },
   {
    "c_file": "libavfilter/vf_deshake_opencl.c",
@@ -19427,10 +19427,10 @@
    "c_file": "libavfilter/vf_hsvkey.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters39.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-97: hsvkey/hsvhold (filters39.rs): hue -360..360, sat/val -1..1, similarity, blend. Traps: hue is recomputed per frame in double then narrowed; atan2f(uf,vf)+M_PI is a double add narrowed to float; blend compares > FLT_MIN; negative sat/val switch magnitude. 8-bit paths. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_hue.c",
@@ -20840,10 +20840,10 @@
    "c_file": "libavfilter/vf_vaguedenoiser.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters39.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-97: vaguedenoiser (filters39.rs): threshold/method hard/soft/garrote/nsteps/percent/planes/type universal|bayes. Frames smaller than 2x2 give a negative derived step count (C loops forever) - treated as zero steps. 8-bit paths. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_varblur.c",
