@@ -3974,10 +3974,10 @@
    "c_file": "libavcodec/cyuv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cyuv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-82: CYUV + AURA decoders (cyuv.rs): FATE cyuv.avi - embedded prefix byte-exact (full 150 frames exact in dev), AURA 4-frame prefix exact (150 in dev). Traps: the raw-UYVY branch resets stream_ptr to 0 (table area included) and writes bottom-up; AURA is the same function with shifted table pointers."
   },
   {
    "c_file": "libavcodec/d3d11va.c",
@@ -5441,10 +5441,10 @@
    "c_file": "libavcodec/frwu.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/frwu.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-82: FRWU decoder (frwu.rs): FATE frwu.avi prefix exact (10/10 in dev). change_field_order with odd height skips out-of-frame rows (C UB)."
   },
   {
    "c_file": "libavcodec/ftr.c",
@@ -12974,10 +12974,10 @@
    "c_file": "libavcodec/tiertexseqv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/tiertexseqv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-82: Tiertex SEQ video decoder (tiertexseqv.rs): FATE Gameover.seq 8-frame prefix exact (21/21 in dev) incl. PAL8 palette; LE bitstream reader, persistent frame+palette across packets, native-endian u32 palette. Empty packet rejected (C reads buf[0])."
   },
   {
    "c_file": "libavcodec/tiff.c",
@@ -13622,10 +13622,10 @@
    "c_file": "libavcodec/vcr1.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vcr1.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-82: VCR1 decoder (vcr1.rs): FATE VCR1test.avi 10-frame prefix exact (128/128 in dev); dimensions 8/4-aligned, short packets EINVAL like C, the up-front size check bounds all indexing."
   },
   {
    "c_file": "libavcodec/vdpau.c",

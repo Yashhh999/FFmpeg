@@ -1,0 +1,13 @@
+sample: tiertex.seq
+codec: tiertexseqvideo
+width: 256
+height: 128
+pix_fmt: pal8
+frames_total: 21
+frames_embedded: 8
+packet_count_total: 21
+packet_size_first: 10966
+ref_bytes_per_frame: 33792
+ref_layout: rawvideo planes tightly packed (pal8: index plane then 1024-byte palette)
+ref_compression: zlib
+packets_note: extracted from ffprobe -show_packets -show_data (SEQ demuxer output)

@@ -1,0 +1,12 @@
+sample: vcr1.avi
+codec: vcr1
+width: 176
+height: 144
+pix_fmt: yuv410p
+frames_total: 128
+frames_embedded: 10
+packet_count_total: 128
+packet_size_first: 16016
+ref_bytes_per_frame: 28512
+ref_layout: rawvideo planes tightly packed (pal8: index plane then 1024-byte palette)
+ref_compression: zlib

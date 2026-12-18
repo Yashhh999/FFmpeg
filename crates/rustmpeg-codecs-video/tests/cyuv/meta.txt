@@ -1,0 +1,12 @@
+sample: cyuv.avi
+codec: cyuv
+width: 176
+height: 144
+pix_fmt: yuv411p
+frames_total: 150
+frames_embedded: 10
+packet_count_total: 150
+packet_size_first: 19056
+ref_bytes_per_frame: 38016
+ref_layout: rawvideo planes tightly packed (pal8: index plane then 1024-byte palette)
+ref_compression: zlib

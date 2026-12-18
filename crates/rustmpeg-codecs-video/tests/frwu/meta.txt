@@ -1,0 +1,12 @@
+sample: frwu.avi
+codec: frwu
+width: 320
+height: 240
+pix_fmt: uyvy422
+frames_total: 10
+frames_embedded: 4
+packet_count_total: 10
+packet_size_first: 153620
+ref_bytes_per_frame: 153600
+ref_layout: rawvideo planes tightly packed (pal8: index plane then 1024-byte palette)
+ref_compression: zlib

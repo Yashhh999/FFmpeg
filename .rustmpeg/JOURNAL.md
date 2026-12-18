@@ -2927,3 +2927,7 @@
 ## wave-81 - audio codecs batch 2: OSQ/RALF/SC-4 (2026-12-18)
 - [DONE] osq.c, ralf.c, misc4.c -> codecs-audio. 6 oracle tests, all sample-exact (max error 0) on FATE/archive samples.
 - Traps: OSQ history registers are fixed buffer offsets and it is a LE bitstream; RALF pairs 8192-byte packets with the next packet; misc4's truncated tail is uninitialized in C (zero-filled here, prefix compared).
+
+## wave-82 - video codecs batch 2: CYUV/AURA, FRWU, VCR1, Tiertex SEQ (2026-12-18)
+- [DONE] cyuv.c, frwu.c, vcr1.c, tiertexseqv.c -> codecs-video. 16 oracle tests; prefixes byte-exact, full samples exact in dev.
+- Traps: CYUV raw branch resets stream_ptr and writes bottom-up; AURA shifts table pointers; Tiertex is an LE bitstream with persistent frame/palette; VCR1's size check bounds all indexing.
