@@ -8951,10 +8951,10 @@
    "c_file": "libavcodec/mjpegbdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mjpegb.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-124: MJPEG-B decoder (mjpegb.rs + simple IDCT): 10/10 frames pixel-exact vs ffmpeg 9.1 with -idct simple. Traps: scan data is stored UNESCAPED; block placement uses each component's own h_count/v_count, not h_max; restart intervals are not parsed (upstream does not either). A resource cap and AC iteration guard are documented deviations for malformed input."
   },
   {
    "c_file": "libavcodec/mjpegdec.c",
@@ -13901,55 +13901,55 @@
    "c_file": "libavcodec/vp5.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vp5.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-124: VP5/VP6/VP6F decoder (codecs-video vp5.rs, vp6.rs + shared vp56.rs/vp56data.rs and their data tables): pixel-exact on every frame - VP5 247/247, VP6 32x32 151 and 32x64 151, VP6F (FLV) 174, EA VP6 48 and g36 133 (117 Huffman-coded). Traps: VP5 AND VP6 use the flipped bottom-up layout (flip = -1; only VP6F/VP6A are unflipped); RSHIFT for the 4MV chroma average is a rounding shift; interlaced luma passes use the pre-doubling ref_stride while the IDCT uses the doubled one; VP6 AC VLC symbols are val+16 (EOB 4096) so i += code >> 4 advances run+1; deblock filtering only mutates the edge-emulation window (the x86-only bounding extension is omitted). Limit: VP6A alpha decode not delivered."
   },
   {
    "c_file": "libavcodec/vp56.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vp56.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-124: VP5/VP6/VP6F decoder (codecs-video vp5.rs, vp6.rs + shared vp56.rs/vp56data.rs and their data tables): pixel-exact on every frame - VP5 247/247, VP6 32x32 151 and 32x64 151, VP6F (FLV) 174, EA VP6 48 and g36 133 (117 Huffman-coded). Traps: VP5 AND VP6 use the flipped bottom-up layout (flip = -1; only VP6F/VP6A are unflipped); RSHIFT for the 4MV chroma average is a rounding shift; interlaced luma passes use the pre-doubling ref_stride while the IDCT uses the doubled one; VP6 AC VLC symbols are val+16 (EOB 4096) so i += code >> 4 advances run+1; deblock filtering only mutates the edge-emulation window (the x86-only bounding extension is omitted). Limit: VP6A alpha decode not delivered."
   },
   {
    "c_file": "libavcodec/vp56data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vp56data.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-124: VP5/VP6/VP6F decoder (codecs-video vp5.rs, vp6.rs + shared vp56.rs/vp56data.rs and their data tables): pixel-exact on every frame - VP5 247/247, VP6 32x32 151 and 32x64 151, VP6F (FLV) 174, EA VP6 48 and g36 133 (117 Huffman-coded). Traps: VP5 AND VP6 use the flipped bottom-up layout (flip = -1; only VP6F/VP6A are unflipped); RSHIFT for the 4MV chroma average is a rounding shift; interlaced luma passes use the pre-doubling ref_stride while the IDCT uses the doubled one; VP6 AC VLC symbols are val+16 (EOB 4096) so i += code >> 4 advances run+1; deblock filtering only mutates the edge-emulation window (the x86-only bounding extension is omitted). Limit: VP6A alpha decode not delivered."
   },
   {
    "c_file": "libavcodec/vp5dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vp5.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-124: VP5/VP6/VP6F decoder (codecs-video vp5.rs, vp6.rs + shared vp56.rs/vp56data.rs and their data tables): pixel-exact on every frame - VP5 247/247, VP6 32x32 151 and 32x64 151, VP6F (FLV) 174, EA VP6 48 and g36 133 (117 Huffman-coded). Traps: VP5 AND VP6 use the flipped bottom-up layout (flip = -1; only VP6F/VP6A are unflipped); RSHIFT for the 4MV chroma average is a rounding shift; interlaced luma passes use the pre-doubling ref_stride while the IDCT uses the doubled one; VP6 AC VLC symbols are val+16 (EOB 4096) so i += code >> 4 advances run+1; deblock filtering only mutates the edge-emulation window (the x86-only bounding extension is omitted). Limit: VP6A alpha decode not delivered."
   },
   {
    "c_file": "libavcodec/vp6.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vp6.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-124: VP5/VP6/VP6F decoder (codecs-video vp5.rs, vp6.rs + shared vp56.rs/vp56data.rs and their data tables): pixel-exact on every frame - VP5 247/247, VP6 32x32 151 and 32x64 151, VP6F (FLV) 174, EA VP6 48 and g36 133 (117 Huffman-coded). Traps: VP5 AND VP6 use the flipped bottom-up layout (flip = -1; only VP6F/VP6A are unflipped); RSHIFT for the 4MV chroma average is a rounding shift; interlaced luma passes use the pre-doubling ref_stride while the IDCT uses the doubled one; VP6 AC VLC symbols are val+16 (EOB 4096) so i += code >> 4 advances run+1; deblock filtering only mutates the edge-emulation window (the x86-only bounding extension is omitted). Limit: VP6A alpha decode not delivered."
   },
   {
    "c_file": "libavcodec/vp6dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vp6.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-124: VP5/VP6/VP6F decoder (codecs-video vp5.rs, vp6.rs + shared vp56.rs/vp56data.rs and their data tables): pixel-exact on every frame - VP5 247/247, VP6 32x32 151 and 32x64 151, VP6F (FLV) 174, EA VP6 48 and g36 133 (117 Huffman-coded). Traps: VP5 AND VP6 use the flipped bottom-up layout (flip = -1; only VP6F/VP6A are unflipped); RSHIFT for the 4MV chroma average is a rounding shift; interlaced luma passes use the pre-doubling ref_stride while the IDCT uses the doubled one; VP6 AC VLC symbols are val+16 (EOB 4096) so i += code >> 4 advances run+1; deblock filtering only mutates the edge-emulation window (the x86-only bounding extension is omitted). Limit: VP6A alpha decode not delivered."
   },
   {
    "c_file": "libavcodec/vp8.c",
@@ -14117,10 +14117,10 @@
    "c_file": "libavcodec/vpx_rac.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/vp56.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-124: VP5/VP6/VP6F decoder (codecs-video vp5.rs, vp6.rs + shared vp56.rs/vp56data.rs and their data tables): pixel-exact on every frame - VP5 247/247, VP6 32x32 151 and 32x64 151, VP6F (FLV) 174, EA VP6 48 and g36 133 (117 Huffman-coded). Traps: VP5 AND VP6 use the flipped bottom-up layout (flip = -1; only VP6F/VP6A are unflipped); RSHIFT for the 4MV chroma average is a rounding shift; interlaced luma passes use the pre-doubling ref_stride while the IDCT uses the doubled one; VP6 AC VLC symbols are val+16 (EOB 4096) so i += code >> 4 advances run+1; deblock filtering only mutates the edge-emulation window (the x86-only bounding extension is omitted). Limit: VP6A alpha decode not delivered."
   },
   {
    "c_file": "libavcodec/vqavideo.c",

@@ -374,4 +374,17 @@ pub mod mv30;
 pub use mv30::Mv30Decoder;
 
 pub mod sheer;
+pub mod mjpegb;
+pub use mjpegb::MjpegBDecoder;
+
+pub mod vp3dsp;
+pub mod vp56;
+pub mod vp56data;
+pub mod vp5;
+pub mod vp5data;
+pub mod vp6;
+pub mod vp6data;
+pub use vp5::Vp5Decoder;
+pub use vp6::Vp6Decoder;
+
 pub use sheer::SheerVideoDecoder;

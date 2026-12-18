@@ -3249,3 +3249,8 @@
 ## wave-123 - misc formats 26: CDG/aptX(+HD)/SDR2 (2026-12-19)
 - [DONE] cdg.c, aptxdec.c, sdr2.c -> formats-raw. 24 fixtures vs ffprobe 9.1 (5 tests); aptX remuxes byte-identical.
 - Traps: CDG assigns the key flag (clearing CORRUPT on a short first packet); stream time base must be initialised to 1/90000 explicitly; SDR2 has no EOF check (INVALIDDATA at EOF) and reads fps/dims at 20/24/28.
+
+## wave-124 - video codecs batch 11: VP5/VP6/VP6F + MJPEG-B (2026-12-19)
+- [DONE] vp5.c, vp56.c, vp56data.c, vpx_rac.c, vp5dsp.c, vp6.c, vp6dsp.c, mjpegbdec.c -> codecs-video. 13 oracle tests; EVERY frame pixel-exact (VP5 247, VP6 302, VP6F 174, EA VP6 181, MJPEG-B 10).
+- Traps: VP5/VP6 are flipped bottom-up (flip = -1); RSHIFT rounds; interlaced luma uses the pre-doubling stride; VP6 VLC symbols are val+16; MJPEG-B scan data is unescaped and uses per-component block placement.
+- Limit: VP6A alpha decode not delivered.

@@ -1,0 +1,1 @@
+512x304 chroma=(2, 2) extradata= frames=247
