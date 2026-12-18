@@ -1,0 +1,15 @@
+[stderr]
+Ignoring attempt to set invalid timebase 1/0 for st:0
+[adpcm_psx @ 0000017cf48f5000] Invalid sample rate: 0
+[svs @ 0000017cf4843b80] Failed to open codec in avformat_find_stream_info
+[adpcm_psx @ 0000017cf48f5000] Invalid sample rate: 0
+    Last message repeated 1 times
+[svs @ 0000017cf4843b80] Failed to open codec in avformat_find_stream_info
+[svs @ 0000017cf4843b80] Could not find codec parameters for stream 0 (Audio: adpcm_psx, 0 channels): unspecified sample rate
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, svs, from 'svs_pitch_zero.svs':
+  Duration: 00:00:00.00, start: 0.000000, bitrate: 1131 kb/s
+  Stream #0:0: Audio: adpcm_psx, stereo
+[adpcm_psx @ 0000017cf48f53c0] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+nsp_short_hedr.nsp: Invalid data found when processing input
+[rc=1]

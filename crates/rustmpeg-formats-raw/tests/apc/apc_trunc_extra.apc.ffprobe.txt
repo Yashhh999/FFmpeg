@@ -1,0 +1,4 @@
+[stderr]
+[apc @ 0000015aa3f72b80] Failed to read extradata of size 8
+apc_trunc_extra.apc: Invalid data found when processing input
+[rc=1]

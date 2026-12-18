@@ -21911,10 +21911,10 @@
    "c_file": "libavformat/apc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/apc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-103: APC (CRYO) demuxer (formats-raw/src/apc.rs): adpcm_ima_apc, block_align 1, bits 4, bit_rate 4*ch*rate, 8-byte extradata. Trap: ff_get_extradata short read is INVALIDDATA (ffio_read_size), not EIO; CORRUPT kept on a short tail; no pts info set (stays 0/1). 5 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/ape.c",
@@ -24665,10 +24665,10 @@
    "c_file": "libavformat/nspdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/nsp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-103: NSP (CSL) demuxer (formats-raw/src/nsp.rs): SDAB/SD_A channel counts, block_align 2*ch, NOTE chunk consumed. Traps: the probe compares DS16 at offset 4 (the IFF size slot) so a compliant FORM file probes 0; chunk tags are BE but sizes LE; chunk data is NOT skipped (audio follows the 8-byte header); avio_get_str stops at NUL then skips size&1; time base 0/1 makes seek always target 0. 7 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/nsvdec.c",
@@ -26339,10 +26339,10 @@
    "c_file": "libavformat/svs.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/svs.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-103: SVS (Square) demuxer (formats-raw/src/svs.rs): pitch->rate via AV_ROUND_INF (3763 -> 44098); duration from the PSX/DTK branch av_get_audio_frame_duration2 (frame_bytes/(16*ch)*28); pitch 0 leaves time base 0/1 but still computes duration; CORRUPT cleared on a short tail. 5 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/swf.c",

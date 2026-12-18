@@ -3129,3 +3129,7 @@
 ## wave-103 - image codecs batch 11: IMM4/IMM5/MidiVid/Cintel RAW (2026-12-18)
 - [DONE] imm4.c, imm5.c, midivid.c, cri.c -> codecs-image. 14 oracle tests; all fixtures pixel-exact.
 - Traps: IMM4 byte-swaps the packet then reads BE; IMM5's SPS/PPS sit at fixed offsets before the payload; MidiVid's skip mask is LSB-first but consumed bottom-up; CRI is an LE bitstream.
+
+## wave-103 - misc formats 19: APC/NSP/SVS (2026-12-18)
+- [DONE] apc.c, nspdec.c, svs.c -> formats-raw. 17 fixtures vs ffprobe 9.1 (4 tests); no muxers exist upstream for these.
+- Traps: NSP probe reads DS16 at the IFF size slot and its chunk tags are BE with LE sizes while audio starts right after the header; SVS uses AV_ROUND_INF for pitch->rate; APC keeps CORRUPT on a short tail.

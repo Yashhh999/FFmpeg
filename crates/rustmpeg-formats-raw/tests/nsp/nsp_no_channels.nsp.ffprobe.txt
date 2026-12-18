@@ -1,0 +1,13 @@
+[stderr]
+[pcm_s16le @ 0000020d82098200] Invalid sample rate: 0
+[nsp @ 0000020d81ff2a80] Failed to open codec in avformat_find_stream_info
+[pcm_s16le @ 0000020d82098200] Invalid sample rate: 0
+[nsp @ 0000020d81ff2a80] Failed to open codec in avformat_find_stream_info
+[nsp @ 0000020d81ff2a80] Could not find codec parameters for stream 0 (Audio: pcm_s16le, 0 channels): unspecified sample format
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, nsp, from 'nsp_no_channels.nsp':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Audio: pcm_s16le, 0 channels
+[pcm_s16le @ 0000020d820985c0] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]
