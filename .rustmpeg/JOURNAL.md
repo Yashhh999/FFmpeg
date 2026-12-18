@@ -2971,3 +2971,7 @@
 ## wave-86 - filter batch 30: fieldorder/framestep/lagfun/maskfun/removegrain (2026-12-18)
 - [DONE] 5 filters -> filters30.rs. 9 oracle tests (85 cases) byte-exact.
 - Traps: framestep keeps indices 0,2,4 (counter checked before forwarding); fieldorder iterates every plane and the bff in-place pass aliases; maskfun default sum=10 yields the pre-filled frame; removegrain skip flags are global across planes.
+
+## wave-87 - misc formats 10: MGSTS/MUSX/TXD/MTAF (2026-12-18)
+- [DONE] mgsts.c, musx.c, txd.c, mtaf.c -> formats-raw. 41 crafted fixtures vs ffprobe 9.1 (8 tests).
+- Traps: MGSTS reads its codec tag BE against an LE table (case-insensitive fallback is byte-order sensitive); MUSX probe is RB32 vs MKBETAG but the version is LE; TXD relies on switch fallthrough; MTAF block_align = 0x110*channels/2.

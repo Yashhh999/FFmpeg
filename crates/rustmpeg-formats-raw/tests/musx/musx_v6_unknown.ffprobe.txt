@@ -1,0 +1,5 @@
+[rc=1]
+[stderr]
+[musx @ 000002351fe63440] Unsupported type: 5F5F5151 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[musx @ 000002351fe63440] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+musx_v6_unknown: Not yet implemented in FFmpeg, patches welcome

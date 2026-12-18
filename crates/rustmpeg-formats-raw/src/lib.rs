@@ -16,6 +16,9 @@
 //!
 //! Small audio/video containers with a muxer too: AST (Audio Stream), MD
 //! STUDIO audio (AEA) and Adobe Filmstrip (demux + mux each).
+//!
+//! More small demuxers: Metal Gear Solid: The Twin Snakes (MGSTS), Eurocom
+//! MUSX, Renderware TeXture Dictionary (TXD) and Konami PS2 MTAF.
 
 #![forbid(unsafe_code)]
 
@@ -34,9 +37,12 @@ pub mod gsm;
 pub mod shorten;
 pub mod g726;
 pub mod kvag;
+pub mod mgsts;
 mod muxio;
 pub mod msf;
+pub mod mtaf;
 pub mod mtv;
+pub mod musx;
 pub mod nc;
 pub mod oma;
 mod pcm;
@@ -52,6 +58,7 @@ pub mod smjpeg;
 pub mod svag;
 pub mod thp;
 pub mod tmv;
+pub mod txd;
 pub mod vag;
 pub mod vqf;
 pub mod xvag;
@@ -77,9 +84,12 @@ pub use fwse::FwseDemuxer;
 pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
 pub use kvag::KvagDemuxer;
+pub use mgsts::MgstsDemuxer;
 pub use msf::MsfDemuxer;
+pub use mtaf::MtafDemuxer;
 pub use muxio::AvioWriteSeek;
 pub use mtv::MtvDemuxer;
+pub use musx::MusxDemuxer;
 pub use nc::NcDemuxer;
 pub use oma::OmaDemuxer;
 pub use pvf::PvfDemuxer;
@@ -92,6 +102,7 @@ pub use smjpeg::{SmjpegDemuxer, SmjpegMuxer};
 pub use svag::SvagDemuxer;
 pub use thp::ThpDemuxer;
 pub use tmv::TmvDemuxer;
+pub use txd::TxdDemuxer;
 pub use vag::VagDemuxer;
 pub use vqf::VqfDemuxer;
 pub use xvag::XvagDemuxer;

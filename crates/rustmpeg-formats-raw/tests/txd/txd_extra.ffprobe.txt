@@ -1,0 +1,91 @@
+[PACKET]
+codec_type=video
+stream_index=0
+pts=0
+pts_time=0.000000
+dts=0
+dts_time=0.000000
+duration=1
+duration_time=0.200000
+size=101
+pos=88
+flags=K__
+[/PACKET]
+[STREAM]
+index=0
+codec_name=txd
+codec_long_name=Renderware TXD (TeXture Dictionary) image
+profile=unknown
+level=-99
+codec_type=video
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+width=0
+height=0
+coded_width=0
+coded_height=0
+has_b_frames=0
+sample_aspect_ratio=N/A
+display_aspect_ratio=N/A
+pix_fmt=unknown
+color_range=unknown
+color_space=unknown
+color_transfer=unknown
+color_primaries=unknown
+chroma_location=unspecified
+field_order=unknown
+id=N/A
+r_frame_rate=5/1
+avg_frame_rate=5/1
+time_base=1/5
+start_pts=N/A
+start_time=N/A
+duration_ts=N/A
+duration=N/A
+bit_rate=N/A
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=1
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=txd_extra
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=txd
+format_long_name=Renderware TeXture Dictionary
+start_time=N/A
+duration=N/A
+size=189
+bit_rate=N/A
+probe_score=0
+[/FORMAT]
+[rc=0]
+[stderr]
+[txd @ 0000022275cb4f00] Texture data version 2944025872 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[txd @ 0000022275c039c0] Could not find codec parameters for stream 0 (Video: txd, none): unspecified size
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, txd, from 'txd_extra':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Video: txd, none, 5 fps, 5 tbr, 5 tbn

@@ -1,0 +1,5 @@
+[rc=1]
+[stderr]
+[musx @ 000001d340472b00] Unsupported coding: 5A5A5A5A is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[musx @ 000001d340472b00] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+musx_v10_wii_bad_coding: Not yet implemented in FFmpeg, patches welcome

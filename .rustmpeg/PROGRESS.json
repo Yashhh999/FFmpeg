@@ -24170,10 +24170,10 @@
    "c_file": "libavformat/mgsts.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/mgsts.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: MGSTS demuxer (formats-raw/src/mgsts.rs): BE codec tag vs LE MKTAG table (divc resolves; cvid does NOT fall back to CVID), u32 chunk arithmetic wrap, pos rewound 16 bytes, fps via av_int2float->av_d2q with inverted pts info (fps 0 keeps 1/90000), sticky EOF tracked. 9 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/microdvddec.c",
@@ -24521,10 +24521,10 @@
    "c_file": "libavformat/mtaf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/mtaf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: MTAF demuxer (formats-raw/src/mtaf.rs): channels = 2*streams, block_align = 0x110*channels/2, count 0 -> INVALIDDATA, the 0x800 seek result is ignored. 6 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/mtv.c",
@@ -24539,10 +24539,10 @@
    "c_file": "libavformat/musx.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/musx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: MUSX demuxer (formats-raw/src/musx.rs): probe compares RB32 with MKBETAG while the version is LE at offset 8; v6/v10/v201 layouts; v10 always seeks 0x800; PS3_ keeps defaults for unknown codings while WII_ rejects; GC__ stores its offset BE, PS2_/XB__ LE. 19 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/mux.c",
@@ -26789,10 +26789,10 @@
    "c_file": "libavformat/txd.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/txd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: TXD demuxer (formats-raw/src/txd.rs): switch fallthrough (INFO <= 100 skipped, > 100 becomes a packet, EXTRA skipped, FILE/TEXTURE containers, else invalid), sticky-EOF check after 12-byte reads. 7 crafted fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/ty.c",
