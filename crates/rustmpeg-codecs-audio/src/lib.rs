@@ -108,6 +108,9 @@ pub mod osq;
 pub mod ralf;
 pub mod ralf_tables;
 pub mod misc4;
+pub mod dsicinaudio;
+pub mod pafaudio;
+pub mod vmdaudio;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 
@@ -156,6 +159,9 @@ pub use truespeech::TruespeechDecoder;
 pub use bmvaudio::BmvAudioDecoder;
 pub use dss_sp::DssSpDecoder;
 pub use ws_snd1::WsSnd1Decoder;
+pub use dsicinaudio::DsicinAudioDecoder;
+pub use pafaudio::PafAudioDecoder;
+pub use vmdaudio::VmdAudioDecoder;
 
 pub use aac::AacDecoder;
 

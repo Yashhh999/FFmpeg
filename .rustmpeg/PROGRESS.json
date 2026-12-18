@@ -4541,10 +4541,10 @@
    "c_file": "libavcodec/dsicinaudio.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dsicinaudio.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-84: Delphine CIN audio decoder (dsicinaudio.rs): FATE LOGO-partial.CIN - all 91 packets byte-exact (s16 mono). First packet emits one raw seed sample + size-2 deltas. Short first packet returns INVALIDDATA (C reads OOB)."
   },
   {
    "c_file": "libavcodec/dsicinvideo.c",
@@ -10175,10 +10175,10 @@
    "c_file": "libavcodec/pafaudio.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/pafaudio.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-84: PAF audio decoder (pafaudio.rs): FATE hod1-partial.paf - all 6 packets byte-exact (s16 stereo). frames = pkt_size/4922, trailing bytes ignored while the whole packet is consumed."
   },
   {
    "c_file": "libavcodec/pafvideo.c",
@@ -13784,10 +13784,10 @@
    "c_file": "libavcodec/vmdaudio.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/vmdaudio.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-84: Sierra VMD audio decoder (vmdaudio.rs): FATE 12.vmd (215 packets, u8) and Lighthouse 128.vmd (36 packets, s16 DPCM) byte-exact + a stereo KAT. Trap: chunk_size = block_align + channels*(out_bps==2) - the comparison is a boolean, not 2*channels. Silence chunks expand without payload; incomplete chunks are dropped."
   },
   {
    "c_file": "libavcodec/vmdvideo.c",

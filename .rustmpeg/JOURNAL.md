@@ -2947,3 +2947,7 @@
 ## wave-84 - misc formats 8: 4XM/MTV/BRSTM/NC (2026-12-18)
 - [DONE] 4xm.c, mtv.c, brstm.c, ncdec.c -> formats-raw. 27 fixtures vs ffprobe 9.1 (probe scores, stream fields, packets, payload hexdumps).
 - Traps: BRSTM read32 is endian-aware; MTV uses data_offset = 512; 4XM header scan needs chunk padding and its video payload includes the chunk tag; BRSTM ADPCM coefficients are re-read at pos+toffset.
+
+## wave-84 - audio codecs batch 3: PAF/CIN/VMD audio (2026-12-18)
+- [DONE] pafaudio.c, dsicinaudio.c, vmdaudio.c -> codecs-audio. 7 tests, every packet byte-exact on FATE samples + a stereo KAT.
+- Traps: VMD chunk_size adds a boolean (channels, not 2*channels); DSICIN's first packet emits a seed sample plus size-2 deltas; PAF ignores trailing bytes but consumes the packet.
