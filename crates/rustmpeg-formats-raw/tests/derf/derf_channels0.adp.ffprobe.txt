@@ -1,0 +1,4 @@
+
+[rc=1]
+[stderr]
+derf_channels0.adp: Invalid data found when processing input

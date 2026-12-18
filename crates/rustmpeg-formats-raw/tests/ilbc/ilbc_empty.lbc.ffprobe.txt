@@ -1,0 +1,4 @@
+
+[rc=1]
+[stderr]
+ilbc_empty.lbc: Invalid data found when processing input

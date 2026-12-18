@@ -1,0 +1,4 @@
+
+[rc=1]
+[stderr]
+ilbc_short_hdr.lbc: Invalid data found when processing input

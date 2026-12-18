@@ -21,6 +21,9 @@
 //! MUSX, Renderware TeXture Dictionary (TXD) and Konami PS2 MTAF.
 //!
 //! WADY (Marble), Sega DC STR and MIDI Sample Dump Standard (SDS) demuxers.
+//!
+//! D-Cinema audio (DAUD, demux + mux), iLBC storage (demux + mux) and Xilam
+//! DERF demuxer.
 
 #![forbid(unsafe_code)]
 
@@ -32,7 +35,9 @@ pub mod bfi;
 pub mod bit;
 pub mod bmv;
 pub mod brstm;
+pub mod daud;
 pub mod dcstr;
+pub mod derf;
 pub mod dfa;
 pub mod epaf;
 pub mod filmstrip;
@@ -43,6 +48,7 @@ pub mod g723_1;
 pub mod gsm;
 pub mod shorten;
 pub mod g726;
+pub mod ilbc;
 pub mod kvag;
 pub mod mgsts;
 mod muxio;
@@ -88,7 +94,9 @@ pub use bfi::BfiDemuxer;
 pub use bit::{BitDemuxer, BitMuxer};
 pub use bmv::BmvDemuxer;
 pub use brstm::BrstmDemuxer;
+pub use daud::{DaudDemuxer, DaudMuxer};
 pub use dcstr::DcstrDemuxer;
+pub use derf::DerfDemuxer;
 pub use dfa::DfaDemuxer;
 pub use epaf::EpafDemuxer;
 pub use filmstrip::{FilmstripDemuxer, FilmstripMuxer};
@@ -99,6 +107,7 @@ pub use gsm::GsmDemuxer;
 pub use fwse::FwseDemuxer;
 pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
+pub use ilbc::{IlbcDemuxer, IlbcMuxer};
 pub use kvag::KvagDemuxer;
 pub use mgsts::MgstsDemuxer;
 pub use msf::MsfDemuxer;

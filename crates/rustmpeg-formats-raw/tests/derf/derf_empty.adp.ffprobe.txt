@@ -1,0 +1,4 @@
+
+[rc=1]
+[stderr]
+derf_empty.adp: Invalid data found when processing input

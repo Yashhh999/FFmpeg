@@ -1,0 +1,5 @@
+
+[rc=1]
+[stderr]
+[ilbc @ 0000021eea253980] Unrecognized iLBC file header
+ilbc_bad_magic.lbc: Invalid data found when processing input
