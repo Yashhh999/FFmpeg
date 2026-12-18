@@ -3245,3 +3245,7 @@
 ## wave-122b - filter batch 46: fieldmatch/colorspace/lut3d/waveform/xfade (2026-12-19)
 - [DONE] vf_fieldmatch.c, vf_colorspace.c, vf_lut3d.c, vf_waveform.c, vf_xfade.c -> filters46.rs. 64 oracle tests exact.
 - Traps: ff_matrix_mul_3x3 operand order; .cube vs .dat LUT nesting; waveform mirrored negative linesize; xfade progress runs 1->0 with the second input PTS shifted; fieldmatch reuses its 3-frame window.
+
+## wave-123 - misc formats 26: CDG/aptX(+HD)/SDR2 (2026-12-19)
+- [DONE] cdg.c, aptxdec.c, sdr2.c -> formats-raw. 24 fixtures vs ffprobe 9.1 (5 tests); aptX remuxes byte-identical.
+- Traps: CDG assigns the key flag (clearing CORRUPT on a short first packet); stream time base must be initialised to 1/90000 explicitly; SDR2 has no EOF check (INVALIDDATA at EOF) and reads fps/dims at 20/24/28.

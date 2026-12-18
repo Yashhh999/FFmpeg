@@ -21965,10 +21965,10 @@
    "c_file": "libavformat/aptxdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/aptx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-123: aptX/aptX HD demuxer (formats-raw/src/aptx.rs): 8 fixtures match ffprobe 9.1; the raw muxer is a passthrough so remuxes are byte-identical. Traps: avformat_new_stream's 1/90000 default must be initialised explicitly (local AVStream starts 0/1); CORRUPT cleared only when size % block_align == 0."
   },
   {
    "c_file": "libavformat/apv.c",
@@ -22469,10 +22469,10 @@
    "c_file": "libavformat/cdg.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/cdg.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-123: CDG demuxer (formats-raw/src/cdg.rs): 6 crafted fixtures match ffprobe 9.1. Trap: the key flag is assigned (not ORed), so a short first packet at pos 0 has CORRUPT cleared."
   },
   {
    "c_file": "libavformat/cdxl.c",
@@ -26006,10 +26006,10 @@
    "c_file": "libavformat/sdr2.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sdr2.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-123: SDR2 demuxer (formats-raw/src/sdr2.rs): 10 fixtures match ffprobe 9.1 (captured with -fflags noparse). Traps: read_packet has no EOF check (returns INVALIDDATA at EOF); fps/width/height read at offsets 20/24/28; the first record prepends 24 SPS/PPS bytes; a wrapping offset (C UB) returns EINVAL; av_reduce approximates 1/0x80000000 to 1/INT_MAX."
   },
   {
    "c_file": "libavformat/sdsdec.c",
