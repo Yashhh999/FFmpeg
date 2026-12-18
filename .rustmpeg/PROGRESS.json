@@ -19292,10 +19292,10 @@
    "c_file": "libavfilter/vf_fspp.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters38.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: fspp (+fsppdsp) (filters38.rs): quality 4..5, qp, strength, use_bframe_qp. Traps: FIX uses C truncation (11585/23170 not rounded); block/block3 are 768-entry halves; store_slice zeroes two temp entries; the y1 store condition must not underflow. QP side data not modelled (no qp -> passthrough like C); quality=5 nondeterministic in C (zero-init here). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_fsppdsp.c",
@@ -19418,10 +19418,10 @@
    "c_file": "libavfilter/vf_hqx.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters38.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: hqx (filters38.rs): n 2..4. Traps: pattern bits are compressed via DROP4; hq3x/hq4x take uint32 per-quadrant bases so pixel offsets combine with the row base; FIX tables are 64 MiB built once. RGB32 accepted (bgr0 on LE). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_hsvkey.c",
@@ -19526,10 +19526,10 @@
    "c_file": "libavfilter/vf_idet.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters38.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: idet (+idetdsp) (filters38.rs): intl/prog/rep thresholds, half_life, analyze_interlaced_flag. One-frame delay plus EOF duplicate; metadata via av_rescale(value,100,1048576); interlaced-flag mode emits two frames per input. 16-bit template not ported. Oracle metadata exact."
   },
   {
    "c_file": "libavfilter/vf_idetdsp.c",
@@ -20066,10 +20066,10 @@
    "c_file": "libavfilter/vf_palettegen.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters38.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: palettegen (filters38.rs + palette.c/h): max_colors 2..256, reserve_transparent, transparency_color, stats_mode full/diff/single. Traps: FFDIFFSIGN as a qsort comparator gives ascending order; the transparency slot is pal[-1] (element 255 for 16x16); histogram walked in bucket order; integer-exact OkLab. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_paletteuse.c",
@@ -20183,10 +20183,10 @@
    "c_file": "libavfilter/vf_pullup.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters38.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: pullup (filters38.rs): jl/jr/jt/jb/sb/mp. Field ring is a growable circular doubly-linked list with lock counts; get_frame steals buffers and must advance first inside the loop (a stale index gives NULL ifields); release_frame never restores buffers like C. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_qp.c",

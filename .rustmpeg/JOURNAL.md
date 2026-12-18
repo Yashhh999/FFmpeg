@@ -3084,3 +3084,7 @@
 - [DONE] mwsc.c, cpia.c, wcmv.c, mvha.c -> codecs-image (+ inflate_safe: the shared one-shot inflate can loop forever on truncated input - bounded port used).
 - [DONE] fmvc.c, eamad.c, hq_hqa.c -> codecs-video (pixel-exact on FATE). [PENDING] imm6.c: wrapper ported and tested, but the FATE sample is H.264 High 10 that the crate decoder does not yet reproduce.
 - Traps: MVHA tag is RB32 compared to LE MKTAG; FMVC XOR steps 32-bit words; HQ slice offsets are post-tag; EAMAD uses int16 quant reinterpretation.
+
+## wave-96 - filter batch 38: hqx/fspp/idet/pullup/palettegen (2026-12-18)
+- [DONE] vf_hqx.c, vf_fspp.c, vf_idet.c, vf_pullup.c, vf_palettegen.c -> filters38.rs. 25 oracle tests byte-exact.
+- Traps: hqx pattern bits are compressed (DROP4) and quadrant bases are uint32; FIX truncates rather than rounds; pullup get_frame must advance first inside the loop; palettegen qsort comparator yields ascending order and the transparency slot is pal[-1].
