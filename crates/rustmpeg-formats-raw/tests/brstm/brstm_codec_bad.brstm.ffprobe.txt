@@ -1,0 +1,2 @@
+[rc=1]
+[stderr=Not yet implemented in FFmpeg, patches welcome]

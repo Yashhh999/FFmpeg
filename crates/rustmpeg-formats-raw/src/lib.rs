@@ -10,13 +10,18 @@
 //!
 //! Small demuxers added in the same style: Konami XMD, Chronomaster DFA,
 //! Westwood Studios AUD (demux + mux) and THP.
+//!
+//! Further small demuxers: 4X Technologies (4xm), MTV, BRSTM/BFSTM
+//! (Nintendo/Binary Cafe streams) and the NC camera feed.
 
 #![forbid(unsafe_code)]
 
 pub mod aa3;
 pub mod bfi;
 pub mod bmv;
+pub mod brstm;
 pub mod dfa;
+pub mod fourxm;
 pub mod fwse;
 pub mod g722;
 pub mod gsm;
@@ -25,6 +30,8 @@ pub mod g726;
 pub mod kvag;
 mod muxio;
 pub mod msf;
+pub mod mtv;
+pub mod nc;
 pub mod oma;
 mod pcm;
 pub mod ppm;
@@ -52,7 +59,9 @@ pub mod yuv4mpeg;
 pub use aa3::Aa3Demuxer;
 pub use bfi::BfiDemuxer;
 pub use bmv::BmvDemuxer;
+pub use brstm::BrstmDemuxer;
 pub use dfa::DfaDemuxer;
+pub use fourxm::FourxmDemuxer;
 pub use g722::{G722Demuxer, G722Muxer};
 pub use gsm::GsmDemuxer;
 pub use fwse::FwseDemuxer;
@@ -61,6 +70,8 @@ pub use g726::{G726Demuxer, G726Muxer};
 pub use kvag::KvagDemuxer;
 pub use msf::MsfDemuxer;
 pub use muxio::AvioWriteSeek;
+pub use mtv::MtvDemuxer;
+pub use nc::NcDemuxer;
 pub use oma::OmaDemuxer;
 pub use pvf::PvfDemuxer;
 pub use rso::{RsoDemuxer, RsoMuxer};

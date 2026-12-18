@@ -21650,10 +21650,10 @@
    "c_file": "libavformat/4xm.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/fourxm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-84: 4XM demuxer (formats-raw/src/fourxm.rs): byte-wise header scan requiring chunk padding, strk fields at payload 28/32/36, video packets include the 8-byte chunk tag+size while pos points after it, ADPCM_4XM per track. 8 fixtures vs ffprobe 9.1 (probe 100; error cases INVALIDDATA)."
   },
   {
    "c_file": "libavformat/a64.c",
@@ -22379,10 +22379,10 @@
    "c_file": "libavformat/brstm.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/brstm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-84: BRSTM/BFSTM/BCSTM demuxer (formats-raw/src/brstm.rs): endian-aware read32 (lo | hi<<16 for LE), ADPCM THP coefficient table re-read at pos+toffset with sorted per-channel offsets, BFSTM byte-swaps SEEK tables, loop_start exposed on the demuxer (no metadata dict). 11 fixtures vs ffprobe 9.1 + seek unit tests."
   },
   {
    "c_file": "libavformat/c93.c",
@@ -24530,10 +24530,10 @@
    "c_file": "libavformat/mtv.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/mtv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-84: MTV demuxer (formats-raw/src/mtv.rs): data_offset is the post-header position (512), not 0 - needed for video packet offsets; width derived when 0. 6 fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/musx.c",
@@ -24638,10 +24638,10 @@
    "c_file": "libavformat/ncdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/nc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-84: NC demuxer (formats-raw/src/nc.rs): MPEG-4 video, zero-size packet returns EAGAIN. 2 fixtures vs ffprobe 9.1."
   },
   {
    "c_file": "libavformat/network.c",

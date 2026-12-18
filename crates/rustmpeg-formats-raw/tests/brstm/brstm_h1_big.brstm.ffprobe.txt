@@ -1,0 +1,2 @@
+[rc=1]
+[stderr=Invalid data found when processing input]

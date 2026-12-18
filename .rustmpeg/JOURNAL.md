@@ -2943,3 +2943,7 @@
 ## wave-83 - image codecs batch 5: YLC/RASC/SGA/PNG parser (2026-12-18)
 - [DONE] ylc.c, rasc.c, sga.c, png_parser.c -> codecs-image. 9 oracle tests; YLC 100 frames MD5-identical, RASC/SGA byte-identical, PNG parser packet sizes exact.
 - Traps: rawvideo -vsync duplicates frames (use -fps_mode passthrough); RASC needs strict adler32 rejection; PNG parser uses a uint32 -1 sentinel; SGA calls av_clip(a,0,-1).
+
+## wave-84 - misc formats 8: 4XM/MTV/BRSTM/NC (2026-12-18)
+- [DONE] 4xm.c, mtv.c, brstm.c, ncdec.c -> formats-raw. 27 fixtures vs ffprobe 9.1 (probe scores, stream fields, packets, payload hexdumps).
+- Traps: BRSTM read32 is endian-aware; MTV uses data_offset = 512; 4XM header scan needs chunk padding and its video payload includes the chunk tag; BRSTM ADPCM coefficients are re-read at pos+toffset.
