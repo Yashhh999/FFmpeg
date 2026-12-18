@@ -18266,10 +18266,10 @@
    "c_file": "libavfilter/vf_addroi.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters35.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: addroi (filters35.rs): x/y/w/h expressions over iw/ih, qoffset rational, clear; side data is a byte-packed AVRegionOfInterest (self_size first, 28 bytes) with per-entry strides; entries accumulate across filters. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_alphamerge.c",
@@ -18626,10 +18626,10 @@
    "c_file": "libavfilter/vf_colordetect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters35.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: colordetect (filters35.rs): mode flags color_range/alpha_mode/all, threshold 0..0.05; threshold*255 via lrintf, av_clip_uintp2 for mpeg min/max, limited vs full alpha paths, FF_ALPHA_TRANSPARENT reported undetermined; color_range is a public field (Link lacks it). 8-bit only. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_colorize.c",
@@ -20021,10 +20021,10 @@
    "c_file": "libavfilter/vf_owdenoise.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters35.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: owdenoise (filters35.rs): depth 8..16, luma/chroma strength; wavelet depth reduced while 1<<depth exceeds the plane dims (the option can exceed the pixel depth). 8-bit paths. 31 oracle tests for batch 35."
   },
   {
    "c_file": "libavfilter/vf_pad.c",
@@ -20435,10 +20435,10 @@
    "c_file": "libavfilter/vf_showpalette.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters35.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: showpalette (filters35.rs): s 1..100; output is RGB32 (= bgra on LE); changes dimensions (out_w/out_h exposed). Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_shuffleframes.c",
@@ -20687,10 +20687,10 @@
    "c_file": "libavfilter/vf_tmidequalizer.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters35.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: tmidequalizer (filters35.rs): radius 1..127, sigma 0..1, planes; histograms divided by hsize (256) not the pixel count; contrast LUT via lrintf (ties-to-even). 8-bit only. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_tonemap.c",

@@ -3029,3 +3029,7 @@
 - [DONE] lcevc_merge.c -> rustmpeg-bsf. 8 oracle cases / 22 packets byte-identical (via a C harness - the CLI cannot build a dual-input bsf chain).
 - Traps: av_rescale_q(NOPTS) returns NOPTS+1; packetsync extrapolation can clear the last enhancement packet; get_nalsize wraps as unsigned.
 - Not delivered: dovi_rpu, dts2pts, trace_headers (each needs multi-thousand-line CBS/RPU dependencies).
+
+## wave-91 - filter batch 35: owdenoise/showpalette/tmidequalizer/colordetect/addroi (2026-12-18)
+- [DONE] vf_owdenoise.c, vf_showpalette.c, vf_tmidequalizer.c, vf_colordetect.c, vf_addroi.c -> filters35.rs. 31 oracle tests exact.
+- Traps: showpalette outputs RGB32 (bgra on LE) and changes dimensions; tmidequalizer divides by hsize not the pixel count; colordetect threshold*255 via lrintf; addroi side data is byte-packed with per-entry strides; detelecine 9.1 is not oracle-stable.
