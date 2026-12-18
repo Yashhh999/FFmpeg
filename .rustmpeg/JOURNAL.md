@@ -3303,3 +3303,7 @@
 ## wave-136 - image batch 16: LCL enc/PNG common/JPEG tables/CBS JPEG (2026-12-19)
 - [DONE] lclenc.c, png.c, jpegtables.c, jpegquanttables.c, cbs_jpeg.c -> codecs-image. 13 oracle tests; CBS JPEG trace matches trace_headers line for line.
 - Traps: FFmpeg MJPEG defaults to optimized Huffman (use -huffman default) and uses the MPEG-1 intra matrix for DQT; the Rust LCL decoder rejects compression byte 0 though C accepts it.
+
+## wave-137 - swscale continuation 3 (2026-12-19)
+- 143 fixtures now BYTE-EXACT (64 added): bswap, planar RGB wrappers, rgbToRgb kernels, NV24, P010/P016, palette, yvu9, Bayer.
+- Traps: later wrapper assignments override earlier ones; slice-dependent wrappers (yvu9/Bayer) require -filter_threads 1 references; bayer_template has two independent #if selectors; bswap_16bpc ignores srcSliceY and subsamples every plane; fillPlane16's alpha arg is a flag.

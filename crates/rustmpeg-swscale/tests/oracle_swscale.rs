@@ -33,8 +33,19 @@ struct Fixture {
 }
 
 fn fmt_by_name(name: &str) -> i32 {
-    rustmpeg_util::pixfmt::av_pix_fmt_from_name(name)
-        .unwrap_or_else(|| panic!("unknown pixel format {name}"))
+    use rustmpeg_swscale::fmt as sf;
+    if let Some(f) = rustmpeg_util::pixfmt::av_pix_fmt_from_name(name) {
+        return f;
+    }
+    // Native-endian aliases accepted by the FFmpeg CLI but absent from the
+    // descriptor name table.
+    match name {
+        "rgb32" => sf::AV_PIX_FMT_RGB32,
+        "rgb32_1" => sf::AV_PIX_FMT_RGB32_1,
+        "bgr32" => sf::AV_PIX_FMT_BGR32,
+        "bgr32_1" => sf::AV_PIX_FMT_BGR32_1,
+        _ => panic!("unknown pixel format {name}"),
+    }
 }
 
 fn load_manifest() -> Vec<Fixture> {

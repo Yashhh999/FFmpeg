@@ -10,6 +10,7 @@
 
 use crate::fmt;
 use crate::fmt::desc;
+use rustmpeg_util::pixfmt as pf;
 
 /// `dithers` (swscale_unscaled.c): per-bit-shift ordered dither tables used by
 /// the bit-depth conversion in `planarCopyWrapper`.
@@ -263,7 +264,7 @@ pub fn rgb24_to_yv12(
 }
 
 /// Fill a plane with a constant byte (`fillPlane`).
-fn fill_plane(plane: &mut [u8], stride: usize, width: i32, height: i32, y: i32, val: u8) {
+pub(crate) fn fill_plane(plane: &mut [u8], stride: usize, width: i32, height: i32, y: i32, val: u8) {
     let mut ptr = (y as usize) * stride;
     for _ in 0..height {
         plane[ptr..ptr + width as usize].fill(val);
@@ -271,7 +272,15 @@ fn fill_plane(plane: &mut [u8], stride: usize, width: i32, height: i32, y: i32, 
     }
 }
 
-fn fill_plane16(plane: &mut [u8], stride: usize, width: i32, height: i32, y: i32, val: u16, be: bool) {
+pub(crate) fn fill_plane16(
+    plane: &mut [u8],
+    stride: usize,
+    width: i32,
+    height: i32,
+    y: i32,
+    val: u16,
+    be: bool,
+) {
     let mut ptr = (y as usize) * stride;
     for _ in 0..height {
         for x in 0..width as usize {
@@ -796,6 +805,541 @@ pub fn planar_to_nv12(
         interleave_bytes(
             src_u, src_v, dst_uv, chr_w, chr_h, src_stride[1], src_stride[2], dst_stride[1],
         );
+    }
+}
+
+/// `bswap_16bpc` / `bswap_32bpc` (swscale_unscaled.c): byte-swap every sample
+/// of every plane. The upstream quirks are kept literally: the source pointer
+/// is never advanced by `src_slice_y`, and both the destination row offset and
+/// the row count use `chrDstVSubSample` for *every* plane, including luma.
+///
+/// Only forward (non-negative) strides can reach this function from the
+/// public single-call API; flipped slices (negative strides) do not exist
+/// here.
+pub fn bswap_planes(
+    src: &[Option<SrcPlane<'_>>; 4],
+    dst: [&mut [u8]; 4],
+    dst_stride: [i32; 4],
+    bytes: usize,
+    chr_dst_v_sub: i32,
+    src_slice_y: i32,
+    src_slice_h: i32,
+) {
+    let rows = (src_slice_h >> chr_dst_v_sub) as i64;
+    let y = (src_slice_y >> chr_dst_v_sub) as i64;
+    for (p, dstp) in dst.into_iter().enumerate() {
+        let Some(sp) = src[p].as_ref() else {
+            continue;
+        };
+        if dstp.is_empty() {
+            continue;
+        }
+        let srcstr = sp.stride / bytes as i64;
+        let dststr = i64::from(dst_stride[p]) / bytes as i64;
+        let min_stride = srcstr.abs().min(dststr.abs());
+        let mut d = y * dststr;
+        for i in 0..rows {
+            for j in 0..min_stride {
+                let si = (i * srcstr + j) * bytes as i64;
+                let di = (d + j) * bytes as i64;
+                // Strides from the public API are forward-only.
+                assert!(si >= 0 && di >= 0, "negative stride is not reachable");
+                let (si, di) = (si as usize, di as usize);
+                for k in 0..bytes {
+                    dstp[di + k] = sp.data[si + bytes - 1 - k];
+                }
+            }
+            d += dststr;
+        }
+    }
+}
+
+/// `planarToNv24Wrapper` (swscale_unscaled.c): copy Y and interleave U/V into
+/// the semi-planar chroma plane (NV24 order, or NV42 when `swap_chroma`).
+#[allow(clippy::too_many_arguments)]
+pub fn planar_to_nv24(
+    src_y: &[u8],
+    src_u: &[u8],
+    src_v: &[u8],
+    src_stride: [i32; 3],
+    dst_y: &mut [u8],
+    dst_uv: &mut [u8],
+    dst_stride: [i32; 2],
+    src_w: i32,
+    src_h: i32,
+    chr_w: i32,
+    swap_chroma: bool,
+) {
+    copy_plane(src_y, src_stride[0], 0, src_h, src_w, dst_y, dst_stride[0]);
+    if swap_chroma {
+        interleave_bytes(
+            src_v, src_u, dst_uv, chr_w, src_h, src_stride[2], src_stride[1], dst_stride[1],
+        );
+    } else {
+        interleave_bytes(
+            src_u, src_v, dst_uv, chr_w, src_h, src_stride[1], src_stride[2], dst_stride[1],
+        );
+    }
+}
+
+/// `nv24ToPlanarWrapper` (swscale_unscaled.c): copy Y and deinterleave the
+/// semi-planar chroma plane into U/V (NV24 order, or NV42 when `swap_chroma`).
+#[allow(clippy::too_many_arguments)]
+pub fn nv24_to_planar(
+    src_y: &[u8],
+    src_uv: &[u8],
+    src_stride: [i32; 2],
+    dst_y: &mut [u8],
+    dst_u: &mut [u8],
+    dst_v: &mut [u8],
+    dst_stride: [i32; 3],
+    src_w: i32,
+    src_h: i32,
+    chr_w: i32,
+    swap_chroma: bool,
+) {
+    copy_plane(src_y, src_stride[0], 0, src_h, src_w, dst_y, dst_stride[0]);
+    if swap_chroma {
+        deinterleave_bytes(
+            src_uv, dst_v, dst_u, chr_w, src_h, src_stride[1], dst_stride[2], dst_stride[1],
+        );
+    } else {
+        deinterleave_bytes(
+            src_uv, dst_u, dst_v, chr_w, src_h, src_stride[1], dst_stride[1], dst_stride[2],
+        );
+    }
+}
+
+/// `nv24_to_yuv420p_chroma` (swscale_unscaled.c): average 2x2 interleaved
+/// chroma samples into one U/V pair. The last row pair reuses the same row
+/// when the height is odd.
+#[allow(clippy::too_many_arguments)]
+fn nv24_to_yuv420p_chroma(
+    dst1: &mut [u8],
+    dst_stride1: usize,
+    dst2: &mut [u8],
+    dst_stride2: usize,
+    src: &[u8],
+    src_stride: usize,
+    w: usize,
+    h: usize,
+) {
+    let mut row = 0usize;
+    while row + 1 <= h {
+        let src1 = &src[row * src_stride..];
+        let src2 = if row + 1 == h {
+            src1
+        } else {
+            &src[(row + 1) * src_stride..]
+        };
+        let out = row / 2;
+        let d1 = &mut dst1[out * dst_stride1..];
+        let d2 = &mut dst2[out * dst_stride2..];
+        for x in 0..w {
+            d1[x] = ((src1[4 * x] as u32
+                + src1[4 * x + 2] as u32
+                + src2[4 * x] as u32
+                + src2[4 * x + 2] as u32)
+                >> 2) as u8;
+            d2[x] = ((src1[4 * x + 1] as u32
+                + src1[4 * x + 3] as u32
+                + src2[4 * x + 1] as u32
+                + src2[4 * x + 3] as u32)
+                >> 2) as u8;
+        }
+        row += 2;
+    }
+}
+
+/// `nv24ToYuv420Wrapper` (swscale_unscaled.c): copy Y and box-downsample the
+/// interleaved chroma plane to 4:2:0 (NV24 order, or NV42 when `swap_chroma`).
+#[allow(clippy::too_many_arguments)]
+pub fn nv24_to_yuv420(
+    src_y: &[u8],
+    src_uv: &[u8],
+    src_stride: [i32; 2],
+    dst_y: &mut [u8],
+    dst_u: &mut [u8],
+    dst_v: &mut [u8],
+    dst_stride: [i32; 3],
+    src_w: i32,
+    src_h: i32,
+    swap_chroma: bool,
+) {
+    copy_plane(src_y, src_stride[0], 0, src_h, src_w, dst_y, dst_stride[0]);
+    let w = (src_w / 2) as usize;
+    let h = src_h as usize;
+    if swap_chroma {
+        nv24_to_yuv420p_chroma(
+            dst_v,
+            dst_stride[2] as usize,
+            dst_u,
+            dst_stride[1] as usize,
+            src_uv,
+            src_stride[1] as usize,
+            w,
+            h,
+        );
+    } else {
+        nv24_to_yuv420p_chroma(
+            dst_u,
+            dst_stride[1] as usize,
+            dst_v,
+            dst_stride[2] as usize,
+            src_uv,
+            src_stride[1] as usize,
+            w,
+            h,
+        );
+    }
+}
+
+/// `planar2x_c` (rgb2rgb_template.c): 2x horizontal/vertical chroma upscale.
+pub fn planar2x(
+    src: &[u8],
+    dst: &mut [u8],
+    src_width: i32,
+    src_height: i32,
+    src_stride: i32,
+    dst_stride: i32,
+) {
+    let src_width = src_width as usize;
+    let src_height = src_height as usize;
+    let ss = src_stride as usize;
+    let ds = dst_stride as usize;
+    let mut d = 0usize;
+    let mut s = 0usize;
+
+    dst[d] = src[s];
+    for x in 0..src_width.saturating_sub(1) {
+        dst[d + 2 * x + 1] =
+            ((3 * src[s + x] as u32 + src[s + x + 1] as u32) >> 2) as u8;
+        dst[d + 2 * x + 2] =
+            ((src[s + x] as u32 + 3 * src[s + x + 1] as u32) >> 2) as u8;
+    }
+    if src_width > 0 {
+        dst[d + 2 * src_width - 1] = src[s + src_width - 1];
+    }
+    d += ds;
+
+    for _ in 1..src_height {
+        dst[d] = ((3 * src[s] as u32 + src[s + ss] as u32) >> 2) as u8;
+        dst[d + ds] = ((src[s] as u32 + 3 * src[s + ss] as u32) >> 2) as u8;
+        for x in 0..src_width.saturating_sub(1) {
+            dst[d + 2 * x + 1] =
+                ((3 * src[s + x] as u32 + src[s + x + ss + 1] as u32) >> 2) as u8;
+            dst[d + 2 * x + ds + 2] =
+                ((src[s + x] as u32 + 3 * src[s + x + ss + 1] as u32) >> 2) as u8;
+            dst[d + 2 * x + ds + 1] =
+                ((src[s + x + 1] as u32 + 3 * src[s + x + ss] as u32) >> 2) as u8;
+            dst[d + 2 * x + 2] =
+                ((3 * src[s + x + 1] as u32 + src[s + x + ss] as u32) >> 2) as u8;
+        }
+        if src_width > 0 {
+            dst[d + src_width * 2 - 1] =
+                ((3 * src[s + src_width - 1] as u32 + src[s + src_width - 1 + ss] as u32) >> 2) as u8;
+            dst[d + src_width * 2 - 1 + ds] =
+                ((src[s + src_width - 1] as u32 + 3 * src[s + src_width - 1 + ss] as u32) >> 2) as u8;
+        }
+        d += ds * 2;
+        s += ss;
+    }
+
+    dst[d] = src[s];
+    for x in 0..src_width.saturating_sub(1) {
+        dst[d + 2 * x + 1] =
+            ((3 * src[s + x] as u32 + src[s + x + 1] as u32) >> 2) as u8;
+        dst[d + 2 * x + 2] =
+            ((src[s + x] as u32 + 3 * src[s + x + 1] as u32) >> 2) as u8;
+    }
+    if src_width > 0 {
+        dst[d + 2 * src_width - 1] = src[s + src_width - 1];
+    }
+}
+
+/// `planarToP01xWrapper` (swscale_unscaled.c): 10/12/14/16-bit planar YUV420
+/// to semi-planar P010/P016, shifting each component into place.
+#[allow(clippy::too_many_arguments)]
+pub fn planar_to_p01x(
+    src_y: &[u8],
+    src_u: &[u8],
+    src_v: &[u8],
+    src_stride: [i32; 3],
+    dst_y: &mut [u8],
+    dst_uv: &mut [u8],
+    dst_stride: [i32; 2],
+    src_w: i32,
+    src_h: i32,
+    src_fmt: i32,
+    dst_fmt: i32,
+) {
+    let sdesc = desc(src_fmt).expect("src desc");
+    let ddesc = desc(dst_fmt).expect("dst desc");
+    let shift = [
+        ddesc.comp[0].depth + ddesc.comp[0].shift - sdesc.comp[0].depth - sdesc.comp[0].shift,
+        ddesc.comp[1].depth + ddesc.comp[1].shift - sdesc.comp[1].depth - sdesc.comp[1].shift,
+        ddesc.comp[2].depth + ddesc.comp[2].shift - sdesc.comp[2].depth - sdesc.comp[2].shift,
+    ];
+    let ss0 = src_stride[0] as usize;
+    let ss1 = src_stride[1] as usize;
+    let ss2 = src_stride[2] as usize;
+    let ds0 = dst_stride[0] as usize;
+    let ds1 = dst_stride[1] as usize;
+    for y in 0..src_h as usize {
+        for x in 0..src_w as usize {
+            let v = u16::from_le_bytes([src_y[y * ss0 + 2 * x], src_y[y * ss0 + 2 * x + 1]]);
+            let o = ((v as u32) << shift[0]) as u16;
+            dst_y[y * ds0 + 2 * x..y * ds0 + 2 * x + 2].copy_from_slice(&o.to_le_bytes());
+        }
+        if y & 1 == 0 {
+            let cy = y / 2;
+            for x in 0..(src_w / 2) as usize {
+                let u = u16::from_le_bytes([src_u[cy * ss1 + 2 * x], src_u[cy * ss1 + 2 * x + 1]]);
+                let v = u16::from_le_bytes([src_v[cy * ss2 + 2 * x], src_v[cy * ss2 + 2 * x + 1]]);
+                let ou = ((u as u32) << shift[1]) as u16;
+                let ov = ((v as u32) << shift[2]) as u16;
+                let d = cy * ds1 + 4 * x;
+                dst_uv[d..d + 2].copy_from_slice(&ou.to_le_bytes());
+                dst_uv[d + 2..d + 4].copy_from_slice(&ov.to_le_bytes());
+            }
+        }
+    }
+}
+
+/// `planar8ToP01xleWrapper` (swscale_unscaled.c): 8-bit planar YUV420 to
+/// P010LE/P016LE (`<< 8`, little-endian samples).
+#[allow(clippy::too_many_arguments)]
+pub fn planar8_to_p01xle(
+    src_y: &[u8],
+    src_u: &[u8],
+    src_v: &[u8],
+    src_stride: [i32; 3],
+    dst_y: &mut [u8],
+    dst_uv: &mut [u8],
+    dst_stride: [i32; 2],
+    src_w: i32,
+    src_h: i32,
+) {
+    let ss0 = src_stride[0] as usize;
+    let ss1 = src_stride[1] as usize;
+    let ss2 = src_stride[2] as usize;
+    let ds0 = dst_stride[0] as usize;
+    let ds1 = dst_stride[1] as usize;
+    for y in 0..src_h as usize {
+        for x in 0..src_w as usize {
+            let t = src_y[y * ss0 + x] as u16;
+            let o = t << 8;
+            dst_y[y * ds0 + 2 * x..y * ds0 + 2 * x + 2].copy_from_slice(&o.to_le_bytes());
+        }
+        if y & 1 == 0 {
+            let cy = y / 2;
+            for x in 0..(src_w / 2) as usize {
+                let tu = (src_u[cy * ss1 + x] as u16) << 8;
+                let tv = (src_v[cy * ss2 + x] as u16) << 8;
+                let d = cy * ds1 + 4 * x;
+                dst_uv[d..d + 2].copy_from_slice(&tu.to_le_bytes());
+                dst_uv[d + 2..d + 4].copy_from_slice(&tv.to_le_bytes());
+            }
+        }
+    }
+}
+
+/// `pal_rgb` table built by `ff_update_palette` (swscale.c), stored in memory
+/// order (the C code builds a `uint32_t` and reads it back natively; the host
+/// is little-endian).
+pub type PalRgb = [[u8; 4]; 256];
+
+/// `ff_update_palette` (swscale.c): only the `pal_rgb` half is needed by the
+/// palette wrappers (`pal_yuv` feeds the general YUV path).
+pub fn update_palette(src_fmt: i32, dst_fmt: i32, pal: Option<&[u8]>) -> PalRgb {
+    let mut out = [[0u8; 4]; 256];
+    for (i, entry) in out.iter_mut().enumerate() {
+        let (r, g, b, a): (i32, i32, i32, i32);
+        if src_fmt == pf::AV_PIX_FMT_PAL8 {
+            let p = pal.map_or(0u32, |p| {
+                u32::from_le_bytes([p[4 * i], p[4 * i + 1], p[4 * i + 2], p[4 * i + 3]])
+            });
+            a = ((p >> 24) & 0xff) as i32;
+            r = ((p >> 16) & 0xff) as i32;
+            g = ((p >> 8) & 0xff) as i32;
+            b = (p & 0xff) as i32;
+        } else if src_fmt == fmt::AV_PIX_FMT_RGB8 {
+            r = (i as i32 >> 5) * 36;
+            g = ((i as i32 >> 2) & 7) * 36;
+            b = (i as i32 & 3) * 85;
+            a = 0xff;
+        } else if src_fmt == fmt::AV_PIX_FMT_BGR8 {
+            b = (i as i32 >> 6) * 85;
+            g = ((i as i32 >> 3) & 7) * 36;
+            r = (i as i32 & 7) * 36;
+            a = 0xff;
+        } else if src_fmt == fmt::AV_PIX_FMT_RGB4_BYTE {
+            r = (i as i32 >> 3) * 255;
+            g = ((i as i32 >> 1) & 3) * 85;
+            b = (i as i32 & 1) * 255;
+            a = 0xff;
+        } else if src_fmt == pf::AV_PIX_FMT_GRAY8 || src_fmt == pf::AV_PIX_FMT_YA8 {
+            r = i as i32;
+            g = r;
+            b = r;
+            a = 0xff;
+        } else {
+            // AV_PIX_FMT_BGR4_BYTE
+            b = (i as i32 >> 3) * 255;
+            g = ((i as i32 >> 1) & 3) * 85;
+            r = (i as i32 & 1) * 255;
+            a = 0xff;
+        }
+
+        let v: u32 = if dst_fmt == pf::AV_PIX_FMT_RGBA
+            || dst_fmt == pf::AV_PIX_FMT_RGB24
+        {
+            // AV_PIX_FMT_BGR32 (and RGB24 on LE)
+            (r as u32) + ((g as u32) << 8) + ((b as u32) << 16) + ((a as u32) << 24)
+        } else if dst_fmt == pf::AV_PIX_FMT_ARGB {
+            // AV_PIX_FMT_BGR32_1
+            (a as u32) + ((r as u32) << 8) + ((g as u32) << 16) + ((b as u32) << 24)
+        } else if dst_fmt == pf::AV_PIX_FMT_ABGR {
+            // AV_PIX_FMT_RGB32_1
+            (a as u32) + ((b as u32) << 8) + ((g as u32) << 16) + ((r as u32) << 24)
+        } else if dst_fmt == pf::AV_PIX_FMT_GBRP || dst_fmt == pf::AV_PIX_FMT_GBRAP {
+            (g as u32) + ((b as u32) << 8) + ((r as u32) << 16) + ((a as u32) << 24)
+        } else {
+            // AV_PIX_FMT_RGB32, BGR24 and the default
+            (b as u32) + ((g as u32) << 8) + ((r as u32) << 16) + ((a as u32) << 24)
+        };
+        *entry = v.to_le_bytes();
+    }
+    out
+}
+
+/// Which palette kernel `palToRgbWrapper` selects.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PalConv {
+    To32,
+    To24,
+    Gray8aTo32,
+    Gray8aTo32Alt,
+    Gray8aTo24,
+}
+
+/// `palToRgbWrapper` (swscale_unscaled.c): paletted/pseudo-paletted source to
+/// byte RGB.
+#[allow(clippy::too_many_arguments)]
+pub fn pal_to_rgb(
+    src_fmt: i32,
+    dst_fmt: i32,
+    src: &[u8],
+    dst: &mut [u8],
+    dst_stride: i32,
+    src_stride: i32,
+    width: i32,
+    height: i32,
+    pal: &PalRgb,
+) {
+    let is32 = matches!(
+        dst_fmt,
+        pf::AV_PIX_FMT_RGBA | pf::AV_PIX_FMT_BGRA | pf::AV_PIX_FMT_ARGB | pf::AV_PIX_FMT_ABGR
+    );
+    let alt32 = matches!(dst_fmt, pf::AV_PIX_FMT_ARGB | pf::AV_PIX_FMT_ABGR);
+    let to24 = matches!(dst_fmt, pf::AV_PIX_FMT_RGB24 | pf::AV_PIX_FMT_BGR24);
+    let conv = if src_fmt == pf::AV_PIX_FMT_YA8 {
+        if is32 {
+            if alt32 {
+                PalConv::Gray8aTo32Alt
+            } else {
+                PalConv::Gray8aTo32
+            }
+        } else if to24 {
+            PalConv::Gray8aTo24
+        } else {
+            return;
+        }
+    } else if fmt::use_pal(src_fmt) {
+        if is32 {
+            PalConv::To32
+        } else if to24 {
+            PalConv::To24
+        } else {
+            return;
+        }
+    } else {
+        return;
+    };
+
+    for y in 0..height as usize {
+        let s = &src[y * src_stride as usize..];
+        let d = &mut dst[y * dst_stride as usize..];
+        match conv {
+            PalConv::To32 => {
+                for i in 0..width as usize {
+                    d[4 * i..4 * i + 4]
+                        .copy_from_slice(&pal[s[i] as usize]);
+                }
+            }
+            PalConv::To24 => {
+                for i in 0..width as usize {
+                    d[3 * i..3 * i + 3].copy_from_slice(&pal[s[i] as usize][..3]);
+                }
+            }
+            PalConv::Gray8aTo32 => {
+                for i in 0..width as usize {
+                    d[4 * i..4 * i + 4].copy_from_slice(&pal[s[2 * i] as usize]);
+                    d[4 * i + 3] = s[2 * i + 1];
+                }
+            }
+            PalConv::Gray8aTo32Alt => {
+                for i in 0..width as usize {
+                    d[4 * i..4 * i + 4].copy_from_slice(&pal[s[2 * i] as usize]);
+                    d[4 * i] = s[2 * i + 1];
+                }
+            }
+            PalConv::Gray8aTo24 => {
+                for i in 0..width as usize {
+                    d[3 * i..3 * i + 3].copy_from_slice(&pal[s[2 * i] as usize][..3]);
+                }
+            }
+        }
+    }
+}
+
+/// `palToGbrpWrapper` (swscale_unscaled.c): paletted/pseudo-paletted source
+/// to planar RGB(A).
+#[allow(clippy::too_many_arguments)]
+pub fn pal_to_gbrp(
+    src_fmt: i32,
+    src: &[u8],
+    src_stride: i32,
+    d0: &mut [u8],
+    d1: &mut [u8],
+    d2: &mut [u8],
+    d3: &mut [u8],
+    dst_stride: [i32; 4],
+    width: i32,
+    height: i32,
+    pal: &PalRgb,
+) {
+    let gray8a = src_fmt == pf::AV_PIX_FMT_YA8;
+    let dst_alpha = !d3.is_empty();
+    for y in 0..height as usize {
+        let s = &src[y * src_stride as usize..];
+        let o0 = y * dst_stride[0] as usize;
+        let o1 = y * dst_stride[1] as usize;
+        let o2 = y * dst_stride[2] as usize;
+        let o3 = y * dst_stride[3] as usize;
+        for i in 0..width as usize {
+            let (idx, a) = if gray8a {
+                (s[2 * i] as usize, s[2 * i + 1])
+            } else {
+                (s[i] as usize, pal[s[i] as usize][3])
+            };
+            d0[o0 + i] = pal[idx][0];
+            d1[o1 + i] = pal[idx][1];
+            d2[o2 + i] = pal[idx][2];
+            if dst_alpha {
+                d3[o3 + i] = a;
+            }
+        }
     }
 }
 

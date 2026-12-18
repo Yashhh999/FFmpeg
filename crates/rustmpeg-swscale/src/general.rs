@@ -346,6 +346,18 @@ impl GeneralCtx {
             }
         };
 
+        // Packed and semi-planar YUV sources the chroma reader cannot
+        // deinterleave are rejected instead of reading missing planes.
+        if fmt::is_yuv(src_fmt)
+            && !fmt::is_planar(src_fmt)
+            && !matches!(src_fmt, AV_PIX_FMT_YUYV422 | AV_PIX_FMT_UYVY422)
+        {
+            return Err(SwsError(-22));
+        }
+        if fmt::is_semi_planar_yuv(src_fmt) && src_fmt != AV_PIX_FMT_NV12 {
+            return Err(SwsError(-22));
+        }
+
         // Packed RGB alpha input is not ported: upstream reads it through
         // the unscaled rgb2rgb wrappers rather than the general graph.
         if sws.need_alpha

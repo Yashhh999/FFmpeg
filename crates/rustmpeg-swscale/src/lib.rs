@@ -9,9 +9,23 @@
 //! - Unscaled same-format / planar / gray / bit-depth copy converters
 //!   (`swscale_unscaled.c` `planarCopyWrapper`, `packedCopyWrapper`),
 //!   including the ordered-dither depth conversion tables.
-//! - Semi-planar and packed YUV unscaled converters
-//!   (`planarToNv12Wrapper`, `nv12ToPlanarWrapper`, `planarToYuy2/UyvyWrapper`,
-//!   `yuv422pToYuy2/UyvyWrapper`, `yuyv/uyvyToYuv420/422Wrapper`).
+//! - Semi-planar, packed YUV and 16-bit planar unscaled converters
+//!   (`swscale_unscaled.c`): `planarToNv12Wrapper`, `nv12ToPlanarWrapper`,
+//!   `planarToNv24Wrapper`, `nv24ToPlanarWrapper`, `nv24ToYuv420Wrapper`,
+//!   `planarToYuy2/UyvyWrapper`, `yuv422pToYuy2/UyvyWrapper`,
+//!   `yuyv/uyvyToYuv420/422Wrapper`, `yvu9ToYv12Wrapper`,
+//!   `planarToP01xWrapper`/`planar8ToP01xleWrapper`, `bswap_16bpc`/
+//!   `bswap_32bpc` and the palette wrappers (`palToRgbWrapper`,
+//!   `palToGbrpWrapper`).
+//! - Planar RGB wrappers (`swscale_unscaled.c`): `planarRgbToRgbWrapper`,
+//!   `planarRgbaToRgbWrapper`, `planarRgbToplanarRgbWrapper`,
+//!   `Rgb16ToPlanarRgb16Wrapper`, `planarRgb16ToRgb16Wrapper`,
+//!   `rgbToPlanarRgbWrapper`, `rgbToPlanarRgbaWrapper` and the
+//!   `rgbToRgbWrapper` byte-RGB conversion kernels (a subset of
+//!   `rgb2rgb_template.c`/`rgb2rgb.c`).
+//! - Bayer -> RGB24/RGB48/YUV420P (`bayer_to_rgb24_wrapper`,
+//!   `bayer_to_rgb48_wrapper`, `bayer_to_yv12_wrapper` +
+//!   `bayer_template.c`).
 //! - `bgr24ToYv12Wrapper` (`rgb2rgb.c` `ff_rgb24toyv12_c`) including the
 //!   `input_rgb2yuv_table` construction from `utils.c`.
 //! - The general scaler graph (`slice.c` `initFilter`, `hscale.c` and
@@ -22,11 +36,13 @@
 //!   planar sources, with bilinear/bicubic/point filters, including
 //!   full-chroma-interpolation outputs and range conversion.
 //!
-//! Not ported (upstream handles these with `swscale_unscaled.c` wrappers or
-//! output converters this crate does not implement): packed YUV *outputs*
-//! through the general graph (only the unscaled wrappers above), NV24/NV42,
-//! P010/P016, paletted/Bayer/planar-RGB wrappers, `rgbToRgbWrapper`
-//! byte-RGB shuffles, and packed-RGB alpha input.
+//! Not ported: packed YUV *outputs* through the general graph (only the
+//! unscaled wrappers above), P010/P016 and NV24/NV42 as *input* to the
+//! general graph (only the unscaled wrappers), X2RGB10 packed conversions,
+//! the `ALT32_CORR` pointer adjustments of `rgbToRgbWrapper` for `*_1`
+//! formats, the `rgbToRgbWrapper` kernels beyond the ported subset, packed-RGB
+//! alpha input, and the YA8 palette cases (unreachable upstream: `usePal`
+//! does not list YA8).
 //!
 //! See `tests/convert/README.md` for the oracle fixture matrix.
 
@@ -37,6 +53,8 @@ pub mod filter;
 pub mod fmt;
 pub mod general;
 pub mod hscale;
+pub mod rgbconv;
+pub mod bayer;
 pub mod scale;
 pub mod sws;
 pub mod unscaled;

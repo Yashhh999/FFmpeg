@@ -114,6 +114,48 @@ pub enum Op {
     /// `yuyvToYuv420Wrapper` / `uyvyToYuv420Wrapper` /
     /// `yuyvToYuv422Wrapper` / `uyvyToYuv422Wrapper`
     PackedYuvToPlanar { uyvy: bool, yuv420: bool },
+    /// `planarToNv24Wrapper`
+    PlanarToNv24 { swap_chroma: bool },
+    /// `nv24ToPlanarWrapper`
+    Nv24ToPlanar { swap_chroma: bool },
+    /// `nv24ToYuv420Wrapper`
+    Nv24ToYuv420 { swap_chroma: bool },
+    /// `yvu9ToYv12Wrapper` (YUV410P -> YUV420P/YUVA420P)
+    Yvu9,
+    /// `bswap_16bpc` / `bswap_32bpc` (byte swap, `bytes` per sample)
+    Bswap { bytes: usize },
+    /// `planarToP01xWrapper` / `planar8ToP01xleWrapper`
+    P01x { eight_bit: bool },
+    /// `rgbToRgbWrapper`
+    RgbToRgb { conv: crate::rgbconv::RgbConv },
+    /// `planarRgbToRgbWrapper`
+    PlanarRgbToRgb,
+    /// `planarRgbaToRgbWrapper`
+    PlanarRgbaToRgb,
+    /// `planarRgbToplanarRgbWrapper`
+    PlanarRgbToPlanarRgb,
+    /// `planarRgb16ToRgb16Wrapper`
+    PlanarRgb16ToRgb16,
+    /// `Rgb16ToPlanarRgb16Wrapper`
+    Rgb16ToPlanarRgb16,
+    /// `rgbToPlanarRgbWrapper`
+    RgbToPlanarRgb,
+    /// `rgbToPlanarRgbaWrapper`
+    RgbToPlanarRgba,
+    /// `palToRgbWrapper`
+    PalToRgb,
+    /// `palToGbrpWrapper`
+    PalToGbrp,
+    /// `bayer_to_rgb24_wrapper`
+    BayerToRgb24 { pat: crate::bayer::BayerPattern, depth: crate::bayer::BayerDepth },
+    /// `bayer_to_rgb48_wrapper`
+    BayerToRgb48 { pat: crate::bayer::BayerPattern, depth: crate::bayer::BayerDepth },
+    /// `bayer_to_yv12_wrapper`
+    BayerToYv12 {
+        pat: crate::bayer::BayerPattern,
+        depth: crate::bayer::BayerDepth,
+        rgb2yuv: unscaled::Rgb2YuvTable,
+    },
     /// general scaler graph
     General(Box<crate::general::GeneralCtx>),
 }
@@ -268,8 +310,14 @@ impl Sws {
         let flags = self.flags;
 
         // The unscaled converters are only eligible when the ranges match or
-        // the destination is RGB (`ff_sws_init_single_context`).
-        if !(self.src_range == self.dst_range || fmt::is_any_rgb(dst_fmt)) {
+        // the destination is RGB (`ff_sws_init_single_context`); float and
+        // Bayer sources are exempt too.
+        if !(self.src_range == self.dst_range
+            || fmt::is_any_rgb(dst_fmt)
+            || fmt::is_float(src_fmt)
+            || fmt::is_float(dst_fmt)
+            || fmt::is_bayer(src_fmt))
+        {
             return None;
         }
 
@@ -286,12 +334,30 @@ impl Sws {
             });
         }
 
+        // yv24_to_nv24 / yv24_to_nv42
+        if (src_fmt == AV_PIX_FMT_YUV444P || src_fmt == AV_PIX_FMT_YUVA444P)
+            && (dst_fmt == fmt::AV_PIX_FMT_NV24 || dst_fmt == fmt::AV_PIX_FMT_NV42)
+        {
+            return Some(Op::PlanarToNv24 {
+                swap_chroma: dst_fmt == fmt::AV_PIX_FMT_NV42,
+            });
+        }
+
         // nv12_to_yv12 / nv21_to_yv12
         if dst_fmt == AV_PIX_FMT_YUV420P
             && (src_fmt == AV_PIX_FMT_NV12 || src_fmt == AV_PIX_FMT_NV21)
         {
             return Some(Op::Nv12ToPlanar {
                 swap_chroma: src_fmt == AV_PIX_FMT_NV21,
+            });
+        }
+
+        // nv24_to_yv24 / nv42_to_yv24
+        if dst_fmt == AV_PIX_FMT_YUV444P
+            && (src_fmt == fmt::AV_PIX_FMT_NV24 || src_fmt == fmt::AV_PIX_FMT_NV42)
+        {
+            return Some(Op::Nv24ToPlanar {
+                swap_chroma: src_fmt == fmt::AV_PIX_FMT_NV42,
             });
         }
 
@@ -314,6 +380,32 @@ impl Sws {
             }
         }
 
+        // yuv420p1x_to_p01x / yuv420p_to_p01xle
+        if (src_fmt == AV_PIX_FMT_YUV420P10LE
+            || src_fmt == fmt::AV_PIX_FMT_YUVA420P10LE
+            || src_fmt == fmt::AV_PIX_FMT_YUV420P12LE
+            || src_fmt == fmt::AV_PIX_FMT_YUV420P14LE
+            || src_fmt == fmt::AV_PIX_FMT_YUV420P16LE
+            || src_fmt == fmt::AV_PIX_FMT_YUVA420P16LE)
+            && (dst_fmt == AV_PIX_FMT_P010LE || dst_fmt == fmt::AV_PIX_FMT_P016LE)
+        {
+            return Some(Op::P01x { eight_bit: false });
+        }
+        if (src_fmt == AV_PIX_FMT_YUV420P || src_fmt == AV_PIX_FMT_YUVA420P)
+            && (dst_fmt == AV_PIX_FMT_P010LE || dst_fmt == fmt::AV_PIX_FMT_P016LE)
+        {
+            return Some(Op::P01x { eight_bit: true });
+        }
+
+        // yvu9ToYv12Wrapper
+        if src_fmt == AV_PIX_FMT_YUV410P
+            && self.dst_h & 3 == 0
+            && (dst_fmt == AV_PIX_FMT_YUV420P || dst_fmt == AV_PIX_FMT_YUVA420P)
+            && flags & crate::scale::SWS_BITEXACT == 0
+        {
+            return Some(Op::Yvu9);
+        }
+
         // bgr24toYV12
         if src_fmt == AV_PIX_FMT_BGR24
             && dst_fmt == AV_PIX_FMT_YUV420P
@@ -322,6 +414,80 @@ impl Sws {
         {
             let rgb2yuv = unscaled::fill_rgb2yuv_table(fmt::get_coefficients(fmt::SWS_CS_DEFAULT));
             return Some(Op::Bgr24ToYv12 { rgb2yuv });
+        }
+
+        // RGB/BGR -> RGB/BGR (no dither needed forms) via rgbToRgbWrapper
+        let needs_dither = fmt::is_any_rgb(dst_fmt)
+            && fmt::bits_per_pixel(dst_fmt) < 24
+            && (fmt::bits_per_pixel(dst_fmt) < fmt::bits_per_pixel(src_fmt)
+                || !fmt::is_any_rgb(src_fmt));
+        if fmt::is_any_rgb(src_fmt)
+            && fmt::is_any_rgb(dst_fmt)
+            && (!needs_dither
+                || flags & (crate::scale::SWS_FAST_BILINEAR | crate::scale::SWS_POINT) != 0)
+        {
+            if let Some(conv) = crate::rgbconv::find_rgb_conv(
+                src_fmt,
+                dst_fmt,
+                flags & crate::scale::SWS_BITEXACT != 0,
+            ) {
+                return Some(Op::RgbToRgb { conv });
+            }
+        }
+
+        // RGB to planar RGB: GBRP <-> GBRAP (planarRgbToplanarRgbWrapper)
+        if fmt::is_gbrp_gbrap_pair(src_fmt, dst_fmt) {
+            return Some(Op::PlanarRgbToPlanarRgb);
+        }
+        // GBRP -> byte RGB (planarRgbToRgbWrapper)
+        if src_fmt == AV_PIX_FMT_GBRP && fmt::is_byte_rgb(dst_fmt) {
+            return Some(Op::PlanarRgbToRgb);
+        }
+        // GBRAP -> byte RGB (planarRgbaToRgbWrapper)
+        if src_fmt == AV_PIX_FMT_GBRAP && fmt::is_byte_rgb(dst_fmt) {
+            return Some(Op::PlanarRgbaToRgb);
+        }
+        // RGB48/64 -> planar RGB16 (Rgb16ToPlanarRgb16Wrapper)
+        if fmt::is_rgb16_packed(src_fmt) && fmt::is_planar_rgb16(dst_fmt) {
+            return Some(Op::Rgb16ToPlanarRgb16);
+        }
+        // planar RGB16 -> RGB48/64 (planarRgb16ToRgb16Wrapper)
+        if fmt::is_planar_rgb16(src_fmt) && fmt::is_rgb16_packed(dst_fmt) {
+            return Some(Op::PlanarRgb16ToRgb16);
+        }
+        // packed 8-bit RGB -> GBRP / GBRAP
+        if fmt::depth(src_fmt) == 8 && fmt::is_packed_rgb(src_fmt) && dst_fmt == AV_PIX_FMT_GBRP
+        {
+            return Some(Op::RgbToPlanarRgb);
+        }
+        if fmt::depth(src_fmt) == 8 && fmt::is_packed_rgb(src_fmt) && dst_fmt == AV_PIX_FMT_GBRAP
+        {
+            return Some(Op::RgbToPlanarRgba);
+        }
+
+        // paletted / pseudo-paletted sources
+        if fmt::use_pal(src_fmt) {
+            match dst_fmt {
+                AV_PIX_FMT_GBRP | AV_PIX_FMT_GBRAP => return Some(Op::PalToGbrp),
+                _ => {
+                    if fmt::is_byte_rgb(dst_fmt) {
+                        return Some(Op::PalToRgb);
+                    }
+                }
+            }
+        }
+
+        // Bayer sources
+        if let Some((pat, depth)) = bayer_kind(src_fmt) {
+            if dst_fmt == AV_PIX_FMT_RGB24 {
+                return Some(Op::BayerToRgb24 { pat, depth });
+            } else if dst_fmt == AV_PIX_FMT_RGB48LE {
+                return Some(Op::BayerToRgb48 { pat, depth });
+            } else if dst_fmt == AV_PIX_FMT_YUV420P {
+                let rgb2yuv =
+                    unscaled::fill_rgb2yuv_table(fmt::get_coefficients(fmt::SWS_CS_DEFAULT));
+                return Some(Op::BayerToYv12 { pat, depth, rgb2yuv });
+            }
         }
 
         // yuv422p_to_yuy2 / yuv422p_to_uyvy
@@ -368,6 +534,15 @@ impl Sws {
             });
         }
 
+        // nv24_to_yuv420p / nv42_to_yuv420p
+        if dst_fmt == AV_PIX_FMT_YUV420P
+            && (src_fmt == fmt::AV_PIX_FMT_NV24 || src_fmt == fmt::AV_PIX_FMT_NV42)
+        {
+            return Some(Op::Nv24ToYuv420 {
+                swap_chroma: src_fmt == fmt::AV_PIX_FMT_NV42,
+            });
+        }
+
         // simple copy
         let same_sub = self.chr_dst_h_sub == self.chr_src_h_sub
             && self.chr_dst_v_sub == self.chr_src_v_sub;
@@ -385,6 +560,16 @@ impl Sws {
                 return Some(Op::CopyPacked);
             }
             return Some(Op::CopyPlanar);
+        }
+
+        // bswap 16 bits per pixel/component packed formats
+        if fmt::is_endian_swap(fmt::BSWAP16_PAIRS, src_fmt, dst_fmt) {
+            return Some(Op::Bswap { bytes: 2 });
+        }
+
+        // bswap 32 bits per pixel/component formats
+        if fmt::is_endian_swap(fmt::BSWAP32_PAIRS, src_fmt, dst_fmt) {
+            return Some(Op::Bswap { bytes: 4 });
         }
         None
     }
@@ -428,6 +613,39 @@ impl Sws {
             Op::PackedYuvToPlanar { uyvy, yuv420 } => {
                 self.run_packed_yuv_to_planar(src, &mut planes, *uyvy, *yuv420)
             }
+            Op::PlanarToNv24 { swap_chroma } => {
+                self.run_planar_to_nv24(src, &mut planes, *swap_chroma)
+            }
+            Op::Nv24ToPlanar { swap_chroma } => {
+                self.run_nv24_to_planar(src, &mut planes, *swap_chroma)
+            }
+            Op::Nv24ToYuv420 { swap_chroma } => {
+                self.run_nv24_to_yuv420(src, &mut planes, *swap_chroma)
+            }
+            Op::Yvu9 => self.run_yvu9(src, &mut planes),
+            Op::Bswap { bytes } => self.run_bswap(src, &mut planes, *bytes),
+            Op::P01x { eight_bit } => self.run_p01x(src, &mut planes, *eight_bit),
+            Op::RgbToRgb { conv } => self.run_rgb_to_rgb(src, &mut planes, *conv),
+            Op::PlanarRgbToRgb => self.run_planar_rgb_to_rgb(src, &mut planes),
+            Op::PlanarRgbaToRgb => self.run_planar_rgba_to_rgb(src, &mut planes),
+            Op::PlanarRgbToPlanarRgb => self.run_planar_rgb_to_planar_rgb(src, &mut planes),
+            Op::PlanarRgb16ToRgb16 => self.run_planar_rgb16_to_rgb16(src, &mut planes),
+            Op::Rgb16ToPlanarRgb16 => self.run_rgb16_to_planar_rgb16(src, &mut planes),
+            Op::RgbToPlanarRgb => self.run_rgb_to_planar_rgb(src, &mut planes),
+            Op::RgbToPlanarRgba => self.run_rgb_to_planar_rgba(src, &mut planes),
+            Op::PalToRgb => self.run_pal_to_rgb(src, &mut planes),
+            Op::PalToGbrp => self.run_pal_to_gbrp(src, &mut planes),
+            Op::BayerToRgb24 { pat, depth } => {
+                self.run_bayer_to_rgb24(src, &mut planes, *pat, *depth)
+            }
+            Op::BayerToRgb48 { pat, depth } => {
+                self.run_bayer_to_rgb48(src, &mut planes, *pat, *depth)
+            }
+            Op::BayerToYv12 {
+                pat,
+                depth,
+                rgb2yuv,
+            } => self.run_bayer_to_yv12(src, &mut planes, *pat, *depth, rgb2yuv),
             Op::General(ctx) => ctx.run(src, &mut planes)?,
         }
         let mut dst = planes.into_frame(self.dst_w, self.dst_h, self.dst_fmt);
@@ -641,6 +859,377 @@ impl Sws {
             yuv420,
         );
     }
+
+    fn run_planar_to_nv24(&self, src: &AVFrame, dst: &mut PlaneBufs, swap_chroma: bool) {
+        let [d0, d1, _d2, _d3] = &mut dst.data;
+        unscaled::planar_to_nv24(
+            src.plane(0),
+            src.plane(1),
+            src.plane(2),
+            [src.linesize[0], src.linesize[1], src.linesize[2]],
+            d0,
+            d1,
+            [dst.stride[0], dst.stride[1]],
+            self.src_w,
+            self.src_h,
+            self.chr_src_w,
+            swap_chroma,
+        );
+    }
+
+    fn run_nv24_to_planar(&self, src: &AVFrame, dst: &mut PlaneBufs, swap_chroma: bool) {
+        let [d0, d1, d2, _d3] = &mut dst.data;
+        unscaled::nv24_to_planar(
+            src.plane(0),
+            src.plane(1),
+            [src.linesize[0], src.linesize[1]],
+            d0,
+            d1,
+            d2,
+            [dst.stride[0], dst.stride[1], dst.stride[2]],
+            self.src_w,
+            self.src_h,
+            self.chr_src_w,
+            swap_chroma,
+        );
+    }
+
+    fn run_nv24_to_yuv420(&self, src: &AVFrame, dst: &mut PlaneBufs, swap_chroma: bool) {
+        let [d0, d1, d2, _d3] = &mut dst.data;
+        unscaled::nv24_to_yuv420(
+            src.plane(0),
+            src.plane(1),
+            [src.linesize[0], src.linesize[1]],
+            d0,
+            d1,
+            d2,
+            [dst.stride[0], dst.stride[1], dst.stride[2]],
+            self.src_w,
+            self.src_h,
+            swap_chroma,
+        );
+    }
+
+    fn run_yvu9(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let [d0, d1, d2, _d3] = &mut dst.data;
+        unscaled::copy_plane(
+            src.plane(0),
+            src.linesize[0],
+            0,
+            self.src_h,
+            self.src_w,
+            d0,
+            dst.stride[0],
+        );
+        let chr_h = self.src_h >> 2;
+        unscaled::planar2x(
+            src.plane(1),
+            d1,
+            self.chr_src_w,
+            chr_h,
+            src.linesize[1],
+            dst.stride[1],
+        );
+        unscaled::planar2x(
+            src.plane(2),
+            d2,
+            self.chr_src_w,
+            chr_h,
+            src.linesize[2],
+            dst.stride[2],
+        );
+    }
+
+    fn run_bswap(&self, src: &AVFrame, dst: &mut PlaneBufs, bytes: usize) {
+        let mut src_planes: [Option<SrcPlane<'_>>; 4] = [None, None, None, None];
+        for p in 0..4 {
+            if src.buf[p].is_some() {
+                let data = src.plane(p);
+                if !data.is_empty() {
+                    src_planes[p] = Some(SrcPlane {
+                        data,
+                        stride: src.linesize[p] as i64,
+                    });
+                }
+            }
+        }
+        let [d0, d1, d2, d3] = &mut dst.data;
+        unscaled::bswap_planes(
+            &src_planes,
+            [d0, d1, d2, d3],
+            dst.stride,
+            bytes,
+            self.chr_dst_v_sub,
+            0,
+            self.src_h,
+        );
+    }
+
+    fn plane_set(src: &AVFrame) -> crate::rgbconv::PlaneSet<'_> {
+        crate::rgbconv::PlaneSet {
+            data: [src.plane(0), src.plane(1), src.plane(2), src.plane(3)],
+            stride: [
+                src.linesize[0],
+                src.linesize[1],
+                src.linesize[2],
+                src.linesize[3],
+            ],
+        }
+    }
+
+    fn run_p01x(&self, src: &AVFrame, dst: &mut PlaneBufs, eight_bit: bool) {
+        let [d0, d1, _d2, _d3] = &mut dst.data;
+        if eight_bit {
+            unscaled::planar8_to_p01xle(
+                src.plane(0),
+                src.plane(1),
+                src.plane(2),
+                [src.linesize[0], src.linesize[1], src.linesize[2]],
+                d0,
+                d1,
+                [dst.stride[0], dst.stride[1]],
+                self.src_w,
+                self.src_h,
+            );
+        } else {
+            unscaled::planar_to_p01x(
+                src.plane(0),
+                src.plane(1),
+                src.plane(2),
+                [src.linesize[0], src.linesize[1], src.linesize[2]],
+                d0,
+                d1,
+                [dst.stride[0], dst.stride[1]],
+                self.src_w,
+                self.src_h,
+                self.src_fmt,
+                self.dst_fmt,
+            );
+        }
+    }
+
+    fn run_rgb_to_rgb(
+        &self,
+        src: &AVFrame,
+        dst: &mut PlaneBufs,
+        conv: crate::rgbconv::RgbConv,
+    ) {
+        let ps = Self::plane_set(src);
+        let [d0, _d1, _d2, _d3] = &mut dst.data;
+        crate::rgbconv::rgb_to_rgb(
+            &ps, d0, dst.stride[0], self.src_fmt, self.dst_fmt, self.src_w, self.src_h, conv,
+        );
+    }
+
+    fn run_planar_rgb_to_rgb(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let ps = Self::plane_set(src);
+        let [d0, _d1, _d2, _d3] = &mut dst.data;
+        crate::rgbconv::planar_rgb_to_rgb(
+            &ps, d0, dst.stride[0], self.src_w, self.src_h, self.dst_fmt,
+        );
+    }
+
+    fn run_planar_rgba_to_rgb(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let ps = Self::plane_set(src);
+        let [d0, _d1, _d2, _d3] = &mut dst.data;
+        crate::rgbconv::planar_rgba_to_rgb(
+            &ps, d0, dst.stride[0], self.src_w, self.src_h, self.dst_fmt,
+        );
+    }
+
+    fn run_planar_rgb_to_planar_rgb(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let ps = Self::plane_set(src);
+        let [d0, d1, d2, d3] = &mut dst.data;
+        crate::rgbconv::planar_rgb_to_planar_rgb(
+            &ps,
+            [d0, d1, d2, d3],
+            dst.stride,
+            self.src_w,
+            self.src_h,
+            self.dst_fmt,
+        );
+    }
+
+    fn run_planar_rgb16_to_rgb16(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let ps = Self::plane_set(src);
+        let [d0, _d1, _d2, _d3] = &mut dst.data;
+        crate::rgbconv::planar_rgb16_to_rgb16(
+            &ps, d0, dst.stride[0], self.src_w, self.src_h, self.src_fmt, self.dst_fmt,
+        );
+    }
+
+    fn run_rgb16_to_planar_rgb16(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let ps = Self::plane_set(src);
+        let [d0, d1, d2, d3] = &mut dst.data;
+        crate::rgbconv::rgb16_to_planar_rgb16(
+            &ps,
+            [d0, d1, d2, d3],
+            dst.stride,
+            self.src_w,
+            self.src_h,
+            self.src_fmt,
+            self.dst_fmt,
+        );
+    }
+
+    fn run_rgb_to_planar_rgb(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let ps = Self::plane_set(src);
+        let [d0, d1, d2, d3] = &mut dst.data;
+        crate::rgbconv::rgb_to_planar_rgb(
+            &ps,
+            [d0, d1, d2, d3],
+            dst.stride,
+            self.src_w,
+            self.src_h,
+            self.src_fmt,
+        );
+    }
+
+    fn run_rgb_to_planar_rgba(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let ps = Self::plane_set(src);
+        let [d0, d1, d2, d3] = &mut dst.data;
+        crate::rgbconv::rgb_to_planar_rgba(
+            &ps,
+            [d0, d1, d2, d3],
+            dst.stride,
+            self.src_w,
+            self.src_h,
+            self.src_fmt,
+        );
+    }
+
+    fn run_pal_to_rgb(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let pal_src = if self.src_fmt == AV_PIX_FMT_PAL8 {
+            Some(src.plane(1))
+        } else {
+            None
+        };
+        let pal = unscaled::update_palette(self.src_fmt, self.dst_fmt, pal_src);
+        let [d0, _d1, _d2, _d3] = &mut dst.data;
+        unscaled::pal_to_rgb(
+            self.src_fmt,
+            self.dst_fmt,
+            src.plane(0),
+            d0,
+            dst.stride[0],
+            src.linesize[0],
+            self.src_w,
+            self.src_h,
+            &pal,
+        );
+    }
+
+    fn run_pal_to_gbrp(&self, src: &AVFrame, dst: &mut PlaneBufs) {
+        let pal_src = if self.src_fmt == AV_PIX_FMT_PAL8 {
+            Some(src.plane(1))
+        } else {
+            None
+        };
+        let pal = unscaled::update_palette(self.src_fmt, self.dst_fmt, pal_src);
+        let [d0, d1, d2, d3] = &mut dst.data;
+        unscaled::pal_to_gbrp(
+            self.src_fmt,
+            src.plane(0),
+            src.linesize[0],
+            d0,
+            d1,
+            d2,
+            d3,
+            dst.stride,
+            self.src_w,
+            self.src_h,
+            &pal,
+        );
+    }
+
+    fn run_bayer_to_rgb24(
+        &self,
+        src: &AVFrame,
+        dst: &mut PlaneBufs,
+        pat: crate::bayer::BayerPattern,
+        depth: crate::bayer::BayerDepth,
+    ) {
+        let [d0, _d1, _d2, _d3] = &mut dst.data;
+        crate::bayer::bayer_to_rgb24(
+            pat,
+            depth,
+            src.plane(0),
+            src.linesize[0] as i64,
+            d0,
+            dst.stride[0] as i64,
+            self.src_w,
+            self.src_h,
+        );
+    }
+
+    fn run_bayer_to_rgb48(
+        &self,
+        src: &AVFrame,
+        dst: &mut PlaneBufs,
+        pat: crate::bayer::BayerPattern,
+        depth: crate::bayer::BayerDepth,
+    ) {
+        let [d0, _d1, _d2, _d3] = &mut dst.data;
+        crate::bayer::bayer_to_rgb48(
+            pat,
+            depth,
+            src.plane(0),
+            src.linesize[0] as i64,
+            d0,
+            dst.stride[0] as i64,
+            self.src_w,
+            self.src_h,
+        );
+    }
+
+    fn run_bayer_to_yv12(
+        &self,
+        src: &AVFrame,
+        dst: &mut PlaneBufs,
+        pat: crate::bayer::BayerPattern,
+        depth: crate::bayer::BayerDepth,
+        rgb2yuv: &unscaled::Rgb2YuvTable,
+    ) {
+        let [d0, d1, d2, _d3] = &mut dst.data;
+        crate::bayer::bayer_to_yv12(
+            pat,
+            depth,
+            src.plane(0),
+            src.linesize[0] as i64,
+            d0,
+            d1,
+            d2,
+            [
+                dst.stride[0] as i64,
+                dst.stride[1] as i64,
+                dst.stride[2] as i64,
+            ],
+            self.src_w,
+            self.src_h,
+            rgb2yuv,
+        );
+    }
+}
+
+/// Map a Bayer source format to its pattern and sample depth.
+fn bayer_kind(fmt: i32) -> Option<(crate::bayer::BayerPattern, crate::bayer::BayerDepth)> {
+    use crate::bayer::{BayerDepth, BayerPattern};
+    use crate::fmt as f8;
+    Some(match fmt {
+        f8::AV_PIX_FMT_BAYER_BGGR8 => (BayerPattern::Bggr, BayerDepth::B8),
+        f8::AV_PIX_FMT_BAYER_BGGR16LE => (BayerPattern::Bggr, BayerDepth::B16Le),
+        f8::AV_PIX_FMT_BAYER_BGGR16BE => (BayerPattern::Bggr, BayerDepth::B16Be),
+        f8::AV_PIX_FMT_BAYER_RGGB8 => (BayerPattern::Rggb, BayerDepth::B8),
+        f8::AV_PIX_FMT_BAYER_RGGB16LE => (BayerPattern::Rggb, BayerDepth::B16Le),
+        f8::AV_PIX_FMT_BAYER_RGGB16BE => (BayerPattern::Rggb, BayerDepth::B16Be),
+        f8::AV_PIX_FMT_BAYER_GBRG8 => (BayerPattern::Gbrg, BayerDepth::B8),
+        f8::AV_PIX_FMT_BAYER_GBRG16LE => (BayerPattern::Gbrg, BayerDepth::B16Le),
+        f8::AV_PIX_FMT_BAYER_GBRG16BE => (BayerPattern::Gbrg, BayerDepth::B16Be),
+        f8::AV_PIX_FMT_BAYER_GRBG8 => (BayerPattern::Grbg, BayerDepth::B8),
+        f8::AV_PIX_FMT_BAYER_GRBG16LE => (BayerPattern::Grbg, BayerDepth::B16Le),
+        f8::AV_PIX_FMT_BAYER_GRBG16BE => (BayerPattern::Grbg, BayerDepth::B16Be),
+        _ => return None,
+    })
 }
 
 impl From<SwsContext> for Sws {

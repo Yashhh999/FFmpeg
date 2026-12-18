@@ -31,6 +31,74 @@ pub const AV_PIX_FMT_YUV420P14LE: i32 = 125;
 pub const AV_PIX_FMT_YUV422P14LE: i32 = 129;
 pub const AV_PIX_FMT_YUV444P14LE: i32 = 133;
 
+// Further AVPixelFormat ids used by the unscaled wrappers (values from the
+// upstream enum, cross-checked against the rustmpeg-util descriptor table).
+pub const AV_PIX_FMT_GBRP16BE: i32 = 76;
+pub const AV_PIX_FMT_GBRAP16BE: i32 = 112;
+pub const AV_PIX_FMT_GBRP9LE: i32 = 73;
+pub const AV_PIX_FMT_GBRP9BE: i32 = 72;
+pub const AV_PIX_FMT_GBRP10BE: i32 = 74;
+pub const AV_PIX_FMT_GBRP12LE: i32 = 79;
+pub const AV_PIX_FMT_GBRP12BE: i32 = 78;
+pub const AV_PIX_FMT_GBRP14LE: i32 = 81;
+pub const AV_PIX_FMT_GBRP14BE: i32 = 80;
+pub const AV_PIX_FMT_GBRAP10LE: i32 = 163;
+pub const AV_PIX_FMT_GBRAP10BE: i32 = 162;
+pub const AV_PIX_FMT_GBRAP12LE: i32 = 165;
+pub const AV_PIX_FMT_GBRAP12BE: i32 = 164;
+pub const AV_PIX_FMT_GBRAP14LE: i32 = 167;
+pub const AV_PIX_FMT_GBRAP14BE: i32 = 166;
+pub const AV_PIX_FMT_P016LE: i32 = 169;
+pub const AV_PIX_FMT_P016BE: i32 = 170;
+pub const AV_PIX_FMT_P010BE: i32 = 159;
+pub const AV_PIX_FMT_NV24: i32 = 188;
+pub const AV_PIX_FMT_NV42: i32 = 189;
+pub const AV_PIX_FMT_X2RGB10LE: i32 = 193;
+pub const AV_PIX_FMT_X2BGR10LE: i32 = 195;
+pub const AV_PIX_FMT_GBRPF32BE: i32 = 174;
+pub const AV_PIX_FMT_GBRPF32LE: i32 = 175;
+pub const AV_PIX_FMT_GBRAPF32BE: i32 = 176;
+pub const AV_PIX_FMT_GBRAPF32LE: i32 = 177;
+pub const AV_PIX_FMT_RGB565LE: i32 = 37;
+pub const AV_PIX_FMT_RGB565BE: i32 = 36;
+pub const AV_PIX_FMT_BGR565LE: i32 = 41;
+pub const AV_PIX_FMT_BGR565BE: i32 = 40;
+pub const AV_PIX_FMT_RGB555BE: i32 = 38;
+pub const AV_PIX_FMT_BGR555LE: i32 = 43;
+pub const AV_PIX_FMT_BGR555BE: i32 = 42;
+pub const AV_PIX_FMT_RGB444LE: i32 = 52;
+pub const AV_PIX_FMT_RGB444BE: i32 = 53;
+pub const AV_PIX_FMT_BGR444LE: i32 = 54;
+pub const AV_PIX_FMT_BGR444BE: i32 = 55;
+pub const AV_PIX_FMT_RGB8: i32 = 20;
+pub const AV_PIX_FMT_BGR8: i32 = 17;
+pub const AV_PIX_FMT_RGB4: i32 = 21;
+pub const AV_PIX_FMT_BGR4: i32 = 18;
+pub const AV_PIX_FMT_RGB4_BYTE: i32 = 22;
+pub const AV_PIX_FMT_BGR4_BYTE: i32 = 19;
+pub const AV_PIX_FMT_0RGB: i32 = 118;
+pub const AV_PIX_FMT_RGB0: i32 = 119;
+pub const AV_PIX_FMT_0BGR: i32 = 120;
+pub const AV_PIX_FMT_BGR0: i32 = 121;
+pub const AV_PIX_FMT_YA8: i32 = 56;
+pub const AV_PIX_FMT_GRAY8: i32 = 8;
+pub const AV_PIX_FMT_BAYER_BGGR8: i32 = 139;
+pub const AV_PIX_FMT_BAYER_RGGB8: i32 = 140;
+pub const AV_PIX_FMT_BAYER_GBRG8: i32 = 141;
+pub const AV_PIX_FMT_BAYER_GRBG8: i32 = 142;
+pub const AV_PIX_FMT_BAYER_BGGR16LE: i32 = 143;
+pub const AV_PIX_FMT_BAYER_BGGR16BE: i32 = 144;
+pub const AV_PIX_FMT_BAYER_RGGB16LE: i32 = 145;
+pub const AV_PIX_FMT_BAYER_RGGB16BE: i32 = 146;
+pub const AV_PIX_FMT_BAYER_GBRG16LE: i32 = 147;
+pub const AV_PIX_FMT_BAYER_GBRG16BE: i32 = 148;
+pub const AV_PIX_FMT_BAYER_GRBG16LE: i32 = 149;
+pub const AV_PIX_FMT_BAYER_GRBG16BE: i32 = 150;
+pub const AV_PIX_FMT_YUVA444P: i32 = 79;
+pub const AV_PIX_FMT_YUVA420P10LE: i32 = 87;
+pub const AV_PIX_FMT_YUVA420P16LE: i32 = 93;
+pub const AV_PIX_FMT_YUV444P: i32 = 5;
+
 #[inline]
 pub fn desc(fmt: i32) -> Option<&'static PixDesc> {
     av_pix_fmt_desc_get(fmt)
@@ -155,11 +223,195 @@ pub fn is_float(fmt: i32) -> bool {
     d(fmt).flags & AV_PIX_FMT_FLAG_FLOAT != 0
 }
 
+/// `isBayer` (swscale_internal.h).
+#[inline]
+pub fn is_bayer(fmt: i32) -> bool {
+    d(fmt).flags & AV_PIX_FMT_FLAG_BAYER != 0
+}
+
+/// `isPlanarRGB` (swscale_internal.h).
+#[inline]
+pub fn is_planar_rgb(fmt: i32) -> bool {
+    let desc = d(fmt);
+    desc.flags & (AV_PIX_FMT_FLAG_PLANAR | AV_PIX_FMT_FLAG_RGB)
+        == (AV_PIX_FMT_FLAG_PLANAR | AV_PIX_FMT_FLAG_RGB)
+}
+
+/// `isPackedRGB` (swscale_internal.h).
+#[inline]
+pub fn is_packed_rgb(fmt: i32) -> bool {
+    let desc = d(fmt);
+    desc.flags & (AV_PIX_FMT_FLAG_PLANAR | AV_PIX_FMT_FLAG_RGB) == AV_PIX_FMT_FLAG_RGB
+}
+
+/// `usePal` (swscale_internal.h).
+#[inline]
+pub fn use_pal(fmt: i32) -> bool {
+    matches!(
+        fmt,
+        AV_PIX_FMT_PAL8 | AV_PIX_FMT_BGR4_BYTE | AV_PIX_FMT_BGR8 | AV_PIX_FMT_GRAY8
+            | AV_PIX_FMT_RGB4_BYTE | AV_PIX_FMT_RGB8
+    )
+}
+
+/// `isByteRGB` (swscale_unscaled.c).
+#[inline]
+pub fn is_byte_rgb(fmt: i32) -> bool {
+    matches!(
+        fmt,
+        AV_PIX_FMT_RGB32
+            | AV_PIX_FMT_RGB32_1
+            | AV_PIX_FMT_RGB24
+            | AV_PIX_FMT_BGR32
+            | AV_PIX_FMT_BGR32_1
+            | AV_PIX_FMT_BGR24
+    )
+}
+
+/// Packed 16-bit RGB(A) formats handled by `Rgb16ToPlanarRgb16Wrapper`:
+/// rgb48/bgr48/rgba64/bgra64, both endiannesses.
+#[inline]
+pub fn is_rgb16_packed(fmt: i32) -> bool {
+    matches!(
+        fmt,
+        AV_PIX_FMT_RGB48LE
+            | AV_PIX_FMT_RGB48BE
+            | AV_PIX_FMT_BGR48LE
+            | AV_PIX_FMT_BGR48BE
+            | AV_PIX_FMT_RGBA64LE
+            | AV_PIX_FMT_RGBA64BE
+            | AV_PIX_FMT_BGRA64LE
+            | AV_PIX_FMT_BGRA64BE
+    )
+}
+
+/// Planar 16-bit RGB(A) formats handled by the 16-bit planar wrappers:
+/// gbrp9/10/12/14/16 and gbrap10/12/14/16, both endiannesses.
+#[inline]
+pub fn is_planar_rgb16(fmt: i32) -> bool {
+    matches!(
+        fmt,
+        AV_PIX_FMT_GBRP9LE
+            | AV_PIX_FMT_GBRP9BE
+            | AV_PIX_FMT_GBRP10LE
+            | AV_PIX_FMT_GBRP10BE
+            | AV_PIX_FMT_GBRP12LE
+            | AV_PIX_FMT_GBRP12BE
+            | AV_PIX_FMT_GBRP14LE
+            | AV_PIX_FMT_GBRP14BE
+            | AV_PIX_FMT_GBRP16LE
+            | AV_PIX_FMT_GBRP16BE
+            | AV_PIX_FMT_GBRAP10LE
+            | AV_PIX_FMT_GBRAP10BE
+            | AV_PIX_FMT_GBRAP12LE
+            | AV_PIX_FMT_GBRAP12BE
+            | AV_PIX_FMT_GBRAP14LE
+            | AV_PIX_FMT_GBRAP14BE
+            | AV_PIX_FMT_GBRAP16LE
+            | AV_PIX_FMT_GBRAP16BE
+    )
+}
+
+/// The `planarRgbToplanarRgbWrapper` format pairs: same depth and endianness,
+/// one side GBRP (3 components) and the other GBRAP (4 components).
+#[inline]
+pub fn is_gbrp_gbrap_pair(src: i32, dst: i32) -> bool {
+    let (a, b) = match (desc(src), desc(dst)) {
+        (Some(a), Some(b)) => (a, b),
+        _ => return false,
+    };
+    if !is_planar_rgb(src) || !is_planar_rgb(dst) {
+        return false;
+    }
+    if a.comp[0].depth != b.comp[0].depth || is_be(src) != is_be(dst) {
+        return false;
+    }
+    if a.nb_components + b.nb_components != 7 {
+        return false;
+    }
+    // Both must be the GBRP family, and the RGB components must agree.
+    (0..3).all(|i| a.comp[i].plane == b.comp[i].plane)
+}
+
 /// `av_pix_fmt_get_chroma_sub_sample`.
 #[inline]
 pub fn chroma_sub_sample(fmt: i32) -> (i32, i32) {
     let desc = d(fmt);
     (desc.log2_chroma_w, desc.log2_chroma_h)
+}
+
+/// `IS_DIFFERENT_ENDIANESS` pairs selecting `bswap_16bpc`
+/// (swscale_unscaled.c, `ff_get_unscaled_swscale`): (big-endian, little-endian).
+/// The ids are the upstream `AVPixelFormat` values.
+pub const BSWAP16_PAIRS: &[(i32, i32)] = &[
+    (144, 143), // bayer_bggr16
+    (146, 145), // bayer_rggb16
+    (148, 147), // bayer_gbrg16
+    (150, 149), // bayer_grbg16
+    (55, 54),   // bgr444
+    (57, 58),   // bgr48
+    (42, 43),   // bgr555
+    (40, 41),   // bgr565
+    (106, 107), // bgra64
+    (172, 173), // gray9
+    (167, 168), // gray10
+    (165, 166), // gray12
+    (180, 181), // gray14
+    (29, 30),   // gray16
+    (109, 110), // ya16
+    (156, 155), // ayuv64
+    (72, 73),   // gbrp9
+    (74, 75),   // gbrp10
+    (134, 135), // gbrp12
+    (136, 137), // gbrp14
+    (76, 77),   // gbrp16
+    (262, 263), // gbrp10msb
+    (264, 265), // gbrp12msb
+    (162, 163), // gbrap10
+    (160, 161), // gbrap12
+    (225, 226), // gbrap14
+    (112, 113), // gbrap16
+    (53, 52),   // rgb444
+    (34, 35),   // rgb48
+    (38, 39),   // rgb555
+    (36, 37),   // rgb565
+    (104, 105), // rgba64
+    (215, 216), // xv36
+    (241, 242), // xv48
+    (100, 99),  // xyz12
+    (59, 60),   // yuv420p9
+    (61, 62),   // yuv420p10
+    (122, 123), // yuv420p12
+    (124, 125), // yuv420p14
+    (46, 45),   // yuv420p16
+    (69, 70),   // yuv422p9
+    (63, 64),   // yuv422p10
+    (126, 127), // yuv422p12
+    (128, 129), // yuv422p14
+    (48, 47),   // yuv422p16
+    (152, 151), // yuv440p10
+    (154, 153), // yuv440p12
+    (65, 66),   // yuv444p9
+    (67, 68),   // yuv444p10
+    (130, 131), // yuv444p12
+    (132, 133), // yuv444p14
+    (50, 49),   // yuv444p16
+    (258, 259), // yuv444p10msb
+    (260, 261), // yuv444p12msb
+];
+
+/// `IS_DIFFERENT_ENDIANESS` pairs selecting `bswap_32bpc`.
+pub const BSWAP32_PAIRS: &[(i32, i32)] = &[
+    (174, 175), // gbrpf32
+    (176, 177), // gbrapf32
+];
+
+/// `IS_DIFFERENT_ENDIANESS(src, dst, fmt)` over a pair table.
+#[inline]
+pub fn is_endian_swap(pairs: &[(i32, i32)], src: i32, dst: i32) -> bool {
+    pairs
+        .iter()
+        .any(|&(be, le)| (src == be && dst == le) || (src == le && dst == be))
 }
 
 /// `av_get_bits_per_pixel` (pixdesc.c).
