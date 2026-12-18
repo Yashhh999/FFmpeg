@@ -3278,3 +3278,7 @@
 ## wave-130 - util batch 5: LFG/TEA/XTEA/Twofish (2026-12-19)
 - [DONE] lfg.c, tea.c, xtea.c, twofish.c -> rustmpeg-util. 18 tests vs real upstream test binaries/harnesses.
 - Traps: LFG seeding rewrites only part of its MD5 buffer each round; TEA decrypt starts at delta*(rounds/2) and CBC updates the IV before writing; Twofish h nesting is q1[q0[q0[y]^l]^L0].
+
+## wave-131 - filter batch 48: convolve/deconvolve/xcorrelate/fftfilt/fftdnoiz + av_tx FFT core (2026-12-19)
+- [DONE] vf_convolve.c, vf_fftfilt.c, vf_fftdnoiz.c -> filters48.rs. 25 oracle tests byte-exact; the scalar float FFT/RDFT core is bit-exact against compiled release/9.1 libavutil tx.
+- Traps: convolve FFT length 1 << av_log2(2n-1); xcorrelate normalizes per plane and overwrites in place; fftfilt RDFT length is strictly greater than the width; fftdnoiz duplicates the first frame for prev and flushes at EOF.

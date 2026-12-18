@@ -18734,10 +18734,10 @@
    "c_file": "libavfilter/vf_convolve.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters48.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-131: convolve/deconvolve/xcorrelate (filters48.rs + the scalar float av_tx FFT/RDFT core). convolve FFT len is 1 << av_log2(2n-1) (circular for power-of-two planes) and the quadrant scatter leaves odd rows/columns unwritten; xcorrelate zero-pads, normalizes by mean/std per plane, overwrites in place and scales by (1/n^2)*(255*16). 25 oracle tests byte-exact; the transform core is bit-exact against compiled release/9.1 libavutil tx."
   },
   {
    "c_file": "libavfilter/vf_copy.c",
@@ -19112,19 +19112,19 @@
    "c_file": "libavfilter/vf_fftdnoiz.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters48.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-131: fftdnoiz (filters48.rs): sigma/amount/block/overlap/method wiener|hard/prev/next/planes/window (all 21 win_func). Overlapping blocks read already-exported pixels, the window LUT has block+1 points, temporal FFT length 1/2/3 (radix-3 for 3), the first frame is duplicated for prev and the delayed frame flushed at EOF. block must be a power of two here (upstream also accepts PFA lengths). 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_fftfilt.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters48.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-131: fftfilt (filters48.rs): dc_Y/U/V, weight_* expressions with eval init/frame over X Y W H N WS HS and weight_Y/U/V functions. RDFT length is the next power of two strictly greater than the plane width; mirror padding via copy_rev; N is the 0-based frame counter. 8-bit only. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_field.c",
