@@ -114,6 +114,9 @@ pub mod vmdaudio;
 pub mod dpcm;
 pub mod s302m;
 pub mod vima;
+pub mod fastaudio;
+pub mod rka;
+pub mod qdmc;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 
@@ -168,6 +171,9 @@ pub use vmdaudio::VmdAudioDecoder;
 pub use dpcm::DpcmDecoder;
 pub use s302m::S302mDecoder;
 pub use vima::VimaDecoder;
+pub use fastaudio::FastAudioDecoder;
+pub use rka::RkaDecoder;
+pub use qdmc::QdmcDecoder;
 
 pub use aac::AacDecoder;
 

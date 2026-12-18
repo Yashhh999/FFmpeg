@@ -3004,3 +3004,7 @@
 ## wave-90 - image parsers batch 7: GIF/BMP/DPX/HDR (2026-12-18)
 - [DONE] gif_parser.c, bmp_parser.c, dpx_parser.c, hdr_parser.c -> codecs-image. 20 oracle tests, 12 chunk sizes per fixture; packets partition the input exactly.
 - Traps: DPX LE magic is XPDS in the file and its early return skips the state reset (negative next clamped); BMP needs 8 bytes of state; GIF memcmp reads past the end; packet splits genuinely depend on chunk size.
+
+## wave-89 - audio codecs batch 5: FastAudio/RKA/QDMC (2026-12-18)
+- [DONE] fastaudio.c, rka.c, qdmc.c -> codecs-audio. 6 oracle tests; whole-file sample-exact (max error 0) for all three.
+- Traps: VLC offset -1 shifts every symbol; QDMC is an LE bitstream with VLC_INIT_LE; the FFT plane base is needed in both re/im indices; use wrapping arithmetic where C wraps.

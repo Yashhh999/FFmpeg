@@ -352,8 +352,9 @@ fn split_radix_permutation(i: i32, mut len: i32, inv: i32) -> i32 {
 
 /// Out-of-place FFT of length `n` with the gather permutation of
 /// `ff_tx_gen_ptwo_revtab` (`dst[i] = src[map[i]]`) followed by the
-/// split-radix recursion. `inv != 0` selects the inverse transform.
-fn fft_permuted(src: &[Cf], dst: &mut [Cf], n: usize, inv: i32) {
+/// split-radix recursion. `inv != 0` selects the inverse transform. Also
+/// reused by the QDMC decoder.
+pub(crate) fn fft_permuted(src: &[Cf], dst: &mut [Cf], n: usize, inv: i32) {
     let mask = n as i32 - 1;
     for i in 0..n {
         let idx = (-split_radix_permutation(i as i32, n as i32, inv) & mask) as usize;

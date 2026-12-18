@@ -5072,10 +5072,10 @@
    "c_file": "libavcodec/fastaudio.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/fastaudio.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-89: FastAudio decoder (fastaudio.rs, fltp): samples-archive B7.moflex - sample-exact (max error 0) over 20 packets and the whole file (25.5 MB, 0 differing bytes) vs ffmpeg 9.1. Never-panic truncation."
   },
   {
    "c_file": "libavcodec/faxcompr.c",
@@ -11084,10 +11084,10 @@
    "c_file": "libavcodec/qdmc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/qdmc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-89: QDMC decoder (qdmc.rs, s16): FATE qdmc/rumcoke.mov - sample-exact over 8 packets and the whole file (47 MB, 0 differing bytes) vs ffmpeg -cpuflags 0 (the AVX2 FFT differs by <=1 LSB at 5 samples; the scalar C reference is reproduced bit-exactly). Traps: vlc offset -1 shifts every symbol; LE bitstream with VLC_INIT_LE; FFT plane base needed in both re/im indices."
   },
   {
    "c_file": "libavcodec/qdrw.c",
@@ -11804,10 +11804,10 @@
    "c_file": "libavcodec/rka.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/rka.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-89: RKA decoder (rka.rs, s16p/u8p): FATE luckynight-partial.rka - sample-exact over 2 frames and the whole file (1.68 MB, 0 differing bytes). 8/16-bit, 1-2 channels like upstream. Trap: C integer division truncates (PowerShell [int] rounds)."
   },
   {
    "c_file": "libavcodec/rkmppdec.c",
