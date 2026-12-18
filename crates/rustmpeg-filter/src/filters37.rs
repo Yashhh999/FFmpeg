@@ -178,13 +178,11 @@
 
 use crate::filters15::StreamFilter;
 use crate::graph::{FilterInstance, FilterPad, Link, MEDIA_VIDEO};
-use rustmpeg_util::pixfmt::*;
 use rustmpeg_util::{
-    av_clip, av_clip_uint8, av_expr_eval, av_expr_parse, av_frame_clone, av_frame_copy_props,
+    AV_NOPTS_VALUE, AV_PIX_FMT_FLAG_BE, AVERROR_INVALIDDATA, AVFrame, AVRational, PixDesc, av_clip,
+    av_clip_uint8, av_expr_eval, av_expr_parse, av_frame_clone, av_frame_copy_props,
     av_frame_get_side_data, av_frame_new_side_data, av_frame_remove_side_data, av_gcd,
-    av_image_fill_linesizes, av_pix_fmt_count_planes, av_pix_fmt_desc_get, av_reduce, av_rescale,
-    av_rescale_q, AVExpr, AVFrame, AVFrameSideData, AVRational, PixDesc, AV_NOPTS_VALUE,
-    AVERROR_EOF, AVERROR_INVALIDDATA,
+    av_image_fill_linesizes, av_pix_fmt_desc_get, av_reduce, av_rescale, av_rescale_q,
 };
 
 const EINVAL: i32 = -22;
@@ -296,15 +294,6 @@ fn parse_int_opt(s: &str, min: f64, max: f64) -> Result<i64, i32> {
     Ok(v.round_ties_even() as i64)
 }
 
-/// `AV_OPT_TYPE_FLOAT` value parsing (range checked as a double).
-fn parse_float_opt(s: &str, min: f64, max: f64) -> Result<f32, i32> {
-    let v = parse_f64(s)?;
-    if v < min || v > max {
-        return Err(EINVAL);
-    }
-    Ok(v as f32)
-}
-
 /// `AV_OPT_TYPE_DOUBLE` value parsing.
 fn parse_double_opt(s: &str, min: f64, max: f64) -> Result<f64, i32> {
     let v = parse_f64(s)?;
@@ -323,18 +312,6 @@ fn parse_int_named(s: &str, names: &[(&str, i64)], min: f64, max: f64) -> Result
         return Ok(*v);
     }
     parse_int_opt(t, min, max)
-}
-
-/// `AV_OPT_TYPE_BOOL` value parsing (0..1 range).
-fn parse_bool_opt(s: &str) -> Result<bool, i32> {
-    let t = strip_quotes(s);
-    let t = t.trim();
-    match t {
-        "true" | "on" | "yes" => return Ok(true),
-        "false" | "off" | "no" => return Ok(false),
-        _ => {}
-    }
-    Ok(parse_int_opt(t, 0.0, 1.0)? != 0)
 }
 
 /// `AV_OPT_TYPE_FLAGS` value parsing: named constants joined by '+' or a
@@ -876,15 +853,7 @@ impl NLMeansFilter {
                 let endy = h.min(h - offy);
                 let ii_start = centered_ii + offy as isize * self.ii_lz_32 + offx as isize;
 
-                self.compute_ssd_integral_image(
-                    &src_plane,
-                    src_linesize,
-                    offx,
-                    offy,
-                    e,
-                    w,
-                    h,
-                );
+                self.compute_ssd_integral_image(&src_plane, src_linesize, offx, offy, e, w, h);
 
                 // nlmeans_slice(), single job (filter_threads 1).
                 let dist_b = 2 * p + 1;
@@ -903,14 +872,13 @@ impl NLMeansFilter {
                         let b = self.ii_orig[iib as usize + xu];
                         let d = self.ii_orig[iid as usize + xu];
                         let e_v = self.ii_orig[iie as usize + xu];
-                        let patch_diff_sq = (e_v.wrapping_sub(d).wrapping_sub(b).wrapping_add(a))
-                            .min(max_diff);
+                        let patch_diff_sq =
+                            (e_v.wrapping_sub(d).wrapping_sub(b).wrapping_add(a)).min(max_diff);
                         let weight = weight_lut[patch_diff_sq as usize];
                         self.total_weight[row + xu] += weight;
                         self.sum[row + xu] += weight
                             * f32::from(
-                                src_plane[(y + offy) as usize * src_linesize
-                                    + (x + offx) as usize],
+                                src_plane[(y + offy) as usize * src_linesize + (x + offx) as usize],
                             );
                     }
                     // ii += lz handled by the y term above
@@ -925,9 +893,8 @@ impl NLMeansFilter {
             for x in 0..w.max(0) as usize {
                 self.total_weight[row + x] += 1.0;
                 self.sum[row + x] += f32::from(src_plane[y * src_linesize + x]);
-                dst_plane[y * dst_ls + x] = av_clip_uint8(
-                    (self.sum[row + x] / self.total_weight[row + x] + 0.5) as i32,
-                );
+                dst_plane[y * dst_ls + x] =
+                    av_clip_uint8((self.sum[row + x] / self.total_weight[row + x] + 0.5) as i32);
             }
         }
     }
@@ -967,7 +934,11 @@ impl FilterInstance for NLMeansFilter {
             } else {
                 (frame.width, frame.height)
             };
-            let p = if i > 0 { self.patch_hsize_uv } else { self.patch_hsize };
+            let p = if i > 0 {
+                self.patch_hsize_uv
+            } else {
+                self.patch_hsize
+            };
             let r = if i > 0 {
                 self.research_hsize_uv
             } else {
@@ -1020,7 +991,10 @@ fn scene_sad8(src1: &[u8], stride1: usize, src2: &[u8], stride2: usize, w: usize
     let mut sum = 0u64;
     for y in 0..h {
         for x in 0..w {
-            sum += u64::from((i32::from(src1[y * stride1 + x]) - i32::from(src2[y * stride2 + x])).unsigned_abs());
+            sum += u64::from(
+                (i32::from(src1[y * stride1 + x]) - i32::from(src2[y * stride2 + x]))
+                    .unsigned_abs(),
+            );
         }
     }
     sum
@@ -1117,7 +1091,10 @@ impl FramerateFilter {
                     "flags" => {
                         s.flags = parse_flags(
                             val,
-                            &[("scene_change_detect", FRAMERATE_FLAG_SCD), ("scd", FRAMERATE_FLAG_SCD)],
+                            &[
+                                ("scene_change_detect", FRAMERATE_FLAG_SCD),
+                                ("scd", FRAMERATE_FLAG_SCD),
+                            ],
                             0.0,
                             f64::from(i32::MAX),
                         )?
@@ -1142,8 +1119,9 @@ impl FramerateFilter {
         }
         self.vsub = desc.log2_chroma_h;
         for plane in 0..4 {
-            self.line_size[plane] = rustmpeg_util::imgutils::av_image_get_linesize(link.format, link.w, plane)
-                .unwrap_or(0);
+            self.line_size[plane] =
+                rustmpeg_util::imgutils::av_image_get_linesize(link.format, link.w, plane)
+                    .unwrap_or(0);
             self.height[plane] = if plane == 1 || plane == 2 {
                 link.h >> self.vsub
             } else {
@@ -1170,9 +1148,8 @@ impl FramerateFilter {
     /// `get_scene_score()`.
     fn get_scene_score(&mut self) -> f64 {
         let mut ret = 0.0;
-        let (crnt, next) = match (&self.f0, &self.f1) {
-            (Some(a), Some(b)) => (a, b),
-            _ => return 0.0,
+        let (Some(crnt), Some(next)) = (&self.f0, &self.f1) else {
+            return 0.0;
         };
         if crnt.height == next.height && crnt.width == next.width {
             let w = crnt.width.max(0) as usize;
@@ -1185,7 +1162,8 @@ impl FramerateFilter {
                 w,
                 h,
             );
-            let mafd = sad as f64 * 100.0 / (crnt.width * crnt.height) as f64
+            let mafd = sad as f64 * 100.0
+                / (crnt.width * crnt.height) as f64
                 / f64::from(1i32 << self.bitdepth);
             let diff = (mafd - self.prev_mafd).abs();
             ret = f64::from(clipf(mafd.min(diff) as f32, 0.0, 100.0));
@@ -1263,8 +1241,11 @@ impl FramerateFilter {
             if work_pts >= self.pts1.wrapping_add(self.delta) && self.flush != 0 {
                 return Ok(false);
             }
-            let interpolate =
-                av_rescale(work_pts - self.pts0, i64::from(self.blend_factor_max), self.delta);
+            let interpolate = av_rescale(
+                work_pts - self.pts0,
+                i64::from(self.blend_factor_max),
+                self.delta,
+            );
             let interpolate8 = av_rescale(work_pts - self.pts0, 256, self.delta);
             if interpolate >= i64::from(self.blend_factor_max)
                 || interpolate8 > i64::from(self.interp_end)
@@ -1335,10 +1316,7 @@ impl StreamFilter for FramerateFilter {
             while self.process_work_frame()? {
                 out.push(self.work.take().ok_or(ENOMEM)?);
             }
-            let fr = match pending.take() {
-                Some(f) => f,
-                None => break,
-            };
+            let Some(fr) = pending.take() else { break };
             if fr.pts == AV_NOPTS_VALUE {
                 continue;
             }
@@ -1488,11 +1466,7 @@ impl CCFifo {
             av_frame_remove_side_data(frame, AV_FRAME_DATA_A53_CC);
             return ret;
         }
-        if let Some(sd) = av_frame_new_side_data(
-            frame,
-            AV_FRAME_DATA_A53_CC,
-            size,
-        ) {
+        if let Some(sd) = av_frame_new_side_data(frame, AV_FRAME_DATA_A53_CC, size) {
             sd.buf.as_mut_slice()[..size].copy_from_slice(&data);
         }
         0
@@ -1516,7 +1490,8 @@ impl CCFifo {
                 if self.cc_608_fifo.len() < MAX_CC_ELEMENTS {
                     self.cc_608_fifo.push_back([b[0], b[1], b[2]]);
                 }
-            } else if cc_valid != 0 && (cc_type == 0x02 || cc_type == 0x03)
+            } else if cc_valid != 0
+                && (cc_type == 0x02 || cc_type == 0x03)
                 && self.cc_708_fifo.len() < MAX_CC_ELEMENTS
             {
                 self.cc_708_fifo.push_back([b[0], b[1], b[2]]);
@@ -1551,7 +1526,7 @@ pub struct CcRepackFilter {
 
 impl CcRepackFilter {
     pub fn parse(args: &str) -> Result<Box<Self>, i32> {
-        let mut s = Box::new(Self {
+        let s = Box::new(Self {
             in_pads: vec![FilterPad::new("default", MEDIA_VIDEO)],
             out_pads: vec![FilterPad::new("default", MEDIA_VIDEO)],
             frame_rate: AVRational::new(0, 1),
@@ -1593,6 +1568,262 @@ impl FilterInstance for CcRepackFilter {
     }
 }
 
+// ====================================================================== qp
+//
+// Port of `vf_qp.c`. Metadata-only: attaches AVVideoEncParams.
+
+/// `AVVideoEncParams` byte layout on x86-64 (`offsetof(TestStruct, b)`).
+const VEP_HEADER_SIZE: usize = 64;
+const VBP_SIZE: usize = 20;
+const VEP_NB_BLOCKS: usize = 0;
+const VEP_BLOCKS_OFFSET: usize = 8;
+const VEP_BLOCK_SIZE: usize = 16;
+const VEP_TYPE: usize = 24;
+const VEP_QP: usize = 28;
+const VBP_DELTA_QP: usize = 16;
+const AV_VIDEO_ENC_PARAMS_MPEG2: i32 = 2;
+
+fn rd_u32(d: &[u8], off: usize) -> u32 {
+    u32::from_le_bytes(d[off..off + 4].try_into().unwrap())
+}
+fn rd_i32(d: &[u8], off: usize) -> i32 {
+    i32::from_le_bytes(d[off..off + 4].try_into().unwrap())
+}
+fn rd_u64(d: &[u8], off: usize) -> u64 {
+    u64::from_le_bytes(d[off..off + 8].try_into().unwrap())
+}
+fn wr_i32(d: &mut [u8], off: usize, v: i32) {
+    d[off..off + 4].copy_from_slice(&v.to_le_bytes());
+}
+fn wr_u32(d: &mut [u8], off: usize, v: u32) {
+    d[off..off + 4].copy_from_slice(&v.to_le_bytes());
+}
+fn wr_u64(d: &mut [u8], off: usize, v: u64) {
+    d[off..off + 8].copy_from_slice(&v.to_le_bytes());
+}
+
+/// `lrintf()` (round to nearest, ties to even) truncated into `int8_t`.
+fn lrintf_i8(v: f64) -> i8 {
+    (v as f32).round_ties_even() as i64 as i8
+}
+
+/// `lrintf()` truncated into `int32_t`.
+fn lrintf_i32(v: f64) -> i32 {
+    (v as f32).round_ties_even() as i64 as i32
+}
+
+/// `vf_qp.c` (metadata-only).
+pub struct QpFilter {
+    in_pads: Vec<FilterPad>,
+    out_pads: Vec<FilterPad>,
+    /// `qp` expression (default NULL).
+    pub qp_expr_str: Option<String>,
+    lut: [i8; 257],
+    h: i32,
+    qstride: i32,
+    evaluate_per_mb: bool,
+    configured: bool,
+}
+
+impl QpFilter {
+    pub fn parse(args: &str) -> Result<Box<Self>, i32> {
+        let mut s = Box::new(Self {
+            in_pads: vec![FilterPad::new("default", MEDIA_VIDEO)],
+            out_pads: vec![FilterPad::new("default", MEDIA_VIDEO)],
+            qp_expr_str: None,
+            lut: [0; 257],
+            h: 0,
+            qstride: 0,
+            evaluate_per_mb: false,
+            configured: false,
+        });
+        walk_opts(args, &["qp"], |key, val| {
+            match key {
+                "qp" => {
+                    let v = strip_quotes(val);
+                    if v.is_empty() {
+                        s.qp_expr_str = None;
+                    } else {
+                        s.qp_expr_str = Some(v);
+                    }
+                }
+                _ => return Err(EINVAL),
+            }
+            Ok(())
+        })?;
+        Ok(s)
+    }
+
+    /// The 257-entry QP lookup table (`lut[i + 129]` for QP `i`).
+    pub fn qp_lut(&self) -> &[i8; 257] {
+        &self.lut
+    }
+
+    /// Whether the expression uses `x`/`y` (per-macroblock evaluation).
+    pub fn evaluate_per_mb(&self) -> bool {
+        self.evaluate_per_mb
+    }
+}
+
+impl FilterInstance for QpFilter {
+    fn name(&self) -> &str {
+        "qp"
+    }
+    fn inputs(&self) -> &[FilterPad] {
+        &self.in_pads
+    }
+    fn outputs(&self) -> &[FilterPad] {
+        &self.out_pads
+    }
+    fn configure(&mut self, link: &Link) -> Result<(), i32> {
+        let expr_str = match &self.qp_expr_str {
+            Some(s) => s.clone(),
+            None => {
+                self.configured = true;
+                return Ok(());
+            }
+        };
+        self.h = (link.h + 15) >> 4;
+        self.qstride = (link.w + 15) >> 4;
+        const VAR_NAMES: &[&str] = &["known", "qp", "x", "y", "w", "h"];
+        let mut e = av_expr_parse(&expr_str, VAR_NAMES, &[], &[], &[], &[])?;
+        for i in -129..128 {
+            let var_values = [
+                f64::from(i32::from(i != -129)),
+                f64::from(i),
+                f64::NAN,
+                f64::NAN,
+                f64::from(self.qstride),
+                f64::from(self.h),
+                0.0,
+            ];
+            let temp_val = av_expr_eval(&mut e, &var_values, &mut ());
+            if temp_val.is_nan() {
+                if expr_str.contains('x') || expr_str.contains('y') {
+                    self.evaluate_per_mb = true;
+                } else {
+                    return Err(EINVAL);
+                }
+            }
+            self.lut[(i + 129) as usize] = if temp_val.is_nan() {
+                // C: lrintf(NaN) is undefined; only reachable on the per-MB
+                // path, where the table entry is never used.
+                0
+            } else {
+                lrintf_i8(temp_val)
+            };
+        }
+        self.configured = true;
+        Ok(())
+    }
+
+    fn filter_frame(&mut self, _link: &Link, frame: AVFrame) -> Result<AVFrame, i32> {
+        if !self.configured {
+            return Err(EINVAL);
+        }
+        let Some(expr_str) = self.qp_expr_str.clone() else {
+            return Ok(frame);
+        };
+
+        let sd_in = av_frame_get_side_data(&frame, AV_FRAME_DATA_VIDEO_ENC_PARAMS).cloned();
+        let mut in_qp_global: i8 = 0;
+        let mut par_in: Option<Vec<u8>> = None;
+        if let Some(sd) = &sd_in {
+            if sd.size() >= VEP_HEADER_SIZE {
+                let data = sd.data();
+                if rd_i32(data, VEP_TYPE) == AV_VIDEO_ENC_PARAMS_MPEG2
+                    && (rd_u32(data, VEP_NB_BLOCKS) as i32 == self.h * self.qstride
+                        || rd_u32(data, VEP_NB_BLOCKS) == 0)
+                {
+                    in_qp_global = rd_i32(data, VEP_QP) as i8;
+                    if rd_u32(data, VEP_NB_BLOCKS) == 0 {
+                        par_in = None;
+                    } else {
+                        par_in = Some(data.to_vec());
+                    }
+                }
+            }
+        }
+
+        let mut out = av_frame_clone(&frame).ok_or(ENOMEM)?;
+        let nb_blocks = if self.evaluate_per_mb || sd_in.is_some() {
+            (self.h * self.qstride) as u32
+        } else {
+            0
+        };
+        let size = VEP_HEADER_SIZE + VBP_SIZE * nb_blocks as usize;
+        let data = match av_frame_new_side_data(&mut out, AV_FRAME_DATA_VIDEO_ENC_PARAMS, size) {
+            Some(sd) => sd.buf.as_mut_slice(),
+            None => return Err(ENOMEM),
+        };
+        wr_u32(data, VEP_NB_BLOCKS, nb_blocks);
+        wr_u64(data, VEP_BLOCKS_OFFSET, VEP_HEADER_SIZE as u64);
+        wr_u64(data, VEP_BLOCK_SIZE, VBP_SIZE as u64);
+        wr_i32(data, VEP_TYPE, AV_VIDEO_ENC_PARAMS_MPEG2);
+
+        // BLOCK_QP_DELTA(block_idx) from the accepted input table.
+        let block_delta = |idx: usize| -> i32 {
+            match &par_in {
+                Some(p) => {
+                    let off = rd_u64(p, VEP_BLOCKS_OFFSET) as usize
+                        + idx * rd_u64(p, VEP_BLOCK_SIZE) as usize
+                        + VBP_DELTA_QP;
+                    rd_i32(p, off)
+                }
+                None => 0,
+            }
+        };
+
+        if self.evaluate_per_mb {
+            const VAR_NAMES: &[&str] = &["known", "qp", "x", "y", "w", "h"];
+            for y in 0..self.h {
+                for x in 0..self.qstride {
+                    let block_idx = (y * self.qstride + x) as usize;
+                    let qp = if sd_in.is_some() {
+                        f64::from(in_qp_global) + f64::from(block_delta(block_idx))
+                    } else {
+                        f64::NAN
+                    };
+                    let var_values = [
+                        f64::from(i32::from(sd_in.is_some())),
+                        qp,
+                        f64::from(x),
+                        f64::from(y),
+                        f64::from(self.qstride),
+                        f64::from(self.h),
+                        0.0,
+                    ];
+                    let temp_val = rustmpeg_util::av_expr_parse_and_eval(
+                        &expr_str,
+                        VAR_NAMES,
+                        &var_values,
+                        &[],
+                        &[],
+                        &[],
+                        &[],
+                        &mut (),
+                    )?;
+                    let off = VEP_HEADER_SIZE + block_idx * VBP_SIZE + VBP_DELTA_QP;
+                    wr_i32(data, off, lrintf_i32(temp_val));
+                }
+            }
+        } else if sd_in.is_some() {
+            for y in 0..self.h {
+                for x in 0..self.qstride {
+                    let block_idx = (y * self.qstride + x) as usize;
+                    let q = (in_qp_global.wrapping_add(block_delta(block_idx) as i8)) as i32;
+                    let off = VEP_HEADER_SIZE + block_idx * VBP_SIZE + VBP_DELTA_QP;
+                    wr_i32(data, off, i32::from(self.lut[(129 + q) as usize]));
+                }
+            }
+        } else {
+            wr_i32(data, VEP_QP, i32::from(self.lut[0]));
+        }
+
+        Ok(out)
+    }
+}
+
 // ==================================================================== bwdif
 //
 // Port of `vf_bwdif.c` + `bwdifdsp.c` + `yadif_common.c` (8-bit scalar).
@@ -1628,7 +1859,8 @@ fn bwdif_filter_intra(
     for x in 0..w {
         let interpol = (COEF_SP[0]
             * i64::from(at(cur, src_base + x, mrefs) + at(cur, src_base + x, prefs))
-            - COEF_SP[1] * i64::from(at(cur, src_base + x, mrefs3) + at(cur, src_base + x, prefs3)))
+            - COEF_SP[1]
+                * i64::from(at(cur, src_base + x, mrefs3) + at(cur, src_base + x, prefs3)))
             >> 13;
         dst[dst_base + x] = av_clip(interpol as i32, 0, clip_max) as u8;
     }
@@ -1651,12 +1883,10 @@ fn bwdif_temporal(
     let e = at(cur, base + x, prefs);
     let d = (at(prev2, base + x, 0) + at(next2, base + x, 0)) >> 1;
     let temporal_diff0 = (at(prev2, base + x, 0) - at(next2, base + x, 0)).abs();
-    let temporal_diff1 = ((at(prev, base + x, mrefs) - c).abs()
-        + (at(prev, base + x, prefs) - e).abs())
-        >> 1;
-    let temporal_diff2 = ((at(next, base + x, mrefs) - c).abs()
-        + (at(next, base + x, prefs) - e).abs())
-        >> 1;
+    let temporal_diff1 =
+        ((at(prev, base + x, mrefs) - c).abs() + (at(prev, base + x, prefs) - e).abs()) >> 1;
+    let temporal_diff2 =
+        ((at(next, base + x, mrefs) - c).abs() + (at(next, base + x, prefs) - e).abs()) >> 1;
     let diff = temporal_diff0 >> 1;
     let diff = diff.max(temporal_diff1).max(temporal_diff2);
     (c, e, d, diff, temporal_diff0)
@@ -1718,10 +1948,12 @@ fn bwdif_filter_line(
             let a = i64::from(at(cur, src_base + x, mrefs3) + at(cur, src_base + x, prefs3));
             (((COEF_HF[0] * p - COEF_HF[1] * q + COEF_HF[2] * r) >> 2)
                 + COEF_LF[0] * i64::from(c + e)
-                - COEF_LF[1] * a) >> 13
+                - COEF_LF[1] * a)
+                >> 13
         } else {
             (COEF_SP[0] * i64::from(c + e)
-                - COEF_SP[1] * i64::from(at(cur, src_base + x, mrefs3) + at(cur, src_base + x, prefs3)))
+                - COEF_SP[1]
+                    * i64::from(at(cur, src_base + x, mrefs3) + at(cur, src_base + x, prefs3)))
                 >> 13
         };
         let interpol = if interpol > i64::from(d + diff) {
@@ -1830,28 +2062,18 @@ impl BwdifFilter {
         walk_opts(args, &["mode", "parity", "deint"], |key, val| {
             match key {
                 "mode" => {
-                    s.mode = parse_int_named(
-                        val,
-                        &[("send_frame", 0), ("send_field", 1)],
-                        0.0,
-                        1.0,
-                    )? as i32;
+                    s.mode =
+                        parse_int_named(val, &[("send_frame", 0), ("send_field", 1)], 0.0, 1.0)?
+                            as i32;
                 }
                 "parity" => {
-                    s.parity = parse_int_named(
-                        val,
-                        &[("tff", 0), ("bff", 1), ("auto", -1)],
-                        -1.0,
-                        1.0,
-                    )? as i32;
+                    s.parity =
+                        parse_int_named(val, &[("tff", 0), ("bff", 1), ("auto", -1)], -1.0, 1.0)?
+                            as i32;
                 }
                 "deint" => {
-                    s.deint = parse_int_named(
-                        val,
-                        &[("all", 0), ("interlaced", 1)],
-                        0.0,
-                        1.0,
-                    )? as i32;
+                    s.deint =
+                        parse_int_named(val, &[("all", 0), ("interlaced", 1)], 0.0, 1.0)? as i32;
                 }
                 _ => return Err(EINVAL),
             }
@@ -1950,7 +2172,7 @@ impl BwdifFilter {
                             if y > 0 { -refs } else { refs },
                             refs << 1,
                             -(refs << 1),
-                            ((parity ^ tff) != 0),
+                            (parity ^ tff) != 0,
                             clip_max,
                             i32::from(!(y < 2 || y + 3 > h)),
                         );
@@ -1971,7 +2193,7 @@ impl BwdifFilter {
                             -3 * refs,
                             refs << 2,
                             -(refs << 2),
-                            ((parity ^ tff) != 0),
+                            (parity ^ tff) != 0,
                             clip_max,
                         );
                     }
@@ -2226,5 +2448,35 @@ impl StreamFilter for BwdifFilter {
             self.eof = true;
         }
         Ok(out)
+    }
+}
+
+// ================================================================= factory
+
+fn split_spec(spec: &str) -> (&str, &str) {
+    match spec.split_once('=') {
+        Some((n, a)) => (n.trim(), a),
+        None => (spec.trim(), ""),
+    }
+}
+
+/// Factory for this batch (graph / [`FilterInstance`] path).
+pub fn create_filter(spec: &str) -> Result<Box<dyn FilterInstance>, i32> {
+    let (name, args) = split_spec(spec);
+    match name {
+        "nlmeans" => Ok(NLMeansFilter::parse(args)? as Box<dyn FilterInstance>),
+        "qp" => Ok(QpFilter::parse(args)? as Box<dyn FilterInstance>),
+        "ccrepack" => Ok(CcRepackFilter::parse(args)? as Box<dyn FilterInstance>),
+        _ => Err(EINVAL),
+    }
+}
+
+/// Factory returning the exact-mirror streaming interface.
+pub fn create_stream_filter(spec: &str) -> Result<Box<dyn StreamFilter>, i32> {
+    let (name, args) = split_spec(spec);
+    match name {
+        "framerate" => Ok(FramerateFilter::parse(args)? as Box<dyn StreamFilter>),
+        "bwdif" => Ok(BwdifFilter::parse(args)? as Box<dyn StreamFilter>),
+        _ => Err(EINVAL),
     }
 }

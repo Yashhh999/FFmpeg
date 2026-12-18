@@ -25,12 +25,14 @@
     clippy::needless_borrow
 )]
 
-use rustmpeg_filter::filters15::StreamFilter;
-use rustmpeg_filter::filters37::{BwdifFilter, FramerateFilter, NLMeansFilter};
-use rustmpeg_filter::graph::{Link, MEDIA_VIDEO};
 use rustmpeg_filter::FilterInstance;
+use rustmpeg_filter::filters15::StreamFilter;
+use rustmpeg_filter::filters37::{
+    BwdifFilter, CCFifo, CcRepackFilter, FramerateFilter, NLMeansFilter, QpFilter,
+};
+use rustmpeg_filter::graph::{Link, MEDIA_VIDEO};
 use rustmpeg_util::pixfmt::*;
-use rustmpeg_util::{av_image_fill_linesizes, av_pix_fmt_desc_get, AVBuffer, AVFrame, AVRational};
+use rustmpeg_util::{AVBuffer, AVFrame, AVRational, av_image_fill_linesizes, av_pix_fmt_desc_get};
 
 // ------------------------------------------------------------------ hex IO
 
@@ -393,7 +395,11 @@ fn bwdif_deint_interlaced_passthrough() {
     let mut f = BwdifFilter::parse("deint=interlaced").unwrap();
     let got = run_stream(&mut *f, AV_PIX_FMT_YUV420P, 32, 24, &in_yuv420p_8f());
     assert_bytes_eq("bwdif deint=interlaced", &got, &bw_deint_interlaced());
-    assert_bytes_eq("bwdif deint=interlaced equals input", &got, &in_yuv420p_8f());
+    assert_bytes_eq(
+        "bwdif deint=interlaced equals input",
+        &got,
+        &in_yuv420p_8f(),
+    );
 }
 
 #[test]
@@ -415,47 +421,287 @@ fn bwdif_option_parsing() {
     assert_eq!(f.deint, 1);
 }
 
+// ====================================================================== qp
+
+text_fixture!(qp_1, "f37_qp_1.txt.hex");
+text_fixture!(qp_2, "f37_qp_2.txt.hex");
+text_fixture!(qp_3, "f37_qp_3.txt.hex");
+text_fixture!(qp_4, "f37_qp_4.txt.hex");
+text_fixture!(qp_5, "f37_qp_5.txt.hex");
+text_fixture!(qp_6, "f37_qp_6.txt.hex");
+text_fixture!(qp_7, "f37_qp_7.txt.hex");
+text_fixture!(qp_8, "f37_qp_8.txt.hex");
+
+/// `vf_showinfo.c:dump_video_enc_params()` for one side data entry.
+fn dump_vep(data: &[u8]) -> String {
+    let rdi = |off: usize| i32::from_le_bytes(data[off..off + 4].try_into().unwrap());
+    let rdu = |off: usize| u32::from_le_bytes(data[off..off + 4].try_into().unwrap());
+    let mut s = format!("Video encoding parameters: type {}; ", rdi(24));
+    let qp = rdi(28);
+    if qp != 0 {
+        s.push_str(&format!("qp={qp}; "));
+    }
+    for plane in 0..4 {
+        for acdc in 0..2 {
+            let d = rdi(32 + (plane * 2 + acdc) * 4);
+            if d != 0 {
+                s.push_str(&format!("delta_qp[{plane}][{acdc}]={d}; "));
+            }
+        }
+    }
+    let nb = rdu(0);
+    if nb != 0 {
+        s.push_str(&format!("{nb} blocks; "));
+    }
+    s
+}
+
+fn run_qp_chain(args: &[&str], fmt: i32, w: i32, h: i32, raw: &[u8]) -> Vec<String> {
+    let link = link_for(fmt, w, h);
+    let mut chain: Vec<QpFilter> = args
+        .iter()
+        .map(|a| *QpFilter::parse(a).expect("parse"))
+        .collect();
+    for f in chain.iter_mut() {
+        f.configure(&link).expect("configure");
+    }
+    let mut lines = Vec::new();
+    for fr in frames_from_raw(fmt, w, h, raw) {
+        let mut cur = fr;
+        for f in chain.iter_mut() {
+            cur = f.filter_frame(&link, cur).expect("filter_frame");
+        }
+        for sd in &cur.side_data {
+            if sd.type_ == 19 {
+                lines.push(dump_vep(sd.data()));
+            }
+        }
+    }
+    lines
+}
+
+fn assert_qp(args: &[&str], want: &str) {
+    let got = run_qp_chain(args, AV_PIX_FMT_YUV420P, 32, 24, &in_yuv420p_8f()).join("\n");
+    assert_eq!(got, want.trim_end_matches('\n'));
+}
+
 #[test]
-fn bwdif_debug() {
-    let mut f = BwdifFilter::parse("mode=send_frame").unwrap();
-    let got = run_stream(&mut *f, AV_PIX_FMT_YUV420P, 32, 24, &in_yuv420p_8f());
-    let want = bw_sf();
-    let fs = 32*24 + 16*12 + 16*12;
-    let mut bad = Vec::new();
-    for i in 0..got.len().min(want.len()) {
-        if got[i] != want[i] { bad.push(i); }
+fn qp_const() {
+    assert_qp(&["qp=3"], &qp_1());
+}
+
+#[test]
+fn qp_expr_qp() {
+    assert_qp(&["qp=qp*2+1"], &qp_2());
+}
+
+#[test]
+fn qp_expr_xy() {
+    assert_qp(&["qp=x+y"], &qp_3());
+}
+
+#[test]
+fn qp_chain_xy() {
+    assert_qp(&["qp=5", "qp=qp+x"], &qp_4());
+}
+
+#[test]
+fn qp_chain_qp() {
+    assert_qp(&["qp=5", "qp=qp+1"], &qp_5());
+}
+
+#[test]
+fn qp_expr_if() {
+    assert_qp(&["qp=if(gte(qp,0),qp,7)"], &qp_6());
+}
+
+#[test]
+fn qp_expr_max() {
+    assert_qp(&["qp=max(qp,0)"], &qp_7());
+}
+
+#[test]
+fn qp_expr_x() {
+    assert_qp(&["qp=x"], &qp_8());
+}
+
+#[test]
+fn qp_option_parsing() {
+    assert!(QpFilter::parse("nope=1").is_err());
+    let f = QpFilter::parse("qp=x+y").unwrap();
+    assert_eq!(f.qp_expr_str.as_deref(), Some("x+y"));
+    let f = QpFilter::parse("").unwrap();
+    assert!(f.qp_expr_str.is_none());
+}
+
+#[test]
+fn qp_per_mb_deltas() {
+    // The per-MB deltas are not printed by showinfo; verify the literal
+    // expression result: delta = x + y for every 16x16 block.
+    let got = run_qp_chain(&["qp=x+y"], AV_PIX_FMT_YUV420P, 32, 24, &in_yuv420p_8f());
+    assert_eq!(got[0], "Video encoding parameters: type 2; 4 blocks; ");
+    let link = link_for(AV_PIX_FMT_YUV420P, 32, 24);
+    let mut f = QpFilter::parse("qp=x+y").unwrap();
+    f.configure(&link).unwrap();
+    let fr = frames_from_raw(AV_PIX_FMT_YUV420P, 32, 24, &in_yuv420p_8f()).remove(0);
+    let out = f.filter_frame(&link, fr).unwrap();
+    let sd = out.side_data.iter().find(|s| s.type_ == 19).unwrap();
+    let data = sd.data();
+    let blk = |i: usize| {
+        let off = u64::from_le_bytes(data[8..16].try_into().unwrap()) as usize
+            + i * u64::from_le_bytes(data[16..24].try_into().unwrap()) as usize
+            + 16;
+        i32::from_le_bytes(data[off..off + 4].try_into().unwrap())
+    };
+    // qstride = 2, h = 2: deltas are x + y.
+    for y in 0..2 {
+        for x in 0..2 {
+            assert_eq!(blk((y * 2 + x) as usize), x as i32 + y as i32);
+        }
     }
-    let mut lines = std::collections::BTreeMap::new();
-    for i in bad {
-        let fr = i / fs; let o = i % fs;
-        let (plane, off) = if o < 32*24 { (0, o) } else if o < 32*24+16*12 { (1, o-32*24) } else { (2, o-32*24-16*12) };
-        let pw = if plane==0 {32} else {16};
-        let row = off / pw; let col = off % pw;
-        lines.entry((fr, plane, row)).or_insert(Vec::new()).push(col);
+}
+
+// ================================================================ ccrepack
+
+#[test]
+fn ccrepack_passthrough_yuv420p() {
+    // The oracle run at rate 5 is in the FIFO passthrough mode (5/1 is not a
+    // rate in cc_lookup_vals): ffmpeg -vf ccrepack emits the input stream
+    // unchanged (verified: same MD5 as the input rawvideo).
+    let mut f = CcRepackFilter::parse("").unwrap();
+    f.frame_rate = AVRational::new(5, 1);
+    let raw = in_yuv420p_8f();
+    let got = run_1to1(&mut *f, AV_PIX_FMT_YUV420P, 32, 24, &raw);
+    assert_bytes_eq("ccrepack passthrough", &got, &raw);
+}
+
+#[test]
+fn ccfifo_lookup_and_inject() {
+    let mut c = CCFifo::new(AVRational::new(30, 1));
+    assert_eq!(c.expected_cc_count, 20);
+    assert_eq!(c.expected_608, 2);
+    assert_eq!(c.passthrough, 0);
+    assert_eq!(c.getoutputsize(), 60);
+
+    // 2x 608, one valid 708, one invalid 708.
+    let data = [
+        0x04, 0x11, 0x21, 0x01, 0x12, 0x22, 0x06, 0x13, 0x23, 0x03, 0x14, 0x24,
+    ];
+    c.extractbytes(&data, data.len());
+    assert_eq!(c.cc_detected, 1);
+
+    let mut out = [0u8; 60];
+    assert_eq!(c.injectbytes(&mut out, 60), 0);
+    assert_eq!(&out[0..3], &[0x04, 0x11, 0x21]);
+    assert_eq!(&out[3..6], &[0x01, 0x12, 0x22]);
+    assert_eq!(&out[6..9], &[0x06, 0x13, 0x23]);
+    for i in 3..20 {
+        assert_eq!(&out[i * 3..i * 3 + 3], &[0xfa, 0x00, 0x00]);
     }
-    for ((fr,plane,row), cols) in lines {
-        println!("frame {fr} plane {plane} row {row}: {} cols {:?}", cols.len(), &cols[..cols.len().min(12)]);
+
+    // Second injection: the queues are empty, everything is 708 padding.
+    let mut out = [0u8; 60];
+    assert_eq!(c.injectbytes(&mut out, 60), 0);
+    for i in 0..20 {
+        assert_eq!(&out[i * 3..i * 3 + 3], &[0xfa, 0x00, 0x00]);
     }
 }
 
 #[test]
-fn bwdif_debug_values() {
-    let input = in_yuv420p_8f();
+fn ccfifo_rates() {
+    let c = CCFifo::new(AVRational::new(30, 1));
+    assert_eq!((c.expected_cc_count, c.expected_608), (20, 2));
+    let c = CCFifo::new(AVRational::new(60000, 1001));
+    assert_eq!((c.expected_cc_count, c.expected_608), (10, 1));
+    let c = CCFifo::new(AVRational::new(5, 1));
+    assert_eq!(c.passthrough, 1);
+    assert_eq!(c.getoutputsize(), 0);
+}
+
+#[test]
+fn ccrepack_fifo_frames() {
+    let mut f = CcRepackFilter::parse("").unwrap();
+    f.frame_rate = AVRational::new(30, 1);
+    let link = link_for(AV_PIX_FMT_YUV420P, 32, 24);
+    f.configure(&link).unwrap();
+
+    let mut fr = frames_from_raw(AV_PIX_FMT_YUV420P, 32, 24, &in_yuv420p_8f()).remove(0);
+    let cc = [
+        0x04, 0x11, 0x21, 0x01, 0x12, 0x22, 0x06, 0x13, 0x23, 0x03, 0x14, 0x24,
+    ];
+    {
+        let sd = rustmpeg_util::av_frame_new_side_data(&mut fr, 1, cc.len()).unwrap();
+        sd.buf.as_mut_slice().copy_from_slice(&cc);
+    }
+    let out = f.filter_frame(&link, fr).unwrap();
+    let a53: Vec<_> = out.side_data.iter().filter(|s| s.type_ == 1).collect();
+    assert_eq!(a53.len(), 1, "old A53 removed, new one injected");
+    assert_eq!(a53[0].size(), 60);
+    assert_eq!(
+        &a53[0].data()[0..9],
+        &[0x04, 0x11, 0x21, 0x01, 0x12, 0x22, 0x06, 0x13, 0x23]
+    );
+    assert_eq!(&a53[0].data()[9..12], &[0xfa, 0x00, 0x00]);
+}
+
+#[test]
+fn ccrepack_passthrough_keeps_side_data() {
+    let mut f = CcRepackFilter::parse("").unwrap();
+    f.frame_rate = AVRational::new(5, 1);
+    let link = link_for(AV_PIX_FMT_YUV420P, 32, 24);
+    f.configure(&link).unwrap();
+    let mut fr = frames_from_raw(AV_PIX_FMT_YUV420P, 32, 24, &in_yuv420p_8f()).remove(0);
+    {
+        let sd = rustmpeg_util::av_frame_new_side_data(&mut fr, 1, 6).unwrap();
+        sd.buf
+            .as_mut_slice()
+            .copy_from_slice(&[0x04, 0x11, 0x21, 0x01, 0x12, 0x22]);
+    }
+    let out = f.filter_frame(&link, fr).unwrap();
+    let a53: Vec<_> = out.side_data.iter().filter(|s| s.type_ == 1).collect();
+    assert_eq!(a53.len(), 1);
+    assert_eq!(a53[0].size(), 6);
+}
+
+#[test]
+fn ccrepack_option_parsing() {
+    assert!(CcRepackFilter::parse("").is_ok());
+    assert!(CcRepackFilter::parse("nope=1").is_err());
+}
+
+// ------------------------------------------------- extra edge-case oracle
+
+fixture!(in_o30x20, "f37_in_o30x20.hex");
+fixture!(nl_odd, "f37_nl_odd.hex");
+fixture!(nl_p0r0, "f37_nl_p0r0.hex");
+fixture!(bw_odd, "f37_bw_odd.hex");
+fixture!(in_o30x19, "f37_in_o30x19.hex");
+fixture!(fr_odd, "f37_fr_odd.hex");
+
+#[test]
+fn nlmeans_odd_30x20() {
+    let mut f = NLMeansFilter::parse("s=2:p=4:r=6").unwrap();
+    let got = run_1to1(&mut *f, AV_PIX_FMT_YUV420P, 30, 20, &in_o30x20());
+    assert_bytes_eq("nlmeans odd 30x20", &got, &nl_odd());
+}
+
+#[test]
+fn nlmeans_p0_r0() {
+    let mut f = NLMeansFilter::parse("s=1:p=0:r=0").unwrap();
+    let got = run_1to1(&mut *f, AV_PIX_FMT_YUV420P, 32, 24, &in_yuv420p_8f());
+    assert_bytes_eq("nlmeans p=0 r=0", &got, &nl_p0r0());
+}
+
+#[test]
+fn bwdif_odd_30x20() {
     let mut f = BwdifFilter::parse("mode=send_frame").unwrap();
-    let got = run_stream(&mut *f, AV_PIX_FMT_YUV420P, 32, 24, &input);
-    let want = bw_sf();
-    let fs = 32*24 + 16*12 + 16*12;
-    let uoff = 32*24;
-    for row in 1..6 {
-        let gi = fs + uoff + row*16;
-        let wi = fs + uoff + row*16;
-        println!("frame1 U row {row}: got {:?}", &got[gi..gi+16]);
-        println!("frame1 U row {row}: want {:?}", &want[wi..wi+16]);
-    }
-    for fr in 0..2 {
-        for row in 0..5 {
-            let o = fr*(32*24) + uoff + row*16;
-            println!("in{fr} U row {row}: {:?}", &input[o..o+16]);
-        }
-    }
+    let got = run_stream(&mut *f, AV_PIX_FMT_YUV420P, 30, 20, &in_o30x20());
+    assert_bytes_eq("bwdif odd 30x20", &got, &bw_odd());
+}
+
+#[test]
+fn framerate_odd_30x19() {
+    let mut f = FramerateFilter::parse("fps=10").unwrap();
+    let got = run_stream(&mut *f, AV_PIX_FMT_YUV420P, 30, 19, &in_o30x19());
+    assert_bytes_eq("framerate odd 30x19", &got, &fr_odd());
 }
