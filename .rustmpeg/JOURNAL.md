@@ -3008,3 +3008,7 @@
 ## wave-89 - audio codecs batch 5: FastAudio/RKA/QDMC (2026-12-18)
 - [DONE] fastaudio.c, rka.c, qdmc.c -> codecs-audio. 6 oracle tests; whole-file sample-exact (max error 0) for all three.
 - Traps: VLC offset -1 shifts every symbol; QDMC is an LE bitstream with VLC_INIT_LE; the FFT plane base is needed in both re/im indices; use wrapping arithmetic where C wraps.
+
+## wave-90 - filter batch 34: blockdetect/blurdetect/scdet/readvitc/photosensitivity (2026-12-18)
+- [DONE] vf_blockdetect.c, vf_blurdetect.c, vf_scdet.c, vf_readvitc.c, vf_photosensitivity.c -> filters34.rs. 51 oracle tests exact.
+- Traps: blockdetect keeps its gradient buffer across frames; blurdetect mixes float/double accumulators; readvitc thresholds are truncated double*255; photosensitivity ring modulus is the frames option.

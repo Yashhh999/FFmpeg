@@ -18437,19 +18437,19 @@
    "c_file": "libavfilter/vf_blockdetect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters34.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-90: blockdetect (filters34.rs): period_min/period_max/planes; the gradient buffer persists across frames (row 0/column 0 accumulate, upstream quirk). 8-bit only. 51 oracle tests across batch 34."
   },
   {
    "c_file": "libavfilter/vf_blurdetect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters34.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-90: blurdetect (filters34.rs + edge_common 8-bit): high/low/radius/block_pct/block_width/block_height/planes; total_width accumulates in float while *0.7 and block_pct/100.0 are double; NMS offsets are row-relative. 8-bit only. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_bm3d.c",
@@ -20102,10 +20102,10 @@
    "c_file": "libavfilter/vf_photosensitivity.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters34.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-90: photosensitivity (filters34.rs): frames/threshold/skip/bypass/blend; the history ring indexes modulo the frames option, factor metadata can be <= 0 after blending. 8-bit. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_pixdesctest.c",
@@ -20228,10 +20228,10 @@
    "c_file": "libavfilter/vf_readvitc.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters34.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-90: readvitc (filters34.rs): scan_max/thr_b/thr_w; thresholds are truncated ints of double*255 (0.6*255 = 153). 8-bit only. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_remap.c",
@@ -20363,10 +20363,10 @@
    "c_file": "libavfilter/vf_scdet.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters34.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-90: scdet (filters34.rs): threshold 0..100, sc_pass; av_clipf rounding and av_ts_make_time_string2 formatting; packed SAD over linesize. 8-bit only. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_scdet_vulkan.c",
