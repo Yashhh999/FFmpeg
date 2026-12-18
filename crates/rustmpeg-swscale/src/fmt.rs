@@ -13,8 +13,11 @@ pub const AV_PIX_FMT_YUV420P16LE: i32 = 45;
 pub const AV_PIX_FMT_YUV422P16LE: i32 = 47;
 pub const AV_PIX_FMT_YUV444P16LE: i32 = 49;
 pub const AV_PIX_FMT_BGR48LE: i32 = 58;
+pub const AV_PIX_FMT_BGR48BE: i32 = 57;
 pub const AV_PIX_FMT_RGBA64LE: i32 = 105;
+pub const AV_PIX_FMT_RGBA64BE: i32 = 104;
 pub const AV_PIX_FMT_BGRA64LE: i32 = 107;
+pub const AV_PIX_FMT_BGRA64BE: i32 = 106;
 // Endian aliases (`AV_PIX_FMT_NE`) resolved for a little-endian host.
 pub const AV_PIX_FMT_RGB32: i32 = AV_PIX_FMT_BGRA; // NE(ARGB, BGRA)
 pub const AV_PIX_FMT_RGB32_1: i32 = AV_PIX_FMT_ABGR; // NE(RGBA, ABGR)
@@ -117,6 +120,34 @@ pub fn is_packed(fmt: i32) -> bool {
 pub fn is_planar(fmt: i32) -> bool {
     let desc = d(fmt);
     desc.nb_components >= 2 && desc.flags & AV_PIX_FMT_FLAG_PLANAR != 0
+}
+
+/// `isSemiPlanarYUV` (swscale_internal.h): planar YUV whose chroma components
+/// share one plane (NV12/NV21/NV24/NV42...).
+#[inline]
+pub fn is_semi_planar_yuv(fmt: i32) -> bool {
+    let desc = d(fmt);
+    is_planar_yuv(fmt) && desc.comp[1].plane == desc.comp[2].plane
+}
+
+/// `isSwappedChroma` (swscale_internal.h): identity formats with CrCb order.
+#[inline]
+pub fn is_swapped_chroma(fmt: i32) -> bool {
+    let desc = d(fmt);
+    if !is_yuv(fmt) {
+        return false;
+    }
+    if (desc.flags & AV_PIX_FMT_FLAG_ALPHA) != 0 && desc.nb_components < 4 {
+        return false;
+    }
+    if desc.nb_components < 3 {
+        return false;
+    }
+    if !is_planar_yuv(fmt) || is_semi_planar_yuv(fmt) {
+        desc.comp[1].offset > desc.comp[2].offset
+    } else {
+        desc.comp[1].plane > desc.comp[2].plane
+    }
 }
 
 #[inline]

@@ -104,6 +104,16 @@ pub enum Op {
     Yuv2Rgb { tables: Yuv2RgbTables, yuv420: bool },
     /// `bgr24ToYv12Wrapper`
     Bgr24ToYv12 { rgb2yuv: unscaled::Rgb2YuvTable },
+    /// `planarToNv12Wrapper`
+    PlanarToNv12 { swap_chroma: bool },
+    /// `nv12ToPlanarWrapper`
+    Nv12ToPlanar { swap_chroma: bool },
+    /// `planarToYuy2Wrapper` / `planarToUyvyWrapper` /
+    /// `yuv422pToYuy2Wrapper` / `yuv422pToUyvyWrapper`
+    PlanarToPackedYuv { uyvy: bool, vert_lum_per_chroma: i32 },
+    /// `yuyvToYuv420Wrapper` / `uyvyToYuv420Wrapper` /
+    /// `yuyvToYuv422Wrapper` / `uyvyToYuv422Wrapper`
+    PackedYuvToPlanar { uyvy: bool, yuv420: bool },
     /// general scaler graph
     General(Box<crate::general::GeneralCtx>),
 }
@@ -267,6 +277,24 @@ impl Sws {
             return None;
         }
 
+        // yv12_to_nv12 / yv12_to_nv21
+        if (src_fmt == AV_PIX_FMT_YUV420P || src_fmt == AV_PIX_FMT_YUVA420P)
+            && (dst_fmt == AV_PIX_FMT_NV12 || dst_fmt == AV_PIX_FMT_NV21)
+        {
+            return Some(Op::PlanarToNv12 {
+                swap_chroma: dst_fmt == AV_PIX_FMT_NV21,
+            });
+        }
+
+        // nv12_to_yv12 / nv21_to_yv12
+        if dst_fmt == AV_PIX_FMT_YUV420P
+            && (src_fmt == AV_PIX_FMT_NV12 || src_fmt == AV_PIX_FMT_NV21)
+        {
+            return Some(Op::Nv12ToPlanar {
+                swap_chroma: src_fmt == AV_PIX_FMT_NV21,
+            });
+        }
+
         // yuv2bgr: YUV420P/YUV422P/YUVA420P -> any RGB (even dst height, no
         // accurate rounding, AUTO/BAYER dither). With an alpha source the
         // selected C converter is the `yuva2*` variant.
@@ -296,6 +324,50 @@ impl Sws {
             return Some(Op::Bgr24ToYv12 { rgb2yuv });
         }
 
+        // yuv422p_to_yuy2 / yuv422p_to_uyvy
+        if src_fmt == AV_PIX_FMT_YUV422P {
+            if dst_fmt == AV_PIX_FMT_YUYV422 {
+                return Some(Op::PlanarToPackedYuv {
+                    uyvy: false,
+                    vert_lum_per_chroma: 1,
+                });
+            } else if dst_fmt == AV_PIX_FMT_UYVY422 {
+                return Some(Op::PlanarToPackedYuv {
+                    uyvy: true,
+                    vert_lum_per_chroma: 1,
+                });
+            }
+        }
+
+        // LQ converters if -sws 0 or -sws 4
+        if flags & (crate::scale::SWS_FAST_BILINEAR | crate::scale::SWS_POINT) != 0
+            && (src_fmt == AV_PIX_FMT_YUV420P || src_fmt == AV_PIX_FMT_YUVA420P)
+        {
+            if dst_fmt == AV_PIX_FMT_YUYV422 {
+                return Some(Op::PlanarToPackedYuv {
+                    uyvy: false,
+                    vert_lum_per_chroma: 2,
+                });
+            } else if dst_fmt == AV_PIX_FMT_UYVY422 {
+                return Some(Op::PlanarToPackedYuv {
+                    uyvy: true,
+                    vert_lum_per_chroma: 2,
+                });
+            }
+        }
+
+        // yuyv_to_yuv420 / uyvy_to_yuv420 / yuyv_to_yuv422 / uyvy_to_yuv422
+        if (src_fmt == AV_PIX_FMT_YUYV422 || src_fmt == AV_PIX_FMT_UYVY422)
+            && (dst_fmt == AV_PIX_FMT_YUV420P
+                || dst_fmt == AV_PIX_FMT_YUVA420P
+                || dst_fmt == AV_PIX_FMT_YUV422P)
+        {
+            return Some(Op::PackedYuvToPlanar {
+                uyvy: src_fmt == AV_PIX_FMT_UYVY422,
+                yuv420: dst_fmt != AV_PIX_FMT_YUV422P,
+            });
+        }
+
         // simple copy
         let same_sub = self.chr_dst_h_sub == self.chr_src_h_sub
             && self.chr_dst_v_sub == self.chr_src_v_sub;
@@ -303,7 +375,11 @@ impl Sws {
             || (fmt::is_planar_yuv(src_fmt) && is_planar_gray(dst_fmt))
             || (fmt::is_planar_yuv(dst_fmt) && is_planar_gray(src_fmt))
             || (is_planar_gray(dst_fmt) && is_planar_gray(src_fmt))
-            || (fmt::is_planar_yuv(src_fmt) && fmt::is_planar_yuv(dst_fmt) && same_sub)
+            || (fmt::is_planar_yuv(src_fmt)
+                && fmt::is_planar_yuv(dst_fmt)
+                && same_sub
+                && fmt::is_semi_planar_yuv(src_fmt) == fmt::is_semi_planar_yuv(dst_fmt)
+                && fmt::is_swapped_chroma(src_fmt) == fmt::is_swapped_chroma(dst_fmt))
         {
             if fmt::is_packed(src_fmt) {
                 return Some(Op::CopyPacked);
@@ -339,6 +415,19 @@ impl Sws {
                 self.run_yuv2rgb(src, &mut planes, tables, *yuv420)?
             }
             Op::Bgr24ToYv12 { rgb2yuv } => self.run_bgr24_to_yv12(src, &mut planes, rgb2yuv)?,
+            Op::PlanarToNv12 { swap_chroma } => {
+                self.run_planar_to_nv12(src, &mut planes, *swap_chroma)
+            }
+            Op::Nv12ToPlanar { swap_chroma } => {
+                self.run_nv12_to_planar(src, &mut planes, *swap_chroma)
+            }
+            Op::PlanarToPackedYuv {
+                uyvy,
+                vert_lum_per_chroma,
+            } => self.run_planar_to_packed_yuv(src, &mut planes, *uyvy, *vert_lum_per_chroma),
+            Op::PackedYuvToPlanar { uyvy, yuv420 } => {
+                self.run_packed_yuv_to_planar(src, &mut planes, *uyvy, *yuv420)
+            }
             Op::General(ctx) => ctx.run(src, &mut planes)?,
         }
         let mut dst = planes.into_frame(self.dst_w, self.dst_h, self.dst_fmt);
@@ -376,6 +465,7 @@ impl Sws {
             self.src_h,
             self.src_range,
             self.dst_range,
+            self.dither != Dither::None,
         );
         Ok(())
     }
@@ -466,6 +556,90 @@ impl Sws {
             rgb2yuv,
         );
         Ok(())
+    }
+
+    fn run_planar_to_nv12(&self, src: &AVFrame, dst: &mut PlaneBufs, swap_chroma: bool) {
+        let [d0, d1, _d2, _d3] = &mut dst.data;
+        unscaled::planar_to_nv12(
+            src.plane(0),
+            src.plane(1),
+            src.plane(2),
+            [src.linesize[0], src.linesize[1], src.linesize[2]],
+            d0,
+            d1,
+            [dst.stride[0], dst.stride[1]],
+            self.src_w,
+            self.src_h,
+            swap_chroma,
+        );
+    }
+
+    fn run_nv12_to_planar(&self, src: &AVFrame, dst: &mut PlaneBufs, swap_chroma: bool) {
+        let [d0, d1, d2, _d3] = &mut dst.data;
+        unscaled::nv12_to_planar(
+            src.plane(0),
+            src.plane(1),
+            [src.linesize[0], src.linesize[1]],
+            d0,
+            d1,
+            d2,
+            [dst.stride[0], dst.stride[1], dst.stride[2]],
+            self.src_w,
+            self.src_h,
+            swap_chroma,
+        );
+    }
+
+    fn run_planar_to_packed_yuv(
+        &self,
+        src: &AVFrame,
+        dst: &mut PlaneBufs,
+        uyvy: bool,
+        vert_lum_per_chroma: i32,
+    ) {
+        let [d0, _d1, _d2, _d3] = &mut dst.data;
+        unscaled::planar_to_packed_yuv(
+            src.plane(0),
+            src.plane(1),
+            src.plane(2),
+            src.linesize[0],
+            src.linesize[1],
+            d0,
+            dst.stride[0],
+            self.src_w,
+            self.src_h,
+            uyvy,
+            vert_lum_per_chroma,
+        );
+    }
+
+    fn run_packed_yuv_to_planar(
+        &self,
+        src: &AVFrame,
+        dst: &mut PlaneBufs,
+        uyvy: bool,
+        yuv420: bool,
+    ) {
+        let [d0, d1, d2, d3] = &mut dst.data;
+        let alpha = if d3.is_empty() {
+            None
+        } else {
+            Some((&mut d3[..], dst.stride[3]))
+        };
+        unscaled::packed_yuv_to_planar(
+            src.plane(0),
+            src.linesize[0],
+            d0,
+            d1,
+            d2,
+            alpha,
+            dst.stride[0],
+            dst.stride[1],
+            self.src_w,
+            self.src_h,
+            uyvy,
+            yuv420,
+        );
     }
 }
 

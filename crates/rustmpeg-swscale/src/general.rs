@@ -101,6 +101,13 @@ pub enum LumIn {
     Yuyv422,
     /// Packed UYVY422: Y at odd bytes of plane 0.
     Uyvy422,
+    /// 16-bit packed RGB (`rgb48`/`bgr48`/`rgba64`/`bgra64`): components are
+    /// read as u16 (`rgb48ToY_c` / `rgb64ToY_c` templates).
+    Rgb64 {
+        bgr: bool,
+        components: usize,
+        be: bool,
+    },
 }
 
 /// Chroma input conversion functions.
@@ -121,11 +128,24 @@ pub enum ChrIn {
     Uyvy422,
     /// Semi-planar NV12: interleaved UV in plane 1.
     Nv12,
+    /// 16-bit packed RGB, full-resolution chroma (`rgb48ToUV_c` /
+    /// `rgb64ToUV_c` templates).
+    Rgb64Full {
+        bgr: bool,
+        components: usize,
+        be: bool,
+    },
+    /// 16-bit packed RGB, half-resolution chroma (`rgb48ToUV_half_c` /
+    /// `rgb64ToUV_half_c` templates): averages two source pixels.
+    Rgb64Half {
+        bgr: bool,
+        components: usize,
+        be: bool,
+    },
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct Rgb32Params {
-    pub shr: i32,
+pub struct Rgb32Params {    pub shr: i32,
     pub shg: i32,
     pub shb: i32,
     pub shp: i32,
@@ -174,6 +194,17 @@ pub enum Packed8 {
     Bgr24,
     Rgba,
     Bgra,
+}
+
+/// Classify a 16-bit packed RGB format: `(bgr component order, components)`.
+fn rgb64_kind(fmt: i32) -> Option<(bool, usize)> {
+    match fmt {
+        AV_PIX_FMT_RGB48LE | AV_PIX_FMT_RGB48BE => Some((false, 3)),
+        fmt::AV_PIX_FMT_BGR48LE | fmt::AV_PIX_FMT_BGR48BE => Some((true, 3)),
+        fmt::AV_PIX_FMT_RGBA64LE | fmt::AV_PIX_FMT_RGBA64BE => Some((false, 4)),
+        fmt::AV_PIX_FMT_BGRA64LE | fmt::AV_PIX_FMT_BGRA64BE => Some((true, 4)),
+        _ => None,
+    }
 }
 
 impl Packed8 {
@@ -249,18 +280,41 @@ impl GeneralCtx {
         desc(dst_fmt).ok_or(SwsError(-22))?;
 
         // ---- input functions -------------------------------------------
-        let lum_in = match src_fmt {
-            AV_PIX_FMT_RGB24 => LumIn::Rgb24,
-            AV_PIX_FMT_BGR24 => LumIn::Bgr24,
-            AV_PIX_FMT_RGBA => LumIn::Rgb32(RGB32_PARAMS_RGBA),
-            AV_PIX_FMT_BGRA => LumIn::Rgb32(RGB32_PARAMS_BGRA),
-            AV_PIX_FMT_YUYV422 => LumIn::Yuyv422,
-            AV_PIX_FMT_UYVY422 => LumIn::Uyvy422,
-            _ if fmt::is_yuv(src_fmt) || fmt::is_gray(src_fmt) => LumIn::Passthrough,
-            _ => return Err(SwsError(-22)),
+        let lum_in = if let Some((bgr, components)) = rgb64_kind(src_fmt) {
+            LumIn::Rgb64 {
+                bgr,
+                components,
+                be: fmt::is_be(src_fmt),
+            }
+        } else {
+            match src_fmt {
+                AV_PIX_FMT_RGB24 => LumIn::Rgb24,
+                AV_PIX_FMT_BGR24 => LumIn::Bgr24,
+                AV_PIX_FMT_RGBA => LumIn::Rgb32(RGB32_PARAMS_RGBA),
+                AV_PIX_FMT_BGRA => LumIn::Rgb32(RGB32_PARAMS_BGRA),
+                AV_PIX_FMT_YUYV422 => LumIn::Yuyv422,
+                AV_PIX_FMT_UYVY422 => LumIn::Uyvy422,
+                _ if fmt::is_yuv(src_fmt) || fmt::is_gray(src_fmt) => LumIn::Passthrough,
+                _ => return Err(SwsError(-22)),
+            }
         };
         let chr_in = if fmt::is_gray(src_fmt) {
             ChrIn::Ones
+        } else if let Some((bgr, components)) = rgb64_kind(src_fmt) {
+            let be = fmt::is_be(src_fmt);
+            if sws.chr_src_h_sub > 0 {
+                ChrIn::Rgb64Half {
+                    bgr,
+                    components,
+                    be,
+                }
+            } else {
+                ChrIn::Rgb64Full {
+                    bgr,
+                    components,
+                    be,
+                }
+            }
         } else {
             match src_fmt {
                 AV_PIX_FMT_RGB24 | AV_PIX_FMT_BGR24 => {
@@ -291,6 +345,22 @@ impl GeneralCtx {
                 _ => return Err(SwsError(-22)),
             }
         };
+
+        // Packed RGB alpha input is not ported: upstream reads it through
+        // the unscaled rgb2rgb wrappers rather than the general graph.
+        if sws.need_alpha
+            && matches!(
+                src_fmt,
+                AV_PIX_FMT_RGBA
+                    | AV_PIX_FMT_BGRA
+                    | fmt::AV_PIX_FMT_RGBA64LE
+                    | fmt::AV_PIX_FMT_RGBA64BE
+                    | fmt::AV_PIX_FMT_BGRA64LE
+                    | fmt::AV_PIX_FMT_BGRA64BE
+            )
+        {
+            return Err(SwsError(-22));
+        }
 
         // ---- output functions ------------------------------------------
         let out = if fmt::is_any_rgb(dst_fmt) {
@@ -622,6 +692,112 @@ impl GeneralCtx {
         (u, v)
     }
 
+    /// Read one 16-bit component of a packed RGB pixel.
+    fn rgb64_component(data: &[u8], idx: usize, be: bool) -> u32 {
+        let off = 2 * idx;
+        if be {
+            u16::from_be_bytes([data[off], data[off + 1]]) as u32
+        } else {
+            u16::from_le_bytes([data[off], data[off + 1]]) as u32
+        }
+    }
+
+    /// `rgb48ToY_c` / `rgb64ToY_c` (input.c).
+    fn rgb64_to_y(
+        &self,
+        data: &[u8],
+        width: i32,
+        bgr: bool,
+        components: usize,
+        be: bool,
+    ) -> Vec<u16> {
+        let mut dst = vec![0u16; width as usize];
+        let (ry, gy, by) = (
+            self.rgb2yuv[RY_IDX],
+            self.rgb2yuv[GY_IDX],
+            self.rgb2yuv[BY_IDX],
+        );
+        for i in 0..width as usize {
+            let c0 = Self::rgb64_component(data, components * i, be) as i32;
+            let g = Self::rgb64_component(data, components * i + 1, be) as i32;
+            let c2 = Self::rgb64_component(data, components * i + 2, be) as i32;
+            let (r, b) = if bgr { (c2, c0) } else { (c0, c2) };
+            let v = ry
+                .wrapping_mul(r)
+                .wrapping_add(gy.wrapping_mul(g))
+                .wrapping_add(by.wrapping_mul(b))
+                .wrapping_add(0x2001 << (RGB2YUV_SHIFT - 1));
+            dst[i] = (v >> RGB2YUV_SHIFT) as u16;
+        }
+        dst
+    }
+
+    /// `rgb48ToUV_c` / `rgb48ToUV_half_c` / `rgb64ToUV_c` /
+    /// `rgb64ToUV_half_c` (input.c).
+    #[allow(clippy::too_many_arguments)]
+    fn rgb64_to_uv(
+        &self,
+        data: &[u8],
+        width: i32,
+        half: bool,
+        bgr: bool,
+        components: usize,
+        be: bool,
+    ) -> (Vec<u16>, Vec<u16>) {
+        let mut u = vec![0u16; width as usize];
+        let mut v = vec![0u16; width as usize];
+        let (ru, gu, bu) = (
+            self.rgb2yuv[RU_IDX],
+            self.rgb2yuv[GU_IDX],
+            self.rgb2yuv[BU_IDX],
+        );
+        let (rv, gv, bv) = (
+            self.rgb2yuv[RV_IDX],
+            self.rgb2yuv[GV_IDX],
+            self.rgb2yuv[BV_IDX],
+        );
+        for i in 0..width as usize {
+            let (c0, g, c2) = if half {
+                let b0 = components * 2 * i;
+                let b1 = b0 + components;
+                (
+                    (Self::rgb64_component(data, b0, be)
+                        + Self::rgb64_component(data, b1, be)
+                        + 1)
+                        >> 1,
+                    (Self::rgb64_component(data, b0 + 1, be)
+                        + Self::rgb64_component(data, b1 + 1, be)
+                        + 1)
+                        >> 1,
+                    (Self::rgb64_component(data, b0 + 2, be)
+                        + Self::rgb64_component(data, b1 + 2, be)
+                        + 1)
+                        >> 1,
+                )
+            } else {
+                (
+                    Self::rgb64_component(data, components * i, be),
+                    Self::rgb64_component(data, components * i + 1, be),
+                    Self::rgb64_component(data, components * i + 2, be),
+                )
+            };
+            let (r, b) = if bgr { (c2, c0) } else { (c0, c2) };
+            let acc_u = ru
+                .wrapping_mul(r as i32)
+                .wrapping_add(gu.wrapping_mul(g as i32))
+                .wrapping_add(bu.wrapping_mul(b as i32))
+                .wrapping_add(0x10001 << (RGB2YUV_SHIFT - 1));
+            let acc_v = rv
+                .wrapping_mul(r as i32)
+                .wrapping_add(gv.wrapping_mul(g as i32))
+                .wrapping_add(bv.wrapping_mul(b as i32))
+                .wrapping_add(0x10001 << (RGB2YUV_SHIFT - 1));
+            u[i] = (acc_u >> RGB2YUV_SHIFT) as u16;
+            v[i] = (acc_v >> RGB2YUV_SHIFT) as u16;
+        }
+        (u, v)
+    }
+
     /// Convert a native-depth planar row into `u16` samples.
     fn planar_u16_row(&self, src: &AVFrame, plane: usize, row: i32, width: i32) -> Vec<u16> {
         let data = self.src_row(src, plane, row);
@@ -715,6 +891,20 @@ impl GeneralCtx {
                     }
                 } else {
                     hscale::hscale8to19(&mut out, &line, &self.h_lum);
+                }
+            }
+            LumIn::Rgb64 {
+                bgr,
+                components,
+                be,
+            } => {
+                // `rgb48ToY_c` / `rgb64ToY_c` produce u16 samples.
+                let data = self.src_row(src, 0, y);
+                let conv = self.rgb64_to_y(data, self.src_w, bgr, components, be);
+                if self.dst_bpc <= 14 {
+                    hscale::hscale16to15(&mut out, &conv, &self.h_lum, 16, true);
+                } else {
+                    hscale::hscale16to19(&mut out, &conv, &self.h_lum, 16, true);
                 }
             }
         }
@@ -899,6 +1089,30 @@ impl GeneralCtx {
                     } else {
                         hscale::hscale8to19(&mut u, &cu, &self.h_chr);
                         hscale::hscale8to19(&mut v, &cv, &self.h_chr);
+                    }
+                }
+                ChrIn::Rgb64Half {
+                    bgr,
+                    components,
+                    be,
+                }
+                | ChrIn::Rgb64Full {
+                    bgr,
+                    components,
+                    be,
+                } => {
+                    // `rgb48ToUV_c` / `rgb48ToUV_half_c` / `rgb64ToUV_c` /
+                    // `rgb64ToUV_half_c`.
+                    let data = self.src_row(src, 0, row);
+                    let half = matches!(self.chr_in, ChrIn::Rgb64Half { .. });
+                    let (cu, cv) =
+                        self.rgb64_to_uv(data, self.chr_src_w, half, bgr, components, be);
+                    if self.dst_bpc <= 14 {
+                        hscale::hscale16to15(&mut u, &cu, &self.h_chr, 16, true);
+                        hscale::hscale16to15(&mut v, &cv, &self.h_chr, 16, true);
+                    } else {
+                        hscale::hscale16to19(&mut u, &cu, &self.h_chr, 16, true);
+                        hscale::hscale16to19(&mut v, &cv, &self.h_chr, 16, true);
                     }
                 }
             }

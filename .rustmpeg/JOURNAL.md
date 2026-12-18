@@ -3199,3 +3199,8 @@
 ## wave-117 - codec descriptors + profiles (2026-12-19)
 - [DONE] codec_desc.c, profiles.c -> rustmpeg-codec-core. 546/546 descriptors match ffmpeg -codecs; 23 profile tables.
 - Trap: the pinned 9.1.git tree differs from release/9.1 in 3 descriptor entries (avs/cavs long names, pcm_pamf) - ported release/9.1.
+
+## wave-117 - swscale continuation 2 (2026-12-19)
+- 79 fixtures now BYTE-EXACT (27 added): planar bit-depth conversions (full DITHER_COPY), NV12/NV21 both ways, yuv422p<->packed YUV, 16-bit packed RGB input, gray8/gray16.
+- Traps: DITHER_COPY tail loops differ from the main loop; dither table index is src_depth-dst_depth and row i&7; upstream packed-YUV output is not slice-safe (references use -filter_threads 1).
+- Still not ported: packed YUV output via the general graph, NV24/NV42, P010/P016, palette, Bayer, planar-RGB/RGB16 wrappers, bswap_16bpc/32bpc.

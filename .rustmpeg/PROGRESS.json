@@ -29852,7 +29852,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-75: swscale continuation (52 fixtures byte-exact now, 33 added: same-size RGB<->YUV420P, bicubic multi-tap vertical, packed YUV/NV12 inputs, alpha YUVA paths, big-endian/high-depth, 16-bit intermediates). Root cause of the +-1 differences: ROUNDED_DIV is sign-aware in C (((a)>=0 ? a+(b>>1) : a-(b>>1))/b) and the error carry amplifies one mis-rounded tap. Also fixed: 16-bit planar row byte lengths, 16-bit range conversion (>>18), 8-bit source -> >14-bit intermediate kernel selection (hScale8To19), YUVA direct converter alpha. Remaining PENDING: same-size bit-depth/planarize conversions from swscale_unscaled.c are not ported; packed YUV output; 16-bit packed RGB input."
+   "notes": "wave-117: swscale continuation 2 - 79 fixtures BYTE-EXACT now (52 kept + 27 new): planar bit-depth conversion with the full DITHER_COPY macro, NV12/NV21 both directions, yuv422p<->yuyv/uyvy, 16-bit packed RGB input (rgb48/bgr48/rgba64/bgra64 LE+BE), gray8<->gray16, yuv420p<->nv12/nv21, yuv420p16/10 conversions. Remaining limits: packed YUV OUTPUT through the general graph, NV24/NV42, P010/P016, palette, Bayer, planar-RGB/RGB16 wrappers, rgbToRgbWrapper, bswap_16bpc/32bpc, yvu9 are still not ported. Traps: DITHER_COPY tail loops differ from the main loop; the dither table index uses src_depth-dst_depth with row i&7; upstream's packed-YUV writer is not slice-safe (references use -filter_threads 1); 16-bit packed RGB formulas must wrap in 32-bit."
   },
   {
    "c_file": "libswscale/jit.c",
@@ -30059,7 +30059,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-75: swscale continuation (52 fixtures byte-exact now, 33 added: same-size RGB<->YUV420P, bicubic multi-tap vertical, packed YUV/NV12 inputs, alpha YUVA paths, big-endian/high-depth, 16-bit intermediates). Root cause of the +-1 differences: ROUNDED_DIV is sign-aware in C (((a)>=0 ? a+(b>>1) : a-(b>>1))/b) and the error carry amplifies one mis-rounded tap. Also fixed: 16-bit planar row byte lengths, 16-bit range conversion (>>18), 8-bit source -> >14-bit intermediate kernel selection (hScale8To19), YUVA direct converter alpha. Remaining PENDING: same-size bit-depth/planarize conversions from swscale_unscaled.c are not ported; packed YUV output; 16-bit packed RGB input."
+   "notes": "wave-117: swscale continuation 2 - 79 fixtures BYTE-EXACT now (52 kept + 27 new): planar bit-depth conversion with the full DITHER_COPY macro, NV12/NV21 both directions, yuv422p<->yuyv/uyvy, 16-bit packed RGB input (rgb48/bgr48/rgba64/bgra64 LE+BE), gray8<->gray16, yuv420p<->nv12/nv21, yuv420p16/10 conversions. Remaining limits: packed YUV OUTPUT through the general graph, NV24/NV42, P010/P016, palette, Bayer, planar-RGB/RGB16 wrappers, rgbToRgbWrapper, bswap_16bpc/32bpc, yvu9 are still not ported. Traps: DITHER_COPY tail loops differ from the main loop; the dither table index uses src_depth-dst_depth with row i&7; upstream's packed-YUV writer is not slice-safe (references use -filter_threads 1); 16-bit packed RGB formulas must wrap in 32-bit."
   },
   {
    "c_file": "libswscale/ppc/swscale.c",
@@ -30149,7 +30149,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-75: swscale continuation (52 fixtures byte-exact now, 33 added: same-size RGB<->YUV420P, bicubic multi-tap vertical, packed YUV/NV12 inputs, alpha YUVA paths, big-endian/high-depth, 16-bit intermediates). Root cause of the +-1 differences: ROUNDED_DIV is sign-aware in C (((a)>=0 ? a+(b>>1) : a-(b>>1))/b) and the error carry amplifies one mis-rounded tap. Also fixed: 16-bit planar row byte lengths, 16-bit range conversion (>>18), 8-bit source -> >14-bit intermediate kernel selection (hScale8To19), YUVA direct converter alpha. Remaining PENDING: same-size bit-depth/planarize conversions from swscale_unscaled.c are not ported; packed YUV output; 16-bit packed RGB input."
+   "notes": "wave-117: swscale continuation 2 - 79 fixtures BYTE-EXACT now (52 kept + 27 new): planar bit-depth conversion with the full DITHER_COPY macro, NV12/NV21 both directions, yuv422p<->yuyv/uyvy, 16-bit packed RGB input (rgb48/bgr48/rgba64/bgra64 LE+BE), gray8<->gray16, yuv420p<->nv12/nv21, yuv420p16/10 conversions. Remaining limits: packed YUV OUTPUT through the general graph, NV24/NV42, P010/P016, palette, Bayer, planar-RGB/RGB16 wrappers, rgbToRgbWrapper, bswap_16bpc/32bpc, yvu9 are still not ported. Traps: DITHER_COPY tail loops differ from the main loop; the dither table index uses src_depth-dst_depth with row i&7; upstream's packed-YUV writer is not slice-safe (references use -filter_threads 1); 16-bit packed RGB formulas must wrap in 32-bit."
   },
   {
    "c_file": "libswscale/rgb2rgb_template.c",
@@ -30158,7 +30158,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-117: swscale continuation 2 - 79 fixtures BYTE-EXACT now (52 kept + 27 new): planar bit-depth conversion with the full DITHER_COPY macro, NV12/NV21 both directions, yuv422p<->yuyv/uyvy, 16-bit packed RGB input (rgb48/bgr48/rgba64/bgra64 LE+BE), gray8<->gray16, yuv420p<->nv12/nv21, yuv420p16/10 conversions. Remaining limits: packed YUV OUTPUT through the general graph, NV24/NV42, P010/P016, palette, Bayer, planar-RGB/RGB16 wrappers, rgbToRgbWrapper, bswap_16bpc/32bpc, yvu9 are still not ported. Traps: DITHER_COPY tail loops differ from the main loop; the dither table index uses src_depth-dst_depth with row i&7; upstream's packed-YUV writer is not slice-safe (references use -filter_threads 1); 16-bit packed RGB formulas must wrap in 32-bit."
   },
   {
    "c_file": "libswscale/riscv/cpu_common.c",
@@ -30356,7 +30356,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": "wave-75: swscale continuation (52 fixtures byte-exact now, 33 added: same-size RGB<->YUV420P, bicubic multi-tap vertical, packed YUV/NV12 inputs, alpha YUVA paths, big-endian/high-depth, 16-bit intermediates). Root cause of the +-1 differences: ROUNDED_DIV is sign-aware in C (((a)>=0 ? a+(b>>1) : a-(b>>1))/b) and the error carry amplifies one mis-rounded tap. Also fixed: 16-bit planar row byte lengths, 16-bit range conversion (>>18), 8-bit source -> >14-bit intermediate kernel selection (hScale8To19), YUVA direct converter alpha. Remaining PENDING: same-size bit-depth/planarize conversions from swscale_unscaled.c are not ported; packed YUV output; 16-bit packed RGB input."
+   "notes": "wave-117: swscale continuation 2 - 79 fixtures BYTE-EXACT now (52 kept + 27 new): planar bit-depth conversion with the full DITHER_COPY macro, NV12/NV21 both directions, yuv422p<->yuyv/uyvy, 16-bit packed RGB input (rgb48/bgr48/rgba64/bgra64 LE+BE), gray8<->gray16, yuv420p<->nv12/nv21, yuv420p16/10 conversions. Remaining limits: packed YUV OUTPUT through the general graph, NV24/NV42, P010/P016, palette, Bayer, planar-RGB/RGB16 wrappers, rgbToRgbWrapper, bswap_16bpc/32bpc, yvu9 are still not ported. Traps: DITHER_COPY tail loops differ from the main loop; the dither table index uses src_depth-dst_depth with row i&7; upstream's packed-YUV writer is not slice-safe (references use -filter_threads 1); 16-bit packed RGB formulas must wrap in 32-bit."
   },
   {
    "c_file": "libswscale/vulkan/ops.c",
