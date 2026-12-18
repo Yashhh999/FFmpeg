@@ -3286,3 +3286,7 @@
 ## wave-132 - bitstream: vlc.c full API, bitstream.c, rangecoder.c (2026-12-19)
 - [DONE] bitstream.c, rangecoder.c -> rustmpeg-bitstream; vlc.c extended to the literal 9.1 build_table engine with every VLC_INIT flag, sparse/static builders and VlcInitState. 9 oracle tests (random codebooks vs prefix-tree walk, wrapped/LE views, range-coder goldens).
 - Traps: sparse init must process longer codes first while from_lengths must not sort; an LE PutBitContext needs reversed canonical codes; the decoder needs ff_build_rac_states.
+
+## wave-133 - MP4 crate: mov_chan.c, isom.c, mov_esds.c (2026-12-19)
+- [DONE] 3 modules -> rustmpeg-formats-mp4. 5 oracle tests: 4 real MOV channel layouts read/rebuilt byte-identically, language roundtrip, 3 CAF chan payloads byte-identical, esds for AAC/MP3/MPEG-4.
+- Traps: the flat union layout map needs its terminating zero entry; layout-list pointer identity requires static lists; mdhd duplicate names return the first match.

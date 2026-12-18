@@ -23693,10 +23693,10 @@
    "c_file": "libavformat/isom.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/isom.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-133: isom.rs - AVCodecTag tables, mp4_obj_type, mov subtitle/data tag tables, all 139 mdhd language entries with iso639 conversion, descriptor helpers, mp4_audio_types, ff_mp4_read_dec_config_descr (private literal mpeg4audio config helper), mov_channel_layout[], write_chan, track_kind_table. Oracle: language roundtrip (0x1a41 <-> fra), write_chan byte-identical to the CAF muxer for 3 layouts. Limits: AVCodecParameters replaces AVStream; strict is a bool; unspecified layout maps to mask 0."
   },
   {
    "c_file": "libavformat/isom_tags.c",
@@ -24305,19 +24305,19 @@
    "c_file": "libavformat/mov_chan.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/mov_chan.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-133: mov_chan.rs - full port (MOV_CH_LAYOUT tags, MOV + ISO 23001-8 maps, find_layout_map, get/read channel layout/id/label, valid-for-tag, get_channel_layout_tag, read_chan, iso_channel_position, config<->layout, positions, read_chnl). Oracle: 4 real MOV files (7.1 bitmap 0x63F, 5.1(side) tag, 5.1.2, 7.2.3 descriptions) - describe() equals ffprobe and the rebuilt chan payload is byte-identical; chnl positions byte-identical. Traps: the flat union map walk needs the terminating zero entry; layout-list pointer identity means the lists must be static; mdhd duplicate names reverse-lookup first match; ISO pos 4/5 are side."
   },
   {
    "c_file": "libavformat/mov_esds.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/mov_esds.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-133: mov_esds.rs (ff_mov_read_esds). Oracle: AAC M4A (48 kHz 6ch 5-byte ASC), MP3-in-MP4 (no extradata), MPEG-4 video (47-byte extradata), 4-byte 7-bit length continuation. AVStream reduced to AVCodecParameters; the nb_streams guard is the caller's."
   },
   {
    "c_file": "libavformat/movenc.c",
