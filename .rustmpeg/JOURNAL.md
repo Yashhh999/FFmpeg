@@ -3051,3 +3051,7 @@
 - [DONE] mjpeg_parser, jpeg2000_parser, jpegxs_parser, mjpegenc_huffman -> codecs-image (19 tests, packet-exact).
 - [DONE] pcm-blurayenc, pcm-dvdenc, dfpwmenc -> codecs-audio (17 tests, byte-exact).
 - Traps: daud 5.1(side) 0x60F and sticky EOF; ilbc short frame dropped; MJPEG parser must skip entropy data; JPEG2000 parser can return a negative next; JXS PIH reports even dims; upstream Huffman qsort is unstable.
+
+## wave-93 - video codecs batch 5: v210x/m101/CLJR enc/SMC enc (2026-12-18)
+- [DONE] v210x.c, m101.c, cljrenc.c, smcenc.c -> codecs-video. 16 oracle tests; decoders pixel-exact, encoders byte-identical.
+- Traps: M101 10-bit writes need the destination row base; AVI strf extradata starts after the 40-byte header; v210x demuxer pads width to a multiple of 48; SMC gop decision uses frame_num % gop_size.

@@ -1,0 +1,12 @@
+# v210x fixtures
+
+`v210x_48x32.yuv10`: 2 raw frames (48x32, 4096 bytes each) fed to the `v210x`
+demuxer. `v210x_48x32_ref.raw`: concatenated oracle output planes
+(yuv422p16le, 6144 bytes per frame) from
+
+    ffmpeg -cpuflags 0 -f v210x -video_size 48x32 -i v210x_48x32.yuv10 \
+           -f rawvideo -pix_fmt yuv422p16le v210x_48x32_ref.raw
+
+Input bytes are deterministic pseudo-random (Python `random.Random(0x210)`).
+Width 48 is a multiple of the demuxer's 48-pixel packet padding, so the
+demuxer packet size equals `width*height*8/3`.

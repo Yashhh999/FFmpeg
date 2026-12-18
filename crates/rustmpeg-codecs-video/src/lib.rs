@@ -322,3 +322,12 @@ pub use eacmv::CmvDecoder;
 pub use truemotion2rt::TrueMotion2RtDecoder;
 pub use eatgv::TgvDecoder;
 pub use eatgq::TgqDecoder;
+
+pub mod m101;
+pub use m101::M101Decoder;
+pub mod v210x;
+pub use v210x::V210xDecoder;
+pub mod cljr_enc;
+pub use cljr_enc::CljrEncoder;
+pub mod smc_enc;
+pub use smc_enc::SmcEncoder;

@@ -1,0 +1,12 @@
+# cljr encoder fixtures
+
+`cljr_64x48.raw`: 3 frames of raw `yuv411p` (Y 64x48, Cb/Cr 16x48, frame size
+4608) fed to the oracle encoder. `cljr_d<N>_pkts.bin` / `_sizes.txt`: the
+oracle's packet payloads (concatenated) and their sizes, from
+
+    ffmpeg -f rawvideo -pix_fmt yuv411p -s 64x48 -i cljr_64x48.raw \
+           -c:v cljr -dither_type <N> cljr_d<N>.avi
+
+Input bytes are deterministic pseudo-random (Python `random.Random(0xC1)`).
+Width 64 is a multiple of 4; non-multiple widths hit the upstream
+`AVERROR_EXPERIMENTAL` check unless `strict_std_compliance <= -1`.

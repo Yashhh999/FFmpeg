@@ -1,0 +1,18 @@
+# smc encoder fixtures
+
+`smc_64x48_pal8.raw`: 3 PAL8 frames (64x48 index plane + 1024-byte palette,
+4096 bytes each) from
+
+    ffmpeg -f lavfi -i testsrc=size=64x48:rate=25 -frames:v 3 \
+           -pix_fmt pal8 -f rawvideo smc_64x48_pal8.raw
+
+`smc_g<N>_pkts.bin` / `_sizes.txt`: oracle packet payloads (concatenated) and
+sizes from
+
+    ffmpeg -f rawvideo -pix_fmt pal8 -s 64x48 -framerate 25 \
+           -i smc_64x48_pal8.raw -c:v smc -g <N> smc_g<N>.avi
+
+The packet payload is the block stream (`00 <24-bit BE size>` header); the
+palette travels as `AV_PKT_DATA_PALETTE` side data and is not compared.
+`g1` forces every frame to be a keyframe; `g12` (the encoder default)
+exercises inter-frame skip opcodes.

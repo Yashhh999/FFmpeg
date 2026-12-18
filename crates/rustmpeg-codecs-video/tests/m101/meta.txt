@@ -1,0 +1,21 @@
+# m101 fixtures
+
+Crafted AVI files (fourcc `M101`, `strf` = 40-byte BITMAPINFOHEADER plus the
+24-byte m101 extradata: `extradata[8]` = bits, `extradata[12]` = field-order
+flags, LE32 at offset 20 = packet stride) were decoded by the oracle:
+
+    ffmpeg -cpuflags 0 -i <name>.avi -f rawvideo -pix_fmt <fmt> <name>_ref.raw
+
+`<name>_packets.bin`: `u32 count` is implicit - it is the batch4 format
+(`u32 size` then payload for every packet). `<name>_ref.raw`: concatenated
+oracle planes, trimmed to the visible width.
+
+| name                 | size / format     | stride | extradata[12] | frames |
+|----------------------|-------------------|--------|---------------|--------|
+| m101_10_64x48        | 64x48 yuv422p10le | 160    | 3 (progressive) | 2    |
+| m101_10i_64x48       | 64x48 yuv422p10le | 160    | 0 (interlaced, BFF) | 2 |
+| m101_10i_tff_64x48   | 64x48 yuv422p10le | 160    | 1 (interlaced, TFF) | 2 |
+| m101_8_64x48         | 64x48 yuyv422     | 128    | 3 (progressive) | 2    |
+
+Packet payloads are deterministic pseudo-random bytes
+(Python `random.Random(0x101)`).

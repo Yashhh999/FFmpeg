@@ -3857,10 +3857,10 @@
    "c_file": "libavcodec/cljrenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cljr_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: CLJR encoder (cljr_enc.rs): packets BYTE-IDENTICAL for dither_type 0/1/2. Widths not a multiple of 4 return AVERROR_EXPERIMENTAL unless strict_std_compliance <= -1 (C reads one chroma sample past the row)."
   },
   {
    "c_file": "libavcodec/cllc.c",
@@ -8006,10 +8006,10 @@
    "c_file": "libavcodec/m101.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/m101.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: Matrox M101 decoder (m101.rs): crafted AVI fourcc M101 - 10-bit progressive, 10-bit interlaced TFF/BFF and 8-bit yuyv422 frames byte-exact incl. interlace flags. Trap: 10-bit writes must be offset by the destination row base. Extradata is everything after the 40-byte BITMAPINFOHEADER (bits at 8, stride at 20)."
   },
   {
    "c_file": "libavcodec/mace.c",
@@ -12353,10 +12353,10 @@
    "c_file": "libavcodec/smcenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/smc_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: SMC encoder (smc_enc.rs): packets BYTE-IDENTICAL for -g 1 and -g 12 (inter-skip opcodes) incl. KEY flags, and decode back losslessly. Trap: the gop/keyframe decision uses frame_num % gop_size. A missing/short palette returns INVALIDDATA (C copies data[1] unconditionally)."
   },
   {
    "c_file": "libavcodec/smpte_436m.c",
@@ -13253,10 +13253,10 @@
    "c_file": "libavcodec/v210x.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/v210x.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-93: v210x decoder (v210x.rs): 2 raw v210 frames (48x32) decode byte-exactly to yuv422p16le. C overreads whole words when w*h*8/3 is not word-aligned - missing bytes read as zero here. The v210x demuxer pads width to a multiple of 48."
   },
   {
    "c_file": "libavcodec/v4l2_buffers.c",
