@@ -9,7 +9,8 @@
 //! `av1_frame_merge`, `av1_frame_split`, `av1_metadata`, `eac3_core`,
 //! `truehd_core`, `mpeg2_metadata`, `opus_metadata`, `dv_error_marker`,
 //! `dovi_split`, `h266_metadata` (`vvc_metadata`), `lcevc_metadata` and
-//! `vvc_mp4toannexb`.
+//! `vvc_mp4toannexb`, plus `trace_headers` (H.264, HEVC parameter sets,
+//! MPEG-2 and the log-only CBS trace infrastructure).
 //!
 //! Every filter implements [`rustmpeg_codec_core::traits::BitstreamFilter`]:
 //! `init` receives the input codec parameters (`AVBSFContext.par_in`), and
@@ -73,6 +74,7 @@ pub mod setts;
 pub mod showinfo;
 pub mod side_data;
 mod smpte_436m;
+pub mod trace_headers;
 pub mod smpte436m_to_eia608;
 pub mod truehd_core;
 mod vp9;
@@ -123,6 +125,7 @@ pub use setts::SetTsBsf;
 pub use showinfo::ShowInfoBsf;
 pub use side_data::SideDataBsf;
 pub use smpte436m_to_eia608::Smpte436mToEia608Bsf;
+pub use trace_headers::TraceHeadersBsf;
 pub use truehd_core::TruehdCoreBsf;
 pub use vp9_metadata::Vp9MetadataBsf;
 pub use vp9_raw_reorder::Vp9RawReorderBsf;

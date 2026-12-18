@@ -3263,10 +3263,10 @@
    "c_file": "libavcodec/bsf/trace_headers.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/trace_headers.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-120: trace_headers BSF: the cbs_trace formatter (pad rule 61-name_len or bits_len+2 when name+bits > 60, golomb re-reads consumed bits, subscript loop, SEI sub-reader with absolute positions) + traced primitives. Codecs traced exactly: H.264 (full CBS template incl. SEI), HEVC (VPS/SPS/AUD/filler), MPEG-2 (full template incl. slices). Oracle log lines compared exactly (only the av_log prefix stripped) and passthrough payload asserted identical. Limits: AV1/VVC accepted but untraced (local CBS subsets are partial), HEVC PPS/slices/SEI untraced, some warning lines not reproduced."
   },
   {
    "c_file": "libavcodec/bsf/trim.c",

@@ -3227,3 +3227,8 @@
 ## wave-120 - misc formats 25: PP-BNK/MCA/LRC (2026-12-19)
 - [DONE] pp_bnk.c, mca.c, lrc.c+lrcdec.c+lrcenc.c -> formats-raw. 57 fixtures vs ffprobe 9.1; LRC muxer byte-identical for 6 goldens.
 - Traps: PP-BNK truncation is only detected at the next header (skip is a seek) and its duration wraps; MCA coefficient offset and bound check use different expressions; LRC read_line embeds the EOF NUL and read_ts scans the original pointer after validating the skipped one.
+
+## wave-120b - trace_headers BSF (2026-12-19)
+- [DONE] trace_headers.c -> rustmpeg-bsf. H.264 (full), HEVC (parameter sets/AUD/filler) and MPEG-2 (full) log lines match the C oracle exactly.
+- Traps: trace_read_log re-reads consumed bits (golomb shows the whole code); pad rule is 61-name_len but bits_len+2 when name+bits > 60; SEI uses a sub-reader with absolute positions.
+- Limits: AV1/VVC untraced; HEVC PPS/slices/SEI untraced.
