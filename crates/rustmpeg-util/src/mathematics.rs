@@ -335,7 +335,7 @@ pub fn av_bessel_i0(x_in: f64) -> f64 {
         eval_poly(&P1, 15, y) / eval_poly(&Q1, 6, y)
     } else {
         let y = 1.0 / x - 1.0 / 15.0;
-        let r = eval_poly(&P2, 7, y) / eval_poly(&Q2, 6, y);
+        let r = eval_poly(&P2, 7, y) / eval_poly(&Q2, 8, y);
         let factor = x.exp() / x.sqrt();
         factor * r
     }
@@ -473,8 +473,8 @@ mod tests {
         assert!((v - 1.266_065_877_752_008_4).abs() < 1e-12, "got {}", v);
         // I0 even function
         assert_eq!(av_bessel_i0(-1.0), av_bessel_i0(1.0));
-        // large-x branch finite and growing
+        // large-x branch: series I0(20) = 43558282.55955353
         let w = av_bessel_i0(20.0);
-        assert!(w.is_finite() && w > 4.35e7 && w < 4.36e7, "got {}", w);
+        assert!((w - 43_558_282.559_553_53).abs() / 43_558_282.0 < 1e-9, "got {}", w);
     }
 }

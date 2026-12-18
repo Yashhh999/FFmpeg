@@ -3208,3 +3208,7 @@
 ## wave-118 - audio codecs batch 13: MS-GSM/celp_math/kbdwin (2026-12-19)
 - [DONE] msgsmdec.c, celp_math.c, kbdwin.c -> codecs-audio. 5 oracle tests; MS-GSM sample-exact (mode 0 + mode 8), celp_math and kbdwin bit-exact vs compiled C.
 - Bug found: rustmpeg-util av_bessel_i0 evaluates q2 with 6 coefficients instead of 8 (wrong for x > 15). kbdwin carries a correct local port; the util bug is being fixed separately.
+
+## wave-118b - fix av_bessel_i0 in rustmpeg-util (2026-12-19)
+- The Q2 polynomial (8 coefficients) was evaluated with size 6, so I0(x) was wrong for x > 15.
+- Fixed to size 8 and tightened the unit test against the series value I0(20) = 43558282.55955353 (relative error < 1e-9).
