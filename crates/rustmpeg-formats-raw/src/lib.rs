@@ -37,6 +37,9 @@
 //! Macintosh HCOM, raw OSQ and LVF demuxers.
 //!
 //! Plus the CRC testing muxer.
+//!
+//! Pro Pinball Series Soundbank (pp_bnk), MCA Audio Format and LRC lyrics
+//! (demux + mux) in the same style.
 
 #![forbid(unsafe_code)]
 
@@ -78,7 +81,9 @@ pub mod ilbc;
 pub mod ircam;
 pub mod jv;
 pub mod kvag;
+pub mod lrc;
 pub mod lvf;
+pub mod mca;
 pub mod mgsts;
 pub mod mm;
 mod muxio;
@@ -95,6 +100,7 @@ pub mod omaenc;
 pub mod osq;
 mod pcm;
 pub mod pmp;
+pub mod pp_bnk;
 pub mod ppm;
 pub mod pvf;
 pub mod qcp;
@@ -170,7 +176,9 @@ pub use ilbc::{IlbcDemuxer, IlbcMuxer};
 pub use ircam::{IrcamDemuxer, IrcamMuxer};
 pub use jv::JvDemuxer;
 pub use kvag::KvagDemuxer;
+pub use lrc::{LrcDemuxer, LrcMuxer};
 pub use lvf::LvfDemuxer;
+pub use mca::McaDemuxer;
 pub use mgsts::MgstsDemuxer;
 pub use mm::MmDemuxer;
 pub use msf::MsfDemuxer;
@@ -186,6 +194,7 @@ pub use oma::OmaDemuxer;
 pub use omaenc::OmaMuxer;
 pub use osq::OsqDemuxer;
 pub use pmp::PmpDemuxer;
+pub use pp_bnk::PpBnkDemuxer;
 pub use pvf::PvfDemuxer;
 pub use qcp::QcpDemuxer;
 pub use qoa::QoaDemuxer;

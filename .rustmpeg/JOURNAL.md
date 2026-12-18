@@ -3223,3 +3223,7 @@
 - The video CLI path now runs demux -> decode -> filter_thread -> fg_output_frame -> frame_encode -> flush_encoder, which fixes PNG output from yuv420p input (format/scale negotiation).
 - Oracle: 8/8 CLI tests vs system ffmpeg 9.1 (rawvideo round trips byte-identical, PPM byte-identical, PNG decoded-pixel identical, WAV payloads identical, scale geometry).
 - Not ported: hwaccel, subtitle output, filter commands, trimming, multi-input/output graphs. The filter graph model is a single linear chain.
+
+## wave-120 - misc formats 25: PP-BNK/MCA/LRC (2026-12-19)
+- [DONE] pp_bnk.c, mca.c, lrc.c+lrcdec.c+lrcenc.c -> formats-raw. 57 fixtures vs ffprobe 9.1; LRC muxer byte-identical for 6 goldens.
+- Traps: PP-BNK truncation is only detected at the next header (skip is a seek) and its duration wraps; MCA coefficient offset and bound check use different expressions; LRC read_line embeds the EOF NUL and read_ts scans the original pointer after validating the skipped one.

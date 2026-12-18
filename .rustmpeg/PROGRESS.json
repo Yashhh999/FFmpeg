@@ -24035,28 +24035,28 @@
    "c_file": "libavformat/lrc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/lrc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-120: LRC shared code (formats-raw/src/lrc.rs): metadata order, packet payloads, the read_line EOF-NUL quirk and read_ts pointer oddity documented in lrcdec/lrcenc notes."
   },
   {
    "c_file": "libavformat/lrcdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/lrc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-120: LRC demuxer (formats-raw/src/lrc.rs): 22 fixtures match ffprobe 9.1. Traps: read_line appends the EOF NUL; read_ts validates the skipped pointer but scans the original (leading spaces disable timestamps); av_dict_set overwrite moves the last entry into the old slot; offset clipped to +/-INT64_MAX/4; drop_dups uses strcmp."
   },
   {
    "c_file": "libavformat/lrcenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/lrc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-120: LRC muxer (formats-raw/src/lrc.rs): 6 goldens BYTE-IDENTICAL to ffmpeg 9.1 (basic, bitexact, metadata, precision, multi-line). Writes ve=63.16.100 unless bitexact, trims trailing newlines, splits on newline, emits one entry even for all-newline payloads."
   },
   {
    "c_file": "libavformat/luodatdec.c",
@@ -24125,10 +24125,10 @@
    "c_file": "libavformat/mca.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/mca.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-120: MCA demuxer (formats-raw/src/mca.rs): 19 fixtures match ffprobe 9.1 (loop_start/loop_end on the demuxer). Traps: coefficient offset uses +nb_metadata*0x14 while the bound check uses the sum; recovery uses file_size-data_size but the guard uses data_offset; v3 overrides header_size; extradata is 32 bytes/channel with 16 padding each."
   },
   {
    "c_file": "libavformat/mccdec.c",
@@ -25025,10 +25025,10 @@
    "c_file": "libavformat/pp_bnk.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/pp_bnk.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-120: pp_bnk demuxer (formats-raw/src/pp_bnk.rs): 16 fixtures match ffprobe 9.1. Traps: avio_skip over track data is a seek so truncation is only detected at the next header; stream duration wraps u32*2; packets round-robin; music packets assemble two tracks and are discarded on any short half-read; seek does not reset current_track."
   },
   {
    "c_file": "libavformat/prompeg.c",

@@ -1,0 +1,5 @@
+[stderr]
+[pp_bnk @ 000002adadb12b80] Non-one track header values is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[pp_bnk @ 000002adadb12b80] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+nonone_track.pp_bnk: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

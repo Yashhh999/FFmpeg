@@ -1,0 +1,4 @@
+[stderr]
+[mca @ 000001b4a0592c80] MCA metadata corrupted, unable to determine the data offset.
+v5_unrecoverable.mca: Invalid data found when processing input
+[rc=1]

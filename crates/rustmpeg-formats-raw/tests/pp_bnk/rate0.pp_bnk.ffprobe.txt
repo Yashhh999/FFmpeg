@@ -1,0 +1,3 @@
+[stderr]
+rate0.pp_bnk: Invalid data found when processing input
+[rc=1]

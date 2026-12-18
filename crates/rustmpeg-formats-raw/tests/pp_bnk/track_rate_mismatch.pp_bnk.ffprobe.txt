@@ -1,0 +1,3 @@
+[stderr]
+track_rate_mismatch.pp_bnk: Invalid data found when processing input
+[rc=1]

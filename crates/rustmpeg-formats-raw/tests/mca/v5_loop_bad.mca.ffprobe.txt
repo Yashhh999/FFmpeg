@@ -1,0 +1,3 @@
+[stderr]
+v5_loop_bad.mca: Invalid data found when processing input
+[rc=1]

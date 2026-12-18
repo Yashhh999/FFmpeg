@@ -1,0 +1,3 @@
+[stderr]
+empty.pp_bnk: Invalid data found when processing input
+[rc=1]

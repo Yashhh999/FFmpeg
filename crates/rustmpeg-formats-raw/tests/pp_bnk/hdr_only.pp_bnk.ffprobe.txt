@@ -1,0 +1,4 @@
+[stderr]
+[pp_bnk @ 000001c0228b2600] File truncated at 0/1 track(s)
+hdr_only.pp_bnk: Invalid data found when processing input
+[rc=1]
