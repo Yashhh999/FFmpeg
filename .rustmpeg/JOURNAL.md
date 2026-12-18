@@ -3109,3 +3109,7 @@
 ## wave-99 - filter batch 41: limitdiff/mergeplanes/varblur/identity+msad/corr (2026-12-18)
 - [DONE] vf_limitdiff.c, vf_mergeplanes.c, vf_varblur.c, vf_identity.c, vf_corr.c -> filters41.rs. 40 oracle tests byte-exact.
 - Traps: -filter_threads does not apply to -filter_complex (use -filter_complex_threads 1 for float sums); auto-inserted scale between differing input formats; limitdiff uses the input linesize; varblur SAT is row-1-indexed and wraps unsigned.
+
+## wave-100 - misc formats 18: WVE/3DO STR/CDXL (2026-12-18)
+- [DONE] wvedec.c, 3dostr.c, cdxl.c -> formats-raw. 27 fixtures vs ffprobe 9.1 (3 tests); no muxers exist upstream for these.
+- Traps: 3DO chunk tag is SNDS and ctrl_size is unsigned; CDXL audio_size is uint16 (truncates) and its probe mixes endianness; WVE validates almost nothing beyond its probe.

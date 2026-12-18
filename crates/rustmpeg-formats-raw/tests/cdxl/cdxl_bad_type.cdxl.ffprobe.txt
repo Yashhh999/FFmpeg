@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[cdxl @ 0000024c83a8b940] unsupported cdxl file
+C:\Users\gupta\AppData\Local\Temp\opencode\w100_fmt\probe\cdxl_bad_type.cdxl: Invalid data found when processing input

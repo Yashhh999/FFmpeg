@@ -1,0 +1,5 @@
+[rc=1]
+[stderr]
+[3dostr @ 000002084d103b80] codec 44434241 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[3dostr @ 000002084d103b80] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+C:\Users\gupta\AppData\Local\Temp\opencode\w100_fmt\probe\tdostr_bad_codec.str: Not yet implemented in FFmpeg, patches welcome

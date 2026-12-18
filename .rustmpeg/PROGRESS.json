@@ -21641,10 +21641,10 @@
    "c_file": "libavformat/3dostr.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/threedostr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-100: 3DO STR demuxer (formats-raw/src/threedostr.rs): the real chunk tag is SNDS (not SDNS), header chunks SHDR vs packet chunks SSMP, ctrl_size unsigned (-1 = UINT_MAX), u32 duration wrap. 10 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/4xm.c",
@@ -22478,10 +22478,10 @@
    "c_file": "libavformat/cdxl.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/cdxl.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-100: CDXL demuxer (formats-raw/src/cdxl.rs): audio_size is uint16 (field*channels truncates mod 65536), image/video size u32, probe mixes native-endian RN16/RN32 with big-endian reads, frate reset per chunk, streams created lazily in read_packet. 12 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/chromaprint.c",
@@ -27248,10 +27248,10 @@
    "c_file": "libavformat/wvedec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/wve.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-100: Psion 3 WVE demuxer (formats-raw/src/wve.rs): no header validation beyond the probe (18-byte magic and the 10 bytes at offset 22 are separate checks); ff_pcm_read_packet 512-byte reads clear CORRUPT; data_offset 32 for seek (verified against ff_pcm_read_seek). 5 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/wvenc.c",
