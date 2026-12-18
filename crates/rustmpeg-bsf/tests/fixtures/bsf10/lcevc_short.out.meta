@@ -1,0 +1,5 @@
+par_out time_base=1/90000 codec_id=27
+pkt size=32 pts=9000 dts=8000 duration=3000 flags=1 sd=37:00000001aabbcc00000001ddee
+pkt size=32 pts=12000 dts=12000 duration=3000 flags=0 sd=37:0002
+pkt size=32 pts=15000 dts=14000 duration=3000 flags=1 sd=37:00
+pkt size=32 pts=18000 dts=17000 duration=3000 flags=1 sd=37:00000001ff

@@ -3065,10 +3065,10 @@
    "c_file": "libavcodec/bsf/lcevc_merge.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/lcevc_merge.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-91: lcevc_merge BSF: LVCC extradata parse (nal_length_size from byte 4), enhancement NAL conversion to Annex B, raw copy for short NALs, AVERROR_INVALIDDATA on invalid sizes, AV_PKT_DATA_LCEVC side data appended, eof_action pass/endall and ts_sync_mode nearest. Oracle: 8 cases / 22 packets byte-identical (payload, size, pts/dts/duration/flags, side data, sink time base) via a C harness (the FFmpeg CLI cannot instantiate this dual-input bsf). Traps: AV_NOPTS rescale returns NOPTS+1; packetsync extrapolation can steal the last enhancement packet; get_nalsize wraps as unsigned. par_out not checked (trait has no par_out)."
   },
   {
    "c_file": "libavcodec/bsf/lcevc_metadata.c",

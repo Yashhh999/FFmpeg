@@ -3024,3 +3024,8 @@
 ## wave-91 - misc formats 12: WADY/DCSTR/SDS (2026-12-18)
 - [DONE] wady.c, dcstr.c, sdsdec.c -> formats-raw. 27 crafted fixtures vs ffprobe 9.1 (3 tests), payload md5-checked.
 - Traps: WADY read_header validates nothing; DCSTR marker at 213 and block_align = align*channels; SDS has an avio_feof latch (file ending on a packet boundary is INVALIDDATA) and unsigned wrapping in byte2_read.
+
+## wave-91 - BSF batch 7: lcevc_merge (2026-12-18)
+- [DONE] lcevc_merge.c -> rustmpeg-bsf. 8 oracle cases / 22 packets byte-identical (via a C harness - the CLI cannot build a dual-input bsf chain).
+- Traps: av_rescale_q(NOPTS) returns NOPTS+1; packetsync extrapolation can clear the last enhancement packet; get_nalsize wraps as unsigned.
+- Not delivered: dovi_rpu, dts2pts, trace_headers (each needs multi-thousand-line CBS/RPU dependencies).

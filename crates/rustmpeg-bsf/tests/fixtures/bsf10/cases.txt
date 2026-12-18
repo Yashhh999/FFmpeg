@@ -1,0 +1,8 @@
+lcevc_raw|lcevc_raw|lcevc_merge
+lcevc_nalff|lcevc_nalff|lcevc_merge
+lcevc_short|lcevc_short|lcevc_merge
+lcevc_eof_pass|lcevc_eof_pass|lcevc_merge
+lcevc_eof_endall|lcevc_eof_endall|lcevc_merge:eof_action=endall
+lcevc_ts_nearest|lcevc_ts_nearest|lcevc_merge:ts_sync_mode=nearest
+lcevc_base_eof|lcevc_base_eof|lcevc_merge
+lcevc_nopts|lcevc_nopts|lcevc_merge

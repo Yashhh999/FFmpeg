@@ -1,0 +1,14 @@
+base_tb=1/90000 enh_tb=1/1000
+par0 codec_id=27 codec_type=0 extradata=
+par1 codec_id=545 codec_type=0 extradata=010000004011008100000080
+B size=32 pts=9000 dts=8000 duration=3000 flags=1
+E size=9 pts=100 dts=100 duration=30 flags=1
+B size=32 pts=12000 dts=12000 duration=3000 flags=0
+E size=2 pts=133 dts=133 duration=30 flags=0
+B size=32 pts=15000 dts=14000 duration=3000 flags=1
+E size=1 pts=166 dts=166 duration=30 flags=0
+B size=32 pts=18000 dts=17000 duration=3000 flags=1
+E size=3 pts=199 dts=199 duration=30 flags=0
+E size=4 pts=233 dts=233 duration=30 flags=0
+BEOF pts=21000
+EEOF pts=300
