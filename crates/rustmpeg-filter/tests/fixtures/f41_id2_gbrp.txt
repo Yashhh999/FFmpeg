@@ -1,0 +1,17 @@
+0 lavfi.identity.identity.R=0.500000
+0 lavfi.identity.identity.G=0.656250
+0 lavfi.identity.identity.B=0.539062
+0 lavfi.identity.identity_avg=0.565104
+1 lavfi.identity.identity.R=0.500000
+1 lavfi.identity.identity.G=0.656250
+1 lavfi.identity.identity.B=0.539062
+1 lavfi.identity.identity_avg=0.565104
+2 lavfi.identity.identity.R=0.520833
+2 lavfi.identity.identity.G=0.635417
+2 lavfi.identity.identity.B=0.575521
+2 lavfi.identity.identity_avg=0.577257
+3 lavfi.identity.identity.R=0.552083
+3 lavfi.identity.identity.G=0.656250
+3 lavfi.identity.identity.B=0.606771
+3 lavfi.identity.identity_avg=0.605035
+SUMMARY identity R:0.518229 G:0.651042 B:0.565104 average:0.578125 min:0.565104 max:0.605035

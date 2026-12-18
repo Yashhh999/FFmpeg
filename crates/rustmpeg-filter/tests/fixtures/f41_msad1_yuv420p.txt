@@ -1,0 +1,17 @@
+0 lavfi.msad.msad.Y=0.113358
+0 lavfi.msad.msad.U=0.121201
+0 lavfi.msad.msad.V=0.094853
+0 lavfi.msad.msad_avg=0.109804
+1 lavfi.msad.msad.Y=0.113358
+1 lavfi.msad.msad.U=0.121201
+1 lavfi.msad.msad.V=0.094853
+1 lavfi.msad.msad_avg=0.109804
+2 lavfi.msad.msad.Y=0.118893
+2 lavfi.msad.msad.U=0.099183
+2 lavfi.msad.msad.V=0.090319
+2 lavfi.msad.msad_avg=0.102798
+3 lavfi.msad.msad.Y=0.118076
+3 lavfi.msad.msad.U=0.092810
+3 lavfi.msad.msad.V=0.088235
+3 lavfi.msad.msad_avg=0.099707
+SUMMARY msad Y:0.115921 U:0.108599 V:0.092065 average:0.105528 min:0.099707 max:0.109804

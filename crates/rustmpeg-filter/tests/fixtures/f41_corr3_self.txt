@@ -1,0 +1,17 @@
+0 lavfi.corr.corr.Y=1.000000
+0 lavfi.corr.corr.U=1.000000
+0 lavfi.corr.corr.V=1.000000
+0 lavfi.corr.corr_avg=1.000000
+1 lavfi.corr.corr.Y=1.000000
+1 lavfi.corr.corr.U=1.000000
+1 lavfi.corr.corr.V=1.000000
+1 lavfi.corr.corr_avg=1.000000
+2 lavfi.corr.corr.Y=1.000000
+2 lavfi.corr.corr.U=1.000000
+2 lavfi.corr.corr.V=1.000000
+2 lavfi.corr.corr_avg=1.000000
+3 lavfi.corr.corr.Y=1.000000
+3 lavfi.corr.corr.U=1.000000
+3 lavfi.corr.corr.V=1.000000
+3 lavfi.corr.corr_avg=1.000000
+SUMMARY corr Y:1.000000 U:1.000000 V:1.000000 average:1.000000 min:1.000000 max:1.000000

@@ -3105,3 +3105,7 @@
 ## wave-98 - misc formats 17: RSD/RedSpark/Boa demuxers + OMA muxer (2026-12-18)
 - [DONE] rsd.c, redspark.c, boadec.c, omaenc.c -> formats-raw. 9 oracle tests; 52 fixtures vs ffprobe 9.1; OMA muxer byte-identical.
 - Traps: RedSpark probe encryption is identity for plaintext, and its duration is u32 before widening; Boa probe accepts 0 channels then the header returns ENOSYS; RSD reads the data offset only for specific versions; sticky EOF adapters required.
+
+## wave-99 - filter batch 41: limitdiff/mergeplanes/varblur/identity+msad/corr (2026-12-18)
+- [DONE] vf_limitdiff.c, vf_mergeplanes.c, vf_varblur.c, vf_identity.c, vf_corr.c -> filters41.rs. 40 oracle tests byte-exact.
+- Traps: -filter_threads does not apply to -filter_complex (use -filter_complex_threads 1 for float sums); auto-inserted scale between differing input formats; limitdiff uses the input linesize; varblur SAT is row-1-indexed and wraps unsigned.

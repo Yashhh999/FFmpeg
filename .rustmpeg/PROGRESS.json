@@ -18752,10 +18752,10 @@
    "c_file": "libavfilter/vf_corr.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters41.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-99: corr (filters41.rs): no options; 8- and 10-bit. Matches the oracle only with a single slice (multi-slice reassociates the C float sums). Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_cover_rect.c",
@@ -19517,10 +19517,10 @@
    "c_file": "libavfilter/vf_identity.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters41.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-99: identity/msad (filters41.c) (filters41.rs): no options; 8- and 10-bit coverage. Trap: -filter_threads 1 does not apply to -filter_complex graphs (use -filter_complex_threads 1 for float sums). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_idet.c",
@@ -19643,10 +19643,10 @@
    "c_file": "libavfilter/vf_limitdiff.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters41.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-99: limitdiff (filters41.rs): threshold 0..1, elasticity 0..10, reference, planes; rows written with the INPUT active linesize into a possibly padded dst. Numeric options go through av_expr_parse_and_eval semantics. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_limiter.c",
@@ -19760,10 +19760,10 @@
    "c_file": "libavfilter/vf_mergeplanes.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters41.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-99: mergeplanes (filters41.rs): mapping (deprecated) overrides map0s/map0p..map3p, format output; input list derived from the output descriptor at init; mapped plane existence/depth/size validated at configure. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_mestimate.c",
@@ -20849,10 +20849,10 @@
    "c_file": "libavfilter/vf_varblur.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters41.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-99: varblur (filters41.rs): min_r 0..254, max_r 1..255, planes; max_r <= min_r repaired at frame time; SAT rows indexed from row 1, per-plane SAT sized from full output dims, unsigned corner arithmetic wraps. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_vectorscope.c",

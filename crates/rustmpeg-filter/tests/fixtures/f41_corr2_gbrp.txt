@@ -1,0 +1,17 @@
+0 lavfi.corr.corr.R=0.396992
+0 lavfi.corr.corr.G=0.448247
+0 lavfi.corr.corr.B=0.046435
+0 lavfi.corr.corr_avg=0.297225
+1 lavfi.corr.corr.R=0.396992
+1 lavfi.corr.corr.G=0.448247
+1 lavfi.corr.corr.B=0.046435
+1 lavfi.corr.corr_avg=0.297225
+2 lavfi.corr.corr.R=0.467779
+2 lavfi.corr.corr.G=0.403634
+2 lavfi.corr.corr.B=0.307026
+2 lavfi.corr.corr_avg=0.392813
+3 lavfi.corr.corr.R=0.466374
+3 lavfi.corr.corr.G=0.409305
+3 lavfi.corr.corr.B=0.323313
+3 lavfi.corr.corr_avg=0.399664
+SUMMARY corr R:0.432034 G:0.427358 B:0.180803 average:0.346732 min:0.297225 max:0.399664
