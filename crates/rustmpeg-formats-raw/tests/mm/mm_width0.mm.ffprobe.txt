@@ -1,0 +1,19 @@
+[stderr]
+[mmvideo @ 000001df1cecb7c0] [IMGUTILS @ 000000db1b9fef80] Picture size 0x0 is invalid
+[mmvideo @ 000001df1cecb7c0] Ignoring invalid width/height values
+[mmvideo @ 000001df1cecb7c0] [IMGUTILS @ 000000db1b9fef30] Picture size 0x0 is invalid
+[mmvideo @ 000001df1cecb7c0] Invalid video dimensions: 0x0
+[mm @ 000001df1ce13400] Failed to open codec in avformat_find_stream_info
+[mmvideo @ 000001df1cecb7c0] Invalid video dimensions: 0x0
+    Last message repeated 1 times
+[mm @ 000001df1ce13400] Failed to open codec in avformat_find_stream_info
+[mm @ 000001df1ce13400] Estimating duration from bitrate, this may be inaccurate
+[mm @ 000001df1ce13400] Could not find codec parameters for stream 0 (Video: mmvideo, pal8): unspecified size
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, mm, from 'mm_width0.mm':
+  Duration: 00:00:00.00, bitrate: 256 kb/s
+  Stream #0:0: Video: mmvideo, pal8, 15 tbr, 15 tbn
+  Stream #0:1: Audio: pcm_u8, 8000 Hz, mono, u8, 64 kb/s
+[mmvideo @ 000001df1cecff40] Invalid video dimensions: 0x0
+Could not open codec for input stream 0
+[rc=1]

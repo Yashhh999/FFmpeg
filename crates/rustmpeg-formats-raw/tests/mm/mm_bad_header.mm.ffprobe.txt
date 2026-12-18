@@ -1,0 +1,3 @@
+[stderr]
+mm_bad_header.mm: Invalid data found when processing input
+[rc=1]

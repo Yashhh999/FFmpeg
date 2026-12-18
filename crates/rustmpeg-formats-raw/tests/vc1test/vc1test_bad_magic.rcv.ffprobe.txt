@@ -1,0 +1,3 @@
+[stderr]
+vc1test_bad_magic.rcv: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,82 @@
+[STREAM]
+index=0
+codec_name=wmv3
+codec_long_name=Windows Media Video 9
+profile=Advanced
+level=0
+codec_type=video
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+width=64
+height=48
+coded_width=64
+coded_height=48
+has_b_frames=1
+sample_aspect_ratio=N/A
+display_aspect_ratio=N/A
+pix_fmt=unknown
+color_range=unknown
+color_space=unknown
+color_transfer=unknown
+color_primaries=unknown
+chroma_location=left
+field_order=unknown
+id=N/A
+r_frame_rate=1/1
+avg_frame_rate=0/0
+time_base=1/1
+start_pts=N/A
+start_time=N/A
+duration_ts=1
+duration=1.000000
+bit_rate=N/A
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=N/A
+extradata_size=4
+extradata_hash=MD5:096d16c91f284f594209ebf061d06971
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=vc1test_probe_short.rcv
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=vc1test
+format_long_name=VC-1 test bitstream
+start_time=N/A
+duration=1.000000
+size=23
+bit_rate=184
+probe_score=0
+[/FORMAT]
+[stderr]
+[vc1test @ 0000013220063b80] Zero FPS specified, defaulting to 1 FPS
+[wmv3 @ 0000013220116240] Read 8 bits in overflow
+[vc1test @ 0000013220063b80] Could not find codec parameters for stream 0 (Video: wmv3 (Advanced), none, 64x48): unspecified pixel format
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, vc1test, from 'vc1test_probe_short.rcv':
+  Duration: 00:00:01.00, bitrate: 0 kb/s
+  Stream #0:0: Video: wmv3 (Advanced), none, 64x48, 1 tbr, 1 tbn
+[wmv3 @ 0000013220116240] Read 8 bits in overflow
+[rc=0]

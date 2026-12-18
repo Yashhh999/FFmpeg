@@ -1,0 +1,81 @@
+[STREAM]
+index=0
+codec_name=wmv3
+codec_long_name=Windows Media Video 9
+profile=Advanced
+level=0
+codec_type=video
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+width=64
+height=48
+coded_width=64
+coded_height=48
+has_b_frames=1
+sample_aspect_ratio=N/A
+display_aspect_ratio=N/A
+pix_fmt=unknown
+color_range=unknown
+color_space=unknown
+color_transfer=unknown
+color_primaries=unknown
+chroma_location=left
+field_order=unknown
+id=N/A
+r_frame_rate=12/1
+avg_frame_rate=0/0
+time_base=1/12
+start_pts=N/A
+start_time=N/A
+duration_ts=0
+duration=0.000000
+bit_rate=N/A
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=N/A
+extradata_size=4
+extradata_hash=MD5:096d16c91f284f594209ebf061d06971
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=vc1test_frames0.rcv
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=vc1test
+format_long_name=VC-1 test bitstream
+start_time=N/A
+duration=N/A
+size=36
+bit_rate=N/A
+probe_score=50
+[/FORMAT]
+[stderr]
+[wmv3 @ 00000149d66ab240] Read 8 bits in overflow
+[vc1test @ 00000149d66027c0] Could not find codec parameters for stream 0 (Video: wmv3 (Advanced), none, 64x48): unspecified pixel format
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, vc1test, from 'vc1test_frames0.rcv':
+  Duration: N/A, bitrate: N/A
+  Stream #0:0: Video: wmv3 (Advanced), none, 64x48, 12 tbr, 12 tbn
+[wmv3 @ 00000149d66ab240] Read 8 bits in overflow
+[rc=0]

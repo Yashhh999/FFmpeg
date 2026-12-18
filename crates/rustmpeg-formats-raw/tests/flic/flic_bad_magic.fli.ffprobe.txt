@@ -1,0 +1,4 @@
+[stderr]
+[flic @ 000001cf81692900] Invalid or unsupported magic chunk in file
+flic_bad_magic.fli: Invalid data found when processing input
+[rc=1]

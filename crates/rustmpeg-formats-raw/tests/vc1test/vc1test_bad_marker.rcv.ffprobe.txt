@@ -1,0 +1,3 @@
+[stderr]
+vc1test_bad_marker.rcv: Invalid data found when processing input
+[rc=1]

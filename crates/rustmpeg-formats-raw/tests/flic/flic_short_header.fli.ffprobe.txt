@@ -1,0 +1,3 @@
+[stderr]
+flic_short_header.fli: Invalid data found when processing input
+[rc=1]

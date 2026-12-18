@@ -1,0 +1,4 @@
+[stderr]
+[flic @ 000002339b802d00] Failed to peek at preamble
+flic_hdr_only.fli: Invalid data found when processing input
+[rc=1]

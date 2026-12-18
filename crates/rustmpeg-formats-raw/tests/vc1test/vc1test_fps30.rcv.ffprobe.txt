@@ -1,0 +1,94 @@
+[PACKET]
+codec_type=video
+stream_index=0
+pts=N/A
+pts_time=N/A
+dts=N/A
+dts_time=N/A
+duration=1
+duration_time=0.033333
+size=7
+pos=36
+flags=K__
+data_hash=MD5:adf5384dcda0e6fe7da8c78e48eaaf6d
+[/PACKET]
+[STREAM]
+index=0
+codec_name=wmv3
+codec_long_name=Windows Media Video 9
+profile=Advanced
+level=0
+codec_type=video
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+width=64
+height=48
+coded_width=64
+coded_height=48
+has_b_frames=1
+sample_aspect_ratio=N/A
+display_aspect_ratio=N/A
+pix_fmt=yuv420p
+color_range=unknown
+color_space=unknown
+color_transfer=unknown
+color_primaries=unknown
+chroma_location=left
+field_order=unknown
+id=N/A
+r_frame_rate=30/1
+avg_frame_rate=0/0
+time_base=1/30
+start_pts=N/A
+start_time=N/A
+duration_ts=1
+duration=0.033333
+bit_rate=N/A
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=1
+extradata_size=4
+extradata_hash=MD5:096d16c91f284f594209ebf061d06971
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=vc1test_fps30.rcv
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=vc1test
+format_long_name=VC-1 test bitstream
+start_time=N/A
+duration=0.033333
+size=51
+bit_rate=12240
+probe_score=50
+[/FORMAT]
+[stderr]
+[wmv3 @ 000001ecbbc7e640] Read 8 bits in overflow
+[wmv3 @ 000001ecbbc7e640] warning: first frame is no keyframe
+Input #0, vc1test, from 'vc1test_fps30.rcv':
+  Duration: 00:00:00.03, bitrate: 12 kb/s
+  Stream #0:0: Video: wmv3 (Advanced), yuv420p, 64x48, 30 tbr, 30 tbn
+[wmv3 @ 000001ecbdbbdd80] Read 8 bits in overflow
+[rc=0]

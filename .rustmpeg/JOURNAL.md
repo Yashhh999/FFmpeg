@@ -3075,3 +3075,7 @@
 ## wave-95 - audio codecs batch 8: MPC7/MPC8/WaveSynth (2026-12-18)
 - [DONE] mpc.c, mpc7.c, mpc8.c, ffwavesynth.c -> codecs-audio. 9 oracle tests; 456/456 frames sample-exact for both Musepack versions and both WaveSynth fixtures.
 - Traps: MPA apply_window is offset-relative; MPC7 subtracts the 4-byte header from its bit budget; MPC8 is fragment-based (zero-byte consumption is normal); FATE .pcm refs for Musepack are stale.
+
+## wave-96 - misc formats 16: VC-1 test, FLIC, MM (2026-12-18)
+- [DONE] vc1test.c + vc1testenc.c, flic.c, mm.c -> formats-raw. 4 oracle test groups; 45 fixtures vs ffprobe 9.1; the vc1test muxer is byte-identical.
+- Traps: FLIC captures pkt->pos once before the chunk scan; VC-1 extradata is a raw sequence header; MM chunk length includes the preamble; TFTD bit_rate uses the video rate (0).

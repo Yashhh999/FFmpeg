@@ -23000,10 +23000,10 @@
    "c_file": "libavformat/flic.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/flic.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: FLIC demuxer (flic.rs): FLI/FLC/FLX, Magic Carpet extradata, TFTD audio, read_seek - 19 fixtures match ffprobe 9.1. Traps: pkt->pos is captured once before the chunk scan (skipped chunks keep the earlier pos); TFTD bit_rate multiplies the video rate (0)."
   },
   {
    "c_file": "libavformat/flvdec.c",
@@ -24233,10 +24233,10 @@
    "c_file": "libavformat/mm.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/mm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: American Laser Games MM demuxer (mm.rs): ALG MM video + PCM_U8 audio - 15 fixtures match ffprobe 9.1. Traps: the header chunk length includes the 6-byte preamble and probe reads the chunk type at offset length; an audio chunk without an audio stream errors."
   },
   {
    "c_file": "libavformat/mmf.c",
@@ -26897,19 +26897,19 @@
    "c_file": "libavformat/vc1test.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/vc1test.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: VC-1 test demuxer (formats-raw/src/vc1test.rs): fps 25/30/0, VFR, frames=0, header-only, short CORRUPT frames, truncation - 11 fixtures match ffprobe 9.1. Trap: the 4-byte extradata is a raw VC-1 sequence header (a garbage one makes the WMV3 decoder fail to open)."
   },
   {
    "c_file": "libavformat/vc1testenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/vc1test.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-96: VC-1 test muxer (vc1test.rs): 7 fixtures remux BYTE-IDENTICAL to the system muxer incl. the 24-bit frame-count trailer patch and the 0xFFFFFFFF VFR field; fps is written as avg_frame_rate.den only when num == 1."
   },
   {
    "c_file": "libavformat/version.c",

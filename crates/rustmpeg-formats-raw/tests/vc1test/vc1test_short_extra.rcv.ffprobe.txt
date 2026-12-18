@@ -1,0 +1,4 @@
+[stderr]
+[vc1test @ 0000027437e84780] Failed to read extradata of size 4
+vc1test_short_extra.rcv: Invalid data found when processing input
+[rc=1]
