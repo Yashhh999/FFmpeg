@@ -53,6 +53,12 @@ pub mod xl;
 pub mod fic;
 pub mod rscc;
 pub mod dxtory;
+pub mod mwsc;
+pub mod cpia;
+pub mod wcmv;
+pub mod mvha;
+
+mod inflate_safe;
 
 // Image parsers (split arbitrary byte streams into complete image packets).
 pub mod parse_context;
@@ -110,6 +116,10 @@ pub use xl::XlDecoder;
 pub use fic::FicDecoder;
 pub use rscc::RsccDecoder;
 pub use dxtory::DxtoryDecoder;
+pub use mwsc::MwscDecoder;
+pub use cpia::CpiaDecoder;
+pub use wcmv::WcmvDecoder;
+pub use mvha::MvhaDecoder;
 
 pub use parse_context::{CombineResult, ParseContext, END_NOT_FOUND};
 pub use bmp_parser::BmpParser;
