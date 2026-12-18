@@ -3241,3 +3241,7 @@
 - [DONE] mpegtsenc.c -> formats-mpegts/src/mux.rs. 26 FULL-FILE byte-identical muxes + section-level PMT matrix (29 tests).
 - Traps: the CLI interleaves by DTS before the muxer (ties: stream index); parser latency reorders demux output; max_delay defaults to 700000us; section CRC is appended; AC-3 parse starts after crc1; System-B switches the PMT stream type to 0x06.
 - Limits: single service, no LATM, PCE copy rejected.
+
+## wave-122b - filter batch 46: fieldmatch/colorspace/lut3d/waveform/xfade (2026-12-19)
+- [DONE] vf_fieldmatch.c, vf_colorspace.c, vf_lut3d.c, vf_waveform.c, vf_xfade.c -> filters46.rs. 64 oracle tests exact.
+- Traps: ff_matrix_mul_3x3 operand order; .cube vs .dat LUT nesting; waveform mirrored negative linesize; xfade progress runs 1->0 with the second input PTS shifted; fieldmatch reuses its 3-frame window.

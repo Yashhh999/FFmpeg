@@ -50,6 +50,7 @@ pub mod filters42;
 pub mod filters43;
 pub mod filters44;
 pub mod filters45;
+pub mod filters46;
 pub mod graph;
 
 pub use filters::{create_filter, AresampleFilter, FormatFilter, NullFilter, ScaleFilter};

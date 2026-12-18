@@ -18689,10 +18689,10 @@
    "c_file": "libavfilter/vf_colorspace.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters46.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-122: filter batch 46 (filters46.rs) - 64 oracle tests exact with -cpuflags 0 -filter_threads 1. 8-bit paths only. colorspace (with colorspace.c/colorspacedsp and csp helpers): all/iall, space, range, primaries, trc, format, fast, dither, wpadapt, clipgamut; ff_matrix_mul_3x3(dst,src1,src2) = src2*src1 operand order; 15+sign-bit RGB intermediate; dual gamma LUT."
   },
   {
    "c_file": "libavfilter/vf_colorspace_cuda.c",
@@ -19148,10 +19148,10 @@
    "c_file": "libavfilter/vf_fieldmatch.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters46.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-122: filter batch 46 (filters46.rs) - 64 oracle tests exact with -cpuflags 0 -filter_threads 1. 8-bit paths only. fieldmatch: full option table; 3-frame window reuse (prv==src on the second frame, EOF keeps nxt==src, logical-not of y & !SS_H); explicit filter_frame(input, frame) reproduces the C activate scheduling."
   },
   {
    "c_file": "libavfilter/vf_fieldorder.c",
@@ -19688,10 +19688,10 @@
    "c_file": "libavfilter/vf_lut3d.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters46.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-122: filter batch 46 (filters46.rs) - 64 oracle tests exact with -cpuflags 0 -filter_threads 1. 8-bit paths only. lut3d: file, clut, interp; all 5 interp modes and 5 LUT file formats (.dat/.3dl/.cube/.m3d/.csp incl. pre-LUTs); .cube and .dat use different i/j/k nesting; NEXT() clamps; float->u8 truncates. LUT loaded from memory (haldclut/lut1d are separate filters, out of scope)."
   },
   {
    "c_file": "libavfilter/vf_maskedclamp.c",
@@ -20975,10 +20975,10 @@
    "c_file": "libavfilter/vf_waveform.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters46.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-122: filter batch 46 (filters46.rs) - 64 oracle tests exact with -cpuflags 0 -filter_threads 1. 8-bit paths only. waveform (with xga font data): mode/intensity/mirror/display/components/envelope/filter/graticule/opacity/flags/scale/bgopacity/tint/fitmode/input; saturation update(); negative mirrored linesizes; column-mode horizontal text vs row-mode vertical. input/fitmode parsed but not propagated (Link lacks the fields)."
   },
   {
    "c_file": "libavfilter/vf_weave.c",
@@ -21002,10 +21002,10 @@
    "c_file": "libavfilter/vf_xfade.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters46.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-122: filter batch 46 (filters46.rs) - 64 oracle tests exact with -cpuflags 0 -filter_threads 1. 8-bit paths only. xfade: all 58 transitions plus a custom expr; mix(a,b,m)=a*m+b*(1-m); float max in distance; progress runs 1->0; the second input's PTS is shifted; run(a,b) reproduces the activate scheduling."
   },
   {
    "c_file": "libavfilter/vf_xfade_opencl.c",
