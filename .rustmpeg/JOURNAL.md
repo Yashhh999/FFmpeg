@@ -3141,3 +3141,8 @@
 ## wave-104 - misc formats 20: MVI/JV/Smush (2026-12-18)
 - [DONE] mvi.c, jvdec.c, smush.c -> formats-raw. 39 crafted fixtures vs ffprobe 9.1 (7 tests).
 - Traps: MVI's audio accumulator wraps in uint64; JV's banner is at offset 4 and video packets have pos=-1; Smush mixes BE chunk tags with LE SANM fields.
+
+## wave-105 - video batch 9 + audio batch 10 (2026-12-18)
+- [DONE] imx.c, prosumer.c, cdtoons.c, mv30.c -> codecs-video (9 tests; every frame exact, MV30 on a real sample).
+- [DONE] ra144enc.c, lpc.c, lsp.c -> codecs-audio (8 tests; RA-144 packets byte-identical, LPC/LSP bit-exact vs compiled C).
+- Traps: ProSumer discard default is 95 and bytestream2 clamps; MV30 IDCT is unsigned-wrapping; evaluate_lls receives the previous model pointer and factor/covar alias one matrix.

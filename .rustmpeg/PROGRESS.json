@@ -3731,10 +3731,10 @@
    "c_file": "libavcodec/cdtoons.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cdtoons.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-105: CDToons decoder (cdtoons.rs): handcrafted 320x160 PAL8, 6/6 frames exact (sprites, palette sprites, Diff frames, clipping, expiry). Fixed 1200-sprite store; render overrun keeps the partial canvas like upstream."
   },
   {
    "c_file": "libavcodec/cdxl.c",
@@ -6602,10 +6602,10 @@
    "c_file": "libavcodec/imx.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/imx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-105: Simbiosis IMX decoder (imx.rs): handcrafted 320x160 PAL8, 6/6 frames exact. Palette only via AV_PKT_DATA_PALETTE; frame/history persist between packets until flush."
   },
   {
    "c_file": "libavcodec/indeo2.c",
@@ -7952,10 +7952,10 @@
    "c_file": "libavcodec/lpc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/lpc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-105: LPC helpers (lpc.rs, double path): bit-exact vs gcc-compiled upstream lpc.c + lls.c (172/172 lines). Traps: evaluate_lls receives &m[(pass-1)&1] (the previous model); factor/covar are shifted aliasing views of one matrix; autocorr reads data[-1]; quantize uses lrintf."
   },
   {
    "c_file": "libavcodec/lscrdec.c",
@@ -7970,10 +7970,10 @@
    "c_file": "libavcodec/lsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/lsp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-105: LSP helpers (lsp.rs, all 8 exported functions): bit-exact vs gcc-compiled upstream lsp.c (148/148 lines). The one-past-the-end lp[2*half_order] write is guarded; in-place lsp/lsf aliasing is not expressible in safe Rust."
   },
   {
    "c_file": "libavcodec/lzf.c",
@@ -9752,10 +9752,10 @@
    "c_file": "libavcodec/mv30.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mv30.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-105: MidiVid MV30 decoder (mv30.rs): real sample first 8 packets exact (I + inter with MC/IDCT). Traps: the IDCT is unsigned-wrapping ((int)(x*362U)>>8 with u32 wrap + arithmetic shift), idct_1d(block+i,8) is a column offset; mode-2 memsets first while mode-3 writes all 64. Width/height must be multiples of 16."
   },
   {
    "c_file": "libavcodec/mvcdec.c",
@@ -10994,10 +10994,10 @@
    "c_file": "libavcodec/prosumer.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/prosumer.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-105: Brooktree ProSumer decoder (prosumer.rs): handcrafted 32x16 YUV411P, 6/6 frames exact. discard_damaged_percentage default 95 (mirrored as an option); bytestream2 past-end reads return 0 and clamp (the pos^2 seek/peek pattern needs this). Non-multiple-of-8 width rejected (upstream overruns)."
   },
   {
    "c_file": "libavcodec/psd.c",
@@ -11318,10 +11318,10 @@
    "c_file": "libavcodec/ra144enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ra144enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-105: RA-144 encoder (ra144enc.rs): 2 inputs (sine mix, noise) - all 26 packets per input BYTE-IDENTICAL to ffmpeg 9.1 real_144, incl. priming and flush frames. Traps: mixed signed/unsigned per call site; add_wav wraps in u32 then shifts arithmetically. Mono/8k/S16 only."
   },
   {
    "c_file": "libavcodec/ra288.c",
