@@ -2984,3 +2984,7 @@
 - [DONE] photocd.c, iff.c, qtrle.c, qtrleenc.c -> codecs-image. 9 oracle tests; all samples pixel-exact, QTRLE encoder byte-identical.
 - Traps: PhotoCD interp_lowres writes two lines per step; IFF LUT32 is MSB-first group encoding; QTRLE keeps a persistent reference frame (copy-on-write).
 - Note: rustmpeg-util pixfmt descriptor table is stale for high enum values (RGB0 119 vs 166, RGB444 52 vs 55) - iff.rs avoided it.
+
+## wave-88 - pixfmt descriptor table audit (2026-12-18)
+- Fixed the only real mismatches in rustmpeg-util pixfmt.rs: missing opencl (179, HWACCEL) and rgbf16le flags (RGB|FLOAT = 544). The earlier RGB0/RGB444 claim was wrong (release/9.1 has RGB0=119, RGB444LE=52).
+- New oracle_pixfmt test: 270-row upstream fixture round-trips name<->id, flags and exported constants. Limit: comma-separated aliases are not matched by av_pix_fmt_from_name.

@@ -1,6 +1,7 @@
 //! `AVPixelFormat` values and descriptor flags. Values are the exact upstream
-//! enum integers (pixfmt.h) and flag bits (pixdesc.h) @ 6f15ff6; names are the
-//! exact `av_pix_fmt_descriptors[].name` strings. Generated mechanically.
+//! enum integers (pixfmt.h) and flag bits (pixdesc.h) @ release/9.1 (7b14643);
+//! names are the exact `av_pix_fmt_descriptors[].name` strings. Generated
+//! mechanically; checked by `tests/oracle_pixfmt.rs`.
 
 pub const AV_PIX_FMT_NONE: i32 = -1;
 pub const AV_PIX_FMT_NB: i32 = 270;
@@ -238,6 +239,7 @@ const PIX_FMT_NAMES: &[(i32, &str)] = &[
     (176, "gbrapf32be"), // AV_PIX_FMT_GBRAPF32BE
     (177, "gbrapf32le"), // AV_PIX_FMT_GBRAPF32LE
     (178, "drm_prime"), // AV_PIX_FMT_DRM_PRIME
+    (179, "opencl"), // AV_PIX_FMT_OPENCL
     (180, "gray14be"), // AV_PIX_FMT_GRAY14BE
     (181, "gray14le"), // AV_PIX_FMT_GRAY14LE
     (182, "grayf32be"), // AV_PIX_FMT_GRAYF32BE
@@ -512,6 +514,7 @@ const PIX_FMT_FLAG_TABLE: &[(i32, u64)] = &[
     (176, AV_PIX_FMT_FLAG_BE | AV_PIX_FMT_FLAG_PLANAR | AV_PIX_FMT_FLAG_ALPHA | AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_FLOAT), // AV_PIX_FMT_GBRAPF32BE
     (177, AV_PIX_FMT_FLAG_PLANAR | AV_PIX_FMT_FLAG_ALPHA | AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_FLOAT), // AV_PIX_FMT_GBRAPF32LE
     (178, AV_PIX_FMT_FLAG_HWACCEL), // AV_PIX_FMT_DRM_PRIME
+    (179, AV_PIX_FMT_FLAG_HWACCEL), // AV_PIX_FMT_OPENCL
     (180, AV_PIX_FMT_FLAG_BE), // AV_PIX_FMT_GRAY14BE
     (182, AV_PIX_FMT_FLAG_BE | AV_PIX_FMT_FLAG_FLOAT), // AV_PIX_FMT_GRAYF32BE
     (183, AV_PIX_FMT_FLAG_FLOAT), // AV_PIX_FMT_GRAYF32LE
@@ -558,7 +561,7 @@ const PIX_FMT_FLAG_TABLE: &[(i32, u64)] = &[
     (229, AV_PIX_FMT_FLAG_ALPHA), // AV_PIX_FMT_UYVA
     (231, AV_PIX_FMT_FLAG_BE | AV_PIX_FMT_FLAG_BITSTREAM), // AV_PIX_FMT_V30XBE
     (233, AV_PIX_FMT_FLAG_BE | AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_FLOAT), // AV_PIX_FMT_RGBF16BE
-    (234, AV_PIX_FMT_FLAG_RGB), // AV_PIX_FMT_RGBF16LE
+    (234, AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_FLOAT), // AV_PIX_FMT_RGBF16LE
     (235, AV_PIX_FMT_FLAG_BE | AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_ALPHA), // AV_PIX_FMT_RGBA128BE
     (236, AV_PIX_FMT_FLAG_RGB | AV_PIX_FMT_FLAG_ALPHA), // AV_PIX_FMT_RGBA128LE
     (237, AV_PIX_FMT_FLAG_BE | AV_PIX_FMT_FLAG_RGB), // AV_PIX_FMT_RGB96BE
