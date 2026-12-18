@@ -3191,3 +3191,7 @@
 ## wave-114 - filter batch 45: zoompan/tonemap/sab/signature/datascope (2026-12-19)
 - [DONE] vf_zoompan.c, vf_tonemap.c, vf_sab.c, vf_signature.c, vf_datascope.c -> filters45.rs. 45 oracle tests byte-exact.
 - Traps: zoompan swaps out_time/time in its enum index order; tonemap MIX expands without parentheses and mixes float/double; signature never resets midcoarse and its Holk scan cannot see offset 0; datascope color2 fills one colour but writes the text reversed.
+
+## wave-117 - util batch 3: SHA-512/Murmur3/RIPEMD/hash registry (2026-12-19)
+- [DONE] sha512.c, murmur3.c, ripemd.c, hash.c -> rustmpeg-util. 10 oracle tests (ffmpeg -f hash for all 15 hashes + KATs).
+- Traps: SHA-512 padding is a 16-byte length field; RIPEMD-320 CONFIG_SMALL swaps differ from the unrolled order; murmur3 state_pos can be 16 after an exactly-filled block; final_hex truncates but NUL-terminates.

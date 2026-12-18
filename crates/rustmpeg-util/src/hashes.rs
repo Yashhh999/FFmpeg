@@ -816,6 +816,1207 @@ pub fn av_base64_decode_to_vec(input: &[u8]) -> Result<Vec<u8>, AvError> {
     Ok(out)
 }
 
+// ------------------------------------------------------------- SHA-512
+
+/// `AVSHA512` context (sha512.h / sha512.c).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AvSha512 {
+    /// Digest length in 64-bit words (`ctx->digest_len`).
+    pub digest_len: u8,
+    /// Number of bytes fed so far (`ctx->count`).
+    pub count: u64,
+    /// Partial 128-byte block (`ctx->buffer`).
+    pub buffer: [u8; 128],
+    /// Chaining state (`ctx->state`).
+    pub state: [u64; 8],
+}
+
+/// C-spelling alias for [`AvSha512`].
+pub type AVSHA512 = AvSha512;
+
+/// `av_sha512_size` — `sizeof(AVSHA512)`.
+pub const AV_SHA512_SIZE: usize = core::mem::size_of::<AvSha512>();
+
+static K512: [u64; 80] = [
+    0x428a2f98d728ae22, 0x7137449123ef65cd, 0xb5c0fbcfec4d3b2f, 0xe9b5dba58189dbbc,
+    0x3956c25bf348b538, 0x59f111f1b605d019, 0x923f82a4af194f9b, 0xab1c5ed5da6d8118,
+    0xd807aa98a3030242, 0x12835b0145706fbe, 0x243185be4ee4b28c, 0x550c7dc3d5ffb4e2,
+    0x72be5d74f27b896f, 0x80deb1fe3b1696b1, 0x9bdc06a725c71235, 0xc19bf174cf692694,
+    0xe49b69c19ef14ad2, 0xefbe4786384f25e3, 0x0fc19dc68b8cd5b5, 0x240ca1cc77ac9c65,
+    0x2de92c6f592b0275, 0x4a7484aa6ea6e483, 0x5cb0a9dcbd41fbd4, 0x76f988da831153b5,
+    0x983e5152ee66dfab, 0xa831c66d2db43210, 0xb00327c898fb213f, 0xbf597fc7beef0ee4,
+    0xc6e00bf33da88fc2, 0xd5a79147930aa725, 0x06ca6351e003826f, 0x142929670a0e6e70,
+    0x27b70a8546d22ffc, 0x2e1b21385c26c926, 0x4d2c6dfc5ac42aed, 0x53380d139d95b3df,
+    0x650a73548baf63de, 0x766a0abb3c77b2a8, 0x81c2c92e47edaee6, 0x92722c851482353b,
+    0xa2bfe8a14cf10364, 0xa81a664bbc423001, 0xc24b8b70d0f89791, 0xc76c51a30654be30,
+    0xd192e819d6ef5218, 0xd69906245565a910, 0xf40e35855771202a, 0x106aa07032bbd1b8,
+    0x19a4c116b8d2d0c8, 0x1e376c085141ab53, 0x2748774cdf8eeb99, 0x34b0bcb5e19b48a8,
+    0x391c0cb3c5c95a63, 0x4ed8aa4ae3418acb, 0x5b9cca4f7763e373, 0x682e6ff3d6b2b8a3,
+    0x748f82ee5defb2fc, 0x78a5636f43172f60, 0x84c87814a1f0ab72, 0x8cc702081a6439ec,
+    0x90befffa23631e28, 0xa4506cebde82bde9, 0xbef9a3f7b2c67915, 0xc67178f2e372532b,
+    0xca273eceea26619c, 0xd186b8c721c0c207, 0xeada7dd6cde0eb1e, 0xf57d4f7fee6ed178,
+    0x06f067aa72176fba, 0x0a637dc5a2c898a6, 0x113f9804bef90dae, 0x1b710b35131c471b,
+    0x28db77f523047d84, 0x32caab7b40c72493, 0x3c9ebe0a15c9bebc, 0x431d67c49c100d4c,
+    0x4cc5d4becb3e42b6, 0x597f299cfc657e2a, 0x5fcb6fab3ad6faec, 0x6c44198c4a475817,
+];
+
+/// C `ror(value, bits)`.
+#[inline]
+const fn ror64(value: u64, bits: u32) -> u64 {
+    value.rotate_right(bits)
+}
+
+/// C `Ch(x,y,z)`.
+#[inline]
+const fn ch512(x: u64, y: u64, z: u64) -> u64 {
+    (x & (y ^ z)) ^ z
+}
+
+/// C `Maj(z,y,x)`; call as `maj512(a, b, c)` exactly like `Maj(a,b,c)`.
+#[inline]
+const fn maj512(z: u64, y: u64, x: u64) -> u64 {
+    ((x | y) & z) | (x & y)
+}
+
+#[inline]
+const fn big_sigma0_512(x: u64) -> u64 {
+    ror64(x, 28) ^ ror64(x, 34) ^ ror64(x, 39)
+}
+
+#[inline]
+const fn big_sigma1_512(x: u64) -> u64 {
+    ror64(x, 14) ^ ror64(x, 18) ^ ror64(x, 41)
+}
+
+#[inline]
+const fn sigma0_512(x: u64) -> u64 {
+    ror64(x, 1) ^ ror64(x, 8) ^ (x >> 7)
+}
+
+#[inline]
+const fn sigma1_512(x: u64) -> u64 {
+    ror64(x, 19) ^ ror64(x, 61) ^ (x >> 6)
+}
+
+/// `sha512_transform` — the `CONFIG_SMALL` loop of sha512.c.
+fn sha512_transform(state: &mut [u64; 8], buffer: &[u8; 128]) {
+    let mut block = [0u64; 80];
+    let (mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h) = (
+        state[0], state[1], state[2], state[3], state[4], state[5], state[6], state[7],
+    );
+    for i in 0..80 {
+        let mut t1 = if i < 16 {
+            // blk0(i): block[i] = AV_RB64(buffer + 8*i)
+            block[i] = u64::from_be_bytes(
+                buffer[8 * i..8 * i + 8]
+                    .try_into()
+                    .expect("8-byte big-endian word"),
+            );
+            block[i]
+        } else {
+            // blk(i)
+            block[i] = block[i - 16]
+                .wrapping_add(sigma0_512(block[i - 15]))
+                .wrapping_add(sigma1_512(block[i - 2]))
+                .wrapping_add(block[i - 7]);
+            block[i]
+        };
+        t1 = t1
+            .wrapping_add(h)
+            .wrapping_add(big_sigma1_512(e))
+            .wrapping_add(ch512(e, f, g))
+            .wrapping_add(K512[i]);
+        let t2 = big_sigma0_512(a).wrapping_add(maj512(a, b, c));
+        h = g;
+        g = f;
+        f = e;
+        e = d.wrapping_add(t1);
+        d = c;
+        c = b;
+        b = a;
+        a = t1.wrapping_add(t2);
+    }
+    state[0] = state[0].wrapping_add(a);
+    state[1] = state[1].wrapping_add(b);
+    state[2] = state[2].wrapping_add(c);
+    state[3] = state[3].wrapping_add(d);
+    state[4] = state[4].wrapping_add(e);
+    state[5] = state[5].wrapping_add(f);
+    state[6] = state[6].wrapping_add(g);
+    state[7] = state[7].wrapping_add(h);
+}
+
+impl AvSha512 {
+    /// Zeroed context, as from `av_sha512_alloc` (not yet initialized).
+    pub const fn zeroed() -> Self {
+        Self {
+            digest_len: 0,
+            count: 0,
+            buffer: [0; 128],
+            state: [0; 8],
+        }
+    }
+
+    /// Initialized context for `bits` (224, 256, 384 or 512).
+    pub fn new(bits: i32) -> Result<Self, AvError> {
+        let mut ctx = Self::zeroed();
+        let ret = av_sha512_init(&mut ctx, bits);
+        if ret < 0 {
+            Err(AvError::new(ret))
+        } else {
+            Ok(ctx)
+        }
+    }
+
+    pub fn update(&mut self, data: &[u8]) {
+        av_sha512_update(self, data);
+    }
+
+    pub fn finalize(&mut self, digest: &mut [u8]) {
+        av_sha512_final(self, digest);
+    }
+}
+
+impl Default for AvSha512 {
+    fn default() -> Self {
+        Self::zeroed()
+    }
+}
+
+/// `av_sha512_alloc` — zeroed context (then `av_sha512_init` it, as in C).
+pub fn av_sha512_alloc() -> Box<AvSha512> {
+    Box::new(AvSha512::zeroed())
+}
+
+/// `av_sha512_init(ctx, bits)` — returns 0, or `AVERROR(EINVAL)` (-22)
+/// for an unsupported digest size. `digest_len` is `bits >> 6` and is set
+/// before the size switch, so it is updated even on error.
+pub fn av_sha512_init(ctx: &mut AvSha512, bits: i32) -> i32 {
+    ctx.digest_len = (bits >> 6) as u8;
+    match bits {
+        224 => {
+            // SHA-512/224
+            ctx.state[0] = 0x8C3D37C819544DA2;
+            ctx.state[1] = 0x73E1996689DCD4D6;
+            ctx.state[2] = 0x1DFAB7AE32FF9C82;
+            ctx.state[3] = 0x679DD514582F9FCF;
+            ctx.state[4] = 0x0F6D2B697BD44DA8;
+            ctx.state[5] = 0x77E36F7304C48942;
+            ctx.state[6] = 0x3F9D85A86A1D36C8;
+            ctx.state[7] = 0x1112E6AD91D692A1;
+        }
+        256 => {
+            // SHA-512/256
+            ctx.state[0] = 0x22312194FC2BF72C;
+            ctx.state[1] = 0x9F555FA3C84C64C2;
+            ctx.state[2] = 0x2393B86B6F53B151;
+            ctx.state[3] = 0x963877195940EABD;
+            ctx.state[4] = 0x96283EE2A88EFFE3;
+            ctx.state[5] = 0xBE5E1E2553863992;
+            ctx.state[6] = 0x2B0199FC2C85B8AA;
+            ctx.state[7] = 0x0EB72DDC81C52CA2;
+        }
+        384 => {
+            // SHA-384
+            ctx.state[0] = 0xCBBB9D5DC1059ED8;
+            ctx.state[1] = 0x629A292A367CD507;
+            ctx.state[2] = 0x9159015A3070DD17;
+            ctx.state[3] = 0x152FECD8F70E5939;
+            ctx.state[4] = 0x67332667FFC00B31;
+            ctx.state[5] = 0x8EB44A8768581511;
+            ctx.state[6] = 0xDB0C2E0D64F98FA7;
+            ctx.state[7] = 0x47B5481DBEFA4FA4;
+        }
+        512 => {
+            // SHA-512
+            ctx.state[0] = 0x6A09E667F3BCC908;
+            ctx.state[1] = 0xBB67AE8584CAA73B;
+            ctx.state[2] = 0x3C6EF372FE94F82B;
+            ctx.state[3] = 0xA54FF53A5F1D36F1;
+            ctx.state[4] = 0x510E527FADE682D1;
+            ctx.state[5] = 0x9B05688C2B3E6C1F;
+            ctx.state[6] = 0x1F83D9ABFB41BD6B;
+            ctx.state[7] = 0x5BE0CD19137E2179;
+        }
+        _ => return averror(22),
+    }
+    ctx.count = 0;
+    0
+}
+
+/// `av_sha512_update(ctx, data, len)` — the non-`CONFIG_SMALL` path.
+pub fn av_sha512_update(ctx: &mut AvSha512, mut data: &[u8]) {
+    let mut j = (ctx.count & 127) as usize;
+    ctx.count = ctx.count.wrapping_add(data.len() as u64);
+    let mut len = data.len();
+    if len >= 128 - j {
+        let n = 128 - j;
+        ctx.buffer[j..j + n].copy_from_slice(&data[..n]);
+        let buffer = ctx.buffer;
+        sha512_transform(&mut ctx.state, &buffer);
+        data = &data[n..];
+        len -= n;
+        let nfull = len & !127;
+        for chunk in data[..nfull].chunks_exact(128) {
+            let buffer: &[u8; 128] = chunk.try_into().expect("128-byte chunk");
+            sha512_transform(&mut ctx.state, buffer);
+        }
+        data = &data[nfull..];
+        len %= 128;
+        j = 0;
+    }
+    ctx.buffer[j..j + len].copy_from_slice(&data[..len]);
+}
+
+/// `av_sha512_final(ctx, digest)` — writes `digest_len * 8` bytes, plus
+/// the top half of one more word when `digest_len` is odd (SHA-512/224).
+pub fn av_sha512_final(ctx: &mut AvSha512, digest: &mut [u8]) {
+    // av_be2ne64(count << 3) then a host-endian write is the big-endian
+    // byte order on every host.
+    let finalcount = (ctx.count << 3).to_be_bytes();
+    av_sha512_update(ctx, &[0x80]);
+    while ctx.count & 127 != 112 {
+        // C passes "" with length 1: a single NUL byte.
+        av_sha512_update(ctx, &[0u8]);
+    }
+    av_sha512_update(ctx, &[0u8; 8]);
+    av_sha512_update(ctx, &finalcount); // Should cause a transform()
+    let mut i = 0usize;
+    while i < ctx.digest_len as usize {
+        digest[8 * i..8 * i + 8].copy_from_slice(&ctx.state[i].to_be_bytes());
+        i += 1;
+    }
+    // SHA512/224 is 28 bytes, and is not divisible by 8.
+    if ctx.digest_len & 1 != 0 {
+        digest[8 * i..8 * i + 4].copy_from_slice(&((ctx.state[i] >> 32) as u32).to_be_bytes());
+    }
+}
+
+// ------------------------------------------------------------- Murmur3
+
+/// `AVMurMur3` context (murmur3.c) — MurmurHash3 x64 128-bit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AvMurMur3 {
+    pub h1: u64,
+    pub h2: u64,
+    /// Partial 16-byte block (`c->state`).
+    pub state: [u8; 16],
+    /// Bytes held in `state` (`c->state_pos`, an `int` in C; 0..=16).
+    pub state_pos: i32,
+    /// Total bytes fed (`c->len`).
+    pub len: u64,
+}
+
+/// C-spelling alias for [`AvMurMur3`].
+pub type AVMurMur3 = AvMurMur3;
+
+const MURMUR_C1: u64 = 0x87c37b91114253d5;
+const MURMUR_C2: u64 = 0x4cf5ad432745937f;
+
+/// C `ROT(a, b)`.
+#[inline]
+const fn rot64(a: u64, b: u32) -> u64 {
+    (a << b) | (a >> (64 - b))
+}
+
+/// `get_k1(src)`.
+#[inline]
+fn murmur_get_k1(src: &[u8]) -> u64 {
+    let mut k = u64::from_le_bytes(src[..8].try_into().expect("8-byte little-endian word"));
+    k = k.wrapping_mul(MURMUR_C1);
+    k = rot64(k, 31);
+    k = k.wrapping_mul(MURMUR_C2);
+    k
+}
+
+/// `get_k2(src)`.
+#[inline]
+fn murmur_get_k2(src: &[u8]) -> u64 {
+    let mut k = u64::from_le_bytes(src[8..16].try_into().expect("8-byte little-endian word"));
+    k = k.wrapping_mul(MURMUR_C2);
+    k = rot64(k, 33);
+    k = k.wrapping_mul(MURMUR_C1);
+    k
+}
+
+#[inline]
+fn murmur_update_h1(k: u64, h1: u64, h2: u64) -> u64 {
+    let k = k ^ h1;
+    let k = rot64(k, 27);
+    let k = k.wrapping_add(h2);
+    let k = k.wrapping_mul(5);
+    k.wrapping_add(0x52dce729)
+}
+
+#[inline]
+fn murmur_update_h2(k: u64, h1: u64, h2: u64) -> u64 {
+    let k = k ^ h2;
+    let k = rot64(k, 31);
+    let k = k.wrapping_add(h1);
+    let k = k.wrapping_mul(5);
+    k.wrapping_add(0x38495ab5)
+}
+
+impl AvMurMur3 {
+    /// Zeroed context, as from `av_murmur3_alloc` (not yet initialized).
+    pub const fn zeroed() -> Self {
+        Self {
+            h1: 0,
+            h2: 0,
+            state: [0; 16],
+            state_pos: 0,
+            len: 0,
+        }
+    }
+
+    /// `av_murmur3_init` seeded context.
+    pub fn new() -> Self {
+        let mut c = Self::zeroed();
+        av_murmur3_init(&mut c);
+        c
+    }
+
+    pub fn update(&mut self, data: &[u8]) {
+        av_murmur3_update(self, data);
+    }
+
+    pub fn finalize(&mut self, dst: &mut [u8]) {
+        av_murmur3_final(self, dst);
+    }
+}
+
+impl Default for AvMurMur3 {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// `av_murmur3_alloc` — zeroed context (then `av_murmur3_init` it, as in C).
+pub fn av_murmur3_alloc() -> Box<AvMurMur3> {
+    Box::new(AvMurMur3::zeroed())
+}
+
+/// `av_murmur3_init_seeded(c, seed)` — `memset(c, 0, sizeof(*c))` then
+/// `h1 = h2 = seed`.
+pub fn av_murmur3_init_seeded(c: &mut AvMurMur3, seed: u64) {
+    *c = AvMurMur3::zeroed();
+    c.h1 = seed;
+    c.h2 = seed;
+}
+
+/// `av_murmur3_init(c)`.
+pub fn av_murmur3_init(c: &mut AvMurMur3) {
+    // arbitrary random number as seed
+    av_murmur3_init_seeded(c, 0x725acc55daddca55);
+}
+
+/// `av_murmur3_update(c, src, len)`.
+pub fn av_murmur3_update(c: &mut AvMurMur3, mut src: &[u8]) {
+    let mut len = src.len();
+    let mut h1 = c.h1;
+    let mut h2 = c.h2;
+    if len == 0 {
+        return;
+    }
+    c.len = c.len.wrapping_add(len as u64);
+    if c.state_pos > 0 {
+        while c.state_pos < 16 {
+            c.state[c.state_pos as usize] = src[0];
+            c.state_pos += 1;
+            src = &src[1..];
+            len -= 1;
+            if len == 0 {
+                return;
+            }
+        }
+        c.state_pos = 0;
+        let k1 = murmur_get_k1(&c.state);
+        let k2 = murmur_get_k2(&c.state);
+        h1 = murmur_update_h1(k1, h1, h2);
+        h2 = murmur_update_h2(k2, h1, h2);
+    }
+
+    let end = len & !15;
+    let mut pos = 0usize;
+    while pos < end {
+        // These could be done sequentially instead of interleaved, but
+        // like this is over 10% faster (upstream comment).
+        let k1 = murmur_get_k1(&src[pos..]);
+        let k2 = murmur_get_k2(&src[pos..]);
+        h1 = murmur_update_h1(k1, h1, h2);
+        h2 = murmur_update_h2(k2, h1, h2);
+        pos += 16;
+    }
+    c.h1 = h1;
+    c.h2 = h2;
+
+    len &= 15;
+    if len > 0 {
+        c.state[..len].copy_from_slice(&src[end..end + len]);
+        c.state_pos = len as i32;
+    }
+}
+
+/// C `fmix(k)`.
+#[inline]
+fn fmix(mut k: u64) -> u64 {
+    k ^= k >> 33;
+    k = k.wrapping_mul(0xff51afd7ed558ccd);
+    k ^= k >> 33;
+    k = k.wrapping_mul(0xc4ceb9fe1a85ec53);
+    k ^= k >> 33;
+    k
+}
+
+/// `av_murmur3_final(c, dst)` — writes 16 bytes little-endian.
+pub fn av_murmur3_final(c: &mut AvMurMur3, dst: &mut [u8]) {
+    let mut h1 = c.h1;
+    let mut h2 = c.h2;
+    c.state[c.state_pos as usize..].fill(0);
+    h1 ^= murmur_get_k1(&c.state) ^ c.len;
+    h2 ^= murmur_get_k2(&c.state) ^ c.len;
+    h1 = h1.wrapping_add(h2);
+    h2 = h2.wrapping_add(h1);
+    h1 = fmix(h1);
+    h2 = fmix(h2);
+    h1 = h1.wrapping_add(h2);
+    h2 = h2.wrapping_add(h1);
+    dst[..8].copy_from_slice(&h1.to_le_bytes());
+    dst[8..16].copy_from_slice(&h2.to_le_bytes());
+}
+
+// ------------------------------------------------------------- RIPEMD
+
+/// Transform selected by `av_ripemd_init` (upstream's function pointer).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum RipemdTransform {
+    #[default]
+    R128,
+    R160,
+    R256,
+    R320,
+}
+
+/// `AVRIPEMD` context (ripemd.h / ripemd.c).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AvRipemd {
+    /// Digest length in 32-bit words (`ctx->digest_len`).
+    pub digest_len: u8,
+    /// Number of bytes fed so far (`ctx->count`).
+    pub count: u64,
+    /// Partial 64-byte block (`ctx->buffer`).
+    pub buffer: [u8; 64],
+    /// Chaining state (`ctx->state`).
+    pub state: [u32; 10],
+    transform: RipemdTransform,
+}
+
+/// C-spelling alias for [`AvRipemd`].
+pub type AVRIPEMD = AvRipemd;
+
+/// `av_ripemd_size` — `sizeof(AVRIPEMD)`.
+pub const AV_RIPEMD_SIZE: usize = core::mem::size_of::<AvRipemd>();
+
+static KA: [u32; 4] = [0x5a827999, 0x6ed9eba1, 0x8f1bbcdc, 0xa953fd4e];
+static KB: [u32; 4] = [0x50a28be6, 0x5c4dd124, 0x6d703ef3, 0x7a6d76e9];
+
+static ROTA: [u32; 80] = [
+    11, 14, 15, 12, 5, 8, 7, 9, 11, 13, 14, 15, 6, 7, 9, 8, 7, 6, 8, 13, 11, 9, 7, 15, 7, 12, 15,
+    9, 11, 7, 13, 12, 11, 13, 6, 7, 14, 9, 13, 15, 14, 8, 13, 6, 5, 12, 7, 5, 11, 12, 14, 15, 14,
+    15, 9, 8, 9, 14, 5, 6, 8, 6, 5, 12, 9, 15, 5, 11, 6, 8, 13, 12, 5, 12, 13, 14, 11, 8, 5, 6,
+];
+
+static ROTB: [u32; 80] = [
+    8, 9, 9, 11, 13, 15, 15, 5, 7, 7, 8, 11, 14, 14, 12, 6, 9, 13, 15, 7, 12, 8, 9, 11, 7, 7, 12,
+    7, 6, 15, 13, 11, 9, 7, 15, 11, 8, 6, 6, 14, 12, 13, 5, 14, 13, 13, 7, 5, 15, 5, 8, 11, 14,
+    14, 6, 14, 6, 9, 12, 9, 12, 5, 15, 8, 8, 5, 12, 9, 12, 5, 14, 6, 8, 13, 6, 5, 15, 13, 11, 11,
+];
+
+static WA: [usize; 80] = [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 7, 4, 13, 1, 10, 6, 15, 3, 12, 0, 9, 5,
+    2, 14, 11, 8, 3, 10, 14, 4, 9, 15, 8, 1, 2, 7, 0, 6, 13, 11, 5, 12, 1, 9, 11, 10, 0, 8, 12,
+    4, 13, 3, 7, 15, 14, 5, 6, 2, 4, 0, 5, 9, 7, 12, 2, 10, 14, 1, 3, 8, 11, 6, 15, 13,
+];
+
+static WB: [usize; 80] = [
+    5, 14, 7, 0, 9, 2, 11, 4, 13, 6, 15, 8, 1, 10, 3, 12, 6, 11, 3, 7, 0, 13, 5, 10, 14, 15, 8, 12,
+    4, 9, 1, 2, 15, 5, 1, 3, 7, 14, 6, 9, 11, 8, 12, 2, 10, 0, 4, 13, 8, 6, 4, 1, 3, 11, 15, 0, 5,
+    12, 2, 13, 9, 7, 10, 14, 12, 15, 10, 4, 1, 5, 8, 7, 6, 2, 13, 14, 0, 3, 9, 11,
+];
+
+// The ROUND macros below are literal transcriptions of ripemd.c's, with
+// C's unsigned wraparound spelled out as `wrapping_add` and `rol` as
+// `rotate_left`.
+macro_rules! round128_0_15 {
+    ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $block:ident, $n:ident) => {{
+        $a = $a
+            .wrapping_add(($b ^ $c ^ $d).wrapping_add($block[WA[$n]]))
+            .rotate_left(ROTA[$n]);
+        $e = $e
+            .wrapping_add(
+                ((($f ^ $g) & $h) ^ $g)
+                    .wrapping_add($block[WB[$n]])
+                    .wrapping_add(KB[0]),
+            )
+            .rotate_left(ROTB[$n]);
+        $n += 1;
+    }};
+}
+
+macro_rules! round128_16_31 {
+    ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $block:ident, $n:ident) => {{
+        $a = $a
+            .wrapping_add(
+                ((($c ^ $d) & $b) ^ $d)
+                    .wrapping_add($block[WA[$n]])
+                    .wrapping_add(KA[0]),
+            )
+            .rotate_left(ROTA[$n]);
+        $e = $e
+            .wrapping_add(
+                ((!$g | $f) ^ $h)
+                    .wrapping_add($block[WB[$n]])
+                    .wrapping_add(KB[1]),
+            )
+            .rotate_left(ROTB[$n]);
+        $n += 1;
+    }};
+}
+
+macro_rules! round128_32_47 {
+    ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $block:ident, $n:ident) => {{
+        $a = $a
+            .wrapping_add(
+                ((!$c | $b) ^ $d)
+                    .wrapping_add($block[WA[$n]])
+                    .wrapping_add(KA[1]),
+            )
+            .rotate_left(ROTA[$n]);
+        $e = $e
+            .wrapping_add(
+                ((($g ^ $h) & $f) ^ $h)
+                    .wrapping_add($block[WB[$n]])
+                    .wrapping_add(KB[2]),
+            )
+            .rotate_left(ROTB[$n]);
+        $n += 1;
+    }};
+}
+
+macro_rules! round128_48_63 {
+    ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $block:ident, $n:ident) => {{
+        $a = $a
+            .wrapping_add(
+                ((($b ^ $c) & $d) ^ $c)
+                    .wrapping_add($block[WA[$n]])
+                    .wrapping_add(KA[2]),
+            )
+            .rotate_left(ROTA[$n]);
+        $e = $e
+            .wrapping_add(($f ^ $g ^ $h).wrapping_add($block[WB[$n]]))
+            .rotate_left(ROTB[$n]);
+        $n += 1;
+    }};
+}
+
+macro_rules! round160_0_15 {
+    ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $i:ident, $j:ident, $block:ident, $n:ident) => {{
+        $a = $a
+            .wrapping_add(($b ^ $c ^ $d).wrapping_add($block[WA[$n]]))
+            .rotate_left(ROTA[$n])
+            .wrapping_add($e);
+        $f = $f
+            .wrapping_add(
+                ((!$i | $h) ^ $g)
+                    .wrapping_add($block[WB[$n]])
+                    .wrapping_add(KB[0]),
+            )
+            .rotate_left(ROTB[$n])
+            .wrapping_add($j);
+        // ROTATE(c, h)
+        $c = $c.rotate_left(10);
+        $h = $h.rotate_left(10);
+        $n += 1;
+    }};
+}
+
+macro_rules! round160_16_31 {
+    ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $i:ident, $j:ident, $block:ident, $n:ident) => {{
+        $a = $a
+            .wrapping_add(
+                ((($c ^ $d) & $b) ^ $d)
+                    .wrapping_add($block[WA[$n]])
+                    .wrapping_add(KA[0]),
+            )
+            .rotate_left(ROTA[$n])
+            .wrapping_add($e);
+        $f = $f
+            .wrapping_add(
+                ((($g ^ $h) & $i) ^ $h)
+                    .wrapping_add($block[WB[$n]])
+                    .wrapping_add(KB[1]),
+            )
+            .rotate_left(ROTB[$n])
+            .wrapping_add($j);
+        $c = $c.rotate_left(10);
+        $h = $h.rotate_left(10);
+        $n += 1;
+    }};
+}
+
+macro_rules! round160_32_47 {
+    ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $i:ident, $j:ident, $block:ident, $n:ident) => {{
+        $a = $a
+            .wrapping_add(
+                ((!$c | $b) ^ $d)
+                    .wrapping_add($block[WA[$n]])
+                    .wrapping_add(KA[1]),
+            )
+            .rotate_left(ROTA[$n])
+            .wrapping_add($e);
+        $f = $f
+            .wrapping_add(
+                ((!$h | $g) ^ $i)
+                    .wrapping_add($block[WB[$n]])
+                    .wrapping_add(KB[2]),
+            )
+            .rotate_left(ROTB[$n])
+            .wrapping_add($j);
+        $c = $c.rotate_left(10);
+        $h = $h.rotate_left(10);
+        $n += 1;
+    }};
+}
+
+macro_rules! round160_48_63 {
+    ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $i:ident, $j:ident, $block:ident, $n:ident) => {{
+        $a = $a
+            .wrapping_add(
+                ((($b ^ $c) & $d) ^ $c)
+                    .wrapping_add($block[WA[$n]])
+                    .wrapping_add(KA[2]),
+            )
+            .rotate_left(ROTA[$n])
+            .wrapping_add($e);
+        $f = $f
+            .wrapping_add(
+                ((($h ^ $i) & $g) ^ $i)
+                    .wrapping_add($block[WB[$n]])
+                    .wrapping_add(KB[3]),
+            )
+            .rotate_left(ROTB[$n])
+            .wrapping_add($j);
+        $c = $c.rotate_left(10);
+        $h = $h.rotate_left(10);
+        $n += 1;
+    }};
+}
+
+macro_rules! round160_64_79 {
+    ($a:ident, $b:ident, $c:ident, $d:ident, $e:ident, $f:ident, $g:ident, $h:ident, $i:ident, $j:ident, $block:ident, $n:ident) => {{
+        $a = $a
+            .wrapping_add(
+                ((!$d | $c) ^ $b)
+                    .wrapping_add($block[WA[$n]])
+                    .wrapping_add(KA[3]),
+            )
+            .rotate_left(ROTA[$n])
+            .wrapping_add($e);
+        $f = $f
+            .wrapping_add(($g ^ $h ^ $i).wrapping_add($block[WB[$n]]))
+            .rotate_left(ROTB[$n])
+            .wrapping_add($j);
+        $c = $c.rotate_left(10);
+        $h = $h.rotate_left(10);
+        $n += 1;
+    }};
+}
+
+fn ripemd128_transform(state: &mut [u32; 10], buffer: &[u8; 64]) {
+    let mut block = [0u32; 16];
+    for (n, slot) in block.iter_mut().enumerate() {
+        *slot = u32::from_le_bytes(buffer[4 * n..4 * n + 4].try_into().expect("4-byte word"));
+    }
+    let (mut a, mut b, mut c, mut d) = (state[0], state[1], state[2], state[3]);
+    let (mut e, mut f, mut g, mut h) = (state[0], state[1], state[2], state[3]);
+    let mut n = 0usize;
+
+    for _ in 0..16 {
+        round128_0_15!(a, b, c, d, e, f, g, h, block, n);
+        let t = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = h;
+        h = g;
+        g = f;
+        f = e;
+        e = t;
+    }
+    for _ in 0..16 {
+        round128_16_31!(a, b, c, d, e, f, g, h, block, n);
+        let t = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = h;
+        h = g;
+        g = f;
+        f = e;
+        e = t;
+    }
+    for _ in 0..16 {
+        round128_32_47!(a, b, c, d, e, f, g, h, block, n);
+        let t = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = h;
+        h = g;
+        g = f;
+        f = e;
+        e = t;
+    }
+    for _ in 0..16 {
+        round128_48_63!(a, b, c, d, e, f, g, h, block, n);
+        let t = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = h;
+        h = g;
+        g = f;
+        f = e;
+        e = t;
+    }
+
+    h = h.wrapping_add(c).wrapping_add(state[1]);
+    state[1] = state[2].wrapping_add(d).wrapping_add(e);
+    state[2] = state[3].wrapping_add(a).wrapping_add(f);
+    state[3] = state[0].wrapping_add(b).wrapping_add(g);
+    state[0] = h;
+}
+
+fn ripemd256_transform(state: &mut [u32; 10], buffer: &[u8; 64]) {
+    let mut block = [0u32; 16];
+    for (n, slot) in block.iter_mut().enumerate() {
+        *slot = u32::from_le_bytes(buffer[4 * n..4 * n + 4].try_into().expect("4-byte word"));
+    }
+    let (mut a, mut b, mut c, mut d) = (state[0], state[1], state[2], state[3]);
+    let (mut e, mut f, mut g, mut h) = (state[4], state[5], state[6], state[7]);
+    let mut n = 0usize;
+
+    for _ in 0..16 {
+        round128_0_15!(a, b, c, d, e, f, g, h, block, n);
+        let t = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = h;
+        h = g;
+        g = f;
+        f = e;
+        e = t;
+    }
+    core::mem::swap(&mut a, &mut e);
+    for _ in 0..16 {
+        round128_16_31!(a, b, c, d, e, f, g, h, block, n);
+        let t = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = h;
+        h = g;
+        g = f;
+        f = e;
+        e = t;
+    }
+    core::mem::swap(&mut b, &mut f);
+    for _ in 0..16 {
+        round128_32_47!(a, b, c, d, e, f, g, h, block, n);
+        let t = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = h;
+        h = g;
+        g = f;
+        f = e;
+        e = t;
+    }
+    core::mem::swap(&mut c, &mut g);
+    for _ in 0..16 {
+        round128_48_63!(a, b, c, d, e, f, g, h, block, n);
+        let t = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = h;
+        h = g;
+        g = f;
+        f = e;
+        e = t;
+    }
+    core::mem::swap(&mut d, &mut h);
+
+    state[0] = state[0].wrapping_add(a);
+    state[1] = state[1].wrapping_add(b);
+    state[2] = state[2].wrapping_add(c);
+    state[3] = state[3].wrapping_add(d);
+    state[4] = state[4].wrapping_add(e);
+    state[5] = state[5].wrapping_add(f);
+    state[6] = state[6].wrapping_add(g);
+    state[7] = state[7].wrapping_add(h);
+}
+
+fn ripemd160_transform(state: &mut [u32; 10], buffer: &[u8; 64]) {
+    let mut block = [0u32; 16];
+    for (n, slot) in block.iter_mut().enumerate() {
+        *slot = u32::from_le_bytes(buffer[4 * n..4 * n + 4].try_into().expect("4-byte word"));
+    }
+    let (mut a, mut b, mut c, mut d, mut e) = (state[0], state[1], state[2], state[3], state[4]);
+    let (mut f, mut g, mut h, mut i, mut j) = (state[0], state[1], state[2], state[3], state[4]);
+    let mut n = 0usize;
+
+    for _ in 0..16 {
+        round160_0_15!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+    for _ in 0..16 {
+        round160_16_31!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+    for _ in 0..16 {
+        round160_32_47!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+    for _ in 0..16 {
+        round160_48_63!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+    for _ in 0..16 {
+        round160_64_79!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+
+    i = i.wrapping_add(c).wrapping_add(state[1]);
+    state[1] = state[2].wrapping_add(d).wrapping_add(j);
+    state[2] = state[3].wrapping_add(e).wrapping_add(f);
+    state[3] = state[4].wrapping_add(a).wrapping_add(g);
+    state[4] = state[0].wrapping_add(b).wrapping_add(h);
+    state[0] = i;
+}
+
+fn ripemd320_transform(state: &mut [u32; 10], buffer: &[u8; 64]) {
+    let mut block = [0u32; 16];
+    for (n, slot) in block.iter_mut().enumerate() {
+        *slot = u32::from_le_bytes(buffer[4 * n..4 * n + 4].try_into().expect("4-byte word"));
+    }
+    let (mut a, mut b, mut c, mut d, mut e) = (state[0], state[1], state[2], state[3], state[4]);
+    let (mut f, mut g, mut h, mut i, mut j) = (state[5], state[6], state[7], state[8], state[9]);
+    let mut n = 0usize;
+
+    for _ in 0..16 {
+        round160_0_15!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+    core::mem::swap(&mut b, &mut g);
+    for _ in 0..16 {
+        round160_16_31!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+    core::mem::swap(&mut d, &mut i);
+    for _ in 0..16 {
+        round160_32_47!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+    core::mem::swap(&mut a, &mut f);
+    for _ in 0..16 {
+        round160_48_63!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+    core::mem::swap(&mut c, &mut h);
+    for _ in 0..16 {
+        round160_64_79!(a, b, c, d, e, f, g, h, i, j, block, n);
+        let t = e;
+        e = d;
+        d = c;
+        c = b;
+        b = a;
+        a = t;
+        let t = j;
+        j = i;
+        i = h;
+        h = g;
+        g = f;
+        f = t;
+    }
+    core::mem::swap(&mut e, &mut j);
+
+    state[0] = state[0].wrapping_add(a);
+    state[1] = state[1].wrapping_add(b);
+    state[2] = state[2].wrapping_add(c);
+    state[3] = state[3].wrapping_add(d);
+    state[4] = state[4].wrapping_add(e);
+    state[5] = state[5].wrapping_add(f);
+    state[6] = state[6].wrapping_add(g);
+    state[7] = state[7].wrapping_add(h);
+    state[8] = state[8].wrapping_add(i);
+    state[9] = state[9].wrapping_add(j);
+}
+
+fn ripemd_do_transform(transform: RipemdTransform, state: &mut [u32; 10], buffer: &[u8; 64]) {
+    match transform {
+        RipemdTransform::R128 => ripemd128_transform(state, buffer),
+        RipemdTransform::R160 => ripemd160_transform(state, buffer),
+        RipemdTransform::R256 => ripemd256_transform(state, buffer),
+        RipemdTransform::R320 => ripemd320_transform(state, buffer),
+    }
+}
+
+impl AvRipemd {
+    /// Zeroed context, as from `av_ripemd_alloc` (not yet initialized).
+    pub const fn zeroed() -> Self {
+        Self {
+            digest_len: 0,
+            count: 0,
+            buffer: [0; 64],
+            state: [0; 10],
+            transform: RipemdTransform::R128,
+        }
+    }
+
+    /// Initialized context for `bits` (128, 160, 256 or 320).
+    pub fn new(bits: i32) -> Result<Self, AvError> {
+        let mut ctx = Self::zeroed();
+        let ret = av_ripemd_init(&mut ctx, bits);
+        if ret < 0 {
+            Err(AvError::new(ret))
+        } else {
+            Ok(ctx)
+        }
+    }
+
+    pub fn update(&mut self, data: &[u8]) {
+        av_ripemd_update(self, data);
+    }
+
+    pub fn finalize(&mut self, digest: &mut [u8]) {
+        av_ripemd_final(self, digest);
+    }
+}
+
+impl Default for AvRipemd {
+    fn default() -> Self {
+        Self::zeroed()
+    }
+}
+
+/// `av_ripemd_alloc` — zeroed context (then `av_ripemd_init` it, as in C).
+pub fn av_ripemd_alloc() -> Box<AvRipemd> {
+    Box::new(AvRipemd::zeroed())
+}
+
+/// `av_ripemd_init(ctx, bits)`.
+pub fn av_ripemd_init(ctx: &mut AvRipemd, bits: i32) -> i32 {
+    ctx.digest_len = (bits >> 5) as u8;
+    match bits {
+        128 => {
+            // RIPEMD-128
+            ctx.state[0] = 0x67452301;
+            ctx.state[1] = 0xEFCDAB89;
+            ctx.state[2] = 0x98BADCFE;
+            ctx.state[3] = 0x10325476;
+            ctx.transform = RipemdTransform::R128;
+        }
+        160 => {
+            // RIPEMD-160
+            ctx.state[0] = 0x67452301;
+            ctx.state[1] = 0xEFCDAB89;
+            ctx.state[2] = 0x98BADCFE;
+            ctx.state[3] = 0x10325476;
+            ctx.state[4] = 0xC3D2E1F0;
+            ctx.transform = RipemdTransform::R160;
+        }
+        256 => {
+            // RIPEMD-256
+            ctx.state[0] = 0x67452301;
+            ctx.state[1] = 0xEFCDAB89;
+            ctx.state[2] = 0x98BADCFE;
+            ctx.state[3] = 0x10325476;
+            ctx.state[4] = 0x76543210;
+            ctx.state[5] = 0xFEDCBA98;
+            ctx.state[6] = 0x89ABCDEF;
+            ctx.state[7] = 0x01234567;
+            ctx.transform = RipemdTransform::R256;
+        }
+        320 => {
+            // RIPEMD-320
+            ctx.state[0] = 0x67452301;
+            ctx.state[1] = 0xEFCDAB89;
+            ctx.state[2] = 0x98BADCFE;
+            ctx.state[3] = 0x10325476;
+            ctx.state[4] = 0xC3D2E1F0;
+            ctx.state[5] = 0x76543210;
+            ctx.state[6] = 0xFEDCBA98;
+            ctx.state[7] = 0x89ABCDEF;
+            ctx.state[8] = 0x01234567;
+            ctx.state[9] = 0x3C2D1E0F;
+            ctx.transform = RipemdTransform::R320;
+        }
+        _ => return averror(22),
+    }
+    ctx.count = 0;
+    0
+}
+
+/// `av_ripemd_update(ctx, data, len)` — the non-`CONFIG_SMALL` path.
+pub fn av_ripemd_update(ctx: &mut AvRipemd, mut data: &[u8]) {
+    let mut j = (ctx.count & 63) as usize;
+    ctx.count = ctx.count.wrapping_add(data.len() as u64);
+    let mut len = data.len();
+    if len >= 64 - j {
+        let n = 64 - j;
+        ctx.buffer[j..j + n].copy_from_slice(&data[..n]);
+        let buffer = ctx.buffer;
+        ripemd_do_transform(ctx.transform, &mut ctx.state, &buffer);
+        data = &data[n..];
+        len -= n;
+        let nfull = len & !63;
+        for chunk in data[..nfull].chunks_exact(64) {
+            let buffer: &[u8; 64] = chunk.try_into().expect("64-byte chunk");
+            ripemd_do_transform(ctx.transform, &mut ctx.state, buffer);
+        }
+        data = &data[nfull..];
+        len %= 64;
+        j = 0;
+    }
+    ctx.buffer[j..j + len].copy_from_slice(&data[..len]);
+}
+
+/// `av_ripemd_final(ctx, digest)`.
+pub fn av_ripemd_final(ctx: &mut AvRipemd, digest: &mut [u8]) {
+    // av_le2ne64(count << 3) then a host-endian write is little-endian on
+    // every host.
+    let finalcount = (ctx.count << 3).to_le_bytes();
+    av_ripemd_update(ctx, &[0x80]);
+    while ctx.count & 63 != 56 {
+        // C passes "" with length 1: a single NUL byte.
+        av_ripemd_update(ctx, &[0u8]);
+    }
+    av_ripemd_update(ctx, &finalcount); // Should cause a transform()
+    for i in 0..ctx.digest_len as usize {
+        digest[4 * i..4 * i + 4].copy_from_slice(&ctx.state[i].to_le_bytes());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

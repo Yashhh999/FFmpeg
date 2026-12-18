@@ -27788,10 +27788,10 @@
    "c_file": "libavutil/hash.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hash.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-117: hash registry (hash.rs, AvHashContext): all 15 registered hashes; final_hex truncates and NUL-terminates; CRC32 writes crc ^ UINT32_MAX BE, Adler-32 BE. Oracle via ffmpeg -f hash for all names."
   },
   {
    "c_file": "libavutil/hdr_dynamic_metadata.c",
@@ -28130,10 +28130,10 @@
    "c_file": "libavutil/murmur3.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hashes.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-117: Murmur3 in hashes.rs (AvMurMur3): state_pos may be 16 after an exactly-filled block until the next update - streaming tests pin it; official reference value 0x6384ba69."
   },
   {
    "c_file": "libavutil/opt.c",
@@ -28274,10 +28274,10 @@
    "c_file": "libavutil/ripemd.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hashes.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-117: RIPEMD family in hashes.rs (AvRipemd, 128/160/256/320): the CONFIG_SMALL loop swaps at different points than the unrolled code for RIPEMD-320 - ported the loop order. KAT vectors pass."
   },
   {
    "c_file": "libavutil/riscv/cpu.c",
@@ -28346,10 +28346,10 @@
    "c_file": "libavutil/sha512.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hashes.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-117: SHA-512 family in hashes.rs (AvSha512): CONFIG_SMALL loop path, 16-byte length field padding, SHA-512/224 odd digest_len writes the high 32 bits of state[3]. KAT vectors pass."
   },
   {
    "c_file": "libavutil/side_data.c",

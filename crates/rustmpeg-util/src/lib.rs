@@ -139,9 +139,19 @@ pub mod hashes;
 pub use hashes::{
     av_adler32_update, av_base64_decode, av_base64_decode_size, av_base64_decode_to_vec,
     av_base64_encode, av_base64_encode_to_vec, av_base64_size, av_md5_alloc, av_md5_digest,
-    av_md5_final, av_md5_init, av_md5_sum, av_md5_update, av_sha1_digest, av_sha256_digest,
-    av_sha_alloc, av_sha_final, av_sha_init, av_sha_update, AvAdler, AvMd5, AvSha, AV_MD5_SIZE,
-    AV_SHA_SIZE, AVMD5, AVSHA,
+    av_md5_final, av_md5_init, av_md5_sum, av_md5_update, av_murmur3_alloc, av_murmur3_final,
+    av_murmur3_init, av_murmur3_init_seeded, av_murmur3_update, av_ripemd_alloc, av_ripemd_final,
+    av_ripemd_init, av_ripemd_update, av_sha1_digest, av_sha256_digest, av_sha512_alloc,
+    av_sha512_final, av_sha512_init, av_sha512_update, av_sha_alloc, av_sha_final, av_sha_init,
+    av_sha_update, AvAdler, AvMd5, AvMurMur3, AvRipemd, AvSha, AvSha512, AV_MD5_SIZE,
+    AV_RIPEMD_SIZE, AV_SHA512_SIZE, AV_SHA_SIZE, AVMurMur3, AVMD5, AVRIPEMD, AVSHA, AVSHA512,
+};
+
+pub mod hash;
+pub use hash::{
+    av_hash_alloc, av_hash_final, av_hash_final_b64, av_hash_final_bin, av_hash_final_hex,
+    av_hash_freep, av_hash_get_name, av_hash_get_size, av_hash_init, av_hash_names,
+    av_hash_update, AvHashContext, AvHashType, AV_HASH_MAX_SIZE, AV_NUM_HASHES,
 };
 
 pub use avstring::{
