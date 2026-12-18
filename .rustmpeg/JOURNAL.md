@@ -3299,3 +3299,7 @@
 ## wave-135 - util batch 6: AES/CAST5/RC4/float_dsp (2026-12-19)
 - [DONE] aes.c, cast5.c, rc4.c, float_dsp.c -> rustmpeg-util. 21 oracle tests vs compiled upstream code and upstream vectors.
 - Traps: AES-256 key expansion spills into the next round-key slot and the final iteration writes dead scratch; CAST5 generates round keys twice from the same mutated scratch; RC4 state persists across calls.
+
+## wave-136 - image batch 16: LCL enc/PNG common/JPEG tables/CBS JPEG (2026-12-19)
+- [DONE] lclenc.c, png.c, jpegtables.c, jpegquanttables.c, cbs_jpeg.c -> codecs-image. 13 oracle tests; CBS JPEG trace matches trace_headers line for line.
+- Traps: FFmpeg MJPEG defaults to optimized Huffman (use -huffman default) and uses the MPEG-1 intra matrix for DQT; the Rust LCL decoder rejects compression byte 0 though C accepts it.

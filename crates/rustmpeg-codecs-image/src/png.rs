@@ -21,14 +21,12 @@ use std::collections::VecDeque;
 
 pub const PNGSIG: [u8; 8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
-/// `ff_png_get_nb_channels`.
+/// `ff_png_get_nb_channels` with pngdec's colour-type validity check.
 pub fn png_nb_channels(color_type: u8) -> Result<i32, i32> {
     match color_type {
-        0 => Ok(1),          // gray
-        2 => Ok(3),          // rgb
-        3 => Ok(1),          // palette
-        4 => Ok(2),          // gray+alpha
-        6 => Ok(4),          // rgba
+        0 | 2 | 3 | 4 | 6 => Ok(crate::png_common::ff_png_get_nb_channels(
+            i32::from(color_type),
+        )),
         _ => Err(AVERROR_INVALIDDATA),
     }
 }
@@ -44,15 +42,9 @@ pub const ADAM7: [(i32, i32, i32, i32); 7] = [
     (0, 1, 1, 2),
 ];
 
-/// `ff_png_pass_row_size`.
+/// `ff_png_pass_row_size` (see `png_common`).
 pub fn png_pass_row_size(pass: i32, bits_per_pixel: i32, width: i32) -> i32 {
-    let (x0, _, xs, _) = ADAM7[pass as usize];
-    let w = (width - x0 + xs - 1) / xs.max(1);
-    if width <= x0 {
-        0
-    } else {
-        (w.max(0) * bits_per_pixel + 7) >> 3
-    }
+    crate::png_common::ff_png_pass_row_size(pass, bits_per_pixel, width)
 }
 
 /// `ff_png_filter_row` (generic bpp path; bpp==4 SUB/PAETH 32-bit tricks are

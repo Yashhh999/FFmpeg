@@ -77,6 +77,11 @@ pub mod rw2;
 pub mod dxvenc;
 pub mod magicyuvenc;
 pub mod proresenc_anatoliy;
+pub mod cbs_jpeg;
+pub mod jpegtables;
+pub mod jpegquanttables;
+pub mod lclenc;
+pub mod png_common;
 
 mod inflate_safe;
 
@@ -170,6 +175,15 @@ pub use pnm_parser::{pnm_decode_header, PnmHeaderCtx, PnmParser};
 pub use qoi_parser::QoiParser;
 pub use xbm_parser::XbmParser;
 pub use xwd_parser::XwdParser;
+pub use cbs_jpeg::{
+    assemble_fragment, read_unit as cbs_jpeg_read_unit, split_fragment as cbs_jpeg_split_fragment,
+    write_unit as cbs_jpeg_write_unit, JpegRawComment, JpegRawFrameHeader,
+    JpegRawHuffmanTable, JpegRawHuffmanTableSpecification, JpegRawQuantisationTable,
+    JpegRawQuantisationTableSpecification, JpegRawScan, JpegRawScanHeader, JpegUnit,
+    JpegUnitContent,
+};
+pub use lclenc::LclEncoder;
+pub use png_common::{ff_png_get_nb_channels, ff_png_pass_row_size};
 
 
 

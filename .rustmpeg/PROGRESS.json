@@ -3605,10 +3605,10 @@
    "c_file": "libavcodec/cbs_jpeg.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/cbs_jpeg.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-136: JPEG CBS (cbs_jpeg.rs): segment splitter/assembler, SOF0-3/APPn/SOS/DQT/DHT/COM read+write, trace format. Oracle: the trace matches -bsf:v trace_headers line for line (556 lines) and split->read->write->assemble round-trips byte-identically for 3 JPEGs. Limits: only the markers upstream handles; no generic CBS type-descriptor machinery."
   },
   {
    "c_file": "libavcodec/cbs_jpeg_syntax_template.c",
@@ -6881,19 +6881,19 @@
    "c_file": "libavcodec/jpegquanttables.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpegquanttables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-136: standard JPEG quantization tables (jpegquanttables.rs), now used by mss4.rs (which is pixel-exact vs ffmpeg). Limit: no ffmpeg encoder emits the standard DQT (MJPEG uses the MPEG-1 intra matrix) so the oracle is indirect."
   },
   {
    "c_file": "libavcodec/jpegtables.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpegtables.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-136: standard JPEG Huffman tables (jpegtables.rs) - match the DHT tables emitted by ffmpeg's MJPEG encoder with -huffman default exactly."
   },
   {
    "c_file": "libavcodec/jpegxl_parse.c",
@@ -7034,10 +7034,10 @@
    "c_file": "libavcodec/lclenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/lclenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-136: LCL/ZLIB RGB24 encoder (lclenc.rs): exact extradata (level stored as C does) and bottom-up rows. Level 0 packet BYTE-IDENTICAL to ffmpeg zlib output; default level decodes pixel-exact. Limit: the available deflate has no match finder so higher levels are valid but not byte-identical."
   },
   {
    "c_file": "libavcodec/leaddec.c",
@@ -10382,10 +10382,10 @@
    "c_file": "libavcodec/png.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/png_common.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-136: PNG common helpers (png_common.rs): ff_png_pass_ymask, ff_png_pass_row_size, ff_png_get_nb_channels; png.rs delegates to it. Oracle: hand-built Adam7 13x11 RGB PNG decoded pixel-exactly by our decoder vs ffmpeg; pass sizes asserted. Limit: an out-of-range pass returns 0 where C indexes OOB."
   },
   {
    "c_file": "libavcodec/png_parser.c",

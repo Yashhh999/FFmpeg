@@ -9,6 +9,10 @@
 //! decoder keeps the picture between packets, so P frames patch the previous
 //! output in place exactly like the C context (`ff_reget_buffer`).
 
+use crate::jpegquanttables::{
+    FF_MJPEG_STD_CHROMINANCE_QUANT_TBL as STD_CHROMINANCE_QUANT,
+    FF_MJPEG_STD_LUMINANCE_QUANT_TBL as STD_LUMINANCE_QUANT,
+};
 use rustmpeg_bitstream::reader::GetBitContext;
 use rustmpeg_bitstream::vlc::VlcTable;
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_MTS2;
@@ -84,19 +88,6 @@ const MJPEG_VAL_AC_CHROMINANCE: [i32; 162] = [
     0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda,
     0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
     0xf9, 0xfa,
-];
-
-/// `ff_mjpeg_std_luminance_quant_tbl` (jpegquanttables.c).
-const STD_LUMINANCE_QUANT: [u8; 64] = [
-    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56,
-    14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113,
-    92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99,
-];
-/// `ff_mjpeg_std_chrominance_quant_tbl`.
-const STD_CHROMINANCE_QUANT: [u8; 64] = [
-    17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99,
-    47, 66, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
-    99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99,
 ];
 
 fn av_clip_uint8(a: i32) -> u8 {
