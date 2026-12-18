@@ -1,0 +1,66 @@
+# ffprobe 9.1 oracle for avcodec_profile_name(). Captured on Windows by
+# encoding one tiny sample per profile and reading the stream "profile"
+# field with `ffprobe -show_streams -of json`. ffprobe resolves that field
+# through avcodec_profile_name(), so a name here is the real C table answer.
+#
+# exact: container preserved the requested numeric profile:
+#        `codec|profile_int|profile_name`.
+# name:  encoder chose the profile itself (requested by name):
+#        `codec|requested|profile_name`.
+# null:  ffprobe printed the number because avcodec_profile_name() == NULL:
+#        `codec|profile_int`.
+[exact]
+mpeg2video|0|4:2:2
+mpeg2video|1|High
+mpeg2video|2|Spatially Scalable
+mpeg2video|3|SNR Scalable
+mpeg2video|4|Main
+mpeg2video|5|Simple
+mpeg4|0|Simple Profile
+mpeg4|1|Simple Scalable Profile
+mpeg4|2|Core Profile
+mpeg4|3|Main Profile
+mpeg4|4|N-bit Profile
+mpeg4|5|Scalable Texture Profile
+mpeg4|6|Simple Face Animation Profile
+mpeg4|7|Basic Animated Texture Profile
+mpeg4|8|Hybrid Profile
+mpeg4|9|Advanced Real Time Simple Profile
+mpeg4|10|Code Scalable Profile
+mpeg4|11|Advanced Coding Profile
+mpeg4|12|Advanced Core Profile
+mpeg4|13|Advanced Scalable Texture Profile
+mpeg4|14|Simple Studio Profile
+mpeg4|15|Advanced Simple Profile
+prores|0|Proxy
+prores|1|LT
+prores|2|Standard
+prores|3|HQ
+prores|4|4444
+prores|5|XQ
+vp9|0|Profile 0
+vp9|1|Profile 1
+vp9|3|Profile 3
+av1|0|Main
+av1|1|High
+av1|2|Professional
+aac|1|LC
+dnxhd|0|DNXHD
+dnxhd|1|DNXHR LB
+dnxhd|2|DNXHR SQ
+dnxhd|3|DNXHR HQ
+dnxhd|4|DNXHR HQX
+dnxhd|5|DNXHR 444
+dts|20|DTS
+[name]
+h264|baseline|Constrained Baseline
+h264|main|Main
+h264|high|High
+h264|high10|High 10
+h264|high422|High 4:2:2
+h264|high444|High 4:4:4 Predictive
+hevc|main|Main
+hevc|main10|Main 10
+vvc|1|Main 10
+[null]
+jpeg2000|0

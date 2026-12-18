@@ -3195,3 +3195,7 @@
 ## wave-117 - util batch 3: SHA-512/Murmur3/RIPEMD/hash registry (2026-12-19)
 - [DONE] sha512.c, murmur3.c, ripemd.c, hash.c -> rustmpeg-util. 10 oracle tests (ffmpeg -f hash for all 15 hashes + KATs).
 - Traps: SHA-512 padding is a 16-byte length field; RIPEMD-320 CONFIG_SMALL swaps differ from the unrolled order; murmur3 state_pos can be 16 after an exactly-filled block; final_hex truncates but NUL-terminates.
+
+## wave-117 - codec descriptors + profiles (2026-12-19)
+- [DONE] codec_desc.c, profiles.c -> rustmpeg-codec-core. 546/546 descriptors match ffmpeg -codecs; 23 profile tables.
+- Trap: the pinned 9.1.git tree differs from release/9.1 in 3 descriptor entries (avs/cavs long names, pcm_pamf) - ported release/9.1.

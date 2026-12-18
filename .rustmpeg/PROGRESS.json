@@ -3893,10 +3893,10 @@
    "c_file": "libavcodec/codec_desc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/codec_desc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-117: codec_desc.rs - AVCodecDescriptor + all 546 descriptors in source order and avcodec_descriptor_get/next/get_by_name, avcodec_get_type/get_name/profile_name. Oracle: 546/546 descriptors match ffmpeg -codecs (name, long name, type, intra/lossy/lossless), all 244 -encoders and 560 -decoders lines map, MIME types spot-checked, table sorted/unique. Note: the pinned 9.1.git tree differs from release/9.1 in 3 entries (avs/cavs long names, pcm_pamf) - the port follows release/9.1. Limit: -codecs does not print REORDER/FIELDS/subtitle props/MIME/profiles (counted against the C source instead)."
   },
   {
    "c_file": "libavcodec/codec_par.c",
@@ -10895,10 +10895,10 @@
    "c_file": "libavcodec/profiles.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/profiles.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-117: profiles.rs - AVProfile + all 23 profile tables and the 128 AV_PROFILE_* constants (from defs.h). Oracle: 42 exact ffprobe profile-int->name pairs, 9 name-only, 1 NULL case; all arrays sentinel-terminated with unique ints."
   },
   {
    "c_file": "libavcodec/prores_parser.c",
