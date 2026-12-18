@@ -1,0 +1,14 @@
+sample: ace.gdv
+codec: gdv
+width: 170
+height: 140
+pix_fmt: pal8
+frames_total: 21
+frames_embedded: 8
+packet_count_total: 21
+packet_size_first: 4393
+ref_bytes_per_frame: 24824
+ref_layout: rawvideo planes tightly packed (pal8: index plane then 1024-byte palette)
+ref_compression: zlib
+packets_note: GDV demuxer packets; first packet carries the header palette as AV_PKT_DATA_PALETTE
+synthetic_assets: gdv_synth_packets.bin / gdv_synth_ref.bin.z (32x24, modes 0/1/2/5/6/8, built with the GDV muxer layout, decoded by the oracle)

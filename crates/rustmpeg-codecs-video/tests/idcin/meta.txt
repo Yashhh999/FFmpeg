@@ -1,0 +1,14 @@
+sample: idlog-2MB.cin
+codec: idcin
+width: 320
+height: 240
+pix_fmt: pal8
+frames_total: 52
+frames_embedded: 6
+packet_count_total: 52
+packet_size_first: 9601
+ref_bytes_per_frame: 77824
+ref_layout: rawvideo planes tightly packed (pal8: index plane then 1024-byte palette)
+ref_compression: zlib
+extradata: idcin_extradata.bin (64 KiB Huffman histogram table)
+packets_note: the FATE file is truncated mid-packet; the last (incomplete) packet is not embedded

@@ -3956,10 +3956,10 @@
    "c_file": "libavcodec/cscd.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cscd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: CamStudio CSCD decoder (cscd.rs): FATE sample_video.avi 12-frame prefix exact (208/208 in dev) + synthetic zlib-branch AVIs at 32/24/16 bpp exact. Traps: 2-byte header skipped, bottom-up picture, wrapping delta, bugdelta tolerance."
   },
   {
    "c_file": "libavcodec/cuviddec.c",
@@ -5612,10 +5612,10 @@
    "c_file": "libavcodec/gdv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/gdv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: GDV decoder (gdv.rs): FATE gdv/ace.gdv - 8-frame prefix exact (21/21 in dev), crafted multi-mode stream 6/6 exact. Traps: PutByteContext sticky-EOF; the 4096-byte preamble doubles as LZ history; palette side data only on the first packet."
   },
   {
    "c_file": "libavcodec/gemdec.c",
@@ -6521,10 +6521,10 @@
    "c_file": "libavcodec/idcinvideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/idcin.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: IDCIN video decoder (idcin.rs): FATE idlog-2MB.cin - 6-frame prefix exact incl. palette side data (52/52 index-exact in dev). Traps: LSB-first bit order, Huffman tree selected by the previous symbol, exact 64 KiB extradata, init returns -1."
   },
   {
    "c_file": "libavcodec/idctdsp.c",
@@ -10184,10 +10184,10 @@
    "c_file": "libavcodec/pafvideo.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/paf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: PAF video decoder (paf.rs): FATE hod1-partial.paf 3-frame prefix exact (152/152 in dev). Traps: case 7 reuses src/send from cases 5/6; phase-2 copy_block4 reads frame[page]; overlapping copies run row-by-row in C order."
   },
   {
    "c_file": "libavcodec/pamenc.c",

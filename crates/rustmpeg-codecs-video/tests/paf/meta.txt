@@ -1,0 +1,13 @@
+sample: hod1-partial.paf
+codec: paf_video
+width: 256
+height: 192
+pix_fmt: pal8
+frames_total: 152
+frames_embedded: 3
+packet_count_total: 152
+packet_size_first: 262144
+ref_bytes_per_frame: 50176
+ref_layout: rawvideo planes tightly packed (pal8: index plane then 1024-byte palette)
+ref_compression: zlib
+packets_note: first three packets (key frame + two RLE delta frames); the full 152-frame sample was verified in development

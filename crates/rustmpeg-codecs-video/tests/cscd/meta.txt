@@ -1,0 +1,14 @@
+sample: sample_video.avi
+codec: cscd (camstudio)
+width: 300
+height: 300
+pix_fmt: bgr0
+frames_total: 208
+frames_embedded: 12
+packet_count_total: 208
+packet_size_first: 12372
+ref_bytes_per_frame: 360000
+ref_layout: rawvideo bgr0 rows tightly packed (width * 4 bytes)
+ref_compression: zlib
+packets_note: all sample packets use LZO compression; the zlib branch is unit-tested only
+synthetic_assets: cscd_z32/z24/z16_{pkt,ref}.bin (64x48 single key frames, zlib branch, 32/24/16 bpp, from hand-built AVIs decoded by the oracle)

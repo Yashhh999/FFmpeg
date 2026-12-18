@@ -2959,3 +2959,7 @@
 ## wave-85 - misc formats 9: AST/AEA/Filmstrip (2026-12-18)
 - [DONE] astdec/astenc/ast.c, aeadec/aeaenc, filmstripdec/filmstripenc -> formats-raw. 43 fixtures vs ffprobe 9.1; all three muxers byte-identical.
 - Traps: tag 0 maps to ADPCM_AFC; AST probe is integer math; chunk size is per-channel with unsigned wrap; AEA probe compares words 212 bytes apart; Filmstrip's failed seek on short files parses from offset 0.
+
+## wave-86 - video codecs batch 3: GDV/IDCIN/CSCD/PAF (2026-12-18)
+- [DONE] gdv.c, idcinvideo.c, cscd.c, pafvideo.c -> codecs-video. 14 oracle tests; prefixes exact, full FATE samples exact in dev.
+- Traps: GDV preamble doubles as LZ history; IDCIN is LSB-first with a prev-symbol Huffman tree; CSCD stores bottom-up and wraps deltas; PAF case 7 reuses state from 5/6.

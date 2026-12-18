@@ -163,6 +163,10 @@ pub mod utvideo;
 pub mod a64multi_enc;
 pub mod aic;
 pub mod av1;
+pub mod gdv;
+pub mod idcin;
+pub mod cscd;
+pub mod paf;
 
 pub use aliaspix::AliasPixDecoder;
 pub use ansi::AnsiDecoder;
@@ -306,3 +310,7 @@ pub mod tiertexseqv;
 pub use tiertexseqv::TiertexSeqVideoDecoder;
 pub mod vcr1;
 pub use vcr1::Vcr1Decoder;
+pub use gdv::GdvDecoder;
+pub use idcin::IdcinDecoder;
+pub use cscd::CscdDecoder;
+pub use paf::PafVideoDecoder;
