@@ -27392,10 +27392,10 @@
    "c_file": "libavutil/aes.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/aes.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-135: aes.rs - KATs 128/192/256 ECB + CBC, upstream vectors and LFG roundtrip. Traps modelled: AES-256 key memcpy spills into round_key[1]; the last expansion writes past round_key[14]; av_aes_crypt ignores its decrypt arg (fixed at init); subshift reads s0[1] while writing s0[0]. AV_AES_SIZE is the Rust layout (280) vs C sizeof 288."
   },
   {
    "c_file": "libavutil/aes_ctr.c",
@@ -27536,10 +27536,10 @@
    "c_file": "libavutil/cast5.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/cast5.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-135: cast5.rs - upstream vectors, CBC, key-size sweep and the 1,000,000-step chain matching upstream rct2. Traps: generate_round_keys runs twice on the same mutated scratch; LR rotates c & 31; decrypt emits (r,l) swapped; CBC updates iv from src before writing dst."
   },
   {
    "c_file": "libavutil/channel_layout.c",
@@ -27734,10 +27734,10 @@
    "c_file": "libavutil/float_dsp.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/float_dsp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-135: float_dsp.rs - the C reference kernels (vector_fmul, _window, _add, _reverse, butterflies, scalarproduct) with the AVFloatDSPContext dispatch. Limits: no SIMD dispatch (pure Rust); vector_fmul_window cannot express the exact-overlap C case under Rust aliasing. Traps: vector_fmul_window advances by len; butterflies computes the difference from the old v1; the C oracle was compiled with FMA contraction off."
   },
   {
    "c_file": "libavutil/float_scalarproduct.c",
@@ -28247,10 +28247,10 @@
    "c_file": "libavutil/rc4.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/rc4.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-135: rc4.rs - RFC 6229 keystream, encrypt/decrypt/inplace, state across calls, invalid key bits. av_rc4_init with key_bits 0 reads key[0] OOB in C; the port panics on an empty key."
   },
   {
    "c_file": "libavutil/refstruct.c",

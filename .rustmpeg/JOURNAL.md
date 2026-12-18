@@ -3295,3 +3295,7 @@
 - [DONE] bsf/dovi_rpu.c, dovi_rpu.c, dovi_rpudec.c, dovi_rpuenc.c -> rustmpeg-bsf/src/dovi_rpu.rs. 19 oracle cases byte-identical (HEVC + AV1 T.35, all ext levels, reuse modes, strip), 20 lib tests.
 - Traps: the real parse/generate lives in dovi_rpudec/dovi_rpuenc.c; error paths differ in whether they unref cfg; unsigned wrap; the writer's SE form is 2*i-1 xor.
 - Still PENDING: dovi_isom.c, dovi_meta.c.
+
+## wave-135 - util batch 6: AES/CAST5/RC4/float_dsp (2026-12-19)
+- [DONE] aes.c, cast5.c, rc4.c, float_dsp.c -> rustmpeg-util. 21 oracle tests vs compiled upstream code and upstream vectors.
+- Traps: AES-256 key expansion spills into the next round-key slot and the final iteration writes dead scratch; CAST5 generates round keys twice from the same mutated scratch; RC4 state persists across calls.

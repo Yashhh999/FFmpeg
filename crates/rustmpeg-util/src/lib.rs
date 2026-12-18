@@ -164,6 +164,26 @@ pub use buffer::{
     AVBufferPoolAlloc, AVBufferPoolAlloc2, AVBufferPoolFree, AVBufferRef, AV_BUFFER_FLAG_READONLY,
 };
 
+pub mod aes;
+pub use aes::{av_aes_alloc, av_aes_crypt, av_aes_crypt_inplace, av_aes_init, AesBlock, AVAES, AV_AES_SIZE};
+
+pub mod cast5;
+pub use cast5::{
+    av_cast5_alloc, av_cast5_crypt, av_cast5_crypt2, av_cast5_crypt2_inplace,
+    av_cast5_crypt_inplace, av_cast5_init, AVCAST5, AV_CAST5_SIZE,
+};
+
+pub mod rc4;
+pub use rc4::{av_rc4_alloc, av_rc4_crypt, av_rc4_crypt_inplace, av_rc4_init, AVRC4};
+
+pub mod float_dsp;
+pub use float_dsp::{
+    avpriv_float_dsp_alloc, butterflies_float, ff_scalarproduct_double_c,
+    ff_scalarproduct_float_c, vector_dmac_scalar, vector_dmul, vector_dmul_scalar,
+    vector_fmac_scalar, vector_fmul, vector_fmul_add, vector_fmul_reverse,
+    vector_fmul_scalar, vector_fmul_window, AVFloatDSPContext,
+};
+
 pub mod blowfish;
 pub use blowfish::{
     av_blowfish_alloc, av_blowfish_crypt, av_blowfish_crypt_ecb, av_blowfish_crypt_inplace,
