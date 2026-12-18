@@ -4478,10 +4478,10 @@
    "c_file": "libavcodec/dpcm.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dpcm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: assorted DPCM decoder (dpcm.rs): RoQ, Interplay, Xan, SOL old/new/16-bit, WADY, DERF, Gremlin, CBD2, SDX2. Oracle: RoQ/Interplay/SOL16/Xan FATE samples all sample-exact (12 tests total for batch 4). Limits: variants without FATE vectors only fuzz-covered; C truncations preserved (SDX2 i*i*2 wraps, Gremlin unclipped, SOL mono double-update)."
   },
   {
    "c_file": "libavcodec/dpx.c",
@@ -12065,10 +12065,10 @@
    "c_file": "libavcodec/s302m.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/s302m.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: SMPTE 302M decoder (s302m.rs): 16/20/24-bit and 6ch 16-bit exact vs the oracle encoder. deviation: a header-valid tiny packet that divides by zero upstream is rejected INVALIDDATA."
   },
   {
    "c_file": "libavcodec/s302menc.c",
@@ -13766,10 +13766,10 @@
    "c_file": "libavcodec/vima.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/vima.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-86: VIMA ADPCM decoder (vima.rs): SMUSH ronin_part.znm - all 16 packets exact. Trap: the channel hint is int8_t and ~hint truncates to 8 bits."
   },
   {
    "c_file": "libavcodec/vlc.c",

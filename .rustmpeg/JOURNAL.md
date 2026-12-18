@@ -2963,3 +2963,7 @@
 ## wave-86 - video codecs batch 3: GDV/IDCIN/CSCD/PAF (2026-12-18)
 - [DONE] gdv.c, idcinvideo.c, cscd.c, pafvideo.c -> codecs-video. 14 oracle tests; prefixes exact, full FATE samples exact in dev.
 - Traps: GDV preamble doubles as LZ history; IDCIN is LSB-first with a prev-symbol Huffman tree; CSCD stores bottom-up and wraps deltas; PAF case 7 reuses state from 5/6.
+
+## wave-86 - audio codecs batch 4: DPCM/S302M/VIMA (2026-12-18)
+- [DONE] dpcm.c, s302m.c, vima.c -> codecs-audio. 12 oracle tests, all sample-exact.
+- Traps: C truncations preserved (SDX2 wrap, Gremlin unclipped, SOL mono double update); VIMA hint is int8_t; S302M tiny packets rejected instead of dividing by zero.

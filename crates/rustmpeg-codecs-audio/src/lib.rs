@@ -111,6 +111,9 @@ pub mod misc4;
 pub mod dsicinaudio;
 pub mod pafaudio;
 pub mod vmdaudio;
+pub mod dpcm;
+pub mod s302m;
+pub mod vima;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 
@@ -162,6 +165,9 @@ pub use ws_snd1::WsSnd1Decoder;
 pub use dsicinaudio::DsicinAudioDecoder;
 pub use pafaudio::PafAudioDecoder;
 pub use vmdaudio::VmdAudioDecoder;
+pub use dpcm::DpcmDecoder;
+pub use s302m::S302mDecoder;
+pub use vima::VimaDecoder;
 
 pub use aac::AacDecoder;
 
