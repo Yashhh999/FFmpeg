@@ -2996,3 +2996,7 @@
 ## wave-88 - filter batch 32: siti/mpdecimate/shufflepixels/estdif/histogram+thistogram (2026-12-18)
 - [DONE] 5 filters -> filters32.rs. 10 oracle tests byte-exact (112 fixtures).
 - Traps: Rust !tff is bitwise NOT (use tff == 0); pick_format has_alpha is nb_components%2==0; C prints nan for %f of NaN; thistogram aliased clones need ,copy for a stable oracle.
+
+## wave-89 - filter batch 33: geq/fps/decimate/backgroundkey/setparams (2026-12-18)
+- [DONE] vf_geq.c, vf_fps.c, vf_decimate.c, vf_backgroundkey.c, vf_setparams.c (+setrange/setfield) -> filters33.rs. 14 oracle tests byte-exact.
+- Traps: geq alpha default is 0 (init runs before config_props); geq double->u8 is cvttsd2si then low byte; fps frames_out lags; decimate drops frame 0 of the first cycle; backgroundkey compares in float.

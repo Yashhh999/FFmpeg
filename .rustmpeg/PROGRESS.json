@@ -18347,10 +18347,10 @@
    "c_file": "libavfilter/vf_backgroundkey.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters33.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-89: backgroundkey (filters33.rs): threshold/similarity/blend; scene-change test in float, min_diff and blended alpha truncated to int. 8-bit slice only. Oracle 10 cases byte-exact."
   },
   {
    "c_file": "libavfilter/vf_bbox.c",
@@ -18842,10 +18842,10 @@
    "c_file": "libavfilter/vf_decimate.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters33.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-89: decimate (filters33.rs): cycle/dupthresh/scthresh/blockx/blocky/ppsrc/chroma/mixed; the first cycle sees totdiff = INT64_MAX (scpos 0, frame 0 dropped); av_frame_free NULLs the slot but the push loop continues. Oracle 15 streams + 2 metric logs exact."
   },
   {
    "c_file": "libavfilter/vf_dedot.c",
@@ -19211,10 +19211,10 @@
    "c_file": "libavfilter/vf_fps.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters33.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-89: fps (filters33.rs): fps expression, start_time, round modes, eof_action round/pass; frames_out lags (first_output_due), EOF status pts is the end of the last frame; round=4 asserts in C debug. Oracle 16 streams + 3 state-machine logs exact."
   },
   {
    "c_file": "libavfilter/vf_framepack.c",
@@ -19346,10 +19346,10 @@
    "c_file": "libavfilter/vf_geq.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters33.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-89: geq (filters33.rs): lum/cb/cr/alpha/r/g/b expressions, interpolation bilinear default; alpha default is \"0\" because geq_init runs before config_props (bps 0); C (uint8_t)(double) is cvttsd2si then low byte (emulated). 8-bit paths. Oracle 20 cases byte-exact."
   },
   {
    "c_file": "libavfilter/vf_gradfun.c",
@@ -20408,10 +20408,10 @@
    "c_file": "libavfilter/vf_setparams.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters33.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-89: setparams + setrange + setfield (filters33.rs): field_mode/range/color_primaries/color_trc/colorspace/chroma_location/alpha_mode; compared field-by-field via showinfo. Link-level colour negotiation not modelled."
   },
   {
    "c_file": "libavfilter/vf_shear.c",
