@@ -33,6 +33,10 @@
 //! Motion Pixels MVI, Bitmap Brothers JV and LucasArts Smush demuxers.
 //!
 //! Interplay ACM, Electronic Arts cdata, Megalux Frame and QOA demuxers.
+//!
+//! Macintosh HCOM, raw OSQ and LVF demuxers.
+//!
+//! Plus the CRC testing muxer.
 
 #![forbid(unsafe_code)]
 
@@ -52,6 +56,7 @@ pub mod bmv;
 pub mod boadec;
 pub mod brstm;
 pub mod cdxl;
+pub mod crc;
 pub mod daud;
 pub mod dcstr;
 pub mod derf;
@@ -66,12 +71,14 @@ pub mod fwse;
 pub mod g722;
 pub mod g723_1;
 pub mod gsm;
+pub mod hcom;
 pub mod shorten;
 pub mod g726;
 pub mod ilbc;
 pub mod ircam;
 pub mod jv;
 pub mod kvag;
+pub mod lvf;
 pub mod mgsts;
 pub mod mm;
 mod muxio;
@@ -85,6 +92,7 @@ pub mod nistsphere;
 pub mod nsp;
 pub mod oma;
 pub mod omaenc;
+pub mod osq;
 mod pcm;
 pub mod pmp;
 pub mod ppm;
@@ -140,6 +148,7 @@ pub use bmv::BmvDemuxer;
 pub use boadec::BoaDemuxer;
 pub use brstm::BrstmDemuxer;
 pub use cdxl::CdxlDemuxer;
+pub use crc::CrcMuxer;
 pub use daud::{DaudDemuxer, DaudMuxer};
 pub use dcstr::DcstrDemuxer;
 pub use derf::DerfDemuxer;
@@ -153,6 +162,7 @@ pub use frm::FrmDemuxer;
 pub use g722::{G722Demuxer, G722Muxer};
 pub use g723_1::G7231Demuxer;
 pub use gsm::GsmDemuxer;
+pub use hcom::HcomDemuxer;
 pub use fwse::FwseDemuxer;
 pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
@@ -160,6 +170,7 @@ pub use ilbc::{IlbcDemuxer, IlbcMuxer};
 pub use ircam::{IrcamDemuxer, IrcamMuxer};
 pub use jv::JvDemuxer;
 pub use kvag::KvagDemuxer;
+pub use lvf::LvfDemuxer;
 pub use mgsts::MgstsDemuxer;
 pub use mm::MmDemuxer;
 pub use msf::MsfDemuxer;
@@ -173,6 +184,7 @@ pub use nistsphere::NistsphereDemuxer;
 pub use nsp::NspDemuxer;
 pub use oma::OmaDemuxer;
 pub use omaenc::OmaMuxer;
+pub use osq::OsqDemuxer;
 pub use pmp::PmpDemuxer;
 pub use pvf::PvfDemuxer;
 pub use qcp::QcpDemuxer;

@@ -3183,3 +3183,7 @@
 ## wave-112 - audio codecs batch 12: Nellymoser enc + WMA enc (2026-12-19)
 - [DONE] nellymoserenc.c, wmaenc.c -> codecs-audio. 8 tests; both encoders BYTE-IDENTICAL to ffmpeg 9.1 (oracle needs -cpuflags 0).
 - Traps: release/9.1 wmaenc differs from master (in-place window, no AudioFrameQueue); WMACoef is float; the CLI drops the priming WMA packet; forward MDCT map is SCATTER.
+
+## wave-113 - misc formats 24: HCOM/OSQ/LVF demuxers + CRC muxer (2026-12-19)
+- [DONE] hcom.c, osq.c, lvfdec.c, crcenc.c -> formats-raw. 29 fixtures vs ffprobe 9.1; CRC muxer byte-identical.
+- Traps: OSQ extradata is file bytes 8..56; LVF hardcodes the audio stream index to 1 (audio-only always INVALIDDATA) and captures pos at entry; HCOM probe needs 132 bytes; CRC is Adler-32 seeded 1 written only in the trailer.

@@ -22541,10 +22541,10 @@
    "c_file": "libavformat/crcenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/crc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-113: CRC muxer (formats-raw/src/crc.rs): Adler-32 seeded with 1 over packet payloads, emitted only in the trailer as CRC=0x%08x. Output BYTE-IDENTICAL to ffmpeg -f crc for 3 full frames and a truncated frame."
   },
   {
    "c_file": "libavformat/crypto.c",
@@ -23270,10 +23270,10 @@
    "c_file": "libavformat/hcom.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/hcom.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-113: HCOM demuxer (formats-raw/src/hcom.rs): probe needs >= 132 bytes, header offsets 83..148, compresstype > 1 and divisor 0/>4 invalid, extradata = BE16 dict count + BE32 compression + dictionary + skipped byte + initial sample; short dictionary reads INVALIDDATA; PCM packets are 4096 bytes (bits_per_sample 0, bit_rate 0 -> size-based fallback). 9 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/hdsenc.c",
@@ -24071,10 +24071,10 @@
    "c_file": "libavformat/lvfdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/lvf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-113: LVF demuxer (formats-raw/src/lvf.rs): pkt->pos captured at read_packet entry (a packet after a skipped chunk reports the skipped start); the audio stream index is hardcoded to 1 so audio-only files always return INVALIDDATA; EOF is a zero chunk id so a header without terminator still succeeds; >2 streams PATCHWELCOME; time base 1/1000. 12 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/lxfdec.c",
@@ -24935,10 +24935,10 @@
    "c_file": "libavformat/osq.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/osq.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-113: OSQ demuxer (formats-raw/src/osq.rs): the 48-byte extradata is file bytes 8..56 (not 0..48), channels from extradata[3], rate at +4, duration the low 32 bits at +16; 1024-byte partial reads. 8 fixtures match ffprobe 9.1."
   },
   {
    "c_file": "libavformat/packet_list.c",
