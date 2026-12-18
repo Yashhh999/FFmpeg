@@ -2894,10 +2894,10 @@
    "c_file": "libavcodec/bsf/dovi_rpu.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/dovi_rpu.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-134: dovi_rpu BSF + shared RPU parse/generate (rustmpeg-bsf/src/dovi_rpu.rs): full RPU syntax both directions (all v1/v2 ext levels, poly/MMR, FLOAT coefs, NLQ on/off, mapping+DM reuse under LIMITED compression), DOVI_CONF handling, H.264/HEVC/AV1 T.35 OBU paths, strip/compression options (9.1 has only these two). Oracle: 19 cases byte-identical vs ffmpeg 9.1 (HEVC 10-bit x265 with injected RPUs, AV1 T.35) incl. generated DOVI_CONF and error codes; 20 lib tests. Traps: the real parse/generate is in dovi_rpudec/dovi_rpuenc.c, not dovi_rpu.c; error paths differ in whether they unref cfg; unsigned wrap needs wrapping_*; the 9.1 writer uses the 2*i-1 xor SE form. Limits: AV1 only re-serialises the T.35 OBU; NEW_EXTRADATA path not oracle-covered. dovi_isom.c and dovi_meta.c remain PENDING."
   },
   {
    "c_file": "libavcodec/bsf/dovi_split.c",
@@ -4451,28 +4451,28 @@
    "c_file": "libavcodec/dovi_rpu.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/dovi_rpu.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-134: dovi_rpu BSF + shared RPU parse/generate (rustmpeg-bsf/src/dovi_rpu.rs): full RPU syntax both directions (all v1/v2 ext levels, poly/MMR, FLOAT coefs, NLQ on/off, mapping+DM reuse under LIMITED compression), DOVI_CONF handling, H.264/HEVC/AV1 T.35 OBU paths, strip/compression options (9.1 has only these two). Oracle: 19 cases byte-identical vs ffmpeg 9.1 (HEVC 10-bit x265 with injected RPUs, AV1 T.35) incl. generated DOVI_CONF and error codes; 20 lib tests. Traps: the real parse/generate is in dovi_rpudec/dovi_rpuenc.c, not dovi_rpu.c; error paths differ in whether they unref cfg; unsigned wrap needs wrapping_*; the 9.1 writer uses the 2*i-1 xor SE form. Limits: AV1 only re-serialises the T.35 OBU; NEW_EXTRADATA path not oracle-covered. dovi_isom.c and dovi_meta.c remain PENDING."
   },
   {
    "c_file": "libavcodec/dovi_rpudec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/dovi_rpu.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-134: dovi_rpu BSF + shared RPU parse/generate (rustmpeg-bsf/src/dovi_rpu.rs): full RPU syntax both directions (all v1/v2 ext levels, poly/MMR, FLOAT coefs, NLQ on/off, mapping+DM reuse under LIMITED compression), DOVI_CONF handling, H.264/HEVC/AV1 T.35 OBU paths, strip/compression options (9.1 has only these two). Oracle: 19 cases byte-identical vs ffmpeg 9.1 (HEVC 10-bit x265 with injected RPUs, AV1 T.35) incl. generated DOVI_CONF and error codes; 20 lib tests. Traps: the real parse/generate is in dovi_rpudec/dovi_rpuenc.c, not dovi_rpu.c; error paths differ in whether they unref cfg; unsigned wrap needs wrapping_*; the 9.1 writer uses the 2*i-1 xor SE form. Limits: AV1 only re-serialises the T.35 OBU; NEW_EXTRADATA path not oracle-covered. dovi_isom.c and dovi_meta.c remain PENDING."
   },
   {
    "c_file": "libavcodec/dovi_rpuenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/dovi_rpu.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-134: dovi_rpu BSF + shared RPU parse/generate (rustmpeg-bsf/src/dovi_rpu.rs): full RPU syntax both directions (all v1/v2 ext levels, poly/MMR, FLOAT coefs, NLQ on/off, mapping+DM reuse under LIMITED compression), DOVI_CONF handling, H.264/HEVC/AV1 T.35 OBU paths, strip/compression options (9.1 has only these two). Oracle: 19 cases byte-identical vs ffmpeg 9.1 (HEVC 10-bit x265 with injected RPUs, AV1 T.35) incl. generated DOVI_CONF and error codes; 20 lib tests. Traps: the real parse/generate is in dovi_rpudec/dovi_rpuenc.c, not dovi_rpu.c; error paths differ in whether they unref cfg; unsigned wrap needs wrapping_*; the 9.1 writer uses the 2*i-1 xor SE form. Limits: AV1 only re-serialises the T.35 OBU; NEW_EXTRADATA path not oracle-covered. dovi_isom.c and dovi_meta.c remain PENDING."
   },
   {
    "c_file": "libavcodec/dpcm.c",

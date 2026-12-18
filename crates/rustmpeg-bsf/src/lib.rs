@@ -8,7 +8,7 @@
 //! `side_data`, `remove_extra`, `text2movsub`/`mov2textsub`, `imxdump`,
 //! `av1_frame_merge`, `av1_frame_split`, `av1_metadata`, `eac3_core`,
 //! `truehd_core`, `mpeg2_metadata`, `opus_metadata`, `dv_error_marker`,
-//! `dovi_split`, `h266_metadata` (`vvc_metadata`), `lcevc_metadata` and
+//! `dovi_rpu`, `dovi_split`, `h266_metadata` (`vvc_metadata`), `lcevc_metadata` and
 //! `vvc_mp4toannexb`, plus `trace_headers` (H.264, HEVC parameter sets,
 //! MPEG-2 and the log-only CBS trace infrastructure).
 //!
@@ -35,6 +35,7 @@ pub mod av1_frame_split;
 pub mod av1_metadata;
 pub mod chomp;
 pub mod dca_core;
+pub mod dovi_rpu;
 pub mod dovi_split;
 pub mod dump_extradata;
 pub mod dv_error_marker;
@@ -90,6 +91,7 @@ pub use av1_frame_split::Av1FrameSplitBsf;
 pub use av1_metadata::Av1MetadataBsf;
 pub use chomp::ChompBsf;
 pub use dca_core::DcaCoreBsf;
+pub use dovi_rpu::DoviRpuBsf;
 pub use dovi_split::DoviSplitBsf;
 pub use dump_extradata::{DumpExtradataBsf, DUMP_FREQ_ALL, DUMP_FREQ_KEYFRAME};
 pub use dv_error_marker::DvErrorMarkerBsf;

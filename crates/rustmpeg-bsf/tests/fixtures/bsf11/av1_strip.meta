@@ -1,0 +1,7 @@
+opts=strip=1
+expect=0
+extradata=0a0d0000000227fe6d7ca848804820
+pkt=436:K__
+pkt=234:___
+pkt=214:___
+pkt=215:___

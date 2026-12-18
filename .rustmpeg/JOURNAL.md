@@ -3290,3 +3290,8 @@
 ## wave-133 - MP4 crate: mov_chan.c, isom.c, mov_esds.c (2026-12-19)
 - [DONE] 3 modules -> rustmpeg-formats-mp4. 5 oracle tests: 4 real MOV channel layouts read/rebuilt byte-identically, language roundtrip, 3 CAF chan payloads byte-identical, esds for AAC/MP3/MPEG-4.
 - Traps: the flat union layout map needs its terminating zero entry; layout-list pointer identity requires static lists; mdhd duplicate names return the first match.
+
+## wave-134 - dovi_rpu BSF + RPU parse/generate (2026-12-19)
+- [DONE] bsf/dovi_rpu.c, dovi_rpu.c, dovi_rpudec.c, dovi_rpuenc.c -> rustmpeg-bsf/src/dovi_rpu.rs. 19 oracle cases byte-identical (HEVC + AV1 T.35, all ext levels, reuse modes, strip), 20 lib tests.
+- Traps: the real parse/generate lives in dovi_rpudec/dovi_rpuenc.c; error paths differ in whether they unref cfg; unsigned wrap; the writer's SE form is 2*i-1 xor.
+- Still PENDING: dovi_isom.c, dovi_meta.c.
