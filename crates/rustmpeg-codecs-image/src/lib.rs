@@ -67,6 +67,10 @@ pub mod lzwenc;
 
 pub mod faxcompr;
 pub mod jfdctint;
+pub mod scpr;
+pub mod scpr3;
+pub mod rw2;
+pub mod dxvenc;
 pub mod magicyuvenc;
 pub mod proresenc_anatoliy;
 
@@ -137,6 +141,9 @@ pub use imm5::Imm5Decoder;
 pub use midivid::MidiVidDecoder;
 pub use cri::CriDecoder;
 pub use mss4::Mss4Decoder;
+pub use scpr::ScprDecoder;
+pub use rw2::Rw2Decoder;
+pub use dxvenc::DxvEncoder;
 pub use hapenc::HapEncoder;
 pub use lzwenc::{LzwEncoder, LzwMode};
 

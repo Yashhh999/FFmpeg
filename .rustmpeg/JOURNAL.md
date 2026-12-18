@@ -3232,3 +3232,7 @@
 - [DONE] trace_headers.c -> rustmpeg-bsf. H.264 (full), HEVC (parameter sets/AUD/filler) and MPEG-2 (full) log lines match the C oracle exactly.
 - Traps: trace_read_log re-reads consumed bits (golomb shows the whole code); pad rule is 61-name_len but bits_len+2 when name+bits > 60; SEI uses a sub-reader with absolute positions.
 - Limits: AV1/VVC untraced; HEVC PPS/slices/SEI untraced.
+
+## wave-121 - image codecs batch 14: SCPR/RW2/DXV enc (2026-12-19)
+- [DONE] scpr.c (105/105 frames exact), rw2dec.c (15 crafted files byte-exact), dxvenc.c (packets byte-identical) -> codecs-image. [PARTIAL] scpr3.c ported with no v3 sample available - left PENDING.
+- Traps: SCPR builds output from current_frame before the swap and returns a vertically flipped frame; RW2 magic is IIU\0 and its 2x2 order is TL,BL,TR,BR; DXV probes its hash at hash+1.

@@ -4820,10 +4820,10 @@
    "c_file": "libavcodec/dxvenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/dxvenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-121: DXV encoder (dxvenc.rs): 2/2 packets BYTE-IDENTICAL to ffmpeg 9.1 (-format dxt1) at 128x96 and unaligned 130x98 (padded 144x112). Traps: the Robin Hood hash starts probing at hash+1; PUSH_OP writes 2-bit opcodes into a reserved LE 32-bit word; the texture format tag is BE written LE; unaligned frames are zero padded right/bottom. Limit: only DXT1 (upstream option range); eviction path unit-tested against a map model."
   },
   {
    "c_file": "libavcodec/dynamic_hdr_vivid.c",
@@ -12056,10 +12056,10 @@
    "c_file": "libavcodec/rw2dec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/rw2.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-121: Panasonic RW2 decoder (rw2.rs): 15 crafted RawFormat-8 files (accepted by the oracle) - every byte matches native bayer16le (CFA 1-4, 12/14-bit, stripes, joint/escape Huffman, gamma LUT, clipping). Traps: magic is IIU\\0 (not II*\\0); IFD values move to an offset when count*type_size > 4; stripe offsets are packet-relative; 2x2 coding order TL, BL, TR, BR; line_base updates only at x==0; LE bitstream with MSB-first VLC codes; escape magnitude uses bit-reversed bytes. Side data not represented (crop rect is)."
   },
   {
    "c_file": "libavcodec/s302m.c",
@@ -12173,10 +12173,10 @@
    "c_file": "libavcodec/scpr.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/scpr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-121: ScreenPressor v1/v2 decoder (scpr.rs): samples-archive SCPR.avi (320x240, 105 frames) - every frame FNV-1a-64-exact, frame 0 raw. Traps: build the output from current_frame BEFORE the upstream swap; the returned frame is vertically flipped (negative linesize); type-17/33 fill writes only width pixels per row; checked bytestream reads never advance at EOF; backstep makes prediction linesize-dependent. Limits: the single sample is v2/32bpp - v1 range coder, 16bpp scaling and the v3 path are ported but not oracle-covered."
   },
   {
    "c_file": "libavcodec/scpr3.c",
@@ -12185,7 +12185,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-121: SCPR3 models/decoder (scpr3.rs) PARTIAL: ported literally (needed by scpr.c) but no ScreenPressor v3 sample exists anywhere and random v3 packets are rejected by the oracle, so it has no pixel oracle - only never-panic and model unit tests. Also found a real model-transition bug: memcpy of a whole new struct means cntsum updates must not be restored after update_model5_to_6. Stays PENDING until a v3 sample is oracle-tested."
   },
   {
    "c_file": "libavcodec/screenpresso.c",
