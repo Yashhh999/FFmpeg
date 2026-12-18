@@ -23,6 +23,9 @@
 //!   lists L0/L1, B_SKIP, weighted bi-prediction (explicit and implicit).
 //! - SPS/PPS: scaling lists, VUI, POC types 0/1/2, MMCO and sliding-window
 //!   reference marking, DPB output reordering.
+//! - Multiple slices per picture (row-based and mid-row `slice-max-size`
+//!   boundaries): per-slice CABAC/QP restart, cross-slice neighbour masking
+//!   and deblocking.
 //! - High profile 8x8 transform for intra (I8x8) and inter macroblocks
 //!   (CAVLC and CABAC residual decoding).
 //! - Bit depths 8..14 through a 16-bit internal sample pipeline (the C
@@ -7466,9 +7469,9 @@ impl H264Decoder {
                 self.sl.mv_cache[list][base + 2 + 8 * 0] = [0, 0];
                 self.sl.mv_cache[list][base + 2 + 8 * 2] = [0, 0];
             }
-            self.sl.neighbor_transform_size =
-                i32::from(is_8x8dct(self.sl.top_type)) + i32::from(is_8x8dct(self.sl.left_type[LTOP]));
         }
+        self.sl.neighbor_transform_size =
+            i32::from(is_8x8dct(self.sl.top_type)) + i32::from(is_8x8dct(self.sl.left_type[LTOP]));
     }
 
     /// `pred_intra_mode`.
@@ -8581,7 +8584,7 @@ fn pred8x8l(dst: &mut [Sample], off: usize, stride: usize, mode: usize, has_topl
         _ => {
             for y in 0..8 {
                 for x in 0..8 {
-                    put(x, y, 128);
+                    put(x, y, 1 << (bd - 1));
                 }
             }
         }

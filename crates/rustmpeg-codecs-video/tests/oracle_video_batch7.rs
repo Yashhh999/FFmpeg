@@ -323,13 +323,10 @@ fn fmvc_truncated_never_panics() {
 
 // ------------------------------------------------------------------ IMM6
 
-/// The IMM6 wrapper itself is a thin H.264 demuxer; the crate's H.264
-/// decoder does not reproduce this FATE sample (High 10, weighted
-/// prediction + 8x8 transform, CABAC), so the pixel comparison is kept as
-/// an ignored oracle test until the H.264 decoder covers it. The wrapper
-/// framing/validation is exercised by `imm6_header_validation`.
+/// The IMM6 wrapper itself is a thin H.264 demuxer; this FATE sample is a
+/// High 10 stream (weighted prediction + 8x8 transform, CABAC) so it also
+/// pins the H.264 decoder's 10-bit pixel pipeline end to end.
 #[test]
-#[ignore = "crate H264Decoder does not yet reproduce this High 10 stream (weighted pred + 8x8 transform)"]
 fn imm6_fate_sample_all_frames_exact() {
     use rustmpeg_codec_core::codec_id::AV_CODEC_ID_IMM6;
     use rustmpeg_codecs_video::Imm6Decoder;

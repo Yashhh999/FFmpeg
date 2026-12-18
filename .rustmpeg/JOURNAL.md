@@ -3092,3 +3092,8 @@
 ## wave-97 - filter batch 39: hsvkey/hsvhold/vaguedenoiser/deshake/ciescope (2026-12-18)
 - [DONE] vf_hsvkey.c, vf_vaguedenoiser.c, vf_deshake.c (+transform.c), vf_ciescope.c -> filters39.rs. 26 oracle tests byte-exact.
 - Traps: hsvkey hue is recomputed in double then narrowed and blend compares > FLT_MIN; deshake's transform is stateful with integer division for center_x but width/2.0 for the pivot; ciescope's tongue outline leaves alpha 0 so the background overwrites it.
+
+## wave-97 - H.264 High10 stream fix + multi-slice (2026-12-18)
+- [DONE] imm6.c now fully covered; H.264 multi-slice streams pixel-exact (8-bit CABAC/CAVLC, High10, slice-max-size, 4 slices).
+- Root causes: neighbor_transform_size was only computed in the inter branch of fill_decode_caches (C computes it for every MB, desyncing CABAC context 399+n); pred8x8l DC_128 wrote 128 instead of 1<<(bd-1).
+- Remaining H.264 limits: mono/4:2:2/4:4:4, PAFF/MBAFF, FMO/ASO, data partitioning, SEI side data.

@@ -6011,7 +6011,7 @@
    "rust_module": "rustmpeg-codecs-video/src/h264.rs",
    "status": "DONE",
    "oracle": "PASS",
-   "notes": "wave-74: H.264 decoder (h264.rs + h264_cabac.rs) supports 8-bit 4:2:0 (full CAVLC/CABAC, I/P/B, High profile 8x8, spatial/temporal direct, weighted pred, deblocking, multi-ref, AVCC) and 10-bit 4:2:0 (High 10) via a 16-bit sample pipeline, all PIXEL-EXACT: 22 oracle tests incl. temporal direct, multi-ref B 320x192, High10 B. Fixed: fill_colmap indexes ref_count/ref_poc by list (not field parity); B_8x8 stores ref_cache for every non-direct sub-block (-1 when unused); hv_lowpass starts at src-2*rows; bi-pred averaging covers exactly the partition; slice context presets ref_cache PART_NOT_AVAILABLE; weighted luma width by partition. Limits: PAFF/MBAFF, FMO/ASO, data partitioning, separate colour planes, 4:2:2/4:4:4/monochrome, error resilience and SEI side data not implemented (PATCHWELCOME)."
+   "notes": "wave-74: H.264 decoder (h264.rs + h264_cabac.rs) supports 8-bit 4:2:0 (full CAVLC/CABAC, I/P/B, High profile 8x8, spatial/temporal direct, weighted pred, deblocking, multi-ref, AVCC) and 10-bit 4:2:0 (High 10) via a 16-bit sample pipeline, all PIXEL-EXACT: 22 oracle tests incl. temporal direct, multi-ref B 320x192, High10 B. Fixed: fill_colmap indexes ref_count/ref_poc by list (not field parity); B_8x8 stores ref_cache for every non-direct sub-block (-1 when unused); hv_lowpass starts at src-2*rows; bi-pred averaging covers exactly the partition; slice context presets ref_cache PART_NOT_AVAILABLE; weighted luma width by partition. Limits: PAFF/MBAFF, FMO/ASO, data partitioning, separate colour planes, 4:2:2/4:4:4/monochrome, error resilience and SEI side data not implemented (PATCHWELCOME). wave-97 follow-up: imm6 High10 stream and multi-slice streams (8-bit CABAC 2-slice B/weighted/8x8DCT, CAVLC 4-slice, High10 2-slice weighted B, slice-max-size mid-row boundaries, High10 4-slice) are now PIXEL-EXACT. Root causes: neighbor_transform_size was only set in the inter branch of fill_decode_caches (C sets it for every MB) and pred8x8l DC_128 wrote a literal 128 instead of 1<<(bd-1)."
   },
   {
    "c_file": "libavcodec/h264dsp.c",
@@ -6593,10 +6593,10 @@
    "c_file": "libavcodec/imm6.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
+   "rust_module": "rustmpeg-codecs-video/src/imm6.rs",
    "status": "DONE",
    "oracle": "PASS",
-   "notes": "wave-96: IMM6 wrapper (imm6.rs) ported: 24-byte header, mode/size validation, flush forwarding; header-validation and truncation tests pass. The FATE sample is H.264 High 10 and the crate's H.264 decoder does not yet reproduce it, so the pixel oracle test is #[ignore]d. Stays PENDING until the H.264 decoder covers that stream."
+   "notes": "wave-97: IMM6 wrapper (imm6.rs): 24-byte header, payload size from the header (not the packet length), mode/size validation, flush forwarding. The FATE sample's H.264 High 10 payload is now decoded exactly by H264Decoder, so imm6_fate_sample_all_frames_exact passes (un-ignored)."
   },
   {
    "c_file": "libavcodec/imx.c",

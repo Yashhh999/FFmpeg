@@ -1,0 +1,4 @@
+width 160
+height 96
+pix_fmt yuv420p10le
+frames 8
