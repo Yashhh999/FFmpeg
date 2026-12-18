@@ -104,6 +104,10 @@ pub mod truespeech;
 pub mod bmvaudio;
 pub mod dss_sp;
 pub mod ws_snd1;
+pub mod osq;
+pub mod ralf;
+pub mod ralf_tables;
+pub mod misc4;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 

@@ -8924,10 +8924,10 @@
    "c_file": "libavcodec/misc4.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/misc4.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-81: Micronas SC-4 decoder (misc4.rs): samples archive MI-SC4_example.wav - all 984 complete frames sample-exact. Limit: the truncated final packet C leaves uninitialized tail memory - the port zero-fills and only the written prefix is compared. bytestream2 checked reads, 29-nibble frames, FFSIGN(0) = -1."
   },
   {
    "c_file": "libavcodec/misc4_parser.c",
@@ -10157,10 +10157,10 @@
    "c_file": "libavcodec/osq.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/osq.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-81: OSQ decoder (osq.rs): FATE luckynight-partial.osq - all 1637 frames sample-exact (S16P), LE bitstream reader. Trap: the history window registers are at fixed decode_buffer offsets (dst[-1] = buffer[OFFSET-1]), not relative to n. Safety: allocation sizes capped so garbage headers fail INVALIDDATA instead of OOM."
   },
   {
    "c_file": "libavcodec/packet.c",
@@ -11336,10 +11336,10 @@
    "c_file": "libavcodec/ralf.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ralf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-81: RALF decoder (ralf.rs + ralf_tables.rs): FATE luckynight-partial.rmvb - all frames sample-exact incl. the truncated final packet. Traps: 8192-byte packets are completed by the next packet (src_size includes its header bytes); the table parser bit count preserves checked clamping."
   },
   {
    "c_file": "libavcodec/rangecoder.c",

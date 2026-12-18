@@ -2923,3 +2923,7 @@
 ## wave-80 - image codecs batch 4: PSD/QuickDraw/TXD/VQC (2026-12-18)
 - [DONE] psd.c, qdrw.c, txd.c, vqcdec.c -> codecs-image. 9 tests; 36 samples/frames pixel-exact vs ffmpeg 9.1.
 - Traps: PSD is channel-major and its bitmap pixel_size is 0; QuickDraw RGB555 is a native u16 write and decode_rle wraps; TXD takes demuxed texture packets; VQC needs AVI dimensions.
+
+## wave-81 - audio codecs batch 2: OSQ/RALF/SC-4 (2026-12-18)
+- [DONE] osq.c, ralf.c, misc4.c -> codecs-audio. 6 oracle tests, all sample-exact (max error 0) on FATE/archive samples.
+- Traps: OSQ history registers are fixed buffer offsets and it is a LE bitstream; RALF pairs 8192-byte packets with the next packet; misc4's truncated tail is uninitialized in C (zero-filled here, prefix compared).
