@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[rl2 @ 000001cfb1ce2640] Invalid number of channels: 0
+rl2_bad_channels.bin: Invalid data found when processing input

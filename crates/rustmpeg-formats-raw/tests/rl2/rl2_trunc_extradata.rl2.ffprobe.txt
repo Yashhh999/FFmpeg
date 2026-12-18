@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[rl2 @ 00000197567f2880] Failed to read extradata of size 774
+rl2_trunc_extradata.bin: Invalid data found when processing input

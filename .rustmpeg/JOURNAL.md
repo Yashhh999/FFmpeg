@@ -3258,3 +3258,7 @@
 ## wave-125 - filter batch 47: feedback/codecview/mestimate/minterpolate/format (2026-12-19)
 - [DONE] vf_feedback.c, vf_codecview.c, vf_mestimate.c, vf_minterpolate.c, vf_format.c -> filters47.rs. 23 oracle tests byte-exact (all 9 ME methods, minterpolate modes, format negotiation).
 - Traps: feedback pastes chroma with (y+dy)>>vsub; codecview double-writes rectangle corners; mestimate delays one frame and clusters MVs to a fixed point.
+
+## wave-125b - misc formats 27: ADP/DFPWM/RL2 (2026-12-19)
+- [DONE] adp.c, dfpwmdec.c, rl2.c -> formats-raw. 14 fixtures vs ffprobe 9.1 (7 tests).
+- Traps: ADP probe is a strict 32-byte repetition heuristic with no magic and its short tail stays CORRUPT; DFPWM has no probe; RL2 timestamps come from index entries with ff_add_index_entry overwrite semantics.
