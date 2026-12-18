@@ -123,6 +123,10 @@ pub mod qdmc;
 pub mod pcm_blurayenc;
 pub mod pcm_dvdenc;
 pub mod dfpwmenc;
+pub mod mpc;
+pub mod mpc7;
+pub mod mpc8;
+pub mod ffwavesynth;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 pub use pcm_bluray::{PcmBlurayDecoder, PcmPamfDecoder};

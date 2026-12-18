@@ -3071,3 +3071,7 @@
 ## wave-95 - video codecs batch 6: DSICIN/CLLC/EATQI/TrueMotion1 (2026-12-18)
 - [DONE] dsicinvideo.c, cllc.c, eatqi.c, truemotion1.c -> codecs-video. 10 oracle tests; all embedded prefixes pixel-exact.
 - Traps: DSICIN RLE pointer overrun tracked with isize; CLLC payload is 16-bit byte-swapped and its ARGB predictor skips alpha-0; EATQI uses the EA IDCT with 32-bit word byte-swap; TrueMotion1 carries its canvas across packets (copy-on-write) and regenerates predictors only on table changes.
+
+## wave-95 - audio codecs batch 8: MPC7/MPC8/WaveSynth (2026-12-18)
+- [DONE] mpc.c, mpc7.c, mpc8.c, ffwavesynth.c -> codecs-audio. 9 oracle tests; 456/456 frames sample-exact for both Musepack versions and both WaveSynth fixtures.
+- Traps: MPA apply_window is offset-relative; MPC7 subtracts the 4-byte header from its bit budget; MPC8 is fragment-based (zero-byte consumption is normal); FATE .pcm refs for Musepack are stale.

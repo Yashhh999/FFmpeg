@@ -5207,10 +5207,10 @@
    "c_file": "libavcodec/ffwavesynth.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ffwavesynth.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-95: WaveSynth decoder (ffwavesynth.rs): 2 fixtures (96 kHz tone; 44.1 kHz tone/noise/fade mix) sample-exact. The sine table from f64::sin matched the oracle bit-for-bit on this host. Absurd durations return ENOMEM via try_reserve."
   },
   {
    "c_file": "libavcodec/fic.c",
@@ -9149,28 +9149,28 @@
    "c_file": "libavcodec/mpc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mpc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-95: shared Musepack synthesis core (mpc.rs): MpcContext, ff_mpc_dequantize_and_synth, fixed MPA synthesis + DCT32. Trap: apply_window is offset-relative (synth_buf_ptr + offset), so wrap copies and p[16+j+k*64] reads are relative to the rotating offset. Exercised by MPC7/MPC8 (456/456 frames each, max error 0)."
   },
   {
    "c_file": "libavcodec/mpc7.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mpc7.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-95: Musepack SV7 decoder (mpc7.rs). Oracle: FATE inside-mp7.mpc, all 456 frames sample-exact (max error 0) vs ffmpeg 9.1 -cpuflags 0. Traps: the bit budget subtracts the 4-byte packet header; only bands up to maxbands are memset (stale res across frames preserved). Stereo only."
   },
   {
    "c_file": "libavcodec/mpc8.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mpc8.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-95: Musepack SV8 decoder (mpc8.rs). Oracle: FATE inside-mp8.mpc, all 456 frames sample-exact. Traps: packet-fragment based (zero-byte consumption is normal - do not break); scf_idx[2] persists across frames; multichannel PATCHWELCOME like upstream."
   },
   {
    "c_file": "libavcodec/mpeg12.c",
