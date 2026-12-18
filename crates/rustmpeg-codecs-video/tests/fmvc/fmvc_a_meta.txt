@@ -1,0 +1,11 @@
+{
+  "sample": "6-methyl-5-hepten-2-one-CC-db_small.avi",
+  "codec": "fmvc",
+  "width": 664,
+  "height": 382,
+  "pix_fmt": "bgr24",
+  "frames": 6,
+  "frame_size": 760944,
+  "packets": 6,
+  "prefix_frames": 1
+}

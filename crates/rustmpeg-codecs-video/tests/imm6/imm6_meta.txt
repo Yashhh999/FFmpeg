@@ -1,0 +1,11 @@
+{
+  "sample": "imm6.avi",
+  "codec": "imm6",
+  "width": 1280,
+  "height": 720,
+  "pix_fmt": "yuv420p10le",
+  "frames": 10,
+  "frame_size": 2764800,
+  "packets": 10,
+  "prefix_frames": 1
+}

@@ -1,0 +1,11 @@
+{
+  "sample": "hq25i.avi",
+  "codec": "hq_hqa",
+  "width": 1920,
+  "height": 1080,
+  "pix_fmt": "yuv422p",
+  "frames": 1,
+  "frame_size": 4147200,
+  "packets": 1,
+  "prefix_frames": 1
+}

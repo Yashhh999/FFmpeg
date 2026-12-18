@@ -1,0 +1,11 @@
+{
+  "sample": "fmvcVirtualDub_small.avi",
+  "codec": "fmvc",
+  "width": 768,
+  "height": 576,
+  "pix_fmt": "bgr24",
+  "frames": 8,
+  "frame_size": 1327104,
+  "packets": 8,
+  "prefix_frames": 1
+}

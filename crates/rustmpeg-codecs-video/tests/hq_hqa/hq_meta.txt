@@ -1,0 +1,11 @@
+{
+  "sample": "hq.avi",
+  "codec": "hq_hqa",
+  "width": 720,
+  "height": 576,
+  "pix_fmt": "yuv422p",
+  "frames": 8,
+  "frame_size": 829440,
+  "packets": 8,
+  "prefix_frames": 1
+}

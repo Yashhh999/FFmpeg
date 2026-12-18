@@ -2,6 +2,11 @@
 
 #![forbid(unsafe_code)]
 
+pub mod eamad;
+pub mod fmvc;
+pub mod hq_hqa;
+pub mod hq_hqa_tables;
+pub mod imm6;
 pub mod aliaspix;
 pub mod ansi;
 pub mod arbc;
@@ -172,6 +177,10 @@ pub mod truemotion2rt;
 pub mod eatgv;
 pub mod eatgq;
 
+pub use eamad::EamadDecoder;
+pub use fmvc::FmvcDecoder;
+pub use hq_hqa::HqHqaDecoder;
+pub use imm6::Imm6Decoder;
 pub use aliaspix::AliasPixDecoder;
 pub use ansi::AnsiDecoder;
 pub use arbc::ArbcDecoder;

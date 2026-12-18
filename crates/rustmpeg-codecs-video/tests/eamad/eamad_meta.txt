@@ -1,0 +1,11 @@
+{
+  "sample": "NFS6LogoE.mad",
+  "codec": "mad",
+  "width": 720,
+  "height": 496,
+  "pix_fmt": "yuv420p",
+  "frames": 96,
+  "frame_size": 535680,
+  "packets": 96,
+  "prefix_frames": 1
+}
