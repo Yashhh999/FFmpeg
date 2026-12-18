@@ -120,6 +120,9 @@ pub mod vima;
 pub mod fastaudio;
 pub mod rka;
 pub mod qdmc;
+pub mod pcm_blurayenc;
+pub mod pcm_dvdenc;
+pub mod dfpwmenc;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 pub use pcm_bluray::{PcmBlurayDecoder, PcmPamfDecoder};
@@ -193,3 +196,7 @@ pub use mp3::Mp3Decoder;
 pub use tta::TtaDecoder;
 pub use wavpack::WavpackDecoder;
 pub use flac_enc::FlacEncoder;
+
+pub use pcm_blurayenc::PcmBlurayEncoder;
+pub use pcm_dvdenc::PcmDvdEncoder;
+pub use dfpwmenc::DfpwmEncoder;
