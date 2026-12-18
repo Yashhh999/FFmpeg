@@ -3254,3 +3254,7 @@
 - [DONE] vp5.c, vp56.c, vp56data.c, vpx_rac.c, vp5dsp.c, vp6.c, vp6dsp.c, mjpegbdec.c -> codecs-video. 13 oracle tests; EVERY frame pixel-exact (VP5 247, VP6 302, VP6F 174, EA VP6 181, MJPEG-B 10).
 - Traps: VP5/VP6 are flipped bottom-up (flip = -1); RSHIFT rounds; interlaced luma uses the pre-doubling stride; VP6 VLC symbols are val+16; MJPEG-B scan data is unescaped and uses per-component block placement.
 - Limit: VP6A alpha decode not delivered.
+
+## wave-125 - filter batch 47: feedback/codecview/mestimate/minterpolate/format (2026-12-19)
+- [DONE] vf_feedback.c, vf_codecview.c, vf_mestimate.c, vf_minterpolate.c, vf_format.c -> filters47.rs. 23 oracle tests byte-exact (all 9 ME methods, minterpolate modes, format negotiation).
+- Traps: feedback pastes chroma with (y+dy)>>vsub; codecview double-writes rectangle corners; mestimate delays one frame and clusters MVs to a fixed point.

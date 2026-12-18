@@ -18572,10 +18572,10 @@
    "c_file": "libavfilter/vf_codecview.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters47.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-125: codecview (filters47.rs + qp_table.c): mv flags pf/bf/bb, qp, mv_type fp/bp, frame_type if/pf/bf, block; yuv420p only. draw_line wraps in u8; draw_block_rectangle writes the top row then the side columns (corners twice); the mv condition keeps C precedence. The qp/block paths are unit-tested on synthetic side data (the filter layer produces none); the mv path is oracle-tested via mestimate."
   },
   {
    "c_file": "libavfilter/vf_colorbalance.c",
@@ -19103,10 +19103,10 @@
    "c_file": "libavfilter/vf_feedback.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters47.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-125: feedback (filters47.rs): x/y/w/h; 2-in/2-out FIFO delay + region paste exposed as push_main()/combine(); chroma destination row is (y+dy)>>vsub, crop keeps the input linesize, x/y clamped only after w/h defaults. Oracle byte-exact on 5 option sets x 4 formats."
   },
   {
    "c_file": "libavfilter/vf_fftdnoiz.c",
@@ -19202,10 +19202,10 @@
    "c_file": "libavfilter/vf_format.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters47.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-125: format/noformat (filters47.rs): pix_fmts, color_spaces, color_ranges, alpha_modes, chroma_locations; noformat inverts against ff_all_* and forbids UNSPECIFIED chroma. Link carries only the pixel format, so the colour lists are parsed but not propagated. Negotiation oracle-tested (gray/yuv444p/rgb24)."
   },
   {
    "c_file": "libavfilter/vf_fps.c",
@@ -19769,10 +19769,10 @@
    "c_file": "libavfilter/vf_mestimate.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters47.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-125: mestimate (filters47.rs + motion_estimation.c): method 1..9 (esa/tss/tdls/ntss/fss/ds/hexbs/epzs/umh), mb_size, search_param. Traps: one-frame output delay + EOF flush, content-copy rotation of mv_table, median predictor before adding the collocated vector, UMH updates mv_table[0]. All 9 methods oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_mestimate_d3d12.c",
@@ -19796,10 +19796,10 @@
    "c_file": "libavfilter/vf_minterpolate.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters47.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-125: minterpolate (filters47.rs + motion_estimation + scene_sad): fps, mi_mode dup/blend/mci, mc_mode obmc/aobmc, me_mode bidir/bilat, me, mb_size, search_param, vsbmc, scd, scd_threshold. Traps: first frame duplicated into the ring, alpha from rescaling PTS into ALPHA_MAX with C truncation, ADD_PIXELS clipping, var_size_bme mutation/restore, cluster_mvs fixed point, double-based scene-change comparison. 8-bit paths. Oracle byte-exact (dup/blend/mci, bidir, aobmc, vsbmc, umh/ds, scd, yuva420p)."
   },
   {
    "c_file": "libavfilter/vf_misc_vaapi.c",
