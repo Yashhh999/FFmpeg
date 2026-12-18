@@ -18671,10 +18671,10 @@
    "c_file": "libavfilter/vf_colormap.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters42.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-102: colormap (filters42.rs): patch_size, nb_patches, type, kernel; patches sampled from (patch/2, patch/2) strided by patch size, in-place Gauss elimination in double, kernels only when nb_maps > 4, per-component continue on singular systems; GBRPF32 only; alpha untouched on non-writable input (like C). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_colormatrix.c",
@@ -19076,10 +19076,10 @@
    "c_file": "libavfilter/vf_exposure.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters42.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-102: exposure (filters42.rs): exposure -3..3, black -1..1; GBRPF32/GBRAPF32 only upstream (no 8-bit path); one exp2f scale per frame, diff floored at 1/1024, alpha only on the copy path. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_extractplanes.c",
@@ -19850,10 +19850,10 @@
    "c_file": "libavfilter/vf_multiply.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters42.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-102: multiply (filters42.rs): scale, offset, planes; GBRPF32 only; the planes-copy branch copies from the FACTOR input, linesize[p] bytes per row. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_negate.c",
@@ -20174,10 +20174,10 @@
    "c_file": "libavfilter/vf_psnr.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters42.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-102: psnr (filters42.rs + psnr.c): stats_file, stats_version, output_max (init error with v1); metadata narrows to float while the summary keeps doubles; average_max is lrint of weighted maxima; the printed min/max are swapped. Oracle: every lavfi.psnr.* entry, uninit summary and stats text exact."
   },
   {
    "c_file": "libavfilter/vf_pullup.c",
@@ -20237,10 +20237,10 @@
    "c_file": "libavfilter/vf_remap.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters42.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-102: remap (filters42.rs): format color/gray, fill color (alpha truncates); map rows addressed in samples; fill uses BT.709 fixed point for non-RGB but rgba_map for packed RGB. Oracle byte-exact incl. 16-bit maps."
   },
   {
    "c_file": "libavfilter/vf_remap_opencl.c",

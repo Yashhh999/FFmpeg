@@ -1,0 +1,4 @@
+n:1 mse_avg:3682.66 mse_y:3655.82 mse_u:4164.82 mse_v:3307.83 psnr_avg:12.47 psnr_y:12.50 psnr_u:11.93 psnr_v:12.94 
+n:2 mse_avg:3682.66 mse_y:3655.82 mse_u:4164.82 mse_v:3307.83 psnr_avg:12.47 psnr_y:12.50 psnr_u:11.93 psnr_v:12.94 
+n:3 mse_avg:3913.92 mse_y:3673.78 mse_u:4314.92 mse_v:4473.49 psnr_avg:12.20 psnr_y:12.48 psnr_u:11.78 psnr_v:11.62 
+n:4 mse_avg:3936.73 mse_y:3677.70 mse_u:4357.04 mse_v:4552.52 psnr_avg:12.18 psnr_y:12.48 psnr_u:11.74 psnr_v:11.55 

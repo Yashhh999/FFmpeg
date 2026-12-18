@@ -1,0 +1,5 @@
+psnr_log_version:2 fields:n,mse_avg,mse_r,mse_g,mse_b,psnr_avg,psnr_r,psnr_g,psnr_b,max_avg,max_r,max_g,max_b
+n:1 mse_avg:7505.50 mse_r:9833.40 mse_g:4060.26 mse_b:8622.84 psnr_avg:9.38 psnr_r:8.20 psnr_g:12.05 psnr_b:8.77 max_avg:255 max_r:255 max_g:255 max_b:255 
+n:2 mse_avg:7505.50 mse_r:9833.40 mse_g:4060.26 mse_b:8622.84 psnr_avg:9.38 psnr_r:8.20 psnr_g:12.05 psnr_b:8.77 max_avg:255 max_r:255 max_g:255 max_b:255 
+n:3 mse_avg:6112.88 mse_r:9542.89 mse_g:4686.34 mse_b:4109.41 psnr_avg:10.27 psnr_r:8.33 psnr_g:11.42 psnr_b:11.99 max_avg:255 max_r:255 max_g:255 max_b:255 
+n:4 mse_avg:6098.42 mse_r:9628.82 mse_g:4606.80 mse_b:4059.63 psnr_avg:10.28 psnr_r:8.30 psnr_g:11.50 psnr_b:12.05 max_avg:255 max_r:255 max_g:255 max_b:255 

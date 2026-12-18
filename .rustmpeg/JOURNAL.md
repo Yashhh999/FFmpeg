@@ -3117,3 +3117,7 @@
 ## wave-101 - audio codecs batch 9: PCM DVD-A/HCOM/RoQ DPCM (2026-12-18)
 - [DONE] pcm-dvda.c, hcom.c, roqaudioenc.c -> codecs-audio. 13 tests; PCM DVD-A 16024/16024 exact, HCOM exact both modes, RoQ encoder packets byte-identical.
 - Traps: DVD-A header_size is 3 + private length and group 2 precedes group 1; HCOM dict entries are unsigned; the RoQ chunk preamble IS the encoder packet header.
+
+## wave-102 - filter batch 42: exposure/multiply/remap/psnr/colormap (2026-12-18)
+- [DONE] vf_exposure.c, vf_multiply.c, vf_remap.c, vf_psnr.c, vf_colormap.c -> filters42.rs. 33 oracle tests exact.
+- Traps: multiply planes-copy reads the FACTOR input; psnr metadata narrows to float and its printed min/max are swapped; remap addresses map rows in samples; colormap alpha is untouched on non-writable input.
