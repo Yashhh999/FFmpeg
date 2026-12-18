@@ -60,10 +60,16 @@ pub mod bmp_parser;
 pub mod dpx_parser;
 pub mod gif_parser;
 pub mod hdr_parser;
+pub mod jpeg2000_parser;
+pub mod jpegxs_parser;
+pub mod mjpeg_parser;
 pub mod pnm_parser;
 pub mod qoi_parser;
 pub mod xbm_parser;
 pub mod xwd_parser;
+
+// MJPEG encoder Huffman table generation (package merge).
+pub mod mjpegenc_huffman;
 
 pub use bmp::{decode_bmp, encode_bmp, BmpDecoder, BmpEncoder};
 pub use pixlet::{decode_pixlet, PixletDecoder};
@@ -110,6 +116,10 @@ pub use bmp_parser::BmpParser;
 pub use dpx_parser::DpxParser;
 pub use gif_parser::GifParser;
 pub use hdr_parser::HdrParser;
+pub use jpeg2000_parser::Jpeg2000Parser;
+pub use jpegxs_parser::{JpegXsParser, JxsPixelFormat};
+pub use mjpeg_parser::MjpegParser;
+pub use mjpegenc_huffman::MJpegEncHuffmanContext;
 pub use pnm_parser::{pnm_decode_header, PnmHeaderCtx, PnmParser};
 pub use qoi_parser::QoiParser;
 pub use xbm_parser::XbmParser;
