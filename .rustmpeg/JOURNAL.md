@@ -2975,3 +2975,7 @@
 ## wave-87 - misc formats 10: MGSTS/MUSX/TXD/MTAF (2026-12-18)
 - [DONE] mgsts.c, musx.c, txd.c, mtaf.c -> formats-raw. 41 crafted fixtures vs ffprobe 9.1 (8 tests).
 - Traps: MGSTS reads its codec tag BE against an LE table (case-insensitive fallback is byte-order sensitive); MUSX probe is RB32 vs MKBETAG but the version is LE; TXD relies on switch fallthrough; MTAF block_align = 0x110*channels/2.
+
+## wave-87 - filter batch 31: extractplanes/alphaextract/blackdetect/kerndeint/delogo/tiltandshift (2026-12-18)
+- [DONE] vf_extractplanes.c, vf_blackdetect.c, vf_kerndeint.c, vf_delogo.c, vf_tiltandshift.c -> filters31.rs. 10 oracle tests byte-exact.
+- Traps: delogo border rows come from logo_y1/y2; the CLI passes a shared frame (out-of-place path); blackdetect needs a literal av_ts_make_time_string2; kerndeint aligns width to 16; ya8 planes=a reads past the pixel.

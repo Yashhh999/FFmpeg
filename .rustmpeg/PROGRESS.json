@@ -18392,10 +18392,10 @@
    "c_file": "libavfilter/vf_blackdetect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters31.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: blackdetect (filters31.rs): d/pic_th/pix_th/alpha; timestamp strings via a literal av_ts_make_time_string2 (buf[0] trim quirk); 8-bit counter only. Oracle log lines exact."
   },
   {
    "c_file": "libavfilter/vf_blackdetect_vulkan.c",
@@ -18896,10 +18896,10 @@
    "c_file": "libavfilter/vf_delogo.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters31.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: delogo (filters31.rs): x/y/w/h expressions (default -1 rejected), show; top/bottom border samples come from rows logo_y1/y2 (not the current row). The CLI passes a shared frame so the oracle covers the out-of-place path. 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_derain.c",
@@ -19085,10 +19085,10 @@
    "c_file": "libavfilter/vf_extractplanes.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters31.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: extractplanes + alphaextract (filters31.rs): planes flags y/u/v/r/g/b/a with +/- composition, positional shorthand; 8-bit packed/planar paths. Limit: graph path is single-output, StreamFilter returns all. Trap: ya8 planes=a maps to component 3 of a 2-byte pixel (reads past the pixel, zero-padded). Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_fade.c",
@@ -19562,10 +19562,10 @@
    "c_file": "libavfilter/vf_kerndeint.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters31.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: kerndeint (filters31.rs): thresh/map/order/sharp/twoway; width aligned to 16 before linesizes; prvp4p used twice in the sharp formula. 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_lagfun.c",
@@ -20669,10 +20669,10 @@
    "c_file": "libavfilter/vf_tiltandshift.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters31.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-87: tiltandshift (filters31.rs): tilt 0..1, start/end none/frame/black, hold/pad; streaming FIFO drained at EOF; av_image_copy chroma halving and hold-- per output. 8-bit. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_tinterlace.c",
