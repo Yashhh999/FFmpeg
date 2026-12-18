@@ -1,0 +1,6 @@
+0 lavfi.vmafmotion.score=0.00
+1 lavfi.vmafmotion.score=0.00
+2 lavfi.vmafmotion.score=0.90
+3 lavfi.vmafmotion.score=0.32
+SUMMARY VMAF Motion avg: 0.306
+STATS n:1 motion:0.00\nn:2 motion:0.00\nn:3 motion:0.90\nn:4 motion:0.32\n

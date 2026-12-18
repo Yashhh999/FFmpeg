@@ -1,0 +1,14 @@
+0 lavfi.xpsnr.xpsnr.y=3.708286
+0 lavfi.xpsnr.xpsnr.u=5.900941
+0 lavfi.xpsnr.xpsnr.v=6.855553
+1 lavfi.xpsnr.xpsnr.y=-4.623609
+1 lavfi.xpsnr.xpsnr.u=0.464776
+1 lavfi.xpsnr.xpsnr.v=-0.777154
+2 lavfi.xpsnr.xpsnr.y=-4.632143
+2 lavfi.xpsnr.xpsnr.u=0.356297
+2 lavfi.xpsnr.xpsnr.v=-0.749465
+3 lavfi.xpsnr.xpsnr.y=-4.668475
+3 lavfi.xpsnr.xpsnr.u=0.219014
+3 lavfi.xpsnr.xpsnr.v=-0.637920
+SUMMARY XPSNR  y: -3.1847  u: 1.4379  v: 0.6441  (minimum: -3.1847)
+STATS n:    1  XPSNR y: 3.7083  XPSNR u: 5.9009  XPSNR v: 6.8556\nn:    2  XPSNR y: -4.6236  XPSNR u: 0.4648  XPSNR v: -0.7772\nn:    3  XPSNR y: -4.6321  XPSNR u: 0.3563  XPSNR v: -0.7495\nn:    4  XPSNR y: -4.6685  XPSNR u: 0.2190  XPSNR v: -0.6379\n\nXPSNR average, 4 frames  y: -3.1847  u: 1.4379  v: 0.6441  (minimum: -3.1847)\n

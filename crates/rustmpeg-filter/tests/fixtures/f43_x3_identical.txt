@@ -1,0 +1,13 @@
+0 lavfi.xpsnr.xpsnr.y=inf
+0 lavfi.xpsnr.xpsnr.u=inf
+0 lavfi.xpsnr.xpsnr.v=inf
+1 lavfi.xpsnr.xpsnr.y=inf
+1 lavfi.xpsnr.xpsnr.u=inf
+1 lavfi.xpsnr.xpsnr.v=inf
+2 lavfi.xpsnr.xpsnr.y=inf
+2 lavfi.xpsnr.xpsnr.u=inf
+2 lavfi.xpsnr.xpsnr.v=inf
+3 lavfi.xpsnr.xpsnr.y=inf
+3 lavfi.xpsnr.xpsnr.u=inf
+3 lavfi.xpsnr.xpsnr.v=inf
+SUMMARY XPSNR  y: inf  u: inf  v: inf  (minimum: inf)

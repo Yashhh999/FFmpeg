@@ -19310,10 +19310,10 @@
    "c_file": "libavfilter/vf_fsync.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters43.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-104: fsync (filters43.rs): file option. 256-byte line buffer with buf_reload compaction, buffered frame discarded when the map ends, repeated duplicates per line, line not consumed on a drop, -1 on an over-long line, INVALIDDATA on malformed. Oracle pts sequence exact."
   },
   {
    "c_file": "libavfilter/vf_gainmap.c",
@@ -20552,10 +20552,10 @@
    "c_file": "libavfilter/vf_stack.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters43.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-104: hstack/vstack/xstack (filters43.rs): inputs 2..INT_MAX, shortest, layout, grid, fill (draw-utils subset). Traps: xstack h%d in the vertical half adds width (upstream bug), av_strtok skips empty tokens, 2 inputs imply a 1x2 grid; fill uses MPEG-range BT.601 for YUV and direct RGB; per-plane offsets in bytes via av_image_fill_linesizes. 44 oracle tests for batch 43."
   },
   {
    "c_file": "libavfilter/vf_stack_qsv.c",
@@ -20912,10 +20912,10 @@
    "c_file": "libavfilter/vf_vif.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters43.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-104: vif (filters43.rs): no options. Mirror extension with the exact avpriv_mirror loop, float accumulation in C order, den <= FLT_EPSILON -> 1.0, %f metadata. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_vignette.c",
@@ -20930,10 +20930,10 @@
    "c_file": "libavfilter/vf_vmafmotion.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters43.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-104: vmafmotion (filters43.rs): stats_file. Single-reflection border mirroring, overlapping loops for h<5, score from the second frame, blur-buffer swap, float-narrowed %0.2f metadata; denominator in 64-bit (C int overflows). Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_vpp_amf.c",
@@ -21038,10 +21038,10 @@
    "c_file": "libavfilter/vf_xpsnr.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters43.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-104: xpsnr (filters43.rs + psnr.c sse_line): stats_file. Traps: highds result discarded when w_act <= 12 (upstream missing assignment), min smoothing only up to 640x480, persistent temporal buffers, float-narrowed metadata, %4lld/%3.4f formatting, avg_act block weighting. Oracle stats exact."
   },
   {
    "c_file": "libavfilter/vf_yadif.c",

@@ -1,0 +1,13 @@
+0 lavfi.xpsnr.xpsnr.y=3.708286
+0 lavfi.xpsnr.xpsnr.u=5.722802
+0 lavfi.xpsnr.xpsnr.v=6.699761
+1 lavfi.xpsnr.xpsnr.y=-4.623609
+1 lavfi.xpsnr.xpsnr.u=0.216953
+1 lavfi.xpsnr.xpsnr.v=-0.972118
+2 lavfi.xpsnr.xpsnr.y=-4.632143
+2 lavfi.xpsnr.xpsnr.u=0.121068
+2 lavfi.xpsnr.xpsnr.v=-0.952136
+3 lavfi.xpsnr.xpsnr.y=-4.668475
+3 lavfi.xpsnr.xpsnr.u=-0.004006
+3 lavfi.xpsnr.xpsnr.v=-0.841768
+SUMMARY XPSNR  y: -3.1847  u: 1.2111  v: 0.4491  (minimum: -3.1847)

@@ -3133,3 +3133,7 @@
 ## wave-103 - misc formats 19: APC/NSP/SVS (2026-12-18)
 - [DONE] apc.c, nspdec.c, svs.c -> formats-raw. 17 fixtures vs ffprobe 9.1 (4 tests); no muxers exist upstream for these.
 - Traps: NSP probe reads DS16 at the IFF size slot and its chunk tags are BE with LE sizes while audio starts right after the header; SVS uses AV_ROUND_INF for pitch->rate; APC keeps CORRUPT on a short tail.
+
+## wave-104 - filter batch 43: stack/vif/xpsnr/vmafmotion/fsync (2026-12-18)
+- [DONE] vf_stack.c, vf_vif.c, vf_xpsnr.c, vf_vmafmotion.c, vf_fsync.c -> filters43.rs. 44 oracle tests exact.
+- Traps: xstack h%d in the vertical half adds width (upstream bug); xpsnr discards highds when w_act <= 12; fsync drops the buffered frame when the map ends; vmafmotion's C denominator overflows int.
