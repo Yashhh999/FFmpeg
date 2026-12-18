@@ -52,6 +52,7 @@
 //!   `FL+FR` lists and `ambisonic N`; the full upstream custom-name and
 //!   ambisonic retyping logic is simplified (documented on each function).
 
+use crate::bprint::AVBPrint;
 use crate::error::{AVERROR_BUG, AV_NOPTS_VALUE};
 use crate::imgutils::{av_image_fill_linesizes, av_image_fill_plane_sizes, av_image_get_linesize};
 use crate::opt::AVDictionary;
@@ -238,6 +239,177 @@ pub struct AVChannelLayout {
     pub map: Vec<AVChannelCustom>,
 }
 
+/// `AV_CHANNEL_LAYOUT_RETYPE_FLAG_LOSSLESS`.
+pub const AV_CHANNEL_LAYOUT_RETYPE_FLAG_LOSSLESS: i32 = 1 << 0;
+/// `AV_CHANNEL_LAYOUT_RETYPE_FLAG_CANONICAL`.
+pub const AV_CHANNEL_LAYOUT_RETYPE_FLAG_CANONICAL: i32 = 1 << 1;
+
+/// `CHAN_IS_AMBI(x)`.
+fn chan_is_ambi(x: i32) -> bool {
+    (AV_CHAN_AMBISONIC_BASE..=AV_CHAN_AMBISONIC_END).contains(&x)
+}
+
+/// One `channel_names[]` entry (the C table is sparse, indexed by channel id).
+fn channel_name_entry(channel_id: i32) -> Option<(&'static str, &'static str)> {
+    CHANNEL_NAMES
+        .iter()
+        .find(|(id, _, _)| *id == channel_id)
+        .map(|(_, name, descr)| (*name, *descr))
+}
+
+/// Copy an [`AVBPrint`] result into an optional C-style buffer
+/// (`min(len, size - 1)` bytes plus NUL).
+fn bprint_finish_into(bp: &AVBPrint, buf: Option<&mut [u8]>) {
+    let Some(buf) = buf else { return };
+    if buf.is_empty() {
+        return;
+    }
+    let src = bp.as_bytes();
+    let n = src.len().min(buf.len() - 1);
+    buf[..n].copy_from_slice(&src[..n]);
+    buf[n] = 0;
+}
+
+/// Emulates `sscanf(str, "%d channels (%[^)]", &nb_channels, chlist)`.
+///
+/// Returns `(matches, chlist)`: `chlist` is the untouched input unless the
+/// `%[^)]` conversion succeeded, exactly like the C code relying on the
+/// `chlist = av_strdup(str)` initial value.
+fn sscanf_channel_list(s: &str) -> (i32, String) {
+    let (count, pos) = crate::opt::c_strtol(s, 10);
+    if pos == 0 {
+        return (0, s.to_string());
+    }
+    let bytes = s.as_bytes();
+    let mut p = pos;
+    while p < bytes.len() && matches!(bytes[p], b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r') {
+        p += 1;
+    }
+    if !s[p..].starts_with("channels") {
+        return (1, s.to_string());
+    }
+    p += "channels".len();
+    while p < bytes.len() && matches!(bytes[p], b' ' | b'\t' | b'\n' | 0x0b | 0x0c | b'\r') {
+        p += 1;
+    }
+    if bytes.get(p) != Some(&b'(') {
+        return (1, s.to_string());
+    }
+    p += 1;
+    let start = p;
+    while p < bytes.len() && bytes[p] != b')' {
+        p += 1;
+    }
+    if p == start {
+        return (1, s.to_string());
+    }
+    let _ = count;
+    (2, s[start..p].to_string())
+}
+
+/// `av_channel_name_bprint()`.
+pub fn av_channel_name_bprint(bp: &mut AVBPrint, channel_id: i32) {
+    if chan_is_ambi(channel_id) {
+        bp.av_bprintf(format_args!("AMBI{}", channel_id - AV_CHAN_AMBISONIC_BASE));
+    } else if let Some((name, _)) = channel_name_entry(channel_id) {
+        bp.av_bprint_append_data(name.as_bytes());
+    } else if channel_id == AV_CHAN_NONE {
+        bp.av_bprint_append_data(b"NONE");
+    } else if channel_id == AV_CHAN_UNKNOWN {
+        bp.av_bprint_append_data(b"UNK");
+    } else if channel_id == AV_CHAN_UNUSED {
+        bp.av_bprint_append_data(b"UNSD");
+    } else {
+        bp.av_bprintf(format_args!("USR{channel_id}"));
+    }
+}
+
+/// `av_channel_name()`: writes the short name into `buf` (truncating) and
+/// returns the needed size (`len + 1`), or `AVERROR(ERANGE)`.
+pub fn av_channel_name(buf: Option<&mut [u8]>, channel_id: i32) -> i32 {
+    let size = buf.as_ref().map_or(0, |b| b.len());
+    let mut bp = AVBPrint::default();
+    bp.av_bprint_init_for_buffer(u32::try_from(size).unwrap_or(u32::MAX));
+    av_channel_name_bprint(&mut bp, channel_id);
+    if bp.len() >= i32::MAX as u32 {
+        return ERANGE;
+    }
+    let needed = bp.len() + 1;
+    bprint_finish_into(&bp, buf);
+    needed as i32
+}
+
+/// `av_channel_description_bprint()`.
+pub fn av_channel_description_bprint(bp: &mut AVBPrint, channel_id: i32) {
+    if chan_is_ambi(channel_id) {
+        bp.av_bprintf(format_args!(
+            "ambisonic ACN {}",
+            channel_id - AV_CHAN_AMBISONIC_BASE
+        ));
+    } else if let Some((_, descr)) = channel_name_entry(channel_id) {
+        bp.av_bprint_append_data(descr.as_bytes());
+    } else if channel_id == AV_CHAN_NONE {
+        bp.av_bprint_append_data(b"none");
+    } else if channel_id == AV_CHAN_UNKNOWN {
+        bp.av_bprint_append_data(b"unknown");
+    } else if channel_id == AV_CHAN_UNUSED {
+        bp.av_bprint_append_data(b"unused");
+    } else {
+        bp.av_bprintf(format_args!("user {channel_id}"));
+    }
+}
+
+/// `av_channel_description()`.
+pub fn av_channel_description(buf: Option<&mut [u8]>, channel_id: i32) -> i32 {
+    let size = buf.as_ref().map_or(0, |b| b.len());
+    let mut bp = AVBPrint::default();
+    bp.av_bprint_init_for_buffer(u32::try_from(size).unwrap_or(u32::MAX));
+    av_channel_description_bprint(&mut bp, channel_id);
+    if bp.len() >= i32::MAX as u32 {
+        return ERANGE;
+    }
+    let needed = bp.len() + 1;
+    bprint_finish_into(&bp, buf);
+    needed as i32
+}
+
+/// `av_channel_from_string()`: parse a channel name/id.
+#[must_use]
+pub fn av_channel_from_string(s: &str) -> i32 {
+    if let Some(rest) = s.strip_prefix("AMBI") {
+        let (i, _) = crate::opt::c_strtol(rest, 0);
+        if i < 0 || i > core::ffi::c_long::from(AV_CHAN_AMBISONIC_END - AV_CHAN_AMBISONIC_BASE) {
+            return AV_CHAN_NONE;
+        }
+        return AV_CHAN_AMBISONIC_BASE + i as i32;
+    }
+    if let Some((id, _, _)) = CHANNEL_NAMES.iter().find(|(_, name, _)| *name == s) {
+        return *id;
+    }
+    if s == "UNK" {
+        return AV_CHAN_UNKNOWN;
+    }
+    if s == "UNSD" {
+        return AV_CHAN_UNUSED;
+    }
+    let mut id = AV_CHAN_NONE;
+    let mut endptr = 0usize;
+    if let Some(p) = s.strip_prefix("USR") {
+        let (v, e) = crate::opt::c_strtol(p, 0);
+        id = v as i32;
+        endptr = e;
+    }
+    if id >= 0 && endptr == s.len().saturating_sub(3) {
+        return id;
+    }
+    AV_CHAN_NONE
+}
+
+/// `av_channel_layout_ambisonic_order()` returning the C error code.
+pub fn av_channel_layout_ambisonic_order(channel_layout: &AVChannelLayout) -> i32 {
+    channel_layout.ambisonic_order().unwrap_or(EINVAL)
+}
+
 impl AVChannelLayout {
     /// A zero-initialized layout (`order = UNSPEC`, no channels).
     pub const EMPTY: Self = Self {
@@ -271,51 +443,14 @@ impl AVChannelLayout {
         })
     }
 
-    /// `av_channel_name()`: the short name of a channel id.
+    /// `av_channel_name()` as an owned string (the C function writes to a
+    /// caller buffer; see [`av_channel_name`]).
     #[must_use]
     pub fn channel_name(channel_id: i32) -> String {
-        if (AV_CHAN_AMBISONIC_BASE..=AV_CHAN_AMBISONIC_END).contains(&channel_id) {
-            return format!("AMBI{}", channel_id - AV_CHAN_AMBISONIC_BASE);
-        }
-        if let Some((_, name, _)) = CHANNEL_NAMES.iter().find(|(id, _, _)| *id == channel_id) {
-            return (*name).to_string();
-        }
-        match channel_id {
-            AV_CHAN_NONE => "NONE".to_string(),
-            AV_CHAN_UNKNOWN => "UNK".to_string(),
-            AV_CHAN_UNUSED => "UNSD".to_string(),
-            id => format!("USR{id}"),
-        }
-    }
-
-    /// `av_channel_from_string()`.
-    #[must_use]
-    pub fn channel_from_string(s: &str) -> i32 {
-        if let Some(rest) = s.strip_prefix("AMBI") {
-            if let Ok(i) = rest.parse::<i32>() {
-                if (0..=AV_CHAN_AMBISONIC_END - AV_CHAN_AMBISONIC_BASE).contains(&i) {
-                    return AV_CHAN_AMBISONIC_BASE + i;
-                }
-            }
-            return AV_CHAN_NONE;
-        }
-        if let Some((id, _, _)) = CHANNEL_NAMES.iter().find(|(_, name, _)| *name == s) {
-            return *id;
-        }
-        match s {
-            "UNK" => AV_CHAN_UNKNOWN,
-            "UNSD" => AV_CHAN_UNUSED,
-            _ => {
-                if let Some(rest) = s.strip_prefix("USR") {
-                    if let Ok(v) = rest.parse::<i32>() {
-                        if v >= 0 {
-                            return v;
-                        }
-                    }
-                }
-                AV_CHAN_NONE
-            }
-        }
+        let mut bp = AVBPrint::default();
+        bp.av_bprint_init(0, crate::bprint::AV_BPRINT_SIZE_UNLIMITED);
+        av_channel_name_bprint(&mut bp, channel_id);
+        bp.to_string_lossy()
     }
 
     /// `av_channel_layout_channel_from_index()`.
@@ -477,10 +612,16 @@ impl AVChannelLayout {
                         if (AV_CHAN_AMBISONIC_BASE..=AV_CHAN_AMBISONIC_END).contains(&ch) {
                             return Err(EINVAL);
                         }
-                        layout.map.push(AVChannelCustom {
-                            id: ch,
-                            name: String::new(),
-                        });
+                        let name = if extra.order == AV_CHANNEL_ORDER_CUSTOM {
+                            extra
+                                .map
+                                .get(i as usize)
+                                .map(|c| c.name.clone())
+                                .unwrap_or_default()
+                        } else {
+                            String::new()
+                        };
+                        layout.map.push(AVChannelCustom { id: ch, name });
                     }
                 }
                 layout.nb_channels += extra.nb_channels;
@@ -492,25 +633,19 @@ impl AVChannelLayout {
         // channel names: parse_channel_list() is tried on the parenthesized
         // list when the prefix matches, and on the whole string otherwise
         // (exactly like the C sscanf leaving `chlist` untouched on mismatch).
-        let mut matches: Option<i32> = None;
-        let mut chlist = s.to_string();
-        if let Some(open) = s.find('(') {
-            if let Some(count_str) = s[..open].trim_end().strip_suffix("channels") {
-                if let Ok(n) = count_str.trim().parse::<i32>() {
-                    if let Some(close) = s[open + 1..].find(')') {
-                        matches = Some(n);
-                        chlist = s[open + 1..open + 1 + close].to_string();
-                    }
-                }
-            }
-        }
+        let (matches, chlist) = sscanf_channel_list(s);
         match Self::parse_channel_list(&chlist) {
             Ok(layout) => {
-                if let Some(n) = matches {
-                    let trailing = s.find(')').is_some_and(|i| i + 1 < s.len());
-                    if n != layout.nb_channels || trailing {
-                        return Err(EINVAL);
-                    }
+                let end_par = s.find(')');
+                if matches == 2
+                    && (end_par.is_none()
+                        || end_par.is_some_and(|i| i + 1 < s.len())
+                        || {
+                            let (count, _) = crate::opt::c_strtol(s, 10);
+                            count as i32 != layout.nb_channels
+                        })
+                {
+                    return Err(EINVAL);
                 }
                 return Ok(layout);
             }
@@ -540,55 +675,71 @@ impl AVChannelLayout {
         Err(EINVAL)
     }
 
-    /// `parse_channel_list()`: `FL+FR@name` lists, canonicalized to a native
-    /// mask when possible.
+    /// `parse_channel_list()`: `FL+FR@name` lists, canonicalized exactly like
+    /// the C function (`av_channel_layout_retype(..., CANONICAL)`).
     fn parse_channel_list(s: &str) -> Result<Self, i32> {
-        let mut map = Vec::new();
-        if s.is_empty() {
-            return Err(EINVAL);
-        }
-        for item in s.split('+') {
-            let (chan, name) = match item.split_once('@') {
-                Some((c, n)) => (c, Some(n)),
-                None => (item, None),
+        let mut layout = Self::default();
+        let mut pos = 0usize;
+        let mut nb_channels = 0i32;
+        let mut map: Vec<AVChannelCustom> = Vec::new();
+
+        while pos < s.len() {
+            let mut channel: Option<String> = None;
+            let mut chname = String::new();
+            let ret = crate::opt::av_opt_get_key_value(
+                s,
+                &mut pos,
+                "@",
+                "+",
+                crate::opt::AV_OPT_FLAG_IMPLICIT_KEY,
+                &mut channel,
+                &mut chname,
+            );
+            if ret < 0 {
+                return Err(ret);
+            }
+            if pos < s.len() {
+                pos += 1; // skip separator
+            }
+            let (channel, chname) = match channel {
+                Some(c) => (c, Some(chname)),
+                None => (chname, None),
             };
-            let id = Self::channel_from_string(chan);
-            if id == AV_CHAN_NONE {
+            let mut custom = AVChannelCustom {
+                id: AV_CHAN_UNKNOWN,
+                name: String::new(),
+            };
+            if let Some(n) = chname {
+                // av_strlcpy(custom.name, n, sizeof(custom.name) == 16)
+                for c in n.chars() {
+                    if custom.name.len() + c.len_utf8() < 16 {
+                        custom.name.push(c);
+                    } else {
+                        break;
+                    }
+                }
+            }
+            custom.id = av_channel_from_string(&channel);
+            if custom.id == AV_CHAN_NONE {
                 return Err(EINVAL);
             }
-            map.push(AVChannelCustom {
-                id,
-                name: name.unwrap_or("").to_string(),
-            });
+            map.push(custom);
+            nb_channels += 1;
         }
-        if map.is_empty() {
+
+        if nb_channels == 0 {
             return Err(EINVAL);
         }
-        if map.iter().all(|c| c.name.is_empty()) {
-            let mut mask = 0u64;
-            let mut ok = true;
-            for c in &map {
-                if !(0..64).contains(&c.id) || mask & (1u64 << c.id) != 0 {
-                    ok = false;
-                    break;
-                }
-                mask |= 1u64 << c.id;
-            }
-            if ok && mask != 0 {
-                return Ok(Self {
-                    order: AV_CHANNEL_ORDER_NATIVE,
-                    nb_channels: map.len() as i32,
-                    mask,
-                    map: Vec::new(),
-                });
-            }
+
+        layout.order = AV_CHANNEL_ORDER_CUSTOM;
+        layout.map = map;
+        layout.nb_channels = nb_channels;
+
+        let ret = layout.retype(0, AV_CHANNEL_LAYOUT_RETYPE_FLAG_CANONICAL);
+        if ret < 0 {
+            return Err(ret);
         }
-        Ok(Self {
-            order: AV_CHANNEL_ORDER_CUSTOM,
-            nb_channels: map.len() as i32,
-            mask: 0,
-            map,
-        })
+        Ok(layout)
     }
 
     /// `av_channel_layout_ambisonic_order()` (None = error).
@@ -633,90 +784,436 @@ impl AVChannelLayout {
     /// `av_channel_layout_describe()` (text form, no buffer size limit).
     #[must_use]
     pub fn describe(&self) -> String {
+        let mut bp = AVBPrint::default();
+        bp.av_bprint_init(0, crate::bprint::AV_BPRINT_SIZE_UNLIMITED);
+        let _ = self.describe_bprint(&mut bp);
+        bp.to_string_lossy()
+    }
+
+    /// `av_channel_layout_describe()` writing into a caller buffer
+    /// (`buf` is the C `(char *buf, size_t buf_size)` pair). Returns the needed
+    /// size (`len + 1`) or a negative error code.
+    pub fn describe_into(&self, buf: Option<&mut [u8]>) -> i32 {
+        let size = buf.as_ref().map_or(0, |b| b.len());
+        let mut bp = AVBPrint::default();
+        bp.av_bprint_init_for_buffer(u32::try_from(size).unwrap_or(u32::MAX));
+        let ret = self.describe_bprint(&mut bp);
+        if ret < 0 {
+            return ret;
+        }
+        if bp.len() >= i32::MAX as u32 {
+            return ERANGE;
+        }
+        let needed = bp.len() + 1;
+        bprint_finish_into(&bp, buf);
+        needed as i32
+    }
+
+    /// `av_channel_layout_describe_bprint()`.
+    pub fn describe_bprint(&self, bp: &mut AVBPrint) -> i32 {
         match self.order {
             AV_CHANNEL_ORDER_NATIVE => {
                 for (name, mask) in CHANNEL_LAYOUT_NAMES {
                     if self.mask == *mask {
-                        return (*name).to_string();
+                        bp.av_bprint_append_data(name.as_bytes());
+                        return 0;
                     }
                 }
-                self.describe_channels()
+                // av_fallthrough: the C code continues in the CUSTOM case, where
+                // the `order == CUSTOM` block is skipped for a native layout.
+                if self.nb_channels != 0 {
+                    bp.av_bprintf(format_args!("{} channels (", self.nb_channels));
+                }
+                for i in 0..self.nb_channels.max(0) as u32 {
+                    if i != 0 {
+                        bp.av_bprint_append_data(b"+");
+                    }
+                    av_channel_name_bprint(bp, self.channel_from_index(i));
+                }
+                if self.nb_channels != 0 {
+                    bp.av_bprint_append_data(b")");
+                    return 0;
+                }
+                // av_fallthrough to AV_CHANNEL_ORDER_UNSPEC
+                bp.av_bprintf(format_args!("{} channels", self.nb_channels));
+                0
             }
             AV_CHANNEL_ORDER_CUSTOM => {
-                if let Some(order) = self.ambisonic_order() {
-                    let mut out = format!("ambisonic {order}");
-                    let nb_ambi = (order + 1) * (order + 1);
-                    if nb_ambi < self.nb_channels {
-                        let extra = Self {
-                            order: AV_CHANNEL_ORDER_CUSTOM,
-                            nb_channels: self.nb_channels - nb_ambi,
-                            mask: 0,
-                            map: self.map[nb_ambi as usize..].to_vec(),
-                        };
-                        out.push('+');
-                        out.push_str(&extra.describe());
-                    }
-                    return out;
+                if self.try_describe_ambisonic(bp) >= 0 {
+                    return 0;
                 }
-                if !self.map.iter().any(|c| !c.name.is_empty()) {
-                    let mut mask = 0u64;
-                    let mut ok = true;
-                    for c in &self.map {
-                        if !(0..64).contains(&c.id) || mask & (1u64 << c.id) != 0 {
-                            ok = false;
-                            break;
-                        }
-                        mask |= 1u64 << c.id;
-                    }
-                    if ok && mask != 0 {
-                        return Self {
+                if !self.has_channel_names() {
+                    let mask = self.masked_description(0);
+                    if mask > 0 {
+                        let native = Self {
                             order: AV_CHANNEL_ORDER_NATIVE,
-                            nb_channels: mask.count_ones() as i32,
-                            mask,
+                            nb_channels: (mask as u64).count_ones() as i32,
+                            mask: mask as u64,
                             map: Vec::new(),
-                        }
-                        .describe();
+                        };
+                        return native.describe_bprint(bp);
                     }
                 }
-                if self.nb_channels > 0 && self.map.len() >= self.nb_channels as usize {
-                    let mut out = format!("{} channels (", self.nb_channels);
-                    for i in 0..self.nb_channels as usize {
-                        if i != 0 {
-                            out.push('+');
-                        }
-                        out.push_str(&Self::channel_name(self.map[i].id));
-                        if !self.map[i].name.is_empty() {
-                            out.push('@');
-                            out.push_str(&self.map[i].name);
+                if self.nb_channels != 0 {
+                    bp.av_bprintf(format_args!("{} channels (", self.nb_channels));
+                }
+                for i in 0..self.nb_channels.max(0) as u32 {
+                    if i != 0 {
+                        bp.av_bprint_append_data(b"+");
+                    }
+                    av_channel_name_bprint(bp, self.channel_from_index(i));
+                    if let Some(entry) = self.map.get(i as usize) {
+                        if !entry.name.is_empty() {
+                            bp.av_bprintf(format_args!("@{}", entry.name));
                         }
                     }
-                    out.push(')');
-                    return out;
                 }
-                format!("{} channels", self.nb_channels)
+                if self.nb_channels != 0 {
+                    bp.av_bprint_append_data(b")");
+                    return 0;
+                }
+                // av_fallthrough to AV_CHANNEL_ORDER_UNSPEC
+                bp.av_bprintf(format_args!("{} channels", self.nb_channels));
+                0
             }
-            AV_CHANNEL_ORDER_AMBISONIC => match self.ambisonic_order() {
-                Some(order) => format!("ambisonic {order}"),
-                None => format!("{} channels", self.nb_channels),
-            },
-            _ => format!("{} channels", self.nb_channels),
+            AV_CHANNEL_ORDER_UNSPEC => {
+                bp.av_bprintf(format_args!("{} channels", self.nb_channels));
+                0
+            }
+            AV_CHANNEL_ORDER_AMBISONIC => self.try_describe_ambisonic(bp),
+            _ => EINVAL,
         }
     }
 
-    /// Describe as a plain channel list (`N channels (FL+FR...)`).
-    fn describe_channels(&self) -> String {
-        if self.nb_channels <= 0 {
-            return format!("{} channels", self.nb_channels);
+    /// `try_describe_ambisonic()`.
+    fn try_describe_ambisonic(&self, bp: &mut AVBPrint) -> i32 {
+        let Some(order) = self.ambisonic_order() else {
+            return EINVAL;
+        };
+        bp.av_bprintf(format_args!("ambisonic {order}"));
+
+        // extra channels present
+        let nb_ambi_channels = (order + 1) * (order + 1);
+        if nb_ambi_channels < self.nb_channels {
+            let extra = if self.order == AV_CHANNEL_ORDER_AMBISONIC {
+                Self {
+                    order: AV_CHANNEL_ORDER_NATIVE,
+                    nb_channels: self.mask.count_ones() as i32,
+                    mask: self.mask,
+                    map: Vec::new(),
+                }
+            } else if !self.has_channel_names() && self.masked_description(nb_ambi_channels) > 0 {
+                let mask = self.masked_description(nb_ambi_channels) as u64;
+                Self {
+                    order: AV_CHANNEL_ORDER_NATIVE,
+                    nb_channels: mask.count_ones() as i32,
+                    mask,
+                    map: Vec::new(),
+                }
+            } else {
+                Self {
+                    order: AV_CHANNEL_ORDER_CUSTOM,
+                    nb_channels: self.nb_channels - nb_ambi_channels,
+                    mask: 0,
+                    map: self
+                        .map
+                        .get(nb_ambi_channels as usize..)
+                        .unwrap_or(&[])
+                        .to_vec(),
+                }
+            };
+            bp.av_bprint_chars(b'+', 1);
+            extra.describe_bprint(bp);
         }
-        let mut out = format!("{} channels (", self.nb_channels);
-        for i in 0..self.nb_channels as u32 {
-            if i != 0 {
-                out.push('+');
+        0
+    }
+
+    /// `masked_description()`: a native mask for `map[start..]`, or -1.
+    fn masked_description(&self, start_channel: i32) -> i64 {
+        let mut mask = 0u64;
+        for i in start_channel..self.nb_channels {
+            let Some(entry) = self.map.get(i as usize) else {
+                return -1;
+            };
+            let ch = entry.id;
+            if ch >= 0 && ch < 63 && mask < (1u64 << ch) {
+                mask |= 1u64 << ch;
+            } else {
+                return -1;
             }
-            out.push_str(&Self::channel_name(self.channel_from_index(i)));
         }
-        out.push(')');
-        out
+        mask as i64
+    }
+
+    /// `has_channel_names()`.
+    fn has_channel_names(&self) -> bool {
+        if self.order != AV_CHANNEL_ORDER_CUSTOM {
+            return false;
+        }
+        self.map.iter().any(|c| !c.name.is_empty())
+    }
+
+    /// `canonical_order()`: the most specific order that can hold the layout.
+    fn canonical_order(&self) -> i32 {
+        if self.order != AV_CHANNEL_ORDER_CUSTOM {
+            return self.order;
+        }
+        if self.has_channel_names() {
+            return AV_CHANNEL_ORDER_CUSTOM;
+        }
+        if !self.map.iter().any(|c| c.id != AV_CHAN_UNKNOWN) {
+            return AV_CHANNEL_ORDER_UNSPEC;
+        }
+        if self.masked_description(0) > 0 {
+            return AV_CHANNEL_ORDER_NATIVE;
+        }
+        if let Some(order) = self.ambisonic_order() {
+            if self.masked_description((order + 1) * (order + 1)) >= 0 {
+                return AV_CHANNEL_ORDER_AMBISONIC;
+            }
+        }
+        AV_CHANNEL_ORDER_CUSTOM
+    }
+
+    /// `av_channel_layout_custom_init()`.
+    pub fn custom_init(&mut self, nb_channels: i32) -> i32 {
+        if nb_channels <= 0 {
+            return EINVAL;
+        }
+        self.order = AV_CHANNEL_ORDER_CUSTOM;
+        self.nb_channels = nb_channels;
+        self.mask = 0;
+        self.map = (0..nb_channels)
+            .map(|_| AVChannelCustom {
+                id: AV_CHAN_UNKNOWN,
+                name: String::new(),
+            })
+            .collect();
+        0
+    }
+
+    /// `av_channel_layout_index_from_channel()`.
+    pub fn index_from_channel(&self, channel: i32) -> i32 {
+        if channel == AV_CHAN_NONE {
+            return EINVAL;
+        }
+        match self.order {
+            AV_CHANNEL_ORDER_CUSTOM => {
+                for (i, c) in self.map.iter().enumerate() {
+                    if c.id == channel {
+                        return i as i32;
+                    }
+                }
+                EINVAL
+            }
+            AV_CHANNEL_ORDER_AMBISONIC | AV_CHANNEL_ORDER_NATIVE => {
+                let mask = self.mask;
+                let ambi_channels = self.nb_channels - mask.count_ones() as i32;
+                if self.order == AV_CHANNEL_ORDER_AMBISONIC && channel >= AV_CHAN_AMBISONIC_BASE {
+                    if channel - AV_CHAN_AMBISONIC_BASE >= ambi_channels {
+                        return EINVAL;
+                    }
+                    return channel - AV_CHAN_AMBISONIC_BASE;
+                }
+                if u32::try_from(channel).map_or(true, |c| c > 63)
+                    || mask & (1u64 << channel) == 0
+                {
+                    return EINVAL;
+                }
+                let lower = mask & ((1u64 << channel) - 1);
+                lower.count_ones() as i32 + ambi_channels
+            }
+            _ => EINVAL,
+        }
+    }
+
+    /// `av_channel_layout_index_from_string()`.
+    pub fn index_from_string(&self, s: &str) -> i32 {
+        match self.order {
+            AV_CHANNEL_ORDER_CUSTOM => {
+                let mut chname: Option<&str> = None;
+                let mut ch = AV_CHAN_NONE;
+                if let Some(pos) = s.find('@') {
+                    let before = &s[..pos];
+                    let after = &s[pos + 1..];
+                    // char buf[16]; av_strlcpy(buf, str, FFMIN(16, chname - str))
+                    let mut buf = String::new();
+                    for c in before.chars() {
+                        if buf.len() + c.len_utf8() < 16 {
+                            buf.push(c);
+                        } else {
+                            break;
+                        }
+                    }
+                    if !after.is_empty() {
+                        chname = Some(after);
+                    }
+                    ch = av_channel_from_string(&buf);
+                    if ch == AV_CHAN_NONE && !buf.is_empty() {
+                        return EINVAL;
+                    }
+                }
+                if let Some(name) = chname {
+                    for (i, c) in self.map.iter().enumerate() {
+                        if name == c.name && (ch == AV_CHAN_NONE || ch == c.id) {
+                            return i as i32;
+                        }
+                    }
+                }
+                // av_fallthrough to the AMBISONIC/NATIVE case
+                ch = av_channel_from_string(s);
+                if ch == AV_CHAN_NONE {
+                    return EINVAL;
+                }
+                self.index_from_channel(ch)
+            }
+            AV_CHANNEL_ORDER_AMBISONIC | AV_CHANNEL_ORDER_NATIVE => {
+                let ch = av_channel_from_string(s);
+                if ch == AV_CHAN_NONE {
+                    return EINVAL;
+                }
+                self.index_from_channel(ch)
+            }
+            _ => EINVAL,
+        }
+    }
+
+    /// `av_channel_layout_channel_from_string()`.
+    pub fn channel_from_string(&self, s: &str) -> i32 {
+        let index = self.index_from_string(s);
+        if index < 0 {
+            return AV_CHAN_NONE;
+        }
+        self.channel_from_index(index as u32)
+    }
+
+    /// `av_channel_layout_standard()`: iterate the standard layout table.
+    pub fn standard(opaque: &mut usize) -> Option<Self> {
+        let i = *opaque;
+        let (_, mask) = CHANNEL_LAYOUT_NAMES.get(i)?;
+        *opaque = i + 1;
+        Some(Self {
+            order: AV_CHANNEL_ORDER_NATIVE,
+            nb_channels: mask.count_ones() as i32,
+            mask: *mask,
+            map: Vec::new(),
+        })
+    }
+
+    /// `av_channel_layout_subset()`.
+    #[must_use]
+    pub fn subset(&self, mask: u64) -> u64 {
+        match self.order {
+            AV_CHANNEL_ORDER_NATIVE | AV_CHANNEL_ORDER_AMBISONIC => self.mask & mask,
+            AV_CHANNEL_ORDER_CUSTOM => {
+                let mut ret = 0u64;
+                for i in 0..64 {
+                    if mask & (1u64 << i) != 0 && self.index_from_channel(i) >= 0 {
+                        ret |= 1u64 << i;
+                    }
+                }
+                ret
+            }
+            _ => 0,
+        }
+    }
+
+    /// `av_channel_layout_retype()`.
+    ///
+    /// Returns 0 or 1 (1 = the conversion was lossy) on success, or a negative
+    /// error code (`AVERROR(ENOSYS)` / `AVERROR(EINVAL)`).
+    pub fn retype(&mut self, order: i32, flags: i32) -> i32 {
+        let allow_lossy = flags & AV_CHANNEL_LAYOUT_RETYPE_FLAG_LOSSLESS == 0;
+
+        if !self.check() {
+            return EINVAL;
+        }
+        let order = if flags & AV_CHANNEL_LAYOUT_RETYPE_FLAG_CANONICAL != 0 {
+            self.canonical_order()
+        } else {
+            order
+        };
+        if self.order == order {
+            return 0;
+        }
+        match order {
+            AV_CHANNEL_ORDER_UNSPEC => {
+                let nb_channels = self.nb_channels;
+                let lossy = if self.order == AV_CHANNEL_ORDER_CUSTOM {
+                    self.map
+                        .iter()
+                        .any(|c| c.id != AV_CHAN_UNKNOWN || !c.name.is_empty())
+                } else {
+                    true
+                };
+                if !lossy || allow_lossy {
+                    self.uninit();
+                    self.order = AV_CHANNEL_ORDER_UNSPEC;
+                    self.nb_channels = nb_channels;
+                    return i32::from(lossy);
+                }
+                ENOSYS
+            }
+            AV_CHANNEL_ORDER_NATIVE => {
+                if self.order == AV_CHANNEL_ORDER_CUSTOM {
+                    let mask = self.masked_description(0);
+                    if mask < 0 {
+                        return ENOSYS;
+                    }
+                    let lossy = self.has_channel_names();
+                    if !lossy || allow_lossy {
+                        self.uninit();
+                        match Self::from_mask(mask as u64) {
+                            Ok(native) => {
+                                *self = native;
+                                return i32::from(lossy);
+                            }
+                            Err(e) => return e,
+                        }
+                    }
+                }
+                ENOSYS
+            }
+            AV_CHANNEL_ORDER_CUSTOM => {
+                let mut custom = Self::default();
+                let ret = custom.custom_init(self.nb_channels);
+                if ret < 0 {
+                    return ret;
+                }
+                if self.order != AV_CHANNEL_ORDER_UNSPEC {
+                    for i in 0..self.nb_channels.max(0) as u32 {
+                        if let Some(entry) = custom.map.get_mut(i as usize) {
+                            entry.id = self.channel_from_index(i);
+                        }
+                    }
+                }
+                self.uninit();
+                *self = custom;
+                0
+            }
+            AV_CHANNEL_ORDER_AMBISONIC => {
+                if self.order == AV_CHANNEL_ORDER_CUSTOM {
+                    let nb_channels = self.nb_channels;
+                    let Some(amb_order) = self.ambisonic_order() else {
+                        return ENOSYS;
+                    };
+                    let mask = self.masked_description((amb_order + 1) * (amb_order + 1));
+                    if mask < 0 {
+                        return ENOSYS;
+                    }
+                    let lossy = self.has_channel_names();
+                    if !lossy || allow_lossy {
+                        self.uninit();
+                        self.order = AV_CHANNEL_ORDER_AMBISONIC;
+                        self.nb_channels = nb_channels;
+                        self.mask = mask as u64;
+                        return i32::from(lossy);
+                    }
+                }
+                ENOSYS
+            }
+            _ => EINVAL,
+        }
     }
 }
 

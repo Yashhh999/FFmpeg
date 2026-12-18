@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod bprint;
 pub mod char;
 pub mod cpu;
 pub mod crc;
@@ -13,6 +14,7 @@ pub mod error;
 pub mod eval;
 pub mod frame;
 pub mod imgutils;
+pub mod log;
 pub mod pixdesc_data;
 pub mod pixscore;
 pub mod intreadwrite;
@@ -49,13 +51,32 @@ pub use eval::{
     av_expr_count_func, av_expr_count_vars, av_expr_eval, av_expr_free, av_expr_parse,
     av_expr_parse_and_eval, av_strtod, AVExpr, ExprFunc1, ExprFunc2,
 };
+pub use bprint::{
+    strftime, AVBPrint, AV_BPRINT_AUTOMATIC_SIZE, AV_BPRINT_SIZE_AUTOMATIC,
+    AV_BPRINT_SIZE_COUNT_ONLY, AV_BPRINT_SIZE_UNLIMITED,
+};
 pub use frame::{
-    av_frame_alloc, av_frame_apply_cropping, av_frame_clone, av_frame_copy, av_frame_copy_props,
-    av_frame_free, av_frame_get_buffer, av_frame_get_plane_buffer, av_frame_get_side_data,
-    av_frame_is_writable, av_frame_make_writable, av_frame_move_ref, av_frame_new_side_data,
+    av_channel_description, av_channel_description_bprint, av_channel_from_string,
+    av_channel_layout_ambisonic_order, av_channel_name, av_channel_name_bprint, av_frame_alloc,
+    av_frame_apply_cropping, av_frame_clone, av_frame_copy, av_frame_copy_props, av_frame_free,
+    av_frame_get_buffer, av_frame_get_plane_buffer, av_frame_get_side_data, av_frame_is_writable,
+    av_frame_make_writable, av_frame_move_ref, av_frame_new_side_data,
     av_frame_new_side_data_from_buf, av_frame_ref, av_frame_remove_side_data, av_frame_replace,
     av_frame_unref, frame_crop, frame_flag, frame_side_data, plane_stride, pkt_flag, AVBuffer,
-    AVChannelCustom, AVChannelLayout, AVFrame, AVFrameSideData, AVPacket, AV_NUM_DATA_POINTERS,
+    AVChannelCustom, AVChannelLayout, AVFrame, AVFrameSideData, AVPacket, AV_CHANNEL_LAYOUT_RETYPE_FLAG_CANONICAL,
+    AV_CHANNEL_LAYOUT_RETYPE_FLAG_LOSSLESS, AV_CHAN_AMBISONIC_BASE, AV_CHAN_AMBISONIC_END,
+    AV_CHAN_NONE, AV_CHAN_UNKNOWN, AV_CHAN_UNUSED, AV_CHANNEL_ORDER_AMBISONIC,
+    AV_CHANNEL_ORDER_CUSTOM, AV_CHANNEL_ORDER_NATIVE, AV_CHANNEL_ORDER_UNSPEC,
+    AV_NUM_DATA_POINTERS,
+};
+pub use log::{
+    av_default_get_category, av_default_item_name, av_log, av_log_c, av_log_default_callback,
+    av_log_format_line, av_log_format_line2, av_log_get_flags, av_log_get_level, av_log_once,
+    av_log_set_callback, av_log_set_flags, av_log_set_level, av_vlog, format_line, get_category,
+    get_level_str, item_name, sanitize, AVLogCallback, AV_LOG_DEBUG, AV_LOG_ERROR, AV_LOG_FATAL,
+    AV_LOG_INFO, AV_LOG_MAX_OFFSET, AV_LOG_PANIC, AV_LOG_PRINT_DATETIME, AV_LOG_PRINT_LEVEL,
+    AV_LOG_PRINT_TIME, AV_LOG_QUIET, AV_LOG_SKIP_REPEATED, AV_LOG_TRACE, AV_LOG_VERBOSE,
+    AV_LOG_WARNING,
 };
 pub use opt::{
     av_dict_copy, av_dict_count, av_dict_free, av_dict_get, av_dict_get_string, av_dict_iterate,

@@ -98,7 +98,7 @@ pub const AV_CLASS_STATE_INITIALIZED: u32 = 1 << 0;
 
 // ---------------------------------------------------------------- AVClass
 
-/// `enum AVClassCategory` (libavutil/log.h).
+/// `enum AVClassCategory` (libavutil/log.h, release/9.1).
 pub mod class_category {
     pub const NA: i32 = 0;
     pub const INPUT: i32 = 1;
@@ -109,15 +109,16 @@ pub mod class_category {
     pub const DECODER: i32 = 6;
     pub const FILTER: i32 = 7;
     pub const BITSTREAM_FILTER: i32 = 8;
-    pub const DEVICE_VIDEO_OUTPUT: i32 = 9;
-    pub const DEVICE_VIDEO_INPUT: i32 = 10;
-    pub const DEVICE_AUDIO_OUTPUT: i32 = 11;
-    pub const DEVICE_AUDIO_INPUT: i32 = 12;
-    pub const DEVICE_OUTPUT: i32 = 13;
-    pub const DEVICE_INPUT: i32 = 14;
-    pub const SUBTITLE_ENCODER: i32 = 15;
-    pub const SUBTITLE_DECODER: i32 = 16;
-    pub const NB: i32 = 17;
+    pub const SWSCALER: i32 = 9;
+    pub const SWRESAMPLER: i32 = 10;
+    pub const HWDEVICE: i32 = 11;
+    pub const DEVICE_VIDEO_OUTPUT: i32 = 40;
+    pub const DEVICE_VIDEO_INPUT: i32 = 41;
+    pub const DEVICE_AUDIO_OUTPUT: i32 = 42;
+    pub const DEVICE_AUDIO_INPUT: i32 = 43;
+    pub const DEVICE_OUTPUT: i32 = 44;
+    pub const DEVICE_INPUT: i32 = 45;
+    pub const NB: i32 = 46;
 }
 
 /// `AVClass`: metadata for an AVOptions-enabled struct.
@@ -1740,6 +1741,24 @@ impl OptObject {
     #[must_use]
     pub fn class_arc(&self) -> &Arc<AVClass> {
         &self.class
+    }
+
+    /// The `int` log level offset field (`AVClass.log_level_offset_offset`),
+    /// or 0 when the class has none.
+    #[must_use]
+    pub fn log_level_offset(&self) -> i32 {
+        if self.class.log_level_offset_offset != 0 {
+            self.get_i32(self.class.log_level_offset_offset)
+        } else {
+            0
+        }
+    }
+
+    /// Set the log level offset field (no-op when the class has none).
+    pub fn set_log_level_offset(&mut self, value: i32) {
+        if self.class.log_level_offset_offset != 0 {
+            self.set_i32(self.class.log_level_offset_offset, value);
+        }
     }
 
     /// Raw POD storage.
@@ -4962,28 +4981,24 @@ pub fn av_opt_show2(obj: &OptObject, out: &mut String, req_flags: i32, rej_flags
 
 // ---------------------------------------------------------------- serialize
 
-/// `av_bprint_escape(..., AV_ESCAPE_MODE_BACKSLASH, flags = 0)`.
+#[allow(clippy::too_many_arguments)]
+/// `av_bprint_escape(..., AV_ESCAPE_MODE_BACKSLASH, flags = 0)` into a string.
 fn escape_bprint(src: &str, special_chars: &[u8]) -> String {
-    let mut out = String::new();
-    let chars: Vec<char> = src.chars().collect();
-    for (i, &ch) in chars.iter().enumerate() {
-        let is_first_last = i == 0 || i + 1 == chars.len();
-        let mut tmp = [0u8; 4];
-        let enc = ch.encode_utf8(&mut tmp).as_bytes();
-        let ascii = enc.len() == 1;
-        let b = enc[0];
-        let is_ws = ascii && is_whitespace(b);
-        let is_strictly_special = ascii && special_chars.contains(&b);
-        let is_special = is_strictly_special || (ascii && (b == b'\'' || b == b'\\'));
-        if is_strictly_special || is_special || (is_ws && is_first_last) {
-            out.push('\\');
-        }
-        out.push(ch);
-    }
-    out
+    let special = String::from_utf8_lossy(
+        special_chars.strip_suffix(&[0]).unwrap_or(special_chars),
+    )
+    .into_owned();
+    let mut bp = crate::bprint::AVBPrint::default();
+    bp.av_bprint_init(0, crate::bprint::AV_BPRINT_SIZE_UNLIMITED);
+    bp.av_bprint_escape(
+        src,
+        Some(&special),
+        crate::avstring::AVEscapeMode::Backslash,
+        0,
+    );
+    bp.to_string_lossy()
 }
 
-#[allow(clippy::too_many_arguments)]
 fn opt_serialize(
     obj: &OptObject,
     opt_flags: i32,
@@ -5310,7 +5325,8 @@ pub fn av_dict_copy(
     0
 }
 
-/// `av_dict_get_string()`: serialize with `key_val_sep`/`pairs_sep`.
+/// `av_dict_get_string()`: serialize with `key_val_sep`/`pairs_sep` through
+/// `AVBPrint` + `av_bprint_escape()`, exactly like dict.c.
 pub fn av_dict_get_string(
     m: Option<&AVDictionary>,
     key_val_sep: char,
@@ -5327,21 +5343,39 @@ pub fn av_dict_get_string(
     if av_dict_count(m) == 0 {
         return Ok(String::new());
     }
-    let special_chars = [pairs_sep as u8, key_val_sep as u8, 0u8];
-    let mut out = String::new();
+    // char special_chars[] = { pairs_sep, key_val_sep, '\0' };
+    let special_chars = [pairs_sep as u8, key_val_sep as u8];
+    let special = String::from_utf8_lossy(&special_chars).into_owned();
+    let mut bprint = crate::bprint::AVBPrint::default();
+    bprint.av_bprint_init(64, crate::bprint::AV_BPRINT_SIZE_UNLIMITED);
     let mut cnt = 0;
     let mut prev: Option<&AVDictionaryEntry> = None;
     while let Some(t) = av_dict_iterate(m, prev) {
         prev = Some(t);
         if cnt != 0 {
-            out.push(pairs_sep);
+            bprint.av_bprint_chars(pairs_sep as u8, 1);
         }
         cnt += 1;
-        out.push_str(&escape_bprint(&t.key, &special_chars));
-        out.push(key_val_sep);
-        out.push_str(&escape_bprint(t.value.as_deref().unwrap_or(""), &special_chars));
+        bprint.av_bprint_escape(
+            &t.key,
+            Some(&special),
+            crate::avstring::AVEscapeMode::Backslash,
+            0,
+        );
+        bprint.av_bprint_chars(key_val_sep as u8, 1);
+        bprint.av_bprint_escape(
+            t.value.as_deref().unwrap_or(""),
+            Some(&special),
+            crate::avstring::AVEscapeMode::Backslash,
+            0,
+        );
     }
-    Ok(out)
+    let mut out = None;
+    let ret = bprint.av_bprint_finalize_string(Some(&mut out));
+    if ret < 0 {
+        return Err(ret);
+    }
+    Ok(out.unwrap_or_default())
 }
 
 #[cfg(test)]
