@@ -3544,3 +3544,7 @@
 - [DONE] metasound.c, wmavoice.c (+ sinewin/acelp_filters/acelp_vectors/celp_filters helpers) -> codecs-audio. 4 tests: MetaSound 628 frames / 643k samples exact, WMA Voice 276 frames / 132k samples exact.
 - Traps: MetaSound is an LE bitstream whose first two decode calls return the whole buffer size, and its bark_hist memset only clears 3 floats; WMA Voice's sframe cache is a bit count with a PutBitContext that persists across packets, and the last 7-sample frame needs an empty packet after EOF.
 - Limit: WMA Voice APF postfilter is close but not bit-exact (PFA 63/65 codelets replaced by direct DCT-I/DST-I) - the oracle clears the APF bit and documents it. Also fixed tx.rs ff_tx_mdct_gen_exp for negative MDCT scales.
+
+## wave-192 - format-core batch 3: metadata/replaygain/urldecode/avlanguage (2026-12-19)
+- [DONE] 4 entries -> rustmpeg-format-core. 7 oracle tests against compiled release/9.1 C; avlanguage verified 2085/2085 (695 keys x 3 codespaces).
+- Traps: the ISO 639-1 table is UNSORTED so C bsearch misses zh/zu and deprecated codes - the port reproduces the inclusive-bounds probe sequence (glibc differs for exactly one key, yi); replaygain strtol quirks ('08' is octal 0, only 5 fractional digits); urldecode keeps '%4' literal and can embed NUL.

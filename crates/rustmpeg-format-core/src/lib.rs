@@ -6,14 +6,18 @@
 
 pub mod avio;
 pub mod aviobuf;
+pub mod avlanguage;
 pub mod context;
 pub mod demux;
 mod errno;
 pub mod format;
+pub mod metadata;
 pub mod mux;
 pub mod options;
 pub mod protocols;
+pub mod replaygain;
 pub mod seek;
+pub mod urldecode;
 pub mod url;
 pub mod utils;
 

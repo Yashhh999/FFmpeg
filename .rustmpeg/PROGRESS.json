@@ -22244,10 +22244,10 @@
    "c_file": "libavformat/avlanguage.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/avlanguage.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-192: avlanguage.rs - full 695-entry table. Trap: the ISO 639-1 range is not sorted (deprecated codes appended after zu), so C bsearch misses zh/zu/iw/... - the port reproduces the inclusive-bounds probe sequence (K&R/MSVC/UCRT); glibc's exclusive variant differs for exactly one key (yi). Verified 2085/2085 (695 keys x 3 codespaces) against the compiled C."
   },
   {
    "c_file": "libavformat/avr.c",
@@ -24161,10 +24161,10 @@
    "c_file": "libavformat/metadata.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/metadata.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-192: metadata.rs (ff_metadata_conv + AVMetadataConv). Traps: source conversion runs before destination conversion, matching is case-insensitive, and the rebuild uses MULTIKEY|DEDUP (equal key/value collapse, equal keys with different values kept, insertion order preserved); equal conv pointers short-circuit. Limit: ff_metadata_conv_ctx skipped (no chapters/programs, stream metadata is a Vec)."
   },
   {
    "c_file": "libavformat/mgsts.c",
@@ -25205,10 +25205,10 @@
    "c_file": "libavformat/replaygain.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/replaygain.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-192: replaygain.rs. Traps: strspn only skips space/tab before the sign test while strtol skips all whitespace ('\\n-7.5' -> -650000, '-.5' -> 0, '08' -> 0 octal); only 5 fractional digits, no rounding; c_strtol matches host long. Limit: C attaches AV_PKT_DATA_REPLAYGAIN side data which the local AVCodecParameters lacks - the payload is returned as Option<AVReplayGain>."
   },
   {
    "c_file": "libavformat/riff.c",
@@ -26843,10 +26843,10 @@
    "c_file": "libavformat/urldecode.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/urldecode.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-192: urldecode.rs. Traps: '%' needs two following bytes ('%4' stays literal), invalid escapes copy all three bytes, %00 embeds a NUL. ff_urldecode returns the Vec including the terminating NUL; ff_urldecode_len takes dest as a slice."
   },
   {
    "c_file": "libavformat/usmdec.c",
