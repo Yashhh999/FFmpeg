@@ -3468,3 +3468,8 @@
 ## wave-176 - video batch 16: H.264/H.265 level guessing, A53 captions, IJG IDCT (2026-12-19)
 - [DONE] h264_levels.c, h265_profile_level.c, atsc_a53.c, jrevdct.c -> codecs-video. 5 oracle tests vs compiled upstream C (4924 + 4648 + 163 + 201 cases).
 - Traps: level guessing compares int products against uint32 fields (wrapping); jrevdct pass 2 loads coefficients naturally (pass 1 permuted) and its 4x4 uses a plain shift.
+
+## wave-177 - format-core: demux.c, mux.c, format.c, utils.c (2026-12-19)
+- [DONE] 4 core libavformat files -> rustmpeg-format-core. 49 oracle tests (compute_pkt_fields, interleaving, probe scoring/ties/ID3, URL split, frame filenames, NTP, 2 CLI oracles).
+- Traps: duration truncates to i32 before av_mul_q; presentation_delayed is sticky; probe ties null the winner and rounds start at RETRY; url_split hostname math is pointer-relative after auth; interleave chunks stay contiguous with stream-index tie-breaks.
+- Note: the pre-existing context::flags AUTOGENPTS/BITEXACT values differ from release/9.1 (the new modules define their own correct constants).

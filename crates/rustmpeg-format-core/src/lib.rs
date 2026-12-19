@@ -7,8 +7,12 @@
 pub mod avio;
 pub mod aviobuf;
 pub mod context;
+pub mod demux;
 mod errno;
+pub mod format;
+pub mod mux;
 pub mod url;
+pub mod utils;
 
 pub use avio::{
     AVIO_FLAG_DIRECT, AVIO_FLAG_NONBLOCK, AVIO_FLAG_READ, AVIO_FLAG_READ_WRITE, AVIO_FLAG_WRITE,

@@ -22631,10 +22631,10 @@
    "c_file": "libavformat/demux.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/demux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-177: format-core continuation (oracle_fmtcore, 49 tests incl. 2 CLI oracles). demux.rs - wrap_timestamp, compute_frame_duration, select_from_pts_buffer, update_dts_from_pts, update_initial_timestamps/durations, compute_pkt_fields, get_std_framerate, tb_unreliable, rfps add/calculate. Traps: duration is truncated to i32 before av_mul_q; presentation_delayed is sticky; RELATIVE_TS_BASE = INT64_MAX-2^48 with a -2^49 threshold; update_initial_durations mixes saturating and wrapping adds. Limit: open/read_frame/parse_packet/find_stream_info/chapters are skipped (codec/parser/AVIO state)."
   },
   {
    "c_file": "libavformat/demux_utils.c",
@@ -23027,10 +23027,10 @@
    "c_file": "libavformat/format.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/format.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-177: format-core continuation (oracle_fmtcore, 49 tests incl. 2 CLI oracles). format.rs - av_match_ext, av_guess_format/codec, probe_input_format internal, av_probe_input_format{,_2,_3}, av_probe_input_buffer2/buffer (+ local ID3v2 match/tag_len). Traps: probe ties set the winner to NULL; each round starts at AVPROBE_SCORE_RETRY; ID3_GREATER_PROBE caps the score at EXTENSION/2-1. Limit: image2 special cases and mime_type lookup skipped."
   },
   {
    "c_file": "libavformat/framecrcenc.c",
@@ -24548,10 +24548,10 @@
    "c_file": "libavformat/mux.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-177: format-core continuation (oracle_fmtcore, 49 tests incl. 2 CLI oracles). mux.rs - FFFrac, init_pts, compute_muxer_pkt_fields, guess_pkt_duration, handle_avoid_negative_ts, check_packet, prepare_input_packet, ff_interleave_add_packet, interleave_compare_dts, ff_interleave_packet_per_dts/passthrough, ff_get_muxer_ts_offset, ff_interleaved_peek. Traps: interleave_compare_dts returns pkt-before-next with the stream index tie-break and chunks stay contiguous; chunk duration is i64 vs an unsigned max; max_interleave_delta only forces a flush when all streams are interleaved while flush is forced when nb_interleaved == stream_count; cur_dts == 0 is exempt from the monotonic check; avoid_negative_ts rescales with AV_ROUND_UP per stream. Limit: context allocation/header/trailer/AVIO paths skipped."
   },
   {
    "c_file": "libavformat/mux_utils.c",
@@ -26861,10 +26861,10 @@
    "c_file": "libavformat/utils.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/utils.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-177: format-core continuation (oracle_fmtcore, 49 tests incl. 2 CLI oracles). utils.rs - av_url_split, bprint frame filename, av_get_frame_filename{,_2}, av_filename_number_test, ff_hex_to_data, formatted NTP time get/parse, ff_is_http_proto. Traps: url_split overwrites authorization on every @ and hostname lengths are pointer differences (comparisons must be relative to p); %% does not count as %d and negative numbers get width+1; truncation returns ENOMEM unless IGNORE_TRUNCATION. Limits: ff_parse_key_value, ff_mkdir_p, av_get_packet, codec-tag and query helpers skipped."
   },
   {
    "c_file": "libavformat/vag.c",
