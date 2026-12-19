@@ -3444,3 +3444,7 @@
 ## wave-170 - misc formats 33: DXA/C93/FITS demux+mux (2026-12-19)
 - [DONE] dxa.c, c93.c, fitsdec.c, fitsenc.c (+libavcodec/fits.c header parser) -> formats-raw. 8 oracle tests; 37 demux fixtures vs ffprobe 9.1 and 7/7 FITS mux references BYTE-IDENTICAL.
 - Traps: DXA av_reduce swaps den/num and flags 0xC0 halve height; C93 block indexes are 2048-byte units and its VOC payload size already lost the header; FITS pads to 2880 only after pcount scaling and a short data read is a CORRUPT packet.
+
+## wave-171 - util batch 9: AES-CTR/ambient viewing env/HDR10+/HDR Vivid metadata (2026-12-19)
+- [DONE] aes_ctr.c, ambient_viewing_environment.c, hdr_dynamic_metadata.c, hdr_dynamic_vivid_metadata.c -> rustmpeg-util. 14 oracle tests, T.35 payloads byte-exact.
+- Traps: AES-CTR increments only the low counter half (while increment_iv touches the top), so in-place decrypt needs a fresh context; AVHDRPlusPercentile's leading u8 in a 4-aligned array shifts naive cursors by 3 bytes; HDR denominator types differ (int64 vs int32 wrapping).

@@ -27401,19 +27401,19 @@
    "c_file": "libavutil/aes_ctr.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/aes_ctr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-171: oracle_util_batch9 (14 tests) against the unmodified upstream libavutil test programs built from release/9.1. aes_ctr.rs. Traps: keystream blocks increment only counter[8..] as a BE u64 while av_aes_ctr_increment_iv() increments the top half and zeroes the rest; in-place decryption needs a fresh context. av_aes_ctr_set_random_iv uses a documented non-reproducible stand-in until random_seed.c is ported."
   },
   {
    "c_file": "libavutil/ambient_viewing_environment.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/ambient_viewing_environment.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-171: oracle_util_batch9 (14 tests) against the unmodified upstream libavutil test programs built from release/9.1. ambient_viewing_environment.rs - layout and codec round-trip exact."
   },
   {
    "c_file": "libavutil/arm/asm_debug.c",
@@ -27797,19 +27797,19 @@
    "c_file": "libavutil/hdr_dynamic_metadata.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hdr_dynamic_metadata.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-171: oracle_util_batch9 (14 tests) against the unmodified upstream libavutil test programs built from release/9.1. hdr_dynamic_metadata.rs - HDR10+ ST 2094-40 and ST 2094-50 App5, both parse and serialize; T.35 payloads byte-for-byte (e.g. 0140000c8186...8400, App5 20400def3302...6022). Traps: AVHDRPlusPercentile starts with a uint8 inside a 4-aligned array (a naive cursor shifts every window by 3 bytes); rgb_den/luminance_den are int64 while the other denominators are int32 with C wrapping; absent App5 mixing coefficients are zeroed on parse so the per-image fixture does not round-trip equal."
   },
   {
    "c_file": "libavutil/hdr_dynamic_vivid_metadata.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/hdr_dynamic_vivid_metadata.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-171: oracle_util_batch9 (14 tests) against the unmodified upstream libavutil test programs built from release/9.1. hdr_dynamic_vivid_metadata.rs - layout and codec round-trip exact."
   },
   {
    "c_file": "libavutil/hmac.c",

@@ -35,6 +35,25 @@ pub mod spherical;
 pub mod timecode;
 pub mod tree;
 pub mod uuid;
+pub mod ambient_viewing_environment;
+pub mod hdr_dynamic_metadata;
+pub mod hdr_dynamic_vivid_metadata;
+
+pub use ambient_viewing_environment::{
+    av_ambient_viewing_environment_alloc, av_ambient_viewing_environment_create_side_data,
+    AVAmbientViewingEnvironment,
+};
+pub use hdr_dynamic_metadata::{
+    av_dynamic_hdr_plus_alloc, av_dynamic_hdr_plus_create_side_data, av_dynamic_hdr_plus_from_t35,
+    av_dynamic_hdr_plus_to_t35, av_dynamic_hdr_smpte2094_app5_alloc,
+    av_dynamic_hdr_smpte2094_app5_create_side_data, av_dynamic_hdr_smpte2094_app5_from_t35,
+    av_dynamic_hdr_smpte2094_app5_to_t35, AVHDRPlusColorTransformParams, AVHDRPlusPercentile,
+    AVDynamicHDRPlus, AVDynamicHDRSmpte2094App5, AV_HDR_PLUS_MAX_PAYLOAD_SIZE,
+};
+pub use hdr_dynamic_vivid_metadata::{
+    av_dynamic_hdr_vivid_alloc, av_dynamic_hdr_vivid_create_side_data, AVDynamicHDRVivid,
+    AVHDRVivid3SplineParams, AVHDRVividColorToneMappingParams, AVHDRVividColorTransformParams,
+};
 
 pub use display::{av_display_matrix_flip, av_display_rotation_get, av_display_rotation_set};
 pub use downmix_info::{
@@ -199,6 +218,13 @@ pub use buffer::{
 
 pub mod aes;
 pub use aes::{av_aes_alloc, av_aes_crypt, av_aes_crypt_inplace, av_aes_init, AesBlock, AVAES, AV_AES_SIZE};
+
+pub mod aes_ctr;
+pub use aes_ctr::{
+    av_aes_ctr_alloc, av_aes_ctr_crypt, av_aes_ctr_crypt_inplace, av_aes_ctr_get_iv,
+    av_aes_ctr_increment_iv, av_aes_ctr_init, av_aes_ctr_set_full_iv, av_aes_ctr_set_iv,
+    av_aes_ctr_set_random_iv, AVAESCTR, AES_CTR_IV_SIZE, AES_CTR_KEY_SIZE,
+};
 
 pub mod cast5;
 pub use cast5::{
