@@ -27464,19 +27464,19 @@
    "c_file": "libavutil/audio_fifo.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/audio_fifo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-180: oracle_util_batch10 (5 tests) against the actual release/9.1 libavutil built in scratch. audio_fifo.rs - the upstream audio_fifo test replayed by a literal port. Traps: av_samples_get_buffer_size returns the per-plane linesize so sample_size = linesize/nb_samples; the upstream test over-reads static arrays; peek_at offsets in frames and accepts offset == nb_samples - nb_samples. Limit: AVFifo is still PENDING so a private ByteFifo implements the exact subset used."
   },
   {
    "c_file": "libavutil/avsscanf.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/avsscanf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-180: oracle_util_batch10 (5 tests) against the actual release/9.1 libavutil built in scratch. avsscanf.rs - 105 hand-picked pairs + 300 LCG float strings + 120 integer strings match a C dump linked against the real libavutil. Traps: the digit table's EOF entry is (unsigned char)-1 so EOF compares >= 16; %n stores without incrementing the match count; %m is a no-op; %c writes before the width check; %Ld parses but stores nothing; negative %d uses (y^neg)-neg in u64; -fno-signed-zeros makes zero results +0.0. Limit: long is modelled 64-bit and decfloat uses f64 (a rare last-bit difference vs 80-bit long double is possible)."
   },
   {
    "c_file": "libavutil/avstring.c",
@@ -27554,10 +27554,10 @@
    "c_file": "libavutil/container_fifo.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/container_fifo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-180: oracle_util_batch10 (5 tests) against the actual release/9.1 libavutil built in scratch. container_fifo.rs. Traps: an empty read is EINVAL (-22), not EAGAIN; av_frame_ref fails EINVAL for buffer-less frames; the pool reset runs on release but not at uninit; alloc_avframe ignores its flags. AVRefStructPool maps to Vec<Box<T>> + Drop."
   },
   {
    "c_file": "libavutil/cpu.c",
@@ -27581,10 +27581,10 @@
    "c_file": "libavutil/csp.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/csp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-180: oracle_util_batch10 (5 tests) against the actual release/9.1 libavutil built in scratch. csp.rs - every table entry and every TRC/EOTF at 17 inputs compared as %a bit patterns. Traps: AVR(d) is (int)(d*100000+0.5) truncating toward zero (AVR(-0.030) = -2999); WP_E is the raw {1/3,1/3}; av_cmp_q returns INT_MIN for 0/0 so an all-zero desc matches BT709; approximate_trc_gamma uses a signed trc < NB test."
   },
   {
    "c_file": "libavutil/des.c",

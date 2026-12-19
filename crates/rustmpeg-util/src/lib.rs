@@ -39,6 +39,11 @@ pub mod ambient_viewing_environment;
 pub mod hdr_dynamic_metadata;
 pub mod hdr_dynamic_vivid_metadata;
 
+pub mod audio_fifo;
+pub mod avsscanf;
+pub mod container_fifo;
+pub mod csp;
+
 pub use ambient_viewing_environment::{
     av_ambient_viewing_environment_alloc, av_ambient_viewing_environment_create_side_data,
     AVAmbientViewingEnvironment,
@@ -304,4 +309,22 @@ pub use timecode::{
     av_timecode_make_smpte_tc_string2, av_timecode_make_string, ff_timecode_set_smpte,
     AVTimecode, AV_TIMECODE_FLAG_24HOURSMAX, AV_TIMECODE_FLAG_ALLOWNEGATIVE,
     AV_TIMECODE_FLAG_DROPFRAME, AV_TIMECODE_STR_SIZE,
+};
+
+pub use audio_fifo::{
+    av_audio_fifo_alloc, av_audio_fifo_drain, av_audio_fifo_free, av_audio_fifo_peek,
+    av_audio_fifo_peek_at, av_audio_fifo_read, av_audio_fifo_realloc, av_audio_fifo_reset,
+    av_audio_fifo_size, av_audio_fifo_space, av_audio_fifo_write, AVAudioFifo,
+};
+pub use avsscanf::{av_sscanf, IntoSscanfDst, SscanfDst};
+pub use container_fifo::{
+    av_container_fifo_alloc_avframe, av_container_fifo_free, AVContainerFifo,
+    AV_CONTAINER_FIFO_FLAG_REF, AV_CONTAINER_FIFO_FLAG_USER,
+};
+pub use csp::{
+    av_csp_approximate_eotf_gamma, av_csp_approximate_trc_gamma, av_csp_itu_eotf,
+    av_csp_itu_eotf_inv, av_csp_luma_coeffs_from_avcsp, av_csp_primaries_desc_from_id,
+    av_csp_primaries_id_from_desc, av_csp_trc_func_from_id, av_csp_trc_func_inv_from_id,
+    AVCIExy, AVColorPrimariesDesc, AVLumaCoefficients, AVPrimaryCoefficients,
+    AVWhitepointCoefficients, CspEotfFn, CspTrcFn,
 };

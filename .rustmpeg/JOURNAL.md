@@ -3488,3 +3488,7 @@
 - [DONE] af_deesser.c, af_virtualbass.c, af_agate.c, af_aexciter.c, af_crossfeed.c -> filters57.rs. 8 oracle tests byte-exact.
 - Traps: crossfeed uses ff_exp10 (exp2(M_LOG2_10*x)) not pow(10,x), and block mode saves state after the first half-block only; agate's level_sc has no effect (only sidechaingate).
 - Rejects (documented): flanger/chorus/asoftclip/asupercut read uninitialized heap state in C.
+
+## wave-180 - util batch 10: audio_fifo/avsscanf/container_fifo/csp (2026-12-19)
+- [DONE] 4 entries -> rustmpeg-util. 5 oracle tests against the actual release/9.1 libavutil built in scratch (105 sscanf pairs + 420 fuzz strings, every csp table entry and TRC/EOTF at 17 inputs as %a bit patterns).
+- Traps: the sscanf digit table's EOF entry is 255 so EOF compares >= 16; %n stores without counting; negative %d uses (y^neg)-neg in u64; -fno-signed-zeros makes zero results +0.0; audio_fifo sample_size is per-plane; container_fifo empty read is EINVAL; AVR(-0.03) truncates toward zero.

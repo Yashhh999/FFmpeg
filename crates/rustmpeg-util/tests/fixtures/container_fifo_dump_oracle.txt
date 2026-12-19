@@ -1,0 +1,31 @@
+cf=1
+init can_read=0 alloc=0 reset=0 free=0 xfer=0 ref=0
+w1 ret=0 src.value=0
+w1 can_read=1 alloc=1 reset=0 free=0 xfer=1 ref=0
+w2 ret=0 src.value=0
+w3 ret=0 src.value=0
+w3 can_read=3 alloc=3 reset=0 free=0 xfer=3 ref=0
+peek 0 ret=0 ptr=1 value=1 tag=1111
+peek 1 ret=0 ptr=1 value=2 tag=2222
+peek 2 ret=0 ptr=1 value=3 tag=3333
+peek 3 ret=-22 ptr=0 value=-99 tag=0
+peek can_read=3 alloc=3 reset=0 free=0 xfer=3 ref=0
+r1 ret=0 value=1 tag=1111
+r1 can_read=2 alloc=3 reset=1 free=0 xfer=4 ref=0
+w4ref ret=0 src.value=4
+w4ref can_read=3 alloc=3 reset=1 free=0 xfer=5 ref=1
+r4ref ret=0 value=2 tag=2222
+r4ref can_read=2 alloc=3 reset=2 free=0 xfer=6 ref=2
+drain1 can_read=1 alloc=3 reset=3 free=0 xfer=6 ref=2
+w5 ret=0
+r5 ret=0 value=4 tag=4444
+before_free can_read=2 alloc=3 reset=4 free=0 xfer=9 ref=2
+after_free cf=0 alloc=3 reset=6 free=3 xfer=9 ref=2
+empty read ret=-22 eq_eagain=0
+frame fifo=1
+after move write: can_read=1 src.width=0
+peek frame width=320 height=240 pts=7
+read frame width=320 height=240 pts=7 can_read=0
+after ref write: ret=0 src.width=100 can_read=1
+ref read width=100 height=50 pts=9 can_read=0
+frame fifo freed=1
