@@ -3391,3 +3391,7 @@
 ## wave-157 - misc formats 30: ADX/PVA/MXG (2026-12-19)
 - [DONE] adxdec.c (+ADX mux), pva.c, mxg.c -> formats-raw. 7 oracle tests / 36 fixtures vs ffprobe 9.1; ADX mux byte-identical.
 - Traps: ADX keeps CORRUPT on short reads and its muxer patches offset 12 only when the size fits u32; PVA maps every error including EOF to INVALIDDATA; MXG checks the latched EOF flag and its APP13 can truncate the next video packet.
+
+## wave-158 - video codecs batch 14: FLV/MSA1/RV10+RV20/AVS2 table/CAVS AEC init (2026-12-19)
+- [DONE] flvdec.c, mss3.c, rv10.c, avs2.c, cavs_aec.c -> codecs-video. 11 oracle tests; FLV/RV10/RV20/MSA1 pixel-exact.
+- Fixed a real H.263 bug: the AC escape at level -128 skipped 6 bits. Traps: MSS3 relies on u32 wrapping; next_pic aliases cur_pic; RV builds its frame context at open time.

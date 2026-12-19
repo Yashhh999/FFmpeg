@@ -29,7 +29,10 @@ use crate::idct::{idct_add, idct_put};
 use rustmpeg_codec_core::codec_id::AV_CODEC_ID_H263;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
 use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
-use rustmpeg_util::{pixfmt::*, AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA};
+use rustmpeg_util::{
+    pixfmt::*, AVBuffer, AVFrame, AVPacket, AVERROR_EOF, AVERROR_INVALIDDATA,
+    AVERROR_PATCHWELCOME,
+};
 use std::collections::VecDeque;
 
 // (VLC / DSP helpers ported from FFmpeg release/9.1 are included below;

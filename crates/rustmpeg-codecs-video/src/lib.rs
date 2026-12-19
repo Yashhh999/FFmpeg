@@ -382,6 +382,14 @@ pub mod pdvenc;
 pub use pdvenc::PdvEncoder;
 
 pub mod sheer;
+pub mod flv;
+pub use flv::FlvDecoder;
+pub mod avs2;
+pub mod cavs_aec;
+pub mod mss3;
+pub mod rv10;
+pub use rv10::Rv10Decoder;
+pub use mss3::Mss3Decoder;
 pub mod mjpegb;
 pub use mjpegb::MjpegBDecoder;
 

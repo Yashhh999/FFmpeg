@@ -2579,10 +2579,10 @@
    "c_file": "libavcodec/avs2.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/avs2.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-158: AVS2 frame-rate table (avs2.rs) - matches the compiled upstream C dump. Table only."
   },
   {
    "c_file": "libavcodec/avs2_parser.c",
@@ -3389,10 +3389,10 @@
    "c_file": "libavcodec/cavs_aec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cavs_aec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-158: ff_cavs_aec_init (cavs_aec.rs) - matches a compiled upstream C harness. The model-update inlines live in the header."
   },
   {
    "c_file": "libavcodec/cavs_parser.c",
@@ -5396,10 +5396,10 @@
    "c_file": "libavcodec/flvdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/flv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-158: FLV/Sorenson Spark decoder (flv.rs + h263_impl FLV escape/droppable): 5/5 frames pixel-exact vs ffmpeg 9.1. Limits: FLV1 only (FLASHSV is another entry), skip_frame/error options unexposed, no error resilience."
   },
   {
    "c_file": "libavcodec/flvenc.c",
@@ -9707,10 +9707,10 @@
    "c_file": "libavcodec/mss3.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mss3.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-158: MSA1 (Microsoft ATC Screen) decoder (mss3.rs): 16/16 frames of a 1920x1200 capture pixel-exact. Traps: model updates and the DCT rely on 32-bit unsigned wrapping. Limit: MSA1 only; MSS4 is mss4.c."
   },
   {
    "c_file": "libavcodec/mss34dsp.c",
@@ -11939,10 +11939,10 @@
    "c_file": "libavcodec/rv10.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/rv10.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-158: RealVideo 1.0 and 2.0 decoders (rv10.rs + h263_impl RV slice path): 5/5 + 5/5 frames pixel-exact. Fixed a real H.263 bug: after a level == -128 AC escape 6 bits were skipped. Traps: next_pic aliases cur_pic (Rust clones, so next must be refreshed); RV init builds the frame context at open time (the RV20 header decodes an MBA before any frame); droppable/low_delay change reference rotation. Limits: generated samples; PB-frames rejected like upstream."
   },
   {
    "c_file": "libavcodec/rv10enc.c",

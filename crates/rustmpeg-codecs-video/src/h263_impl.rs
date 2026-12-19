@@ -221,6 +221,85 @@ impl Vlc {
     }
 }
 
+/// RV10 DC VLC (`rv_dc_lum` / `rv_dc_chrom` in rv10.c).
+///
+/// Built with `ff_vlc_init_table_from_lengths` (canonical codes assigned in
+/// symbol order) and then patched: every 9-bit root prefix of `0x7F << 2`
+/// (all codes starting with seven 1 bits) decodes as symbol 255 with length
+/// 18. Instead of a two-level table, entries are stored MSB-aligned to 18
+/// bits and matched by prefix; the patched prefix is checked first, which is
+/// observationally identical to `get_vlc2(..., DC_VLC_BITS, 2)`.
+#[derive(Default)]
+struct RvDcVlc {
+    /// (code aligned to 18 bits, length, symbol)
+    entries: Vec<(u32, u8, i32)>,
+}
+
+impl RvDcVlc {
+    /// `rv10_build_vlc` + the direct table patch from `rv10_init_static`.
+    fn build(len_count: &[u16; 15], sym_rl: &[[u8; 2]], sym_rl_elems: usize) -> Self {
+        let mut syms: Vec<i32> = Vec::new();
+        for e in sym_rl.iter().take(sym_rl_elems) {
+            let mut cur = e[0] as i32;
+            for _ in 0..=e[1] {
+                syms.push(0xFF & cur);
+                cur -= 1;
+            }
+        }
+        let mut lens: Vec<u8> = Vec::new();
+        for (i, &n) in len_count.iter().enumerate() {
+            for _ in 0..n {
+                lens.push(i as u8 + 2);
+            }
+        }
+        assert_eq!(lens.len(), syms.len());
+        let mut code: u64 = 0;
+        let mut entries = Vec::with_capacity(lens.len());
+        for (&sym, &len) in syms.iter().zip(lens.iter()) {
+            if len > 0 {
+                // ff_vlc_init_from_lengths assigns code MSB-aligned in 32 bits.
+                entries.push(((code >> 14) as u32, len, sym));
+            }
+            code += 1u64 << (32 - len as u32);
+        }
+        Self { entries }
+    }
+
+    /// `get_vlc2(&gb, table, DC_VLC_BITS, 2)`.
+    fn get(&self, gb: &mut Gd) -> i32 {
+        if self.entries.is_empty() {
+            return -1;
+        }
+        let peek = gb.show_bits(18);
+        if (peek >> 9) >= 0x1FC {
+            // patched: all codes beginning with 0x7F are 18-bit symbol 255
+            gb.skip_bits(18);
+            return 255;
+        }
+        for &(code, len, sym) in &self.entries {
+            if (peek >> (18 - len as i32)) == code {
+                gb.skip_bits(len as i32);
+                return sym;
+            }
+        }
+        -1
+    }
+}
+
+/// `rv_sym_run_len` (rv10.c): (run, length) of DC symbol runs.
+const RV_SYM_RUN_LEN: [[u8; 2]; 19] = [
+    [0, 0], [1, 0], [255, 0], [3, 1], [254, 1],
+    [7, 3], [252, 3], [15, 7], [248, 7], [31, 15],
+    [240, 15], [63, 31], [224, 31], [127, 63], [192, 63],
+    [255, 127], [128, 127], [127, 255], [128, 255],
+];
+
+/// `rv_lum_len_count`: number of VLC codes of length i + 2.
+const RV_LUM_LEN_COUNT: [u16; 15] = [1, 0, 2, 4, 8, 16, 32, 0, 64, 0, 128, 0, 256, 0, 512];
+
+/// `rv_chrom_len_count`.
+const RV_CHROM_LEN_COUNT: [u16; 15] = [1, 2, 4, 0, 8, 0, 16, 0, 32, 0, 64, 0, 128, 0, 256];
+
 /// `RL_VLC_ELEM` table as built by `ff_rl_init_vlc` for `rl_vlc[0]`
 /// (qscale-independent: qmul=1, qadd=0). The H.263 decoder reads
 /// `rl_vlc[0]` via `GET_RL_VLC(level, run, re, &h->gb, rl->rl_vlc[0],
@@ -422,6 +501,28 @@ fn round_chroma(x: i32) -> i32 {
     TAB[(x & 0xf) as usize] + (x >> 3)
 }
 
+/// `av_image_check_size(w, h, 0, NULL)`: true when the size is accepted
+/// (libavutil/imgutils.c with pix_fmt AV_PIX_FMT_NONE and max_pixels INT_MAX).
+fn image_check_size_ok(w: i32, h: i32) -> bool {
+    if w <= 0 || h <= 0 {
+        return false;
+    }
+    let w = w as u64;
+    let h = h as u64;
+    // av_image_get_linesize(AV_PIX_FMT_NONE, w, 0) errors -> stride = 8*w
+    let stride = 8 * w + 128 * 8;
+    if w > (i32::MAX as u64 - 128 * 8) / 8 {
+        return false;
+    }
+    if h > i32::MAX as u64 / stride {
+        return false;
+    }
+    match w.checked_mul(h) {
+        Some(px) => px < i32::MAX as u64,
+        None => false,
+    }
+}
+
 /// `H263_GOB_HEIGHT(h)`.
 fn gob_height(h: i32) -> i32 {
     if h <= 400 {
@@ -592,6 +693,8 @@ struct State {
 
     // header/stream state
     pict_type: i32,
+    /// `MpegEncContext.droppable`: non-reference picture (FLV "S" frame).
+    droppable: bool,
     no_rounding: i32,
     low_delay: bool,
     h263_aic: bool,
@@ -608,6 +711,26 @@ struct State {
     /// `AV_CODEC_ID_H263I`: use `ff_intel_h263_decode_picture_header`
     /// (intelh263dec.c) instead of the ITU-T H.263 header parser.
     intel_h263: bool,
+    /// `AV_CODEC_ID_FLV1`: use `ff_flv_decode_picture_header` (flvdec.c).
+    flv_decoder: bool,
+    /// `H263DecContext.flv`: FLV picture format bit (0/1), set by the FLV
+    /// header parser. A non-zero value switches the AC escape coding.
+    flv: i32,
+    /// RealVideo 1/2 decoder mode (`rv10.c`).
+    rv10_decoder: bool,
+    /// `AV_CODEC_ID_RV20` (otherwise RV10).
+    rv20: bool,
+    rv10_version: i32,
+    rv_sub_id: i32,
+    rv_orig_width: i32,
+    rv_orig_height: i32,
+    last_dc: [i32; 3],
+    rv10_first_dc_coded: [i32; 3],
+    extradata: Vec<u8>,
+    rv_dc_lum: RvDcVlc,
+    rv_dc_chrom: RvDcVlc,
+    /// `cur_pic.ptr->f->pict_type` (checked by rv10 slice continuation).
+    cur_pict_type: i32,
     picture_number: i32,
     time: i32,
     pp_time: i32,
@@ -688,6 +811,7 @@ impl State {
             y_dc_scale_table: &MPEG1_DC_SCALE_TABLE,
             c_dc_scale_table: &MPEG1_DC_SCALE_TABLE,
             pict_type: 0,
+            droppable: false,
             no_rounding: 0,
             low_delay: true,
             h263_aic: false,
@@ -702,6 +826,20 @@ impl State {
             custom_pcf: 0,
             gob_index: 0,
             intel_h263: false,
+            flv_decoder: false,
+            flv: 0,
+            rv10_decoder: false,
+            rv20: false,
+            rv10_version: 0,
+            rv_sub_id: 0,
+            rv_orig_width: 0,
+            rv_orig_height: 0,
+            last_dc: [0; 3],
+            rv10_first_dc_coded: [0; 3],
+            extradata: Vec::new(),
+            rv_dc_lum: RvDcVlc::default(),
+            rv_dc_chrom: RvDcVlc::default(),
+            cur_pict_type: 0,
             picture_number: 0,
             time: 0,
             pp_time: 0,
@@ -851,6 +989,9 @@ impl State {
 
 impl State {
     fn decode_picture_header(&mut self, gb: &mut Gd) -> Result<(), i32> {
+        if self.flv_decoder {
+            return self.decode_picture_header_flv(gb);
+        }
         if self.intel_h263 {
             return self.decode_picture_header_intel(gb);
         }
@@ -1152,6 +1293,54 @@ impl State {
         }
 
         self.gob_index = gob_height(self.height);
+        Ok(())
+    }
+
+    /// `ff_flv_decode_picture_header` (flvdec.c).
+    fn decode_picture_header_flv(&mut self, gb: &mut Gd) -> Result<(), i32> {
+        // picture header
+        if gb.get_bits(17) != 1 {
+            return Err(-1); // Bad picture start code
+        }
+        let mut format = gb.get_bits(5) as i32;
+        if format != 0 && format != 1 {
+            return Err(-1); // Bad picture format
+        }
+        self.flv = format;
+        self.picture_number = gb.get_bits(8) as i32; // picture timestamp
+        format = gb.get_bits(3) as i32;
+        let (width, height) = match format {
+            0 => (gb.get_bits(8) as i32, gb.get_bits(8) as i32),
+            1 => (gb.get_bits(16) as i32, gb.get_bits(16) as i32),
+            2 => (352, 288),
+            3 => (176, 144),
+            4 => (128, 96),
+            5 => (320, 240),
+            6 => (160, 120),
+            _ => (0, 0),
+        };
+        // av_image_check_size(width, height, 0, avctx) == AVERROR(EINVAL)
+        if !image_check_size_ok(width, height) {
+            return Err(-22);
+        }
+        self.width = width;
+        self.height = height;
+
+        self.pict_type = AV_PICTURE_TYPE_I + gb.get_bits(2) as i32;
+        self.droppable = self.pict_type > AV_PICTURE_TYPE_P;
+        if self.droppable {
+            self.pict_type = AV_PICTURE_TYPE_P;
+        }
+        gb.skip_bits1(); // deblocking flag
+        self.chroma_qscale = gb.get_bits(5) as i32;
+        self.qscale = self.chroma_qscale;
+
+        self.h263_long_vectors = false;
+
+        // PEI
+        if skip_1stop_8data_bits(gb) < 0 {
+            return Err(AVERROR_INVALIDDATA);
+        }
         Ok(())
     }
 
@@ -1488,6 +1677,19 @@ impl State {
     }
 
     /// `h263_decode_block(h, block, n, coded)` → 0 or -1.
+    /// `ff_rv_decode_dc` (rv10.c).
+    fn rv_decode_dc(&self, gb: &mut Gd, n: usize) -> i32 {
+        if n < 4 {
+            self.rv_dc_lum.get(gb)
+        } else {
+            let code = self.rv_dc_chrom.get(gb);
+            if code < 0 {
+                return -1;
+            }
+            code
+        }
+    }
+
     fn decode_block(&mut self, gb: &mut Gd, n: usize, coded: bool) -> i32 {
         let t = tables();
         let mut rl = &t.rl_inter;
@@ -1510,13 +1712,37 @@ impl State {
             }
         } else if self.mb_intra {
             // DC coef
-            let mut level = gb.get_bits(8) as i32;
-            if (level & 0x7F) == 0 {
-                // illegal dc (upstream only errors with AV_EF_BITSTREAM |
-                // AV_EF_COMPLIANT)
-            }
-            if level == 255 {
-                level = 128;
+            let mut level;
+            if self.rv10_decoder && !self.rv20 {
+                if self.rv10_version == 3 && self.pict_type == AV_PICTURE_TYPE_I {
+                    let component = if n <= 3 { 0 } else { n - 4 + 1 };
+                    level = self.last_dc[component];
+                    if self.rv10_first_dc_coded[component] != 0 {
+                        let diff = self.rv_decode_dc(gb, n);
+                        if diff < 0 {
+                            return -1;
+                        }
+                        level += diff;
+                        level &= 0xff; // handle wrap round
+                        self.last_dc[component] = level;
+                    } else {
+                        self.rv10_first_dc_coded[component] = 1;
+                    }
+                } else {
+                    level = gb.get_bits(8) as i32;
+                    if level == 255 {
+                        level = 128;
+                    }
+                }
+            } else {
+                level = gb.get_bits(8) as i32;
+                if (level & 0x7F) == 0 {
+                    // illegal dc (upstream only errors with AV_EF_BITSTREAM |
+                    // AV_EF_COMPLIANT)
+                }
+                if level == 255 {
+                    level = 128;
+                }
             }
             self.block[n][0] = level as i16;
             i = 1;
@@ -1546,17 +1772,43 @@ impl State {
                         break;
                     }
                     // escape
-                    run = gb.show_bits(7) as i32 + 1;
-                    gb.skip_bits(7);
-                    let mut lv = gb.show_bits(8) as u8 as i8 as i32;
-                    gb.skip_bits(8);
-                    if lv == -128 {
-                        let lo = gb.show_bits(5) as i32;
-                        gb.skip_bits(5);
-                        let hi = gb.show_sbits(6);
-                        lv = lo | (hi << 5);
+                    if self.flv != 0 {
+                        // FLV escape: is11 + 7-bit run, then an 11-bit
+                        // (is11) or 7-bit signed level.
+                        let is11 = gb.show_bits(1);
+                        gb.skip_bits(1);
+                        run = gb.show_bits(7) as i32 + 1;
+                        if is11 != 0 {
+                            gb.skip_bits(7);
+                            level = gb.show_sbits(11);
+                            gb.skip_bits(11);
+                        } else {
+                            gb.skip_bits(7);
+                            level = gb.show_sbits(7);
+                            gb.skip_bits(7);
+                        }
+                    } else {
+                        run = gb.show_bits(7) as i32 + 1;
+                        gb.skip_bits(7);
+                        let mut lv = gb.show_bits(8) as u8 as i8 as i32;
+                        gb.skip_bits(8);
+                        if lv == -128 {
+                            if self.rv10_decoder && !self.rv20 {
+                                // XXX: should patch encoder too
+                                level = gb.show_sbits(12);
+                                gb.skip_bits(12);
+                            } else {
+                                let lo = gb.show_bits(5) as i32;
+                                gb.skip_bits(5);
+                                let hi = gb.show_sbits(6);
+                                gb.skip_bits(6);
+                                lv = lo | (hi << 5);
+                                level = lv;
+                            }
+                        } else {
+                            level = lv;
+                        }
                     }
-                    level = lv;
                 } else {
                     if gb.show_bits(1) != 0 {
                         level = -level;
@@ -2820,14 +3072,16 @@ impl State {
     /// `ff_mpv_frame_start` + `ff_mpv_alloc_dummy_frames` + `ff_mpv_frame_end`.
     fn frame_start(&mut self) {
         self.mb_skipped = false;
-        let reference = self.pict_type != AV_PICTURE_TYPE_B;
+        let reference = self.pict_type != AV_PICTURE_TYPE_B && !self.droppable;
         let cur = self.alloc_picture(reference);
         self.cur = Some(cur);
         if self.pict_type != AV_PICTURE_TYPE_B {
             // ff_mpv_workpic_from_pic(&s->last_pic, s->next_pic.ptr);
-            // ff_mpv_workpic_from_pic(&s->next_pic, s->cur_pic.ptr);
+            // if (!s->droppable) ff_mpv_workpic_from_pic(&s->next_pic, s->cur_pic.ptr);
             self.last = self.next.take();
-            self.next = self.cur.clone();
+            if !self.droppable {
+                self.next = self.cur.clone();
+            }
         }
         // ff_mpv_alloc_dummy_frames
         if self.last.is_none() && self.pict_type != AV_PICTURE_TYPE_I {
@@ -2902,6 +3156,433 @@ impl State {
         Ok(())
     }
 
+    // ========================================================================
+    // RealVideo 1/2 (rv10.c)
+    // ========================================================================
+
+    /// `rv10_decode_init`: extradata parsing and static VLC build.
+    fn rv10_init(&mut self, par: &AVCodecParameters, rv20: bool) -> Result<(), i32> {
+        self.rv10_decoder = true;
+        self.rv20 = rv20;
+        self.extradata = par.extradata.clone();
+        if self.extradata.len() < 8 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        if !image_check_size_ok(par.width, par.height) {
+            return Err(-22);
+        }
+        self.rv_orig_width = par.width;
+        self.rv_orig_height = par.height;
+        self.coded_width = par.width;
+        self.coded_height = par.height;
+        self.width = par.width;
+        self.height = par.height;
+
+        self.h263_long_vectors = (self.extradata[3] & 1) != 0;
+        self.rv_sub_id = i32::from_be_bytes([
+            self.extradata[4],
+            self.extradata[5],
+            self.extradata[6],
+            self.extradata[7],
+        ]);
+        if rv20 {
+            self.modified_quant = true;
+            self.chroma_qscale_table = &H263_CHROMA_QSCALE_TABLE;
+        }
+
+        let major_ver = self.rv_sub_id >> 28;
+        let minor_ver = (self.rv_sub_id >> 20) & 0xFF;
+        let micro_ver = (self.rv_sub_id >> 12) & 0xFF;
+        match major_ver {
+            1 => {
+                self.rv10_version = if micro_ver != 0 { 3 } else { 1 };
+                self.obmc = micro_ver == 2;
+            }
+            2 => {
+                if minor_ver >= 2 {
+                    self.low_delay = false;
+                }
+            }
+            _ => return Err(AVERROR_PATCHWELCOME),
+        }
+
+        self.rv_dc_lum = RvDcVlc::build(&RV_LUM_LEN_COUNT, &RV_SYM_RUN_LEN, 19);
+        self.rv_dc_chrom = RvDcVlc::build(&RV_CHROM_LEN_COUNT, &RV_SYM_RUN_LEN, 17);
+
+        // h263dec.c initialises the frame context at decode_init for every
+        // codec except H.263/H.263P/MPEG-4.
+        self.init_context_frame(self.coded_width, self.coded_height);
+        Ok(())
+    }
+
+    /// `rv10_decode_picture_header`: returns mb_count or a negative error.
+    fn decode_picture_header_rv10(&mut self, gb: &mut Gd) -> i32 {
+        let _marker = gb.get_bits1();
+        if gb.get_bits1() != 0 {
+            self.pict_type = AV_PICTURE_TYPE_P;
+        } else {
+            self.pict_type = AV_PICTURE_TYPE_I;
+        }
+        let pb_frame = gb.get_bits1() as i32;
+        if pb_frame != 0 {
+            return AVERROR_PATCHWELCOME;
+        }
+        self.qscale = gb.get_bits(5) as i32;
+        if self.qscale == 0 {
+            return AVERROR_INVALIDDATA;
+        }
+        if self.pict_type == AV_PICTURE_TYPE_I && self.rv10_version == 3 {
+            // specific MPEG like DC coding not used
+            self.last_dc[0] = gb.get_bits(8) as i32;
+            self.last_dc[1] = gb.get_bits(8) as i32;
+            self.last_dc[2] = gb.get_bits(8) as i32;
+        }
+        // if multiple packets per frame are sent, the position at which
+        // to display the macroblocks is coded here
+        let mb_xy = self.mb_x + self.mb_y * self.mb_width;
+        let mb_count;
+        if gb.show_bits(12) == 0 || (mb_xy != 0 && mb_xy < self.mb_num) {
+            self.mb_x = gb.get_bits(6) as i32;
+            self.mb_y = gb.get_bits(6) as i32;
+            mb_count = gb.get_bits(12) as i32;
+        } else {
+            self.mb_x = 0;
+            self.mb_y = 0;
+            mb_count = self.mb_width * self.mb_height;
+        }
+        gb.skip_bits(3); // ignored
+        mb_count
+    }
+
+    /// `rv20_decode_picture_header`: returns mb_count or a negative error.
+    fn decode_picture_header_rv20(&mut self, gb: &mut Gd, whole_size: i32) -> i32 {
+        const PICT_TYPES: [i32; 4] = [
+            AV_PICTURE_TYPE_I,
+            AV_PICTURE_TYPE_I, // hmm ...
+            AV_PICTURE_TYPE_P,
+            AV_PICTURE_TYPE_B,
+        ];
+        self.pict_type = PICT_TYPES[(gb.get_bits(2) & 3) as usize];
+
+        if self.low_delay && self.pict_type == AV_PICTURE_TYPE_B {
+            return -1; // low delay B
+        }
+        if self.last.is_none() && self.pict_type == AV_PICTURE_TYPE_B {
+            return AVERROR_INVALIDDATA; // early B-frame
+        }
+        if gb.get_bits1() != 0 {
+            return AVERROR_INVALIDDATA; // reserved bit set
+        }
+        self.qscale = gb.get_bits(5) as i32;
+        if self.qscale == 0 {
+            return AVERROR_INVALIDDATA;
+        }
+        let minor_ver = (self.rv_sub_id >> 20) & 0xFF;
+        if minor_ver >= 2 {
+            self.loop_filter = gb.get_bits1() != 0;
+        }
+        let mut seq: i32 = if minor_ver <= 1 {
+            (gb.get_bits(8) as i32) << 7
+        } else {
+            (gb.get_bits(13) as i32) << 2
+        };
+
+        let rpr_max = if self.extradata.len() > 1 {
+            (self.extradata[1] & 7) as i32
+        } else {
+            0
+        };
+        if rpr_max != 0 {
+            let rpr_bits = (32 - (rpr_max as u32).leading_zeros()) as i32; // av_log2 + 1
+            let f = gb.get_bits(rpr_bits) as i32;
+            let (new_w, new_h) = if f != 0 {
+                if self.extradata.len() < (8 + 2 * f) as usize {
+                    return AVERROR_INVALIDDATA;
+                }
+                (
+                    4 * self.extradata[(6 + 2 * f) as usize] as i32,
+                    4 * self.extradata[(7 + 2 * f) as usize] as i32,
+                )
+            } else {
+                (self.rv_orig_width, self.rv_orig_height)
+            };
+            if new_w != self.width || new_h != self.height || !self.context_initialized {
+                if !image_check_size_ok(new_w, new_h) {
+                    return AVERROR_INVALIDDATA;
+                }
+                if whole_size < (new_w + 15) / 16 * ((new_h + 15) / 16) / 8 {
+                    return AVERROR_INVALIDDATA;
+                }
+                self.frame_size_change(new_w, new_h);
+                self.width = new_w;
+                self.height = new_h;
+            }
+        }
+        if !image_check_size_ok(self.width, self.height) {
+            return AVERROR_INVALIDDATA;
+        }
+
+        let mb_pos = self.decode_mba(gb);
+
+        seq |= self.time & !0x7FFF;
+        if seq - self.time > 0x4000 {
+            seq -= 0x8000;
+        }
+        if seq - self.time < -0x4000 {
+            seq += 0x8000;
+        }
+        if seq != self.time {
+            if self.pict_type != AV_PICTURE_TYPE_B {
+                self.time = seq;
+                self.pp_time = self.time - self.last_non_b_time;
+                self.last_non_b_time = self.time;
+            } else {
+                self.time = seq;
+                self.pb_time = self.pp_time - (self.last_non_b_time - self.time);
+            }
+        }
+        if self.pict_type == AV_PICTURE_TYPE_B {
+            if self.pp_time <= self.pb_time
+                || self.pp_time <= self.pp_time - self.pb_time
+                || self.pp_time <= 0
+            {
+                return -123; // ERROR_SKIP_FRAME
+            }
+        }
+
+        self.no_rounding = gb.get_bits1() as i32;
+
+        if minor_ver <= 1 && self.pict_type == AV_PICTURE_TYPE_B {
+            gb.skip_bits(5);
+        }
+
+        self.h263_aic = self.pict_type == AV_PICTURE_TYPE_I;
+        if self.h263_aic {
+            self.y_dc_scale_table = &AIC_DC_SCALE_TABLE;
+            self.c_dc_scale_table = &AIC_DC_SCALE_TABLE;
+        } else {
+            self.y_dc_scale_table = &MPEG1_DC_SCALE_TABLE;
+            self.c_dc_scale_table = &MPEG1_DC_SCALE_TABLE;
+        }
+        self.loop_filter = true;
+
+        self.mb_width * self.mb_height - mb_pos
+    }
+
+    /// `rv10_decode_packet`: decodes one slice. `buf` is the slice payload.
+    fn decode_rv_packet(
+        &mut self,
+        buf: &[u8],
+        buf_size: i32,
+        buf_size2: i32,
+        whole_size: i32,
+    ) -> i32 {
+        let avail = buf_size.max(buf_size2).max(0) as usize;
+        let slice = if avail <= buf.len() {
+            &buf[..avail]
+        } else {
+            buf
+        };
+        let mut gb = Gd::new(slice);
+        let mut active_bits_size: i64 = buf_size as i64 * 8;
+
+        let mb_count = if !self.rv20 {
+            self.decode_picture_header_rv10(&mut gb)
+        } else {
+            self.decode_picture_header_rv20(&mut gb, whole_size)
+        };
+        if mb_count < 0 {
+            return AVERROR_INVALIDDATA;
+        }
+
+        if self.mb_x >= self.mb_width || self.mb_y >= self.mb_height {
+            return AVERROR_INVALIDDATA;
+        }
+        let mb_pos = self.mb_y * self.mb_width + self.mb_x;
+        let left = self.mb_width * self.mb_height - mb_pos;
+        if mb_count > left {
+            return AVERROR_INVALIDDATA;
+        }
+
+        if whole_size < self.mb_width * self.mb_height / 8 {
+            return AVERROR_INVALIDDATA;
+        }
+
+        if (self.mb_x == 0 && self.mb_y == 0) || self.cur.is_none() {
+            if self.cur.is_some() {
+                // ff_er_frame_end + ff_mpv_frame_end: previous partial
+                // frame is dropped by upstream as well.
+                self.mb_x = 0;
+                self.mb_y = 0;
+                self.resync_mb_x = 0;
+                self.resync_mb_y = 0;
+            }
+            self.frame_start();
+            self.cur_pict_type = self.pict_type;
+        } else if self.cur_pict_type != self.pict_type {
+            return AVERROR_INVALIDDATA; // Slice type mismatch
+        }
+
+        if !self.rv20 {
+            if self.mb_y == 0 {
+                self.first_slice_line = true;
+            }
+        } else {
+            self.first_slice_line = true;
+            self.resync_mb_x = self.mb_x;
+        }
+        let start_mb_x = self.mb_x;
+        self.resync_mb_y = self.mb_y;
+
+        self.set_qscale(self.qscale);
+
+        self.rv10_first_dc_coded = [0; 3];
+        self.init_block_index();
+
+        let mut n = mb_count;
+        while n > 0 {
+            n -= 1;
+            self.update_block_index();
+            self.mv_dir = MV_DIR_FORWARD;
+            self.mv_type = MV_TYPE_16X16;
+            let mut ret = self.decode_mb(&mut gb);
+
+            // Repeat the slice end check from ff_h263_decode_mb with our
+            // active bitstream size.
+            let bc = gb.get_bits_count();
+            if ret != SLICE_ERROR && active_bits_size >= bc {
+                let mut v = gb.show_bits(16) as i64;
+                if bc + 16 > active_bits_size {
+                    let sh = bc + 16 - active_bits_size;
+                    if sh < 32 {
+                        v >>= sh as u32;
+                    } else {
+                        v = 0;
+                    }
+                }
+                if v == 0 {
+                    ret = SLICE_END;
+                }
+            }
+            if ret != SLICE_ERROR && active_bits_size < bc && 8 * buf_size2 as i64 >= bc {
+                active_bits_size = buf_size2 as i64 * 8;
+                ret = SLICE_OK;
+            }
+            if ret == SLICE_ERROR || active_bits_size < bc {
+                return AVERROR_INVALIDDATA;
+            }
+            if self.pict_type != AV_PICTURE_TYPE_B {
+                self.update_motion_val();
+            }
+            self.reconstruct_mb();
+            if self.loop_filter {
+                self.loop_filter_mb();
+            }
+
+            self.mb_x += 1;
+            if self.mb_x == self.mb_width {
+                self.mb_x = 0;
+                self.mb_y += 1;
+                self.init_block_index();
+            }
+            if self.mb_x == self.resync_mb_x {
+                self.first_slice_line = false;
+            }
+            if ret == SLICE_END {
+                break;
+            }
+        }
+        let _ = start_mb_x;
+        active_bits_size as i32
+    }
+
+    /// `rv10_decode_frame` (rv10.c).
+    fn decode_rv_frame_input(&mut self, data: &[u8]) -> Result<Option<AVFrame>, i32> {
+        if data.is_empty() {
+            return Ok(None);
+        }
+
+        // The unchecked reader may read a few bytes past each slice; the
+        // whole packet is copied once with padding.
+        let mut padded = Vec::with_capacity(data.len() + 64);
+        padded.extend_from_slice(data);
+        padded.resize(data.len() + 64, 0);
+
+        let slice_count = padded[0] as usize + 1;
+        let mut buf_size = data.len() as i32 - 1;
+        if buf_size <= 8 * slice_count as i32 {
+            return Err(AVERROR_INVALIDDATA);
+        }
+        let slices_hdr = 1 + 4;
+        let payload = 1 + 8 * slice_count;
+        buf_size -= 8 * slice_count as i32;
+
+        let mut i = 0usize;
+        while i < slice_count {
+            let off = |n: usize| -> i32 {
+                let o = slices_hdr + n * 8;
+                i32::from_le_bytes([padded[o], padded[o + 1], padded[o + 2], padded[o + 3]])
+            };
+            let offset = off(i);
+            if offset >= buf_size || offset < 0 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let size = if i + 1 == slice_count {
+                buf_size - offset
+            } else {
+                off(i + 1) - offset
+            };
+            let size2 = if i + 2 >= slice_count {
+                buf_size - offset
+            } else {
+                off(i + 2) - offset
+            };
+            if size <= 0
+                || size2 <= 0
+                || offset + size.max(size2) > buf_size
+            {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let start = payload + offset as usize;
+            let end = (payload + (offset + size.max(size2)) as usize).min(padded.len());
+            if start > padded.len() {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            let ret = self.decode_rv_packet(
+                &padded[start..end],
+                size,
+                size2,
+                buf_size,
+            );
+            if ret < 0 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            if ret > 8 * size {
+                i += 1;
+            }
+            i += 1;
+        }
+
+        // next_pic aliases cur_pic in C; refresh the copy now that the
+        // frame is decoded (same as ff_mpv_frame_end in the H.263 path).
+        if self.pict_type != AV_PICTURE_TYPE_B && !self.droppable {
+            self.next = self.cur.clone();
+        }
+
+        if self.cur.is_some() && self.mb_y >= self.mb_height {
+            let pic = if self.pict_type == AV_PICTURE_TYPE_B || self.low_delay {
+                self.cur.clone()
+            } else {
+                self.last.clone()
+            };
+            self.cur = None;
+            if let Some(pic) = pic {
+                return Ok(Some(self.export_pic(&pic)));
+            }
+        }
+        Ok(None)
+    }
+
     /// `ff_h263_decode_frame` core: header + full frame decode. Returns
     /// Ok(true) if a frame was produced, Ok(false) if skipped.
     fn decode_frame_input(&mut self, data: &[u8]) -> Result<Option<AVFrame>, i32> {
@@ -2950,7 +3631,9 @@ impl State {
         }
 
         // skip B-frames if we don't have reference frames
-        if self.last.is_none() && self.pict_type == AV_PICTURE_TYPE_B {
+        if self.last.is_none()
+            && (self.pict_type == AV_PICTURE_TYPE_B || self.droppable)
+        {
             return Ok(None);
         }
 
@@ -2974,7 +3657,7 @@ impl State {
 
         // ff_mpv_frame_end: the decoded picture becomes the next
         // reference (next_pic shares cur_pic's buffer after decode).
-        if self.pict_type != AV_PICTURE_TYPE_B {
+        if self.pict_type != AV_PICTURE_TYPE_B && !self.droppable {
             self.next = self.cur.clone();
         }
 
@@ -2988,6 +3671,12 @@ impl State {
             Some(p) => p,
             None => return Ok(None),
         };
+        Ok(Some(self.export_pic(&pic)))
+    }
+
+    /// Copies the visible planes of a decoded picture into an `AVFrame`
+    /// (the frame handed to the caller by ff_mpv/decoders).
+    fn export_pic(&self, pic: &Pic) -> AVFrame {
         let mut frame = AVFrame::new();
         let w = pic.width as usize;
         let h = pic.height as usize;
@@ -3005,8 +3694,8 @@ impl State {
             }
             out[p] = plane;
         }
-        frame.width = self.width;
-        frame.height = self.height;
+        frame.width = w as i32;
+        frame.height = h as i32;
         frame.format = AV_PIX_FMT_YUV420P;
         frame.buf[0] = Some(AVBuffer::from_bytes(&out[0]));
         frame.linesize[0] = w as i32;
@@ -3014,7 +3703,7 @@ impl State {
         frame.linesize[1] = cw as i32;
         frame.buf[2] = Some(AVBuffer::from_bytes(&out[2]));
         frame.linesize[2] = cw as i32;
-        Ok(Some(frame))
+        frame
     }
 
     fn width_ctx(&self) -> i32 {
@@ -3057,6 +3746,51 @@ impl H263Decoder {
         let mut d = Self::new();
         d.s.intel_h263 = true;
         d
+    }
+
+    /// FLV / Sorenson Spark variant (`AV_CODEC_ID_FLV1`): same frame
+    /// decoder, but `ff_flv_decode_picture_header` parses the picture
+    /// header and the FLV AC escape coding is used.
+    #[must_use]
+    pub fn new_flv() -> Self {
+        let mut d = Self::new();
+        d.s.flv_decoder = true;
+        d
+    }
+
+    /// RealVideo 1/2 variant (`rv10.c`): `rv10` selects `AV_CODEC_ID_RV20`
+    /// when true, `AV_CODEC_ID_RV10` otherwise.
+    #[must_use]
+    pub fn new_rv(rv20: bool) -> Self {
+        let mut d = Self::new();
+        d.s.rv10_decoder = true;
+        d.s.rv20 = rv20;
+        d
+    }
+
+    /// `rv10_decode_init` on top of the H.263 init.
+    pub fn rv_open(&mut self, par: &AVCodecParameters) -> Result<(), i32> {
+        self.par = Some(par.clone());
+        self.s.rv10_init(par, self.s.rv20)
+    }
+
+    /// `rv10_decode_frame` (one packet in, at most one frame out).
+    pub fn rv_send_packet(&mut self, packet: Option<&AVPacket>) -> Result<(), i32> {
+        match packet {
+            None => {
+                self.flushed = true;
+                Ok(())
+            }
+            Some(pkt) => match self.s.decode_rv_frame_input(pkt.data()) {
+                Ok(Some(mut f)) => {
+                    f.pts = pkt.pts;
+                    self.queue.push_back(f);
+                    Ok(())
+                }
+                Ok(None) => Ok(()),
+                Err(e) => Err(e),
+            },
+        }
     }
 }
 
