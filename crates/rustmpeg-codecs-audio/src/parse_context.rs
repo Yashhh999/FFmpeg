@@ -88,6 +88,23 @@ impl ParseContext {
         self.buffer[pos] = byte;
     }
 
+    /// Move one overread byte back in front of the current buffer position.
+    ///
+    /// This is the loop body `ff_combine_frame` uses to replay bytes that were
+    /// handed back by a negative `next`; parsers that manage the overread
+    /// themselves (mlp_parser.c) run the same loop before peeking at
+    /// `buffer[0..2]`.
+    pub fn replay_overread_byte(&mut self) {
+        if self.overread == 0 {
+            return;
+        }
+        let byte = self.buffer.get(self.overread_index).copied().unwrap_or(0);
+        self.set_buffer_byte(self.index, byte);
+        self.index += 1;
+        self.overread_index += 1;
+        self.overread -= 1;
+    }
+
     /// Port of `ff_combine_frame` (`libavcodec/parser.c`).
     ///
     /// `next` is the offset of the frame end inside `buf` (or
