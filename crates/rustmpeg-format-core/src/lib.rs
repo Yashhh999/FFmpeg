@@ -11,6 +11,9 @@ pub mod demux;
 mod errno;
 pub mod format;
 pub mod mux;
+pub mod options;
+pub mod protocols;
+pub mod seek;
 pub mod url;
 pub mod utils;
 

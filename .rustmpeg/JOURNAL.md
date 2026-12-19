@@ -3496,3 +3496,14 @@
 ## wave-181 - misc formats 35: MODS/RKA/id RoQ demux+mux (2026-12-19)
 - [DONE] mods.c, rka.c, idroqdec.c, idroqenc.c -> formats-raw. 9 oracle tests; 42 fixtures vs ffprobe 9.1 (with compute_pkt_fields replayed) and the RoQ muxer byte-identical.
 - Traps: MODS pos is at the size prefix and it depends on cur_dts from demux.c; RKA needs sticky EOF; RoQ pos differs per packet kind, streams are lazy and its EOF is INVALIDDATA; -copyinkf -r 30 are required for remux.
+
+## wave-182 - swscale continuation 4 + Ogg continuous oracle (2026-12-19)
+- swscale: 235 fixtures now BYTE-EXACT (143 kept + 92 new): packed YUV422/YA8/VYU444/NV output, NV21/NV24/NV42/P010/P016 input, X2RGB10 conversions in both directions, 15/16/12-bit RGB outputs with ordered dither, the remaining rgbToRgb wrapper kernels and ALT32 pointer adjustments.
+- Traps: an unexported pixel-format constant in a match arm became a catch-all binding (add it to fmt.rs and match fmt::X); AV_PIX_FMT_NE is called native-first so isNotNe is true for the BE variants on LE; native_u16 takes a byte offset; direct dither converters are group-unrolled with tails advancing by 4/2/1; SWS_FULL_CHR_H_INT is silently cleared when the destination lacks a full writer.
+- Remaining swscale limits: planar RGB output, packed-RGB alpha to alpha, 16-bit packed RGB input is LE-only, direct YUV->8/4-bit and 48-bit RGB converters, odd-width packed outputs.
+- Ogg: added a continuous oracle (demux matrix vs ffprobe for vorbis/opus/flac/theora/vp8/speex, all six remuxes BYTE-IDENTICAL, plus a literal port of tests/ogg_pages.c validation).
+
+## wave-183 - format-core: seek.c, options.c, protocols.c (+url.c) (2026-12-19)
+- [DONE] 4 entries -> rustmpeg-format-core. 37 oracle tests; the AVFormatContext option help is byte-identical to ffmpeg -h full and 19 disposition names round-trip through the CLI.
+- Traps: AVIndexEntry bitfields are signed (sign-extended like GCC); ff_gen_search early returns ignore BACKWARD; flush uses NOPTS or RELATIVE_TS_BASE; avformat_seek_file retries with flipped BACKWARD.
+- Note: context::disposition diverges from upstream (TIMED_THUMBNAILS 0x1000 vs 0x800, MULTIPLE vs MULTILAYER) - the new options.rs uses the upstream values and documents it.

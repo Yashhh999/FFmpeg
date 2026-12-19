@@ -24908,10 +24908,10 @@
    "c_file": "libavformat/options.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/options.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-183: options.rs - AVFormatContext AVOption table, class and disposition helpers. The av_opt_show2 rendering is BYTE-IDENTICAL to the AVFormatContext AVOptions section of ffmpeg -h full; 19 disposition names round-trip through ffmpeg -disposition/ffprobe. Limits: skips avformat_new_stream, stream groups, child class iteration and io_open defaults (in url.rs); OptObject has no format pointer."
   },
   {
    "c_file": "libavformat/opus_frame_duration_tab.c",
@@ -25043,10 +25043,10 @@
    "c_file": "libavformat/protocols.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/protocols.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-183: protocols.rs - protocol list enumeration/filtering. Skips ff_urlcontext_child_class_iterate/avio_protocol_get_class (URLProtocol has no priv_data_class here)."
   },
   {
    "c_file": "libavformat/psxstr.c",
@@ -26033,10 +26033,10 @@
    "c_file": "libavformat/seek.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/seek.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-183: seek.rs - all 22 functions (avformat_seek_file, ff_seek_frame_binary, ff_gen_search, ff_index_search_timestamp, ff_add_index_entry, ff_find_last_ts, ff_read_frame_flush, ...). 25 tracing tests cover exact C control flow. Traps: AVIndexEntry bitfields are signed (size:30 stores 0x3FFFFFFF as -1, flags:2 stores 3 as -1); the discard loop can read entries[b] (C UB - zeroed model); ff_gen_search early returns ignore BACKWARD and data_offset only seeds pos_min; ff_find_last_ts doubles step and compares 2*limit > step wrapping; flush sets cur_dts NOPTS when first_dts is known else RELATIVE_TS_BASE; avformat_seek_file picks direction by unsigned subtraction and retries with flipped BACKWARD."
   },
   {
    "c_file": "libavformat/segafilm.c",
@@ -26834,10 +26834,10 @@
    "c_file": "libavformat/url.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-format-core/src/url.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-183: the URL layer is ported as format-core/src/url.rs (URLProtocol/URLContext registry, ffurl_alloc/connect/read/write/seek/size/close, whitelist handling) - marked DONE together with avio.c."
   },
   {
    "c_file": "libavformat/urldecode.c",
