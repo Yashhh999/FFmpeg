@@ -5234,10 +5234,10 @@
    "c_file": "libavcodec/fits.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "rustmpeg-codecs-video/src/fits.rs",
+   "rust_module": "rustmpeg-formats-raw/src/fits.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-26: avpriv_fits_header_parse_line literal port"
+   "oracle": "PASS",
+   "notes": "wave-170: FITS header parser (formats-raw/src/fits.rs) - parses HDUs for the FITS demuxer; exercised by the 17 demux fixtures."
   },
   {
    "c_file": "libavcodec/fitsdec.c",
@@ -22388,10 +22388,10 @@
    "c_file": "libavformat/c93.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/c93.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-170: Interplay C93 demuxer (formats-raw/src/c93.rs): 9 fixtures match ffprobe 9.1 (video 320x192 SAR 5:6, lazily created VOC audio, packets). Traps: the probe chains the first four block records; block indexes are in 2048-byte units; the audio size u16 is consumed after every video frame and increments the counter before block advance; VOC payload size = min(remaining, size24-2); first packet byte is FIRST_FRAME|HAS_PALETTE; the palette must be exactly 768 bytes."
   },
   {
    "c_file": "libavformat/cache.c",
@@ -22820,10 +22820,10 @@
    "c_file": "libavformat/dxa.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/dxa.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-170: DXA demuxer (formats-raw/src/dxa.rs): 11 fixtures match ffprobe 9.1 (probe, streams, WAV layout incl. WAVEFORMATEXTENSIBLE, packets). Traps: av_reduce(&den,&num,...) swaps its outputs (frame duration -> time base); flags 0xC0 halve height; a CMAP palette prefixes only the next packet; audio bpc rounds up to block_align. Limit: the ff_codec_wav_guids subformat table is not ported (unknown GUIDs stay NONE like upstream)."
   },
   {
    "c_file": "libavformat/eacdata.c",
@@ -22946,19 +22946,19 @@
    "c_file": "libavformat/fitsdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/fits.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-170: FITS demuxer (formats-raw/src/fits.rs): 17 demux fixtures match ffprobe 9.1 (gray/gray16/gbrp/two-image/skipped HDU/groups/pcount/errors). Traps: data size is padded to 2880 only after pcount/gcount scaling; the packet is header-minus-first-80 + data with pos = HDU start; non-image HDUs are seek-skipped; a short data read yields a CORRUPT packet, not an error. framerate is an explicit field (AVFMT_NOTIMESTAMPS has no local field)."
   },
   {
    "c_file": "libavformat/fitsenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/fits.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-170: FITS muxer (fits.rs): 7/7 references BYTE-IDENTICAL to ffmpeg 9.1 (gray, gray16be, gbrp, gbrap, gbrp16be, gbrap16be, two-image XTENSION). The header is padded to a 36-line block, BZERO only for 16-bit, NAXIS3/CTYPE3 only for RGB."
   },
   {
    "c_file": "libavformat/flac_picture.c",

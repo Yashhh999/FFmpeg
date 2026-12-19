@@ -1,0 +1,4 @@
+[stderr]
+[dxa @ 0000015543e8b7c0] File contains no frames ???
+dxa_noframes.dxa: Invalid data found when processing input
+[rc=1]

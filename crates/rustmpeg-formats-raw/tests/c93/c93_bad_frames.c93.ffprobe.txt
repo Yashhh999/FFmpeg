@@ -1,0 +1,4 @@
+[stderr]
+[c93 @ 000002763ade4280] too many frames in block
+c93_bad_frames.c93: Invalid data found when processing input
+[rc=1]

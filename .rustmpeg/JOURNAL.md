@@ -3440,3 +3440,7 @@
 ## wave-169 - video batch 15: AV1 levels, dctref, FAAN DCT/IDCT (2026-12-19)
 - [DONE] av1_levels.c, dctref.c, faandct.c, faanidct.c -> codecs-video. 6 oracle tests vs compiled upstream C harnesses.
 - Traps: FAAN code is float but its constants are double - compute in f64 and round back; lrintf is ties-to-even and truncates on i16 store; dctref needs cvttsd2si-style truncation, not saturating casts; av1_levels compares int with uint32.
+
+## wave-170 - misc formats 33: DXA/C93/FITS demux+mux (2026-12-19)
+- [DONE] dxa.c, c93.c, fitsdec.c, fitsenc.c (+libavcodec/fits.c header parser) -> formats-raw. 8 oracle tests; 37 demux fixtures vs ffprobe 9.1 and 7/7 FITS mux references BYTE-IDENTICAL.
+- Traps: DXA av_reduce swaps den/num and flags 0xC0 halve height; C93 block indexes are 2048-byte units and its VOC payload size already lost the header; FITS pads to 2880 only after pcount scaling and a short data read is a CORRUPT packet.
