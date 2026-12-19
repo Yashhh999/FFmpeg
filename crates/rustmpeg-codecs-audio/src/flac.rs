@@ -9,6 +9,8 @@ use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
 use rustmpeg_util::*;
 use std::collections::VecDeque;
 
+use crate::flacdsp::{FlacDspContext, FlacSampleFormat};
+
 #[derive(Debug, Clone)]
 pub struct FlacStreamInfo {
     pub min_blocksize: i32,
@@ -176,6 +178,20 @@ impl FlacDecoder {
         }
         // CRC-8 of header bits so far: upstream validates; we skip computation check (tolerant)
         let _crc = gb.get_bits(8);
+        // Output sample format/shift exactly like flac_set_bps(): 16-bit output
+        // for streams up to 16 bps, 32-bit otherwise, shifting the decoded
+        // samples up to the container width.
+        let out_fmt = if bps <= 16 {
+            FlacSampleFormat::S16P
+        } else {
+            FlacSampleFormat::S32P
+        };
+        let sample_shift = if bps <= 16 {
+            (16 - bps).max(0) as u32
+        } else {
+            (32 - bps).max(0) as u32
+        };
+        let dsp = FlacDspContext::new(out_fmt, channels as usize);
         let mut decoded: Vec<Vec<i32>> = vec![vec![0i32; blocksize as usize]; channels as usize];
         let mut decoded64: Vec<Vec<i64>> = vec![vec![0i64; blocksize as usize]; channels.max(1) as usize];
         for ch in 0..channels as usize {
@@ -187,46 +203,24 @@ impl FlacDecoder {
                 decoded64[ch].copy_from_slice(&v);
                 decoded[ch] = v.iter().map(|&x| x.clamp(i32::MIN as i64, i32::MAX as i64) as i32).collect();
             } else {
-                decoded[ch] = decode_subframe(&mut gb, blocksize, ch_bps)?;
+                decoded[ch] = decode_subframe(&mut gb, blocksize, ch_bps, &dsp)?;
             }
             let _ = &mut bps;
         }
-        // decorrelate
-        let (left, right) = match ch_mode {
-            1 => {
-                // left/side: ch0 = L, ch1 = midpoint diff: R = L - side
-                let mut l = decoded[0].clone();
-                let mut r = vec![0i32; blocksize as usize];
-                for i in 0..blocksize as usize {
-                    r[i] = l[i] - decoded[1][i];
-                }
-                (Some(l.clone()), Some(r.clone()))
-            }
-            2 => {
-                let mut r = decoded[1].clone();
-                let mut l = vec![0i32; blocksize as usize];
-                for i in 0..blocksize as usize {
-                    l[i] = decoded[0][i] + r[i];
-                }
-                (Some(l), Some(r))
-            }
-            3 => {
-                let mut l = vec![0i32; blocksize as usize];
-                let mut r = vec![0i32; blocksize as usize];
-                for i in 0..blocksize as usize {
-                    let mid = decoded[0][i];
-                    let side = decoded[1][i];
-                    l[i] = (((mid << 1) | (side & 1)) + side) >> 1;
-                    r[i] = (((mid << 1) | (side & 1)) - side) >> 1;
-                }
-                (Some(l), Some(r))
-            }
-            _ => (None, None),
-        };
-        #[allow(unused_variables)]
-        let (left_ref, right_ref) = (&left, &right);
-        let _ = (left_ref, right_ref);
-        // output planar s32 (converted later) - actually output in stream bps format via s16/s32 planes
+        // ff_flacdsp_init's decorrelate[ch_mode] fills the output planes
+        // (independent / left-side / right-side / mid-side) and applies the
+        // sample shift. Planar output: one byte plane per channel.
+        let bytes_per_sample = if out_fmt == FlacSampleFormat::S16P { 2 } else { 4 };
+        let mut out_planes: Vec<Vec<u8>> =
+            vec![vec![0u8; blocksize as usize * bytes_per_sample]; channels as usize];
+        (dsp.decorrelate[ch_mode as usize])(
+            &mut out_planes,
+            &decoded,
+            channels as usize,
+            blocksize as usize,
+            sample_shift,
+        );
+        // output planar s16/s32 planes
         let mut frame = AVFrame::new();
         frame.width = blocksize;
         frame.height = blocksize;
@@ -246,32 +240,16 @@ impl FlacDecoder {
             _ => 0,      // UNSPEC for >8
         };
         frame.time_base = AVRational::new(1, sample_rate.max(1));
-        if bps <= 16 {
-            frame.format = AV_SAMPLE_FMT_S16P;
-            for ch in 0..channels as usize {
-                let src: &[i32] = if ch_mode == 1 && ch == 1 {
-                    &right.as_ref().unwrap()[..]
-                } else if ch_mode == 2 && ch == 0 {
-                    &left.as_ref().unwrap()[..]
-                } else if ch_mode == 3 {
-                    if ch == 0 { &left.as_ref().unwrap()[..] } else { &right.as_ref().unwrap()[..] }
-                } else {
-                    &decoded[ch][..]
-                };
-                let bytes: Vec<u8> = src.iter().flat_map(|s| (*s as i16).to_le_bytes()).collect();
-                frame.buf[ch] = Some(AVBuffer::from_bytes(&bytes));
-                frame.linesize[ch] = bytes.len() as i32;
-            }
+        frame.format = if out_fmt == FlacSampleFormat::S16P {
+            AV_SAMPLE_FMT_S16P
         } else {
-            frame.format = AV_SAMPLE_FMT_S32P;
-            for ch in 0..channels as usize {
-                let src = &decoded[ch];
-                let bytes: Vec<u8> = src.iter().flat_map(|s| s.to_le_bytes()).collect();
-                frame.buf[ch] = Some(AVBuffer::from_bytes(&bytes));
-                frame.linesize[ch] = bytes.len() as i32;
-            }
-            let _ = &decoded64;
+            AV_SAMPLE_FMT_S32P
+        };
+        for (ch, plane) in out_planes.into_iter().enumerate() {
+            frame.linesize[ch] = plane.len() as i32;
+            frame.buf[ch] = Some(AVBuffer::from_bytes(&plane));
         }
+        let _ = &decoded64;
         // footer CRC16 (byte-aligned): consume to compute frame length
         gb.align_get_bits();
         let _crc16 = gb.get_bits(16);
@@ -360,18 +338,25 @@ fn bps_for(code: i32, info: &FlacStreamInfo) -> i32 {
     }
 }
 
-fn decode_subframe(gb: &mut GetBitContext, blocksize: i32, mut bps: i32) -> Result<Vec<i32>, i32> {
+fn decode_subframe(
+    gb: &mut GetBitContext,
+    blocksize: i32,
+    mut bps: i32,
+    dsp: &FlacDspContext,
+) -> Result<Vec<i32>, i32> {
     if gb.get_bits1() != 0 {
         return Err(AVERROR_INVALIDDATA);
     }
     let typ = gb.get_bits(6) as i32;
     let mut wasted = 0i32;
     if gb.get_bits1() != 0 {
-        // unary wasted bits
+        // get_unary(gb, 1, get_bits_left(gb)): count zero bits until a 1.
         let mut cnt = 0i32;
-        while gb.get_bits1() != 0 {
+        while gb.bits_left() > 0 && gb.get_bits1() != 1 {
             cnt += 1;
-            if cnt > 32 { return Err(AVERROR_INVALIDDATA); }
+            if cnt > 32 {
+                return Err(AVERROR_INVALIDDATA);
+            }
         }
         wasted = cnt + 1;
         bps -= wasted;
@@ -388,14 +373,13 @@ fn decode_subframe(gb: &mut GetBitContext, blocksize: i32, mut bps: i32) -> Resu
         decode_subframe_fixed(gb, &mut decoded, order, bps)?;
     } else if typ >= 32 {
         let order = ((typ & !0x20) + 1) as usize;
-        decode_subframe_lpc(gb, &mut decoded, order, bps)?;
+        decode_subframe_lpc(gb, &mut decoded, order, bps, dsp)?;
     } else {
         return Err(AVERROR_INVALIDDATA);
     }
     if wasted > 0 {
-        for x in decoded.iter_mut() {
-            *x <<= wasted;
-        }
+        // flac_wasted_32_c: (unsigned)decoded[i] << wasted
+        (dsp.wasted32)(&mut decoded, wasted as u32, blocksize as usize);
     }
     Ok(decoded)
 }
@@ -409,7 +393,12 @@ fn decode_subframe_wide(gb: &mut GetBitContext, blocksize: i32, mut bps: i32, _c
     let mut wasted = 0i32;
     if gb.get_bits1() != 0 {
         let mut cnt = 0i32;
-        while gb.get_bits1() != 0 { cnt += 1; }
+        while gb.bits_left() > 0 && gb.get_bits1() != 1 {
+            cnt += 1;
+            if cnt > 32 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+        }
         wasted = cnt + 1;
         bps -= wasted;
     }
@@ -542,7 +531,13 @@ fn decode_subframe_fixed(gb: &mut GetBitContext, decoded: &mut [i32], pred_order
     Ok(())
 }
 
-fn decode_subframe_lpc(gb: &mut GetBitContext, decoded: &mut [i32], pred_order: usize, bps: i32) -> Result<(), i32> {
+fn decode_subframe_lpc(
+    gb: &mut GetBitContext,
+    decoded: &mut [i32],
+    pred_order: usize,
+    bps: i32,
+    dsp: &FlacDspContext,
+) -> Result<(), i32> {
     for i in 0..pred_order {
         decoded[i] = gb.get_sbits(bps);
     }
@@ -559,13 +554,13 @@ fn decode_subframe_lpc(gb: &mut GetBitContext, decoded: &mut [i32], pred_order: 
         coeffs[pred_order - i - 1] = gb.get_sbits(coeff_prec);
     }
     decode_residuals(gb, decoded, pred_order)?;
-    // LPC synthesis: decoded[i] = residual[i] + sum_{j} coeffs[j]*decoded[i-order+j] >> qlevel
-    for idx in pred_order..decoded.len() {
-        let mut p: i64 = 0;
-        for j in 0..pred_order {
-            p += coeffs[j] as i64 * decoded[idx - pred_order + j] as i64;
-        }
-        decoded[idx] = decoded[idx].wrapping_add((p >> qlevel) as i32);
+    // flacdec.c path selection (buggy_lpc = 0):
+    //   bps <= 16 && bps + coeff_prec + av_log2(pred_order) <= 32 -> lpc16
+    //   else lpc32
+    if crate::flacdsp::flac_lpc16_sufficient(bps, coeff_prec, pred_order) {
+        (dsp.lpc16)(decoded, &coeffs, pred_order, qlevel as u32, decoded.len());
+    } else {
+        (dsp.lpc32)(decoded, &coeffs, pred_order, qlevel as u32, decoded.len());
     }
     Ok(())
 }

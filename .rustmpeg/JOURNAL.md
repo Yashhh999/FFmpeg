@@ -3369,3 +3369,8 @@
 ## wave-151 - filter batch 50: reverse/trim/loop/select/drawgraph (2026-12-19)
 - [DONE] f_reverse.c, trim.c, f_loop.c, f_select.c, f_drawgraph.c -> filters50.rs (video halves; the audio halves were already in filters7). 6 oracle tests byte-exact.
 - Traps: loop does not consume input while draining its cache; reverse emits LIFO with arrival-order pts; select's scene score divides in double before clipping; drawgraph's bar condition relies on C precedence.
+
+## wave-152 - FLAC DSP + parser (2026-12-19)
+- [DONE] flacdsp.c, flacencdsp.c, flac_parser.c -> codecs-audio. 9 DSP oracle tests + 2 parser tests (3 fixtures x 19 chunk sizes match ffprobe).
+- The decoder now uses the DSP for LPC synthesis, wasted-bit restore and decorrelation; a real bug was fixed (the wasted-bits unary count was inverted - visible on 24-bit streams).
+- Traps: SUINT is unsigned; the decoder LPC coefficient order is reversed vs the encoder template; callers must re-feed bytes when the parser index is 0.

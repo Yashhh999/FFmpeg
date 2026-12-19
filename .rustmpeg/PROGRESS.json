@@ -5270,10 +5270,10 @@
    "c_file": "libavcodec/flac_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/flac_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-152: flac_parser.rs (+ ff_flac_decode_frame_header from flac.c, FLACFrameInfo). Oracle: 3 fixtures x 19 chunk sizes reproduce ffprobe -f flac packet size/pos exactly, including frame-number restart and payload bytes. Traps: callers re-feed bytes when index is 0; flac_fifo_read clamps only to ring capacity (stale tail readable); next_frame_offset uses the previous call's cur_offset+index (negative on EOF). Limits: sample-rate-change concatenation is never-panic only (C emits overlapping junk there); post-flush feeding is API misuse in C."
   },
   {
    "c_file": "libavcodec/flacdata.c",
@@ -5297,10 +5297,10 @@
    "c_file": "libavcodec/flacdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/flacdsp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-152: flacdsp.rs - flacdsp.c + templates (16/32-bit packed/planar, all 4 decorrelation modes, lpc16/32/33, wasted32/33). Oracle: every function matches a scalar reference for orders 0..=32, all modes/formats; through the decoder 16/24/32-bit streams are sample-exact vs ffmpeg. Trap: SUINT is unsigned so the 16-bit LPC accumulates in wrapping 32-bit arithmetic."
   },
   {
    "c_file": "libavcodec/flacdsp_lpc_template.c",
@@ -5333,10 +5333,10 @@
    "c_file": "libavcodec/flacencdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/flacencdsp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-152: flacencdsp.rs - flac_lpc_encode_c_16/32. Trap: the ENCODER template pairs coefs[j] with s[i-1-j] while the DECODER pairs with the oldest sample decoded[i-order+j] - swapping them still decodes without error but gives wrong samples."
   },
   {
    "c_file": "libavcodec/flashsv.c",

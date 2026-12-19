@@ -23,6 +23,8 @@ use rustmpeg_util::crc::{av_crc_with, AvCrcId};
 use rustmpeg_util::*;
 use std::collections::VecDeque;
 
+use crate::flacencdsp::FlacEncDspContext;
+
 /// One FLAC frame encodes at most this many samples per channel.
 pub const FLAC_BLOCK_SIZE: usize = 4096;
 
@@ -306,19 +308,22 @@ fn encode_frame(planes: &[&[i16]], channels: usize, frame_no: u64) -> Vec<u8> {
     pb.finish()
 }
 
-fn predict(samples: &[i16], idx: usize, order: usize) -> i32 {
-    let mut pred: i32 = 0;
-    for (j, &c) in FIXED_COEFFS[order].iter().enumerate() {
-        pred += c * samples[idx - 1 - j] as i32;
-    }
-    pred
-}
-
-fn residuals_for(samples: &[i16], order: usize) -> Vec<i32> {
+fn residuals_for(samples: &[i32], order: usize) -> Vec<i32> {
+    // flacencdsp's flac_lpc_encode_c_16 is the exact unrolled fixed-predictor
+    // residual computation: FLAC fixed predictors are LPC with shift 0 and
+    // the binomial coefficients in FIXED_COEFFS. Only residuals[order..] are
+    // consumed downstream (Rice partition 0 starts at `order`), so the
+    // warm-up region filled by the DSP (samples, not zeros) is unobservable.
     let mut res = vec![0i32; samples.len()];
-    for i in order..samples.len() {
-        res[i] = samples[i] as i32 - predict(samples, i, order);
-    }
+    let lpc16_encode = FlacEncDspContext::new().lpc16_encode;
+    lpc16_encode(
+        &mut res,
+        samples,
+        samples.len(),
+        order,
+        FIXED_COEFFS[order],
+        0,
+    );
     res
 }
 
@@ -343,17 +348,18 @@ fn encode_subframe(pb: &mut PutBitContext, samples: &[i16]) {
     }
     // Fixed predictors, orders 0..=4, least residual SSE wins.
     let max_order = 4usize.min(samples.len().saturating_sub(1));
+    let smp: Vec<i32> = samples.iter().map(|&s| i32::from(s)).collect();
     let mut best_order = 0usize;
     let mut best_sse = u64::MAX;
     for order in 0..=max_order {
-        let res = residuals_for(samples, order);
+        let res = residuals_for(&smp, order);
         let sse = sse_of(&res, order);
         if sse < best_sse {
             best_sse = sse;
             best_order = order;
         }
     }
-    let residuals = residuals_for(samples, best_order);
+    let residuals = residuals_for(&smp, best_order);
     pb.put_bits(1, 0);
     pb.put_bits(6, (8 + best_order) as u64); // fixed predictor, order 0..=4
     pb.put_bits(1, 0); // no wasted bits
@@ -701,5 +707,24 @@ mod tests {
         assert!(enc.try_encode(&[0; 3], 2, 44100).is_err());
         assert!(enc.try_encode(&[0; 4], 3, 44100).is_err());
         assert!(enc.try_encode(&[0; 4], 1, 0).is_err());
+    }
+
+    #[test]
+    fn fixed_residuals_match_scalar_predictor() {
+        // residuals_for must equal the plain fixed-predictor formula for
+        // every order (the DSP unrolled port is only a speed-up).
+        let sig: Vec<i32> = (0..257)
+            .map(|i| ((i as i32 * 7919) % 65536) - 32768)
+            .collect();
+        for order in 0..=4usize {
+            let res = residuals_for(&sig, order);
+            for i in order..sig.len() {
+                let mut pred = 0i32;
+                for (j, &c) in FIXED_COEFFS[order].iter().enumerate() {
+                    pred = pred.wrapping_add(c.wrapping_mul(sig[i - 1 - j]));
+                }
+                assert_eq!(res[i], sig[i].wrapping_sub(pred), "order {order} i {i}");
+            }
+        }
     }
 }
