@@ -14,8 +14,8 @@ use rustmpeg_format_core::avio::{
 };
 use rustmpeg_format_core::aviobuf::{
     AVIOContext, SEEK_CUR, SEEK_END, SEEK_SET, avio_close_dyn_buf, avio_get_dyn_buf,
-    avio_open_dyn_buf, ffio_close_null_buf, ffio_open_dyn_packet_buf, ffio_open_null_buf,
-    ffio_reset_dyn_buf,
+    avio_open_dyn_buf, ff_crc04C11DB7_update, ff_crcA001_update, ff_crcEDB88320_update,
+    ffio_close_null_buf, ffio_open_dyn_packet_buf, ffio_open_null_buf, ffio_reset_dyn_buf,
 };
 use rustmpeg_format_core::url::{
     AVIOInterruptCB, UrlProtocolRegistry, avio_check, avio_close, avio_find_protocol_name,
@@ -23,8 +23,10 @@ use rustmpeg_format_core::url::{
 };
 use rustmpeg_util::bprint::AVBPrint;
 use rustmpeg_util::error::{AVERROR_EOF, AVERROR_EXIT, AVERROR_INVALIDDATA, averror};
+use rustmpeg_util::opt::AVDictionary;
 
 const EAGAIN: i32 = 11;
+const ENOMEM: i32 = 12;
 const EINVAL: i32 = 22;
 const EPIPE: i32 = 32;
 const ENOSYS: i32 = 38;
@@ -902,4 +904,556 @@ fn oracle_cli_truncated_wav_reports_invalid_data() {
     let _ = (ok, err);
     let _ = std::fs::remove_file(&trunc);
     let _ = std::fs::remove_file(&wav);
+}
+
+// ---------------------------------------------------------------------------
+// avio_get_str16le / avio_get_str16be
+// ---------------------------------------------------------------------------
+
+#[test]
+fn get_str16le_reads_utf16_until_nul() {
+    // "A" NUL "B" NUL in UTF-16LE.
+    let data = [0x41, 0x00, 0x00, 0x00, 0x42, 0x00, 0x00, 0x00];
+    let mut s = read_context(&data, 4, 3);
+    let mut buf = [0u8; 8];
+    // Reads 'A' and its NUL: ret counts both 16-bit reads.
+    assert_eq!(s.avio_get_str16le(10, &mut buf), 4);
+    assert_eq!(&buf[..2], b"A\0");
+    // Unlike avio_get_str it does not skip ahead to maxlen.
+    assert_eq!(s.avio_get_str16le(10, &mut buf), 4);
+    assert_eq!(&buf[..2], b"B\0");
+}
+
+#[test]
+fn get_str16be_matches_byte_swapped_input() {
+    let data = [0x00, 0x41, 0x00, 0x00];
+    let mut s = read_context(&data, 4, 4);
+    let mut buf = [0u8; 4];
+    assert_eq!(s.avio_get_str16be(10, &mut buf), 4);
+    assert_eq!(&buf[..2], b"A\0");
+}
+
+#[test]
+fn get_str16_truncates_utf8_and_honours_maxlen() {
+    // "AB" + NUL, UTF-16LE.
+    let data = [0x41, 0x00, 0x42, 0x00, 0x00, 0x00];
+
+    // buflen 2: only one UTF-8 byte fits before the terminator.
+    let mut s = read_context(&data, 8, 8);
+    let mut small = [0u8; 2];
+    assert_eq!(s.avio_get_str16le(10, &mut small), 6);
+    assert_eq!(small, [b'A', 0]);
+
+    // maxlen 3: after 'A' (ret=2) the loop condition ret+1 < 3 fails.
+    let mut s = read_context(&data, 8, 8);
+    let mut buf = [0u8; 8];
+    assert_eq!(s.avio_get_str16le(3, &mut buf), 2);
+    assert_eq!(&buf[..2], b"A\0");
+    assert_eq!(s.avio_tell(), 2);
+
+    // maxlen 5: reads 'A' and 'B' (ret=4), then 5 < 5 is false.
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.avio_get_str16le(5, &mut buf), 4);
+    assert_eq!(&buf[..3], b"AB\0");
+    assert_eq!(s.avio_tell(), 4);
+
+    // maxlen 1: the loop never runs, only the terminator is written.
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.avio_get_str16le(1, &mut buf), 0);
+    assert_eq!(buf[0], 0);
+    assert_eq!(s.avio_tell(), 0);
+
+    // Empty output buffer is EINVAL.
+    assert_eq!(s.avio_get_str16le(10, &mut []), averror(EINVAL));
+}
+
+#[test]
+fn get_str16_surrogates_and_invalid_sequences() {
+    // U+1F600 = D83D DE00 in UTF-16LE, then NUL.
+    let data = [0x3D, 0xD8, 0x00, 0xDE, 0x00, 0x00];
+    let mut s = read_context(&data, 8, 8);
+    let mut buf = [0u8; 8];
+    assert_eq!(s.avio_get_str16le(10, &mut buf), 6);
+    assert_eq!(&buf[..5], b"\xF0\x9F\x98\x80\0");
+
+    // High surrogate followed by a non-low-surrogate: GET_UTF16 errors.
+    let bad = [0x3D, 0xD8, 0x41, 0x00];
+    let mut s = read_context(&bad, 8, 8);
+    assert_eq!(s.avio_get_str16le(10, &mut buf), 4);
+    assert_eq!(buf[0], 0);
+    assert_eq!(s.avio_tell(), 4);
+
+    // maxlen 3 cuts the surrogate pair: the second read is counted (ret=4)
+    // even though it is past maxlen, and decoding the 0 fails.
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.avio_get_str16le(3, &mut buf), 4);
+    assert_eq!(buf[0], 0);
+    assert_eq!(s.avio_tell(), 2);
+}
+
+#[test]
+fn put_str16_round_trips_with_get_str16() {
+    // 'A', U+00E9, U+1F600 (surrogate pair) + NUL terminator.
+    let mut w = write_context(4);
+    assert_eq!(w.avio_put_str16le("Aé😀".as_bytes()), 10);
+    w.avio_flush();
+    assert_eq!(
+        w.opaque,
+        [0x41, 0x00, 0xE9, 0x00, 0x3D, 0xD8, 0x00, 0xDE, 0x00, 0x00]
+    );
+
+    let mut r = read_context(&w.opaque, 4, 3);
+    let mut buf = [0u8; 16];
+    assert_eq!(r.avio_get_str16le(10, &mut buf), 10);
+    assert_eq!(&buf[..7], "Aé😀".as_bytes());
+    assert_eq!(buf[7], 0);
+
+    // BE variant.
+    let mut w = write_context(4);
+    assert_eq!(w.avio_put_str16be(b"A"), 4);
+    w.avio_flush();
+    assert_eq!(w.opaque, [0x00, 0x41, 0x00, 0x00]);
+
+    // Invalid UTF-8: only the terminator is written, EINVAL returned.
+    let mut w = write_context(4);
+    assert_eq!(w.avio_put_str16le(&[0xC0]), averror(EINVAL));
+    w.avio_flush();
+    assert_eq!(w.opaque, [0x00, 0x00]);
+}
+
+// ---------------------------------------------------------------------------
+// ffio_read_varlen / ffio_read_leb / ffio_write_leb
+// ---------------------------------------------------------------------------
+
+#[test]
+fn read_varlen_groups_of_seven_bits() {
+    // 300 = 2*128 + 44.
+    let data = [0x82, 0x2C];
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.ffio_read_varlen(), 300);
+
+    // ((1 << 7) | 0) << 7 | 1.
+    let data = [0x81, 0x80, 0x01];
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.ffio_read_varlen(), 16385);
+
+    // Five continuation groups of 0x7f, then a terminating 0:
+    // value = (2^35 - 1) << 7 = 2^42 - 128.
+    let data = [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00];
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.ffio_read_varlen(), (1u64 << 42) - 128);
+
+    // Ten 0xFF groups give 128^10 - 1 = u64::MAX (mod 2^64), then a final
+    // 0x01 group: (MAX << 7) + 1 = MAX - 126. The C uint64 wraps.
+    let mut data = [0xFFu8; 11];
+    data[10] = 0x01;
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.ffio_read_varlen(), u64::MAX - 126);
+
+    // A truncated continuation at EOF reads avio_r8()'s 0 and stops.
+    let data = [0x81];
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.ffio_read_varlen(), 128);
+
+    // EOF: avio_r8 returns 0, terminating the loop.
+    let mut s = read_context(&[], 8, 8);
+    assert_eq!(s.ffio_read_varlen(), 0);
+}
+
+#[test]
+fn leb_round_trip_and_exact_encodings() {
+    let cases: [(u32, &[u8]); 5] = [
+        (0, &[0x00]),
+        (127, &[0x7F]),
+        (128, &[0x80, 0x01]),
+        (300, &[0xAC, 0x02]),
+        (u32::MAX, &[0xFF, 0xFF, 0xFF, 0xFF, 0x0F]),
+    ];
+    for (val, enc) in cases {
+        let mut w = write_context(4);
+        w.ffio_write_leb(val);
+        w.avio_flush();
+        assert_eq!(w.opaque, enc, "encoding {val}");
+        let mut r = read_context(&w.opaque, 4, 3);
+        assert_eq!(r.ffio_read_leb(), val, "decoding {val}");
+    }
+    for val in [0u32, 1, 63, 64, 12345, 0x00FF_FFFF, 0x8000_0000, u32::MAX] {
+        let mut w = write_context(8);
+        w.ffio_write_leb(val);
+        w.avio_flush();
+        let mut r = read_context(&w.opaque, 8, 8);
+        assert_eq!(r.ffio_read_leb(), val);
+    }
+}
+
+#[test]
+fn read_leb_discards_late_groups_and_stops_at_eight() {
+    // Sixth group (i=5) is read but shifted out; no continuation => stop.
+    let data = [0x80, 0x80, 0x80, 0x80, 0x80, 0x01];
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.ffio_read_leb(), 0);
+    assert_eq!(s.avio_tell(), 6);
+
+    // All continuation bits: the i == 8 check breaks the loop.
+    let data = [0x80; 8];
+    let mut s = read_context(&data, 8, 8);
+    assert_eq!(s.ffio_read_leb(), 0);
+    assert_eq!(s.avio_tell(), 8);
+}
+
+// ---------------------------------------------------------------------------
+// ffio_write_lines
+// ---------------------------------------------------------------------------
+
+fn lines(buf: &[u8], size: i32, ending: Option<&[u8]>) -> Vec<u8> {
+    let mut s = write_context(4);
+    s.ffio_write_lines(buf, size, ending);
+    s.avio_flush();
+    s.opaque
+}
+
+#[test]
+fn write_lines_splits_on_cr_and_lf() {
+    // Every source line, including the empty one, gets the ending.
+    assert_eq!(lines(b"a\nb\n\nc", 6, None), b"a\nb\n\nc\n");
+    // CRLF is one line break: the LF after CR is swallowed.
+    assert_eq!(lines(b"x\r\ny", 4, None), b"x\ny\n");
+    // A lone CR is a line break too.
+    assert_eq!(lines(b"x\ry", 3, None), b"x\ny\n");
+    // Custom ending, written after every line.
+    assert_eq!(lines(b"a\nb", 3, Some(b"<br>")), b"a<br>b<br>");
+    // size < 0: strlen, i.e. up to the first NUL.
+    assert_eq!(lines(b"a\nb\0trailing", -1, None), b"a\nb\n");
+    // A line without a trailing newline still gets the ending.
+    assert_eq!(lines(b"abc", 3, None), b"abc\n");
+    // Empty input writes nothing.
+    assert_eq!(lines(b"", 0, None), Vec::<u8>::new());
+}
+
+// ---------------------------------------------------------------------------
+// ffio_rewind_with_probe_data
+// ---------------------------------------------------------------------------
+
+#[test]
+fn rewind_with_probe_data_prepends_probe_bytes() {
+    let data: Vec<u8> = (0..100u8).collect();
+    let mut s = read_context(&data, 16, 16);
+    let mut ten = [0u8; 10];
+    assert_eq!(s.avio_read(&mut ten), 10);
+    // One 16-byte fill happened; buffer holds data[0..16].
+    assert_eq!(s.pos, 16);
+
+    let mut probe = data[..8].to_vec();
+    assert_eq!(s.ffio_rewind_with_probe_data(&mut probe, 8), 0);
+    assert_eq!(probe.len(), 0); // moved into the context
+    assert_eq!(s.buffer_size, 16); // max(buffer_size 16, new_size 16)
+    assert_eq!(s.pos, 16);
+    assert_eq!(s.buf_ptr, 0);
+    assert_eq!(s.buf_end, 16);
+    assert!(!s.eof_reached);
+    assert_eq!(&s.buffer[..16], &data[..16]);
+
+    let mut all = [0u8; 16];
+    assert_eq!(s.avio_read(&mut all), 16);
+    assert_eq!(&all[..], &data[..16]);
+}
+
+#[test]
+fn rewind_with_probe_data_without_realloc() {
+    // Small AVIO buffer: the probe buffer is already large enough, so C
+    // keeps buffer_size (8) while buf_end becomes the probe size.
+    let data: Vec<u8> = (0..20u8).collect();
+    let mut s = read_context(&data, 8, 8);
+    let mut eight = [0u8; 8];
+    assert_eq!(s.avio_read(&mut eight), 8);
+    assert_eq!(s.pos, 8);
+
+    let mut probe = vec![0xAAu8; 32];
+    // buffer_start 0, overlap 32, new_size 8, alloc_size max(8, 8) = 8.
+    assert_eq!(s.ffio_rewind_with_probe_data(&mut probe, 32), 0);
+    assert_eq!(s.buffer_size, 8);
+    assert_eq!(s.pos, 32);
+    assert_eq!(s.buf_end, 32);
+    assert_eq!(s.buffer.len(), 32);
+
+    let mut got = [0u8; 32];
+    assert_eq!(s.avio_read(&mut got), 32);
+    assert_eq!(got, [0xAA; 32]);
+}
+
+#[test]
+fn rewind_with_probe_data_rejects_write_and_past_data() {
+    // Write context: EINVAL, probe buffer freed.
+    let mut w = write_context(8);
+    let mut probe = vec![1, 2, 3];
+    assert_eq!(
+        w.ffio_rewind_with_probe_data(&mut probe, 3),
+        averror(EINVAL)
+    );
+    assert_eq!(probe.len(), 0);
+
+    // The probe data starts after the probe buffer end: EINVAL.
+    let data: Vec<u8> = (0..100u8).collect();
+    let mut s = read_context(&data, 16, 16);
+    let mut forty = [0u8; 40];
+    assert_eq!(s.avio_read(&mut forty), 40);
+    // pos = 48, buf_end = 16 => buffer_start = 32 > 8.
+    assert_eq!(s.pos, 48);
+    let mut probe = vec![0u8; 8];
+    assert_eq!(
+        s.ffio_rewind_with_probe_data(&mut probe, 8),
+        averror(EINVAL)
+    );
+    assert_eq!(probe.len(), 0);
+}
+
+// ---------------------------------------------------------------------------
+// ffio_realloc_buf
+// ---------------------------------------------------------------------------
+
+#[test]
+fn realloc_buf_grows_read_buffer_keeping_unread_data() {
+    let data: Vec<u8> = (0..20u8).collect();
+    let mut s = read_context(&data, 8, 8);
+    let mut three = [0u8; 3];
+    assert_eq!(s.avio_read(&mut three), 3); // buffer holds data[0..8]
+    assert_eq!(s.ffio_realloc_buf(16), 0);
+    assert_eq!(s.buffer_size, 16);
+    assert_eq!(s.orig_buffer_size, 16);
+    assert_eq!(s.buf_ptr, 0);
+    assert_eq!(s.buf_end, 5);
+    assert_eq!(&s.buffer[..5], &data[3..8]);
+
+    let mut five = [0u8; 5];
+    assert_eq!(s.avio_read(&mut five), 5);
+    assert_eq!(&five, &data[3..8]);
+    // The source continues right after the preserved data.
+    let mut next = [0u8; 3];
+    assert_eq!(s.avio_read(&mut next), 3);
+    assert_eq!(&next, &data[8..11]);
+}
+
+#[test]
+fn realloc_buf_grows_write_buffer_keeping_pending_bytes() {
+    let mut s = write_context(4);
+    s.avio_write(b"abc"); // 3 bytes pending in a 4-byte buffer
+    assert_eq!(s.ffio_realloc_buf(8), 0);
+    assert_eq!(s.buffer_size, 8);
+    assert_eq!(s.buf_ptr, 3);
+    assert_eq!(s.buf_ptr_max, 3);
+    assert_eq!(s.buf_end, 8);
+    assert_eq!(&s.buffer[..3], b"abc");
+    s.avio_write(b"defgh"); // fills the 8-byte buffer
+    s.avio_flush();
+    assert_eq!(s.opaque, b"abcdefgh");
+
+    // buf_size <= buffer_size is a no-op.
+    assert_eq!(s.ffio_realloc_buf(8), 0);
+    assert_eq!(s.buffer_size, 8);
+}
+
+#[test]
+fn realloc_buf_from_empty_buffer_uses_set_buf_size() {
+    let mut s: AVIOContext<()> = AVIOContext::ffio_init_read_context(Vec::new(), 0);
+    assert_eq!(s.ffio_realloc_buf(32), 0);
+    assert_eq!(s.buffer_size, 32);
+    assert_eq!(s.orig_buffer_size, 32);
+    assert_eq!(s.buffer.len(), 32);
+    assert_eq!(s.buf_ptr, 0);
+    assert_eq!(s.buf_end, 0); // url_resetbuf in read mode
+}
+
+// ---------------------------------------------------------------------------
+// ffio_copy_url_options
+// ---------------------------------------------------------------------------
+
+#[test]
+fn copy_url_options_skips_empty_and_missing() {
+    let mut s: AVIOContext<()> =
+        AVIOContext::avio_alloc_context(vec![0; 4], 4, false, (), None, None, None);
+    s.url_opts = vec![
+        ("headers".into(), "X-Test: 1".into()),
+        ("user_agent".into(), String::new()),
+        ("cookies".into(), "a=b".into()),
+        ("icy".into(), "1".into()),
+        ("rw_timeout".into(), "5000000".into()),
+    ];
+    let mut dict: Option<AVDictionary> = None;
+    assert_eq!(s.ffio_copy_url_options(&mut dict), 0);
+    let d = dict.as_ref().unwrap();
+    let keys: Vec<&str> = d.entries().iter().map(|e| e.key.as_str()).collect();
+    // Upstream option order (rw_timeout comes before icy); empty user_agent
+    // is skipped.
+    assert_eq!(keys, ["headers", "cookies", "rw_timeout", "icy"]);
+    assert_eq!(
+        d.get("headers", None, 0).unwrap().value.as_deref(),
+        Some("X-Test: 1")
+    );
+
+    // An empty option value must not clear an existing entry.
+    s.url_opts[0].1.clear();
+    assert_eq!(s.ffio_copy_url_options(&mut dict), 0);
+    let d = dict.as_ref().unwrap();
+    assert_eq!(
+        d.get("headers", None, 0).unwrap().value.as_deref(),
+        Some("X-Test: 1")
+    );
+    assert_eq!(d.count(), 4);
+}
+
+// ---------------------------------------------------------------------------
+// CRC helpers
+// ---------------------------------------------------------------------------
+
+#[test]
+fn crc_helpers_match_standard_check_values() {
+    const CHECK: &[u8] = b"123456789";
+    // av_crc is always LSB-first, so AV_CRC_32_IEEE (the non-reflected
+    // polynomial 0x04C11DB7) does not produce the zlib check value; this raw
+    // value (init 0xFFFFFFFF) is the literal C av_crc result.
+    assert_eq!(ff_crc04C11DB7_update(0xFFFF_FFFF, CHECK), 0xE7E6_7603);
+    // CRC-32 reflected: init 0xFFFFFFFF, final xor => 0xCBF43926.
+    assert_eq!(
+        ff_crcEDB88320_update(0xFFFF_FFFF, CHECK) ^ 0xFFFF_FFFF,
+        0xCBF4_3926
+    );
+    // CRC-16/ARC: init 0, no final xor => 0xBB3D.
+    assert_eq!(ff_crcA001_update(0, CHECK), 0xBB3D);
+
+    // Incremental updates equal one-shot.
+    let part = ff_crc04C11DB7_update(0, &CHECK[..4]);
+    assert_eq!(
+        ff_crc04C11DB7_update(part, &CHECK[4..]),
+        ff_crc04C11DB7_update(0, CHECK)
+    );
+
+    // The helpers plug into ffio_init_checksum()/ffio_get_checksum().
+    let mut s = read_context(CHECK, 4, 4);
+    s.ffio_init_checksum(Some(ff_crc04C11DB7_update), 0);
+    let mut buf = [0u8; 9];
+    assert_eq!(s.avio_read(&mut buf), 9);
+    assert_eq!(s.ffio_get_checksum(), ff_crc04C11DB7_update(0, CHECK));
+}
+
+// ---------------------------------------------------------------------------
+// AVBPrint line/string readers
+// ---------------------------------------------------------------------------
+
+#[test]
+fn read_line_to_bprint_overwrite() {
+    let data = b"line1\nline2\r\nrest";
+    let mut s = read_context(data, 4, 3);
+    let mut bp = AVBPrint::default();
+
+    assert_eq!(s.ff_read_line_to_bprint_overwrite(&mut bp), 5);
+    assert_eq!(bp.as_bytes(), b"line1");
+    assert_eq!(s.ff_read_line_to_bprint_overwrite(&mut bp), 5);
+    assert_eq!(bp.as_bytes(), b"line2");
+    // CRLF is consumed as one break: the next line starts at "rest".
+    assert_eq!(s.ff_read_line_to_bprint_overwrite(&mut bp), 4);
+    assert_eq!(bp.as_bytes(), b"rest");
+    // Nothing left: !c && !read && feof => AVERROR_EOF.
+    assert_eq!(
+        s.ff_read_line_to_bprint_overwrite(&mut bp),
+        i64::from(AVERROR_EOF)
+    );
+    assert_eq!(bp.as_bytes().len(), 0);
+}
+
+#[test]
+fn read_string_to_bprint_overwrite_limits() {
+    let data = b"abcdefgh";
+    let mut s = read_context(data, 4, 2);
+    let mut bp = AVBPrint::default();
+
+    // max_len 0: nothing read, buffer cleared.
+    assert_eq!(s.ff_read_string_to_bprint_overwrite(&mut bp, 0), 0);
+    assert_eq!(bp.as_bytes().len(), 0);
+    assert_eq!(s.avio_tell(), 0);
+
+    // max_len 4: exactly four bytes.
+    assert_eq!(s.ff_read_string_to_bprint_overwrite(&mut bp, 4), 4);
+    assert_eq!(bp.as_bytes(), b"abcd");
+
+    // max_len -1: until EOF.
+    assert_eq!(s.ff_read_string_to_bprint_overwrite(&mut bp, -1), 4);
+    assert_eq!(bp.as_bytes(), b"efgh");
+    assert_eq!(
+        s.ff_read_string_to_bprint_overwrite(&mut bp, -1),
+        i64::from(AVERROR_EOF)
+    );
+    assert_eq!(bp.as_bytes().len(), 0);
+}
+
+#[test]
+fn read_string_to_bprint_nul_and_truncation() {
+    // NUL always ends the read, even in string mode.
+    let data = b"ab\0cd";
+    let mut s = read_context(data, 4, 4);
+    let mut bp = AVBPrint::default();
+    assert_eq!(s.ff_read_string_to_bprint_overwrite(&mut bp, -1), 2);
+    assert_eq!(bp.as_bytes(), b"ab");
+
+    // Incomplete bprint => AVERROR(ENOMEM): size_max 4 can't hold 6 bytes.
+    let data = b"abcdef";
+    let mut s = read_context(data, 4, 4);
+    let mut bp = AVBPrint::default();
+    bp.av_bprint_init(0, 4);
+    assert_eq!(
+        s.ff_read_string_to_bprint_overwrite(&mut bp, -1),
+        i64::from(averror(ENOMEM))
+    );
+}
+
+// ---------------------------------------------------------------------------
+// ffio_read_indirect / avio_w* writers
+// ---------------------------------------------------------------------------
+
+#[test]
+fn read_indirect_borrows_buffer_when_possible() {
+    let data: Vec<u8> = (0..8).collect();
+    let mut s = read_context(&data, 8, 8);
+    let mut buf = [0u8; 4];
+    {
+        // Nothing buffered: falls back to avio_read().
+        let (ret, view) = s.ffio_read_indirect(&mut buf);
+        assert_eq!(ret, 4);
+        assert_eq!(view, &data[..4]);
+    }
+    {
+        // 4 bytes buffered: hands out a view into the AVIO buffer.
+        let (ret, view) = s.ffio_read_indirect(&mut buf);
+        assert_eq!(ret, 4);
+        assert_eq!(view, &data[4..8]);
+    }
+    assert_eq!(s.buf_ptr, 8);
+    {
+        let (ret, _view) = s.ffio_read_indirect(&mut buf);
+        assert_eq!(ret, AVERROR_EOF);
+    }
+}
+
+#[test]
+fn avio_writers_little_and_big_endian() {
+    let mut s = write_context(64);
+    s.avio_wl16(0x1234);
+    s.avio_wb16(0x1234);
+    s.avio_wl24(0x0012_3456);
+    s.avio_wb24(0x0012_3456);
+    s.avio_wl32(0x1234_5678);
+    s.avio_wb32(0x1234_5678);
+    s.avio_wl64(0x0102_0304_0506_0708);
+    s.avio_wb64(0x0102_0304_0506_0708);
+    s.avio_print_string_array(&["ab", "c", ""]);
+    s.avio_flush();
+    #[rustfmt::skip]
+    let expected: &[u8] = &[
+        0x34, 0x12, 0x12, 0x34,                         // wl16, wb16
+        0x56, 0x34, 0x12, 0x12, 0x34, 0x56,             // wl24, wb24
+        0x78, 0x56, 0x34, 0x12, 0x12, 0x34, 0x56, 0x78, // wl32, wb32
+        0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, // wl64
+        0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, // wb64
+        b'a', b'b', b'c',                               // string array
+    ];
+    assert_eq!(s.opaque, expected);
 }

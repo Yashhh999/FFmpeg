@@ -3328,3 +3328,7 @@
 - [DONE] g2meet.c (+elsdec), cfhd.c (+data/dsp), zmbvenc.c, pdvenc.c -> codecs-video. 12 oracle tests: G2M all FATE frames exact, CFHD all frames exact (422 10-bit, 444 12-bit, odd), encoders round-trip.
 - Traps: G2M AC symbols are val+16 with EOB 16*256; Rust ! on u8 is bitwise; CFHD free_buffers must keep band dims; MONOBLACK is bit-packed.
 - Limits: CFHD 3D wavelet returns PATCHWELCOME; encoder deflate is not zlib-identical (pixel-compared); PDV has no container tag (indirect oracle).
+
+## wave-143 - aviobuf.c completed (2026-12-19)
+- [DONE] aviobuf.c -> format-core/src/aviobuf.rs. 60 oracle tests. Ported the remaining helpers: str16 get/put, varlen, LEB read/write, write_lines, copy_url_options, CRC updates, AVBPrint readers, rewind_with_probe_data, realloc_buf, read_indirect, all avio_w{l,b}N and print_string_array.
+- Traps kept: get_str16 counts before the maxlen check and does not skip the remainder; GET_UTF16 accepts bad surrogates; read_leb stops at 8 bytes; write_leb(0) is one zero byte; av_crc is LSB-first (04C11DB7 = 0xE7E67603 for 123456789, A001 = 0xBB3D).

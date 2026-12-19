@@ -18,8 +18,9 @@ pub use avio::{
 };
 pub use aviobuf::{
     AV_INPUT_BUFFER_PADDING_SIZE, AVIOContext, AVIODataMarkerType, DynBuffer, IO_BUFFER_SIZE,
-    NETWORK_IO_BUFFER_SIZE, ReadPacketFn, SHORT_SEEK_THRESHOLD, SeekFn, WriteDataTypeFn,
-    WritePacketFn, avio_close_dyn_buf, avio_context_free, avio_get_dyn_buf, avio_open_dyn_buf,
+    NETWORK_IO_BUFFER_SIZE, ReadPacketFn, SHORT_SEEK_THRESHOLD, SeekFn, UpdateChecksumFn,
+    WriteDataTypeFn, WritePacketFn, avio_close_dyn_buf, avio_context_free, avio_get_dyn_buf,
+    avio_open_dyn_buf, ff_crc04C11DB7_update, ff_crcA001_update, ff_crcEDB88320_update,
     ffio_close_null_buf, ffio_free_dyn_buf, ffio_open_dyn_packet_buf, ffio_open_null_buf,
     ffio_reset_dyn_buf,
 };

@@ -36,16 +36,34 @@
 //!   protocols never doing that).
 //! * `avio_get_str()` does not consume the terminating NUL when `maxlen`
 //!   bytes were read first; the next call returns 1 for that NUL.
+//! * `avio_get_str16le/be()` return value counts `ret += 2` per code unit even
+//!   when a surrogate's second unit lies past `maxlen`, so it can exceed
+//!   `maxlen`; it also does not skip the rest of the string.
+//! * `ffio_read_leb()` keeps only the first five 7-bit groups (later ones are
+//!   read and discarded) and consumes at most eight bytes.
+//! * `ffio_write_lines()` advances past `len + 1` input bytes for the last
+//!   line even when no line break was found.
 //! * Seeking within the buffer clears `eof_reached` even when no I/O happens.
 //!
-//! # Not ported
+//! # Ported with a Rust model
 //!
-//! `avio_get_str16le/be`, `ffio_rewind_with_probe_data()`, `ffio_realloc_buf()`,
-//! `ffio_read_varlen()`, `ffio_read_leb()`/`ffio_write_leb()`,
-//! `ffio_write_lines()`, `ffio_copy_url_options()`, the CRC helper functions
-//! (`ff_crc04C11DB7_update` etc. - the checksum hook itself is ported), and the
-//! `AVBPrint`-based line/string readers (`ff_read_line_to_bprint_overwrite()`
-//! and friends; `avio_read_to_bprint()` is ported).
+//! * `ffio_copy_url_options()`: C queries the AVIOContext/URLContext
+//!   `AVOption` fields with `av_opt_get(..., AV_OPT_SEARCH_CHILDREN)`. The
+//!   port has no `AVClass` on the AVIO context, so those option values live
+//!   in [`AVIOContext::url_opts`] (ordered name/value pairs, first match wins
+//!   - the same lookup order the C option tree gives).
+//! * `ffio_rewind_with_probe_data()`: the C `unsigned char **bufp` probe
+//!   allocation is a `&mut Vec<u8>`; on success it is moved into the context
+//!   (C aliases it as `s->buffer`, so the caller must not free it either).
+//!   On the C error paths the buffer is freed, modelled by emptying the Vec.
+//! * `ffio_write_lines()`: `ending == NULL` is `None`; `size < 0` means the C
+//!   `strlen(buf)`, i.e. the length up to the first NUL.
+//! * `avio_get_str16le/be()`: the `GET_UTF16`/`PUT_UTF8` macros of
+//!   `libavutil/common.h` are expanded literally, including the `ret` side
+//!   effects of the `GET_16BIT` expression and the guarded UTF-8 store.
+//!
+//! Allocation failure paths (`AVERROR(ENOMEM)` from `av_malloc`) are still not
+//! representable: `Vec` aborts on OOM.
 
 #![allow(
     clippy::cast_possible_truncation,
@@ -62,7 +80,10 @@
 use std::fmt;
 
 use rustmpeg_util::bprint::AVBPrint;
+use rustmpeg_util::char::av_log2;
+use rustmpeg_util::crc::{AvCrcId, av_crc, av_crc_get_table};
 use rustmpeg_util::error::{AVERROR_EOF, AVERROR_INVALIDDATA, averror};
+use rustmpeg_util::opt::{AV_DICT_DONT_STRDUP_VAL, AVDictionary, av_dict_set};
 
 use crate::avio::{
     AVIO_FLAG_READ, AVIO_FLAG_WRITE, AVIO_SEEKABLE_NORMAL, AVSEEK_FORCE, AVSEEK_SIZE,
@@ -107,6 +128,13 @@ impl AVIODataMarkerType {
             Self::FlushPoint => 5,
         }
     }
+}
+
+/// `FFBPrintReadStringMode` (aviobuf.c): stop at NUL only, or at NUL/CR/LF.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FFBPrintReadStringMode {
+    String = 0,
+    Line = 1,
 }
 
 /// `int (*read_packet)(void *opaque, uint8_t *buf, int buf_size)`.
@@ -175,6 +203,16 @@ pub struct AVIOContext<O = ()> {
     pub seek_count: i32,
     pub writeout_count: i32,
     pub written_output_size: i64,
+
+    // ---- Rust model of AVIOContext/URLContext AVOptions ----
+    /// `AVOption` values of the `AVIOContext` and of its `URLContext` child
+    /// (`headers`, `user_agent`, `cookies`, `http_proxy`, `referer`,
+    /// `rw_timeout`, `icy`, `prefer_libcurl`), consulted by
+    /// [`AVIOContext::ffio_copy_url_options`]. C reaches them with
+    /// `av_opt_get(pb, name, AV_OPT_SEARCH_CHILDREN, ...)`; the port keeps an
+    /// ordered name/value list where the first match wins, mirroring the
+    /// option-tree lookup order.
+    pub url_opts: Vec<(String, String)>,
 }
 
 impl<O> AVIOContext<O> {
@@ -237,6 +275,7 @@ impl<O> AVIOContext<O> {
             seek_count: 0,
             writeout_count: 0,
             written_output_size: 0,
+            url_opts: Vec::new(),
         };
         s.url_resetbuf(if write_flag {
             AVIO_FLAG_WRITE
@@ -567,6 +606,26 @@ impl<O> AVIOContext<O> {
         len as i32
     }
 
+    /// `ffio_read_indirect()`: if the requested range is already buffered,
+    /// hand out a borrowed view into the buffer (C `*data = s->buf_ptr`) and
+    /// advance past it; otherwise read into `buf` and hand that back.
+    ///
+    /// The C output pointer is modelled by the returned slice: it borrows
+    /// either the context buffer or `buf` for the same lifetime, exactly the
+    /// aliasing the C contract imposes on the caller. On the read path the
+    /// whole of `buf` is returned (C always sets `*data = buf`, even on
+    /// error); only `ret` bytes are valid.
+    pub fn ffio_read_indirect<'a>(&'a mut self, buf: &'a mut [u8]) -> (i32, &'a [u8]) {
+        if self.buffered() >= buf.len() as i64 && !self.write_flag {
+            let start = self.buf_ptr;
+            self.buf_ptr += buf.len();
+            (buf.len() as i32, &self.buffer[start..start + buf.len()])
+        } else {
+            let ret = self.avio_read(&mut buf[..]);
+            (ret, &*buf)
+        }
+    }
+
     /// `avio_r8()`: read one byte, 0 at EOF (the error is not surfaced).
     pub fn avio_r8(&mut self) -> i32 {
         if self.buf_ptr >= self.buf_end {
@@ -735,6 +794,93 @@ impl<O> AVIOContext<O> {
         len
     }
 
+    /// `ff_read_line_to_bprint_overwrite()`: read one line (up to and
+    /// including LF/CR) into `bp`, replacing its contents. Returns the number
+    /// of bytes stored, `AVERROR_EOF` at end of input, or `AVERROR(ENOMEM)`
+    /// when `bp` truncated the data.
+    pub fn ff_read_line_to_bprint_overwrite(&mut self, bp: &mut AVBPrint) -> i64 {
+        self.read_string_to_bprint_overwrite(bp, FFBPrintReadStringMode::Line, -1)
+    }
+
+    /// `ff_read_string_to_bprint_overwrite()`: read at most `max_len` bytes
+    /// (negative: until NUL/EOF) into `bp`, replacing its contents.
+    pub fn ff_read_string_to_bprint_overwrite(&mut self, bp: &mut AVBPrint, max_len: i64) -> i64 {
+        self.read_string_to_bprint_overwrite(bp, FFBPrintReadStringMode::String, max_len)
+    }
+
+    /// `read_string_to_bprint_overwrite()`.
+    fn read_string_to_bprint_overwrite(
+        &mut self,
+        bp: &mut AVBPrint,
+        mode: FFBPrintReadStringMode,
+        max_len: i64,
+    ) -> i64 {
+        bp.av_bprint_clear();
+        let ret = self.read_string_to_bprint(bp, mode, max_len);
+        if ret < 0 {
+            return ret;
+        }
+        if !bp.av_bprint_is_complete() {
+            return i64::from(averror(errno::ENOMEM));
+        }
+        i64::from(bp.len())
+    }
+
+    /// `read_string_to_bprint()`: shared body of the line/string readers.
+    ///
+    /// A NUL byte always ends the read; in line mode CR/LF do too (a CR not
+    /// followed by LF is pushed back). `max_len < 0` means unlimited, and
+    /// `max_len == 0` reads nothing.
+    fn read_string_to_bprint(
+        &mut self,
+        bp: &mut AVBPrint,
+        mode: FFBPrintReadStringMode,
+        max_len: i64,
+    ) -> i64 {
+        let mut tmp = [0u8; 1024];
+        let mut read: i64 = 0;
+        if max_len == 0 {
+            return 0;
+        }
+        let mut c: i32;
+        let mut end: bool;
+        loop {
+            let mut len = 0usize;
+            loop {
+                c = self.avio_r8();
+                end = (mode == FFBPrintReadStringMode::Line
+                    && (c == i32::from(b'\r') || c == i32::from(b'\n')))
+                    || c == 0;
+                if !end {
+                    tmp[len] = c as u8;
+                    len += 1;
+                }
+                if end || len >= tmp.len() || !(max_len < 0 || (read + len as i64) < max_len) {
+                    break;
+                }
+            }
+            bp.av_bprint_append_data(&tmp[..len]);
+            read += len as i64;
+            if end || !(max_len < 0 || read < max_len) {
+                break;
+            }
+        }
+        if mode == FFBPrintReadStringMode::Line
+            && c == i32::from(b'\r')
+            && self.avio_r8() != i32::from(b'\n')
+            && !self.avio_feof()
+        {
+            self.avio_skip(-1);
+        }
+        if c == 0 && self.error != 0 {
+            return i64::from(self.error);
+        }
+        if c == 0 && read == 0 && self.avio_feof() {
+            return i64::from(AVERROR_EOF);
+        }
+        read
+    }
+
     /// `avio_get_str()`: read a NUL-terminated string, at most `maxlen` bytes
     /// consumed and `buf.len()` bytes stored (including the terminator).
     pub fn avio_get_str(&mut self, maxlen: i32, buf: &mut [u8]) -> i32 {
@@ -760,6 +906,265 @@ impl<O> AVIOContext<O> {
             i += 1;
         }
         maxlen
+    }
+
+    /// `avio_get_str16le()`: read a UTF-16LE string of at most `maxlen`
+    /// bytes, convert it to UTF-8 into `buf` (at most `buf.len()` bytes
+    /// including the terminator) and return the number of 16-bit input bytes
+    /// consumed.
+    pub fn avio_get_str16le(&mut self, maxlen: i32, buf: &mut [u8]) -> i32 {
+        self.avio_get_str16(maxlen, buf, false)
+    }
+
+    /// `avio_get_str16be()`.
+    pub fn avio_get_str16be(&mut self, maxlen: i32, buf: &mut [u8]) -> i32 {
+        self.avio_get_str16(maxlen, buf, true)
+    }
+
+    /// `GET_STR16` body shared by the le/be wrappers.
+    ///
+    /// Literal expansion of the macro: every `GET_16BIT` evaluation first does
+    /// `ret += 2` and reads a code unit only while `ret <= maxlen` (otherwise
+    /// it yields 0), and an invalid surrogate pair executes `break`. `ret` is
+    /// the C return value; it can exceed `maxlen` because the surrogate's
+    /// second read is counted before it turns out to be out of range.
+    fn avio_get_str16(&mut self, maxlen: i32, buf: &mut [u8], be: bool) -> i32 {
+        let buflen = buf.len() as i32;
+        if buflen <= 0 {
+            return averror(errno::EINVAL);
+        }
+        let mut ret: i32 = 0;
+        let mut q: usize = 0;
+        while ret + 1 < maxlen {
+            // GET_UTF16(ch, (ret += 2) <= maxlen ? read(pb) : 0, break;)
+            ret += 2;
+            let v = if ret <= maxlen {
+                if be {
+                    self.avio_rb16()
+                } else {
+                    self.avio_rl16()
+                }
+            } else {
+                0
+            };
+            let mut ch = v & 0xffff;
+            let hi = ch.wrapping_sub(0xD800);
+            let mut invalid = false;
+            if hi < 0x800 {
+                ret += 2;
+                let v = if ret <= maxlen {
+                    if be {
+                        self.avio_rb16()
+                    } else {
+                        self.avio_rl16()
+                    }
+                } else {
+                    0
+                };
+                ch = (v & 0xffff).wrapping_sub(0xDC00);
+                if ch > 0x3FF || hi > 0x3FF {
+                    invalid = true;
+                } else {
+                    ch += (hi << 10) + 0x10000;
+                }
+            }
+            if invalid {
+                break;
+            }
+            if ch == 0 {
+                break;
+            }
+            // PUT_UTF8(ch, tmp, if (q - buf < buflen - 1) *q++ = tmp;)
+            put_utf8_guarded(buf, &mut q, buflen, ch);
+        }
+        buf[q] = 0;
+        ret
+    }
+
+    /// `avio_put_str16le()`: write `text` (a C byte string) as UTF-16LE plus
+    /// a terminating 0 code unit. Returns the number of bytes written
+    /// (including the terminator), or `AVERROR(EINVAL)` when `text` is not
+    /// valid UTF-8 (the converted prefix and the terminator are still
+    /// written, exactly like C).
+    pub fn avio_put_str16le(&mut self, text: &[u8]) -> i32 {
+        self.put_str16(text, false)
+    }
+
+    /// `avio_put_str16be()`.
+    pub fn avio_put_str16be(&mut self, text: &[u8]) -> i32 {
+        self.put_str16(text, true)
+    }
+
+    /// `put_str16()`: `GET_UTF8` decode, `PUT_UTF16` encode, with the C
+    /// `goto invalid` path (log + EINVAL, stop only when the byte that
+    /// failed was the NUL terminator).
+    fn put_str16(&mut self, text: &[u8], be: bool) -> i32 {
+        let mut q: usize = 0;
+        let mut ret: i32 = 0;
+        let mut err: i32 = 0;
+        while text.get(q).copied().unwrap_or(0) != 0 {
+            match get_utf8(text, &mut q) {
+                Ok(ch) => {
+                    // PUT_UTF16(ch, tmp16, write16(tmp16); ret += 2;)
+                    if ch < 0x10000 {
+                        self.write16(ch, be);
+                        ret += 2;
+                    } else {
+                        self.write16(0xD800 | ((ch - 0x10000) >> 10), be);
+                        ret += 2;
+                        self.write16(0xDC00 | ((ch - 0x10000) & 0x3FF), be);
+                        ret += 2;
+                    }
+                }
+                Err(()) => {
+                    // av_log(s, AV_LOG_ERROR, "Invalid UTF8 sequence ...")
+                    err = averror(errno::EINVAL);
+                    // if (!*(q-1)) break;  (past the slice = the NUL)
+                    if text.get(q - 1).copied().unwrap_or(0) == 0 {
+                        break;
+                    }
+                }
+            }
+        }
+        self.write16(0, be);
+        if err != 0 {
+            return err;
+        }
+        ret + 2
+    }
+
+    /// `be ? avio_wb16(s, v) : avio_wl16(s, v)`.
+    fn write16(&mut self, v: u32, be: bool) {
+        if be {
+            self.avio_wb16(v);
+        } else {
+            self.avio_wl16(v);
+        }
+    }
+
+    /// `ffio_read_varlen()`: read a 7-bit-per-byte variable-length unsigned
+    /// value (high bit = continuation). Overflows wrap like the C `uint64_t`.
+    pub fn ffio_read_varlen(&mut self) -> u64 {
+        let mut val: u64 = 0;
+        loop {
+            let tmp = self.avio_r8();
+            val = val.wrapping_shl(7).wrapping_add((tmp & 127) as u64);
+            if tmp & 128 == 0 {
+                break;
+            }
+        }
+        val
+    }
+
+    /// `ffio_read_leb()`: read an LEB128 unsigned value. Only the first five
+    /// groups fit the C `unsigned`; later groups are read and discarded, and
+    /// at most eight bytes are consumed.
+    pub fn ffio_read_leb(&mut self) -> u32 {
+        let mut leb: u32 = 0;
+        let mut i: i32 = 0;
+        loop {
+            let byte = self.avio_r8();
+            let bits = (byte & 0x7f) as u32;
+            let more = byte & 0x80;
+            if i <= 4 {
+                leb |= bits << (i * 7);
+            }
+            i += 1;
+            if i == 8 || more == 0 {
+                break;
+            }
+        }
+        leb
+    }
+
+    /// `ffio_write_leb()`: write `val` as LEB128. `val == 0` still writes one
+    /// zero byte (`av_log2(0) == 0` => length 1).
+    pub fn ffio_write_leb(&mut self, val: u32) {
+        let len = (av_log2(val) + 7) / 7;
+        for i in 0..len {
+            let mut byte = ((val >> (7 * i)) & 0x7f) as u8;
+            if i < len - 1 {
+                byte |= 0x80;
+            }
+            self.avio_w8(i32::from(byte));
+        }
+    }
+
+    /// `ffio_write_lines()`: write every line of `buf` (lines end at CR or
+    /// LF) followed by `ending` (default `"\n"`), folding CRLF into a single
+    /// line break.
+    ///
+    /// `size < 0` means the C `strlen(buf)`: the data up to the first NUL.
+    /// The caller must guarantee `size` bytes are available (C reads out of
+    /// bounds otherwise; Rust panics).
+    pub fn ffio_write_lines(&mut self, buf: &[u8], size: i32, ending: Option<&[u8]>) {
+        let ending: &[u8] = ending.unwrap_or(b"\n");
+        let mut remaining: i64 = if size < 0 {
+            buf.iter().position(|&b| b == 0).unwrap_or(buf.len()) as i64
+        } else {
+            i64::from(size)
+        };
+        let mut off: usize = 0;
+        while remaining > 0 {
+            let mut len = 0usize;
+            let mut last: u8 = 0;
+            while (len as i64) < remaining {
+                last = buf[off + len];
+                if last == b'\r' || last == b'\n' {
+                    break;
+                }
+                len += 1;
+            }
+            self.avio_write(&buf[off..off + len]);
+            self.avio_write(ending);
+            off += len + 1;
+            remaining -= (len + 1) as i64;
+            if remaining > 0 && last == b'\r' && buf[off] == b'\n' {
+                off += 1;
+                remaining -= 1;
+            }
+        }
+    }
+
+    /// `ffio_copy_url_options()`: copy the non-empty URL options
+    /// (`headers`, `user_agent`, `cookies`, `http_proxy`, `referer`,
+    /// `rw_timeout`, `icy`, `prefer_libcurl`, in that order) into
+    /// `avio_opts`.
+    ///
+    /// C calls `av_opt_get()` on the context and its children; here the
+    /// values come from [`Self::url_opts`] (first match wins) and a missing
+    /// name behaves like a failed `av_opt_get`. An existing but empty value is
+    /// skipped and leaves an existing dictionary entry untouched. Returns the
+    /// last `av_dict_set()` result (0 when everything was set).
+    pub fn ffio_copy_url_options(&self, avio_opts: &mut Option<AVDictionary>) -> i32 {
+        const OPTS: [&str; 8] = [
+            "headers",
+            "user_agent",
+            "cookies",
+            "http_proxy",
+            "referer",
+            "rw_timeout",
+            "icy",
+            "prefer_libcurl",
+        ];
+        let mut ret = 0;
+        for opt in OPTS {
+            let Some(buf) = self
+                .url_opts
+                .iter()
+                .find(|(name, _)| name == opt)
+                .map(|(_, value)| value.as_str())
+            else {
+                continue;
+            };
+            if !buf.is_empty() {
+                ret = av_dict_set(avio_opts, Some(opt), Some(buf), AV_DICT_DONT_STRDUP_VAL);
+                if ret < 0 {
+                    return ret;
+                }
+            }
+        }
+        ret
     }
 
     /// `avio_put_str()`: write `str` plus a terminating NUL (or just the NUL
@@ -797,6 +1202,66 @@ impl<O> AVIOContext<O> {
         }
         if self.buf_ptr >= self.buf_end {
             self.flush_buffer();
+        }
+    }
+
+    /// `avio_wl16()`.
+    pub fn avio_wl16(&mut self, val: u32) {
+        self.avio_w8((val & 0xff) as i32);
+        self.avio_w8(((val >> 8) & 0xff) as i32);
+    }
+
+    /// `avio_wb16()`.
+    pub fn avio_wb16(&mut self, val: u32) {
+        self.avio_w8(((val >> 8) & 0xff) as i32);
+        self.avio_w8((val & 0xff) as i32);
+    }
+
+    /// `avio_wl24()`.
+    pub fn avio_wl24(&mut self, val: u32) {
+        self.avio_wl16(val & 0xffff);
+        self.avio_w8(((val >> 16) & 0xff) as i32);
+    }
+
+    /// `avio_wb24()`.
+    pub fn avio_wb24(&mut self, val: u32) {
+        self.avio_wb16((val >> 8) & 0xffff);
+        self.avio_w8((val & 0xff) as i32);
+    }
+
+    /// `avio_wl32()`.
+    pub fn avio_wl32(&mut self, val: u32) {
+        self.avio_w8((val & 0xff) as i32);
+        self.avio_w8(((val >> 8) & 0xff) as i32);
+        self.avio_w8(((val >> 16) & 0xff) as i32);
+        self.avio_w8(((val >> 24) & 0xff) as i32);
+    }
+
+    /// `avio_wb32()`.
+    pub fn avio_wb32(&mut self, val: u32) {
+        self.avio_w8(((val >> 24) & 0xff) as i32);
+        self.avio_w8(((val >> 16) & 0xff) as i32);
+        self.avio_w8(((val >> 8) & 0xff) as i32);
+        self.avio_w8((val & 0xff) as i32);
+    }
+
+    /// `avio_wl64()`.
+    pub fn avio_wl64(&mut self, val: u64) {
+        self.avio_wl32((val & 0xffff_ffff) as u32);
+        self.avio_wl32((val >> 32) as u32);
+    }
+
+    /// `avio_wb64()`.
+    pub fn avio_wb64(&mut self, val: u64) {
+        self.avio_wb32((val >> 32) as u32);
+        self.avio_wb32((val & 0xffff_ffff) as u32);
+    }
+
+    /// `avio_print_string_array()`: write each string until the C NULL
+    /// terminator (a Rust slice has no terminator; empty strings are kept).
+    pub fn avio_print_string_array(&mut self, strings: &[&str]) {
+        for string in strings {
+            self.avio_write(string.as_bytes());
         }
     }
 
@@ -1170,6 +1635,109 @@ impl<O> AVIOContext<O> {
         size
     }
 
+    /// `ffio_realloc_buf()`: grow the IO buffer to `buf_size`, keeping the
+    /// pending data (written bytes for an output context, unread bytes for an
+    /// input context). Shrinking is a no-op, and an empty buffer goes through
+    /// `set_buf_size()`.
+    pub fn ffio_realloc_buf(&mut self, buf_size: i32) -> i32 {
+        if self.buffer_size == 0 {
+            return self.set_buf_size(buf_size);
+        }
+        if buf_size <= self.buffer_size {
+            return 0;
+        }
+        // C uses int pointer differences; a negative value (buf_ptr past
+        // buf_end) would be UB on the C side, clamped to 0 here.
+        let data_size: i64 = if self.write_flag {
+            self.buf_ptr as i64
+        } else {
+            self.buf_end as i64 - self.buf_ptr as i64
+        };
+        let mut buffer = vec![0u8; buf_size as usize];
+        if data_size > 0 {
+            let n = data_size as usize;
+            if self.write_flag {
+                buffer[..n].copy_from_slice(&self.buffer[..n]);
+            } else {
+                buffer[..n].copy_from_slice(&self.buffer[self.buf_ptr..self.buf_ptr + n]);
+            }
+        }
+        self.buffer = buffer;
+        self.orig_buffer_size = buf_size;
+        self.buffer_size = buf_size;
+        self.buf_ptr = if self.write_flag {
+            data_size as usize
+        } else {
+            0
+        };
+        if self.write_flag {
+            self.buf_ptr_max = data_size as usize;
+        }
+        self.buf_end = if self.write_flag {
+            self.buffer_size as usize
+        } else {
+            (self.buf_ptr as i64 + data_size).max(0) as usize
+        };
+        0
+    }
+
+    /// `ffio_rewind_with_probe_data()`: prepend `bufp` (the probe data,
+    /// `buf_size` valid bytes) to the data already buffered, so the following
+    /// reads see the probed bytes again.
+    ///
+    /// The C `unsigned char **bufp` allocation is modelled by `&mut Vec<u8>`:
+    /// on success the Vec is moved into the context (C sets `s->buffer = buf`,
+    /// aliasing `*bufp`, so the caller must not free it either) and is left
+    /// empty; on the error paths C frees it, modelled by emptying it. The
+    /// caller must pass at least `buf_size` bytes in `bufp` (C reads the
+    /// allocation blindly).
+    pub fn ffio_rewind_with_probe_data(&mut self, bufp: &mut Vec<u8>, buf_size: i32) -> i32 {
+        if self.write_flag {
+            *bufp = Vec::new();
+            return averror(errno::EINVAL);
+        }
+
+        let buffer_size = self.buf_end as i64;
+        // The buffers must touch or overlap.
+        let buffer_start = self.pos - buffer_size;
+        if buffer_start > i64::from(buf_size) {
+            *bufp = Vec::new();
+            return averror(errno::EINVAL);
+        }
+
+        let overlap = i64::from(buf_size) - buffer_start;
+        let new_size = i64::from(buf_size) + buffer_size - overlap;
+
+        let alloc_size = i64::from(self.buffer_size).max(new_size);
+        if alloc_size > i64::from(buf_size) {
+            // av_realloc_f(buf, 1, alloc_size); allocation failure is not
+            // representable (Vec aborts on OOM).
+            bufp.resize(alloc_size as usize, 0);
+        }
+
+        let mut buf_size = buf_size;
+        if new_size > i64::from(buf_size) {
+            let dst = buf_size as usize;
+            let src = overlap as usize;
+            let n = (buffer_size - overlap) as usize;
+            bufp[dst..dst + n].copy_from_slice(&self.buffer[src..src + n]);
+            buf_size = new_size as i32;
+        }
+
+        self.buffer = std::mem::take(bufp);
+        self.buf_ptr = 0;
+        // C: s->buffer_size = alloc_size. Note alloc_size can be smaller than
+        // buf_size (when buffer_start < 0), leaving buffer.len() > buffer_size
+        // exactly like the C allocation of buf_size bytes with a smaller
+        // recorded buffer_size.
+        self.buffer_size = alloc_size as i32;
+        self.pos = i64::from(buf_size);
+        self.buf_end = buf_size as usize;
+        self.eof_reached = false;
+
+        0
+    }
+
     /// `avio_write_marker()`.
     pub fn avio_write_marker(&mut self, time: i64, mut type_: AVIODataMarkerType) {
         if type_ == AVIODataMarkerType::FlushPoint {
@@ -1460,6 +2028,92 @@ pub fn ffio_open_null_buf() -> AVIOContext<DynBuffer> {
 pub fn ffio_close_null_buf(mut s: AVIOContext<DynBuffer>) -> i32 {
     s.avio_flush();
     if s.error != 0 { s.error } else { s.opaque.size }
+}
+
+// ---------------------------------------------------------------------------
+// CRC update helpers (`ffio_init_checksum()` callbacks)
+// ---------------------------------------------------------------------------
+
+/// `ff_crc04C11DB7_update()`: update the CRC-32/ISO-HDLC (IEEE, non-reflected)
+/// checksum with `buf`.
+// The C name is kept for the registry; it is not Rust style.
+#[allow(non_snake_case)]
+pub fn ff_crc04C11DB7_update(checksum: u32, buf: &[u8]) -> u32 {
+    match av_crc_get_table(AvCrcId::Crc32Ieee) {
+        Some(table) => av_crc(table, checksum, buf),
+        // Impossible: the standard tables are built in.
+        None => checksum,
+    }
+}
+
+/// `ff_crcEDB88320_update()`: update the CRC-32 (IEEE, reflected) checksum.
+#[allow(non_snake_case)]
+pub fn ff_crcEDB88320_update(checksum: u32, buf: &[u8]) -> u32 {
+    match av_crc_get_table(AvCrcId::Crc32IeeeLe) {
+        Some(table) => av_crc(table, checksum, buf),
+        None => checksum,
+    }
+}
+
+/// `ff_crcA001_update()`: update the CRC-16/ARC (ANSI, reflected) checksum.
+#[allow(non_snake_case)]
+pub fn ff_crcA001_update(checksum: u32, buf: &[u8]) -> u32 {
+    match av_crc_get_table(AvCrcId::Crc16AnsiLe) {
+        Some(table) => av_crc(table, checksum, buf),
+        None => checksum,
+    }
+}
+
+/// `GET_UTF8(val, GET_BYTE, ERROR)` from `libavutil/common.h`: decode one
+/// UTF-8 code point from `buf` at `q`, advancing `q`. Reads past the end
+/// return 0, which is the C NUL terminator of a string. `Err(())` is the C
+/// `ERROR` expression. Arithmetic wraps like the C `uint32_t`.
+fn get_utf8(buf: &[u8], q: &mut usize) -> Result<u32, ()> {
+    let mut next = || {
+        let b = buf.get(*q).copied().unwrap_or(0);
+        *q += 1;
+        b
+    };
+    let mut val = u32::from(next());
+    let mut top = (val & 128) >> 1;
+    if (val & 0xc0) == 0x80 || val >= 0xFE {
+        return Err(());
+    }
+    while val & top != 0 {
+        let tmp = u32::from(next()).wrapping_sub(128);
+        if tmp >> 6 != 0 {
+            return Err(());
+        }
+        val = val.wrapping_shl(6).wrapping_add(tmp);
+        top <<= 5;
+    }
+    Ok(val & top.wrapping_shl(1).wrapping_sub(1))
+}
+
+/// `PUT_UTF8(val, tmp, if (q - buf < buflen - 1) *q++ = tmp;)` from
+/// `libavutil/common.h`: encode one code point as UTF-8, storing at most
+/// `buflen - 1` bytes so `buf` stays NUL-terminable.
+fn put_utf8_guarded(buf: &mut [u8], q: &mut usize, buflen: i32, val: u32) {
+    let mut emit = |tmp: u8, q: &mut usize| {
+        if (*q as i32) < buflen - 1 {
+            buf[*q] = tmp;
+            *q += 1;
+        }
+    };
+    let in_ = val;
+    if in_ < 0x80 {
+        emit(in_ as u8, q);
+    } else {
+        // Only reached with a valid UCS-4 value decoded from UTF-16
+        // (<= 0x10FFFF), so `bytes` <= 4 and no C shift overflow occurs.
+        let bytes = (av_log2(in_) + 4) / 5;
+        let mut shift = (bytes - 1) * 6;
+        emit(((256 - (256 >> bytes)) as u32 | (in_ >> shift)) as u8, q);
+        while shift >= 6 {
+            shift -= 6;
+            emit((0x80 | ((in_ >> shift) & 0x3f)) as u8, q);
+        }
+    }
 }
 
 #[cfg(test)]
