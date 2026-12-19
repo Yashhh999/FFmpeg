@@ -1472,10 +1472,10 @@
    "c_file": "libavcodec/acelp_filters.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/acelp_filters.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-191: ACELP filters (acelp_filters.rs), supporting helper for WMA Voice."
   },
   {
    "c_file": "libavcodec/acelp_pitch_delay.c",
@@ -1490,10 +1490,10 @@
    "c_file": "libavcodec/acelp_vectors.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/acelp_vectors.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-191: ACELP vectors (acelp_vectors.rs), supporting helper for WMA Voice."
   },
   {
    "c_file": "libavcodec/adpcm.c",
@@ -3749,10 +3749,10 @@
    "c_file": "libavcodec/celp_filters.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/celp_filters.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-191: CELP filters (celp_filters.rs), supporting helper for WMA Voice."
   },
   {
    "c_file": "libavcodec/celp_math.c",
@@ -8132,10 +8132,10 @@
    "c_file": "libavcodec/metasound.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/metasound.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-191: MetaSound decoder (metasound.rs + metasound_tables.rs with 133 codebooks) over the shared twinvq core: FATE-adjacent samples-archive Saolin ASF (16 kHz mono VOXk) - all 628 frames / 643,072 samples SAMPLE-EXACT (max error 0) vs ffmpeg 9.1 -cpuflags 0. Traps: the bitstream is LE; the first two decode calls return the whole buffer size; twinvq_memset_float(bark_hist[0][0],...) initialises only 3 floats; vector_fmul_window advances dst/win/src0 by len; the memcpy target is not advanced; a negative MDCT scale changes the twiddle phase."
   },
   {
    "c_file": "libavcodec/mf_utils.c",
@@ -12272,10 +12272,10 @@
    "c_file": "libavcodec/sinewin.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/sinewin.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-191: sine windows (sinewin.rs), ported as a supporting PENDING entry for WMA Voice."
   },
   {
    "c_file": "libavcodec/sinewin_fixed_tablegen.c",
@@ -14657,10 +14657,10 @@
    "c_file": "libavcodec/wmavoice.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/wmavoice.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-191: WMA Voice decoder (wmavoice.rs + 23 tables): FATE streaming_CBR-11K.wma (8 kHz, block_align 300) - all 276 frames / 132,007 samples SAMPLE-EXACT vs ffmpeg 9.1 (APF bit cleared in extradata). Traps: block_align comes from WAVEFORMATEX, sframe_cache_size is a BIT count, PutBitContext persists across packets and the cache path does not flush the last partial byte, the final 7-sample frame needs an empty packet after EOF, fcb_gain is evaluated in double then rounded to float. Limit: the APF postfilter path uses direct f64 DCT-I/DST-I instead of the PFA 63/65 codelets, so it is close (~7e-3) but not bit-exact; the 128-point RDFT used by APF is exact. 16-LSP/44.1 kHz modes are implemented but only the 10-LSP 8 kHz stream is oracle-tested."
   },
   {
    "c_file": "libavcodec/wmv2data.c",

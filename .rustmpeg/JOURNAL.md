@@ -3539,3 +3539,8 @@
 ## wave-190 - misc formats 36: HNM/IMX/GENH demuxers + MPJPEG muxer (2026-12-19)
 - [DONE] hnm.c, imx.c, genh.c, mpjpeg.c -> formats-raw. 46 fixtures vs ffprobe 9.1; MPJPEG muxer byte-identical.
 - Traps: HNM wraps chunk sizes as u32 and keeps sticky EOF; IMX packet pos is the read_packet entry snapshot; GENH start_offset can be negative and short reads are EIO; MPJPEG terminates every packet (incl. the last) with the boundary.
+
+## wave-191 - audio batch 18: MetaSound + WMA Voice decoders (2026-12-19)
+- [DONE] metasound.c, wmavoice.c (+ sinewin/acelp_filters/acelp_vectors/celp_filters helpers) -> codecs-audio. 4 tests: MetaSound 628 frames / 643k samples exact, WMA Voice 276 frames / 132k samples exact.
+- Traps: MetaSound is an LE bitstream whose first two decode calls return the whole buffer size, and its bark_hist memset only clears 3 floats; WMA Voice's sframe cache is a bit count with a PutBitContext that persists across packets, and the last 7-sample frame needs an empty packet after EOF.
+- Limit: WMA Voice APF postfilter is close but not bit-exact (PFA 63/65 codelets replaced by direct DCT-I/DST-I) - the oracle clears the APF bit and documents it. Also fixed tx.rs ff_tx_mdct_gen_exp for negative MDCT scales.

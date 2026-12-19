@@ -363,7 +363,11 @@ impl Imdct {
 
         // ff_tx_mdct_gen_exp (theta = 1/8 for scale >= 0).
         let len4 = n >> 1;
-        let theta = 1.0 / 8.0;
+        let theta = if scale_d < 0.0 {
+            len4 as f64 + 1.0 / 8.0
+        } else {
+            1.0 / 8.0
+        };
         let scale = scale_d.abs().sqrt();
         let mut exp = vec![Cpx::default(); 2 * len4];
         for i in 0..len4 {

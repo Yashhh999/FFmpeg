@@ -161,6 +161,14 @@ pub mod gsm_parser;
 pub mod misc4_parser;
 pub mod adx_parser;
 pub mod ftr;
+pub mod sinewin;
+pub mod acelp_filters;
+pub mod acelp_vectors;
+pub mod celp_filters;
+pub mod metasound;
+pub mod metasound_tables;
+pub mod wmavoice;
+pub mod wmavoice_tables;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 pub use pcm_bluray::{PcmBlurayDecoder, PcmPamfDecoder};
