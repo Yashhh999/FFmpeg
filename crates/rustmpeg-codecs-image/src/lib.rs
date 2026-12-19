@@ -22,6 +22,8 @@ pub use webp::{
 };
 
 pub mod bmp;
+pub mod cga_data;
+pub mod exif;
 pub mod gif;
 pub mod hdr;
 pub mod wbmp;
@@ -92,6 +94,7 @@ mod inflate_safe;
 // Image parsers (split arbitrary byte streams into complete image packets).
 pub mod parse_context;
 pub mod bmp_parser;
+pub mod cri_parser;
 pub mod dpx_parser;
 pub mod gif_parser;
 pub mod hdr_parser;
@@ -100,6 +103,7 @@ pub mod jpegxs_parser;
 pub mod mjpeg_parser;
 pub mod pnm_parser;
 pub mod qoi_parser;
+pub mod rw2_parser;
 pub mod xbm_parser;
 pub mod xwd_parser;
 

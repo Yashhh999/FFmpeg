@@ -1,0 +1,4 @@
+cga
+ff000000 ff0000aa ff00aa00 ff00aaaa ffaa0000 ffaa00aa ffaa5500 ffaaaaaa ff555555 ff5555ff ff55ff55 ff55ffff ffff5555 ffff55ff ffffff55 ffffffff 
+ega
+ff000000 ff0000aa ff00aa00 ff00aaaa ffaa0000 ffaa00aa ffaaaa00 ffaaaaaa ff000055 ff0000ff ff00aa55 ff00aaff ffaa0055 ffaa00ff ffaaaa55 ffaaaaff ff005500 ff0055aa ff00ff00 ff00ffaa ffaa5500 ffaa55aa ffaaff00 ffaaffaa ff005555 ff0055ff ff00ff55 ff00ffff ffaa5555 ffaa55ff ffaaff55 ffaaffff ff550000 ff5500aa ff55aa00 ff55aaaa ffff0000 ffff00aa ffffaa00 ffffaaaa ff550055 ff5500ff ff55aa55 ff55aaff ffff0055 ffff00ff ffffaa55 ffffaaff ff555500 ff5555aa ff55ff00 ff55ffaa ffff5500 ffff55aa ffffff00 ffffffaa ff555555 ff5555ff ff55ff55 ff55ffff ffff5555 ffff55ff ffffff55 ffffffff 

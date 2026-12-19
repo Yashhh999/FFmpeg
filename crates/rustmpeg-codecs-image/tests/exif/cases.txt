@@ -1,0 +1,13 @@
+le_basic 0 le_basic.bin
+be_full 0 be_full.bin
+exif00 4 exif00.bin
+t_off 3 t_off.bin
+assume_le 1 assume_le.bin
+assume_be 2 be_full.bin
+makernote 0 makernote.bin
+tiff_gray_raw 0 gray_raw.tif
+tiff_rgb_tiny 0 rgb_tiny.tif
+tiff_pal8 0 pal8_packbits.tif
+tiff_ya8 0 ya8_packbits.tif
+truncated 0 truncated.bin
+garbage 0 garbage.bin

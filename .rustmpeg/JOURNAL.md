@@ -3353,3 +3353,7 @@
 ## wave-147 - video batch 13: APV decoder + HDR Vivid/H.261 filter/framerate/startcode (2026-12-19)
 - [DONE] apv_decode/apv_entropy/cbs_apv/apv_dsp (APV decoder), dynamic_hdr_vivid.c, h261.c, mpeg12framerate.c, startcode.c -> codecs-video. 11 oracle tests: APV every frame pixel-exact, the helpers match compiled upstream C.
 - Traps: APV packets start at aPv1 (length prefix); the VLC LUT needs an 8 MiB thread stack; the quant matrix is applied transposed; H.261 filter dest is 2 lines in.
+
+## wave-148 - image codecs batch 18: EXIF/CGA data/CRI parser/RW2 parser (2026-12-19)
+- [DONE] exif.c, cga_data.c, cri_parser.c, rw2_parser.c -> codecs-image. 11 oracle tests: EXIF dump matches pinned upstream C byte-for-byte, parsers match cri_pipe/rw2_pipe.
+- Traps: IFD offset stored in int; bytestream2_seek clamps; EXIF keeps 64-bit slots and truncates only when printing; parse_ifd_list returns the next-IFD offset.

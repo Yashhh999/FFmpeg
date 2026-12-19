@@ -3812,10 +3812,10 @@
    "c_file": "libavcodec/cga_data.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/cga_data.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-148: cga_data.rs - palettes and 22 font-draw vectors match upstream cga_data.c; out-of-bounds never panics."
   },
   {
    "c_file": "libavcodec/cinepak.c",
@@ -3947,10 +3947,10 @@
    "c_file": "libavcodec/cri_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/cri_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-148: cri_parser.rs - packet sizes/flags/duration match FFmpeg 9.1 cri_pipe over many chunkings. Trap: av_bswap32 size lands in a signed int."
   },
   {
    "c_file": "libavcodec/cscd.c",
@@ -5018,10 +5018,10 @@
    "c_file": "libavcodec/exif.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/exif.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-148: exif.rs - differential dump vs pinned upstream exif.c (minimal 9.1 build): parse all header modes, dict conversion, write/reparse, clone/remove/set, orientation<->matrix, sanitize/get_buffer with EXIF+DISPLAYMATRIX side data, reproduced byte-for-byte (756-line expected dump). Traps: ff_tdecode_header stores the IFD offset in int; bytestream2_seek clamps and takes int; SHORT/LONG stored in 64-bit slots truncated only when printing; parse_ifd_list returns the next-IFD offset (positive is not an error); exif_write_ifd zero-fills excess value bytes. Limit: strings stay raw bytes."
   },
   {
    "c_file": "libavcodec/exr.c",
@@ -12047,10 +12047,10 @@
    "c_file": "libavcodec/rw2_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/rw2_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-148: rw2_parser.rs - packet sizes match rw2_pipe and params (width/height/pix_fmt/color_trc/bits) match ffmpeg. Trap: CFAs index a 4-entry pixfmt table as cfa-1."
   },
   {
    "c_file": "libavcodec/rw2dec.c",

@@ -1,0 +1,15 @@
+rw2_a.rw2 8,8,bayer_rggb16le,linear,12
+rw2_b.rw2 8,8,bayer_rggb16le,linear,12
+rw2_c.rw2 8,8,bayer_rggb16le,linear,12
+rw2_d.rw2 8,8,bayer_rggb16le,linear,12
+rw2_e.rw2 8,8,bayer_rggb16le,linear,12
+rw2_f2.rw2 8,8,bayer_grbg16le,linear,14
+rw2_f3.rw2 8,8,bayer_gbrg16le,linear,14
+rw2_f4.rw2 8,8,bayer_bggr16le,linear,14
+rw2_g.rw2 8,8,bayer_rggb16le,linear,12
+rw2_h.rw2 8,8,bayer_rggb16le,linear,12
+rw2_q01.rw2 8,8,bayer_rggb16le,linear,12
+rw2_q02.rw2 8,8,bayer_rggb16le,linear,12
+rw2_q04.rw2 8,8,bayer_rggb16le,linear,12
+rw2_q55.rw2 8,8,bayer_rggb16le,linear,12
+rw2_qaa.rw2 8,8,bayer_rggb16le,linear,12
