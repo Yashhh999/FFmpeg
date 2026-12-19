@@ -16259,10 +16259,10 @@
    "c_file": "libavfilter/af_acontrast.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters56.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-174: filter batch 56 (filters56.rs, audio) - 12 oracle tests, 52 oracle cases byte-exact with -cpuflags 0 -filter_threads 1 (full raw streams; metadata log text exact). Frame-framing invariance re-verified with asetnsamples=333:p=0. acontrast: contrast 0..100; FLT/FLTP/DBL/DBLP. Traps: M_PI_2 products are computed in double then truncated for float paths; contrast/750 is a float division."
   },
   {
    "c_file": "libavfilter/af_acopy.c",
@@ -16376,10 +16376,10 @@
    "c_file": "libavfilter/af_aemphasis.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters56.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-174: filter batch 56 (filters56.rs, audio) - 12 oracle tests, 52 oracle cases byte-exact with -cpuflags 0 -filter_threads 1 (full raw streams; metadata log text exact). Frame-framing invariance re-verified with asetnsamples=333:p=0. aemphasis: level_in/out 0..64, mode, type (col/emi/bsi/riaa/cd/50fm/75fm/50kf/75kf); DBLP. Traps: the C default: label shares the RIAA case (types 7/8 still compute i/j/k); the brickwall LP is always computed; 1 kHz gain normalization; the second biquad runs in place."
   },
   {
    "c_file": "libavfilter/af_aexciter.c",
@@ -16709,10 +16709,10 @@
    "c_file": "libavfilter/af_atilt.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters56.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-174: filter batch 56 (filters56.rs, audio) - 12 oracle tests, 52 oracle cases byte-exact with -cpuflags 0 -filter_threads 1 (full raw streams; metadata log text exact). Frame-framing invariance re-verified with asetnsamples=333:p=0. atilt: freq/ slope/width/order/level; FLTP|DBLP. Traps: state is in the INPUT sample type (f32 for FLTP, arithmetic in f32); set_tf1s uses the original b0/b1 after overwriting coeffs->b1; r = pow(f1/f0, 1/(order-1))."
   },
   {
    "c_file": "libavfilter/af_axcorrelate.c",
@@ -16997,10 +16997,10 @@
    "c_file": "libavfilter/af_silencedetect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters56.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-174: filter batch 56 (filters56.rs, audio) - 12 oracle tests, 52 oracle cases byte-exact with -cpuflags 0 -filter_threads 1 (full raw streams; metadata log text exact). Frame-framing invariance re-verified with asetnsamples=333:p=0. silencedetect: n/noise, d/duration (AV_OPT_TYPE_DURATION), mono; all 8 sample formats. Traps: integer formats scale noise by INT32_MAX/INT16_MAX and compare in the sample type; start == INT64_MIN sentinel; duration rescaled with NEAR_INF; timestamps via av_ts_make_time_string2 incl. its trailing-trim quirk; the uninit flush reports open silence at frame_end."
   },
   {
    "c_file": "libavfilter/af_silenceremove.c",
@@ -17033,10 +17033,10 @@
    "c_file": "libavfilter/af_stereotools.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters56.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-174: filter batch 56 (filters56.rs, audio) - 12 oracle tests, 52 oracle cases byte-exact with -cpuflags 0 -filter_threads 1 (full raw streams; metadata log text exact). Frame-framing invariance re-verified with asetnsamples=333:p=0. stereotools: all 20 options incl. the 11 modes; DBL stereo. Traps: delay count is truncated and evened (nbuf -= nbuf % 2); the delay buffer is written before reading; mode 6 swaps L/R before M/S; phase rotation uses the old L/R for both outputs."
   },
   {
    "c_file": "libavfilter/af_stereowiden.c",

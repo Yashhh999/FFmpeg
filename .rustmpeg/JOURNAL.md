@@ -3456,3 +3456,7 @@
 ## wave-173 - core batch 3: mpeg4audio/sample_rates/hashtable/utils/codec_par (2026-12-19)
 - [DONE] 5 entries -> rustmpeg-codec-core. 33 oracle tests (ASC parsing incl. HE-AAC/USAC/ALS, Robin Hood table vs BTreeMap over 4000 ops, start-code differential, alignment, SEI layouts, a real ADTS->ASC roundtrip).
 - Traps: sampling_index stays 15 after an explicit rate; ps is -1 only for odd channel counts; hashtable set pre-increments and displaces while get/delete stop at a PSL gap; find_start_code returns after the window; H.264 alignment is +2 height / min 32 width.
+
+## wave-174 - filter batch 56: aemphasis/atilt/acontrast/stereotools/silencedetect (2026-12-19)
+- [DONE] af_aemphasis.c, af_atilt.c, af_acontrast.c, af_stereotools.c, af_silencedetect.c -> filters56.rs. 12 oracle tests (52 cases) byte-exact.
+- Traps: aemphasis default: shares the RIAA case; atilt keeps its state in the input sample type; stereotools evenes its delay and writes before reading; silencedetect's uninit flush reports open silence at frame_end.
