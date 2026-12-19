@@ -3548,3 +3548,7 @@
 ## wave-192 - format-core batch 3: metadata/replaygain/urldecode/avlanguage (2026-12-19)
 - [DONE] 4 entries -> rustmpeg-format-core. 7 oracle tests against compiled release/9.1 C; avlanguage verified 2085/2085 (695 keys x 3 codespaces).
 - Traps: the ISO 639-1 table is UNSORTED so C bsearch misses zh/zu and deprecated codes - the port reproduces the inclusive-bounds probe sequence (glibc differs for exactly one key, yi); replaygain strtol quirks ('08' is octal 0, only 5 fractional digits); urldecode keeps '%4' literal and can embed NUL.
+
+## wave-193 - MP4 crate: isom_tags.c + movenchint.c (2026-12-19)
+- [DONE] both -> rustmpeg-formats-mp4. 6 oracle tests: 12 real files resolve their stsd fourcc correctly; 6 hint samples rebuilt byte-identically.
+- Traps: MKTAG is little-endian while file fourccs are big-endian and duplicate tags make table order semantic; hint constructor sample numbers are 1-based; ts_diff is a signed reinterpretation; AVPacket::default() is not the C default.

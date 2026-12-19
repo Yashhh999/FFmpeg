@@ -23702,10 +23702,10 @@
    "c_file": "libavformat/isom_tags.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/isom_tags.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-193: isom_tags.rs - ff_codec_movvideo_tags (235) and ff_codec_movaudio_tags (60) plus avformat_get_mov_{video,audio}_tags(). Oracle: 12 real ffmpeg 9.1 files (aac/alac/flac/h264/hevc/mjpeg/mpeg4/opus/pcm16/pcm24be/png/prores) resolve to the same codec as ffprobe. Traps: MKTAG packs fourcc little-endian while file fourccs are big-endian; duplicate tags exist intentionally and ff_codec_get_id returns the FIRST entry, so table order is semantic."
   },
   {
    "c_file": "libavformat/iss.c",
@@ -24350,10 +24350,10 @@
    "c_file": "libavformat/movenchint.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/movenchint.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-193: movenchint.rs - HintSampleQueue, match_segments, find_sample_match, output_immediate/match, describe_payload, write_hint_packets, ff_mov_init/add_hinted_packet/close_hinting. Oracle: hinted.mp4 (+rtphint) - 45 media and 6 hint samples; rebuilding each RTP packet from the hint constructors and replaying through write_hint_packets gives BYTE-IDENTICAL hint samples for all 6, plus branch tests for RTCP skipping, the rtpo TLV and timestamp unwrapping. Traps: constructor sample numbers are 1-based; queue matching mutates offset per match and retries at size/2; ts_diff is a signed reinterpretation (only positive deltas unwrap); AVPacket::default() is not the C default (dts 0 vs NOPTS). Limit: the RTP muxer is a boundary (injected closures)."
   },
   {
    "c_file": "libavformat/mp3dec.c",
