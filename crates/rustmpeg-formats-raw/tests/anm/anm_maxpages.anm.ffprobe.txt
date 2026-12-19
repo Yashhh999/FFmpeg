@@ -1,0 +1,5 @@
+[stderr]
+[anm @ 000002aac5083300] max_pages != 256 is not implemented. Update your FFmpeg version to the newest one from Git. If the problem still occurs, it means that your file has a feature which has not been implemented.
+[anm @ 000002aac5083300] If you want to help, upload a sample of this file to https://streams.videolan.org/upload/ and contact the ffmpeg-devel mailing list. (ffmpeg-devel@ffmpeg.org)
+anm_maxpages.anm: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+ser_badcolor.ser: Not yet implemented in FFmpeg, patches welcome
+[rc=1]

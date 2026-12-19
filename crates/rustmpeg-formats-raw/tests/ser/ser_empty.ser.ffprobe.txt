@@ -1,0 +1,4 @@
+[stderr]
+[IMGUTILS @ 000000e55bbff370] Picture size 0x0 is invalid
+ser_empty.ser: Invalid argument
+[rc=1]

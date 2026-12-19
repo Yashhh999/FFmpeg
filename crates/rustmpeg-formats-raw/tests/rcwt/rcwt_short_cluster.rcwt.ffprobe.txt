@@ -1,0 +1,3 @@
+[stderr]
+rcwt_short_cluster.rcwt: End of file
+[rc=1]

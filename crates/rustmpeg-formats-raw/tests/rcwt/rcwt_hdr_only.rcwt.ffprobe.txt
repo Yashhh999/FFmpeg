@@ -1,0 +1,3 @@
+[stderr]
+rcwt_hdr_only.rcwt: Invalid data found when processing input
+[rc=1]

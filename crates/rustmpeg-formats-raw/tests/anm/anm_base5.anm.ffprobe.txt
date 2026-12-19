@@ -1,0 +1,3 @@
+[stderr]
+anm_base5.anm: Invalid data found when processing input
+[rc=1]
