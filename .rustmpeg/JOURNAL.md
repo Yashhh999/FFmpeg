@@ -3407,3 +3407,7 @@
 ## wave-161 - filter batch 52: split/interleave/concat/bench/cue (2026-12-19)
 - [DONE] split.c, f_interleave.c, avf_concat.c, f_bench.c, f_cue.c -> filters52.rs. 16 oracle tests byte-exact.
 - Traps: interleave holds the last frame until an EOF is acknowledged with pts ties to the lowest index; concat extrapolates the mean duration and logs delta_ts; bench stores its clock in an AVDictionary; cue status never exceeds 4.
+
+## wave-162 - core batch 2: packet.c, parser.c, bsf.c (2026-12-19)
+- [DONE] 3 files -> rustmpeg-codec-core. 21 oracle tests (ADTS parser vs ffmpeg packet list at 5 chunkings; null/chomp/pcm_rechunk through AVBSFContext and AVBSFList).
+- Traps: AVPacket::default() is the zeroed struct; side-data add caps at 44 and remove swaps in the last; bsf EOF semantics (NULL sets EOF, then EINVAL then EAGAIN); av_rescale_q rounds half away from zero.

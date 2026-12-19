@@ -11,5 +11,8 @@ description = "libavcodec core: codec IDs, AVCodecParameters, Decoder/Encoder/Pa
 rustmpeg-util = { path = "../rustmpeg-util" }
 rustmpeg-bitstream = { path = "../rustmpeg-bitstream" }
 
+[dev-dependencies]
+rustmpeg-bsf = { path = "../rustmpeg-bsf" }
+
 [lints]
 workspace = true

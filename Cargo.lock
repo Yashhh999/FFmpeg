@@ -48,6 +48,7 @@ name = "rustmpeg-codec-core"
 version = "0.1.0"
 dependencies = [
  "rustmpeg-bitstream",
+ "rustmpeg-bsf",
  "rustmpeg-util",
 ]
 

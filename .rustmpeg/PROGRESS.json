@@ -2813,10 +2813,10 @@
    "c_file": "libavcodec/bsf.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/bsf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-162: rustmpeg-codec-core bsf.rs - literal port of libavcodec/bsf.c, oracle_packet_parser_bsf (21 tests). Limits: AVPacket::size is derived from the buffer (no separate capacity, no padding bytes), grow/shrink re-materialize the buffer, no opaque_ref; the parser registry is explicit and SimpleParser cannot propagate parser-context side info or a negative index; AVBitStreamFilter is a descriptor + factory with priv_opts parsed as strings, par_out/time_base_out cannot be updated through the shared trait, av_bsf_free drops instead of close. Traps: AVPacket::default() is the zeroed struct (not av_packet_alloc); side-data add caps at AV_PKT_DATA_NB and remove swaps in the last element; unpack_dictionary rejects a non-NUL last byte/empty key; bsf_send_packet(NULL) sets EOF (a following packet is EINVAL, a second buffered one EAGAIN); av_parser_parse2 keeps pts/dts at 0 until the first ff_fetch_timestamp; av_rescale_q rounds half away from zero."
   },
   {
    "c_file": "libavcodec/bsf/aac_adtstoasc.c",
@@ -10166,10 +10166,10 @@
    "c_file": "libavcodec/packet.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/packet.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-162: rustmpeg-codec-core packet.rs - literal port of libavcodec/packet.c, oracle_packet_parser_bsf (21 tests). Limits: AVPacket::size is derived from the buffer (no separate capacity, no padding bytes), grow/shrink re-materialize the buffer, no opaque_ref; the parser registry is explicit and SimpleParser cannot propagate parser-context side info or a negative index; AVBitStreamFilter is a descriptor + factory with priv_opts parsed as strings, par_out/time_base_out cannot be updated through the shared trait, av_bsf_free drops instead of close. Traps: AVPacket::default() is the zeroed struct (not av_packet_alloc); side-data add caps at AV_PKT_DATA_NB and remove swaps in the last element; unpack_dictionary rejects a non-NUL last byte/empty key; bsf_send_packet(NULL) sets EOF (a following packet is EINVAL, a second buffered one EAGAIN); av_parser_parse2 keeps pts/dts at 0 until the first ff_fetch_timestamp; av_rescale_q rounds half away from zero."
   },
   {
    "c_file": "libavcodec/pafaudio.c",
@@ -10202,10 +10202,10 @@
    "c_file": "libavcodec/parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "wave-129: ParseContext/ff_combine_frame core (codecs-audio/src/parse_context.rs), used by the four parsers below. Negative next overread feeds bytes back through state64. 8 oracle tests drive the parsers like libavformat parse_packet (many chunk sizes, retry on zero consumption, EOF flush). PARTIAL: the full parser.c (av_parser_init/parse2/close registry) is not ported yet - stays PENDING."
+   "rust_module": "rustmpeg-codec-core/src/parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-162: rustmpeg-codec-core parser.rs - literal port of libavcodec/parser.c, oracle_packet_parser_bsf (21 tests). Limits: AVPacket::size is derived from the buffer (no separate capacity, no padding bytes), grow/shrink re-materialize the buffer, no opaque_ref; the parser registry is explicit and SimpleParser cannot propagate parser-context side info or a negative index; AVBitStreamFilter is a descriptor + factory with priv_opts parsed as strings, par_out/time_base_out cannot be updated through the shared trait, av_bsf_free drops instead of close. Traps: AVPacket::default() is the zeroed struct (not av_packet_alloc); side-data add caps at AV_PKT_DATA_NB and remove swaps in the last element; unpack_dictionary rejects a non-NUL last byte/empty key; bsf_send_packet(NULL) sets EOF (a following packet is EINVAL, a second buffered one EAGAIN); av_parser_parse2 keeps pts/dts at 0 until the first ff_fetch_timestamp; av_rescale_q rounds half away from zero."
   },
   {
    "c_file": "libavcodec/parsers.c",
