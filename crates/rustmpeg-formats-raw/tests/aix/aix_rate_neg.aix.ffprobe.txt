@@ -1,0 +1,5 @@
+[rc=1]
+[stderr]
+[adpcm_adx @ 0000020f3b6be780] Invalid sample rate: -2147483648
+    Last message repeated 2 times
+[adpcm_adx @ 0000020f3b6becc0] Invalid sample rate: -2147483648

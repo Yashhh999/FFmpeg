@@ -3561,3 +3561,7 @@
 - [DONE] webm_chunk.c, webmdashenc.c -> formats-matroska. 10 oracle tests; 3/3 DASH manifest XMLs byte-identical, chunk/cluster/block layout records exact for 639 packets.
 - Traps: DASH mode caches one audio packet and splits clusters inside a chunk; the chunk URL uses chunk_index - 1; get_duration's atof makes DURATION=00:00:12.003 parse as 0; the mixed adaptation set only checks the first stream's type.
 - Limit: chunk bytes are not byte-identical (the inner muxer is the crate's MatroskaMuxer).
+
+## wave-196 - misc formats 37: HCA/AIX/KTX demux+mux (2026-12-19)
+- [DONE] hca.c, aixdec.c, ktxdec.c, ktxenc.c -> formats-raw. 72 fixtures vs ffprobe 9.1; KTX mux 9/9 byte-identical.
+- Traps: HCA duration wraps u32 and probe masks 0x7f7f7f7f; AIX consumes size+8 and ignores extradata read errors; KTX validates image_size exactly and pads kv entries to 4 bytes.

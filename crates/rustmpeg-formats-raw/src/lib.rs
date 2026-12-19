@@ -58,6 +58,9 @@
 //!
 //! Later additions: Cryo HNM4 (Cryo HNM v4), Simbiosis game IMX and GENH
 //! ("GENeric Header") demuxers, plus the MIME multipart JPEG muxer.
+//!
+//! CRI audio containers HCA and AIX (demuxers) and KTX 1.0 ASTC textures
+//! (demux + byte-identical mux) complete the batch.
 
 #![forbid(unsafe_code)]
 
@@ -66,6 +69,7 @@ pub mod acm;
 pub mod adp;
 pub mod ads;
 pub mod adx;
+pub mod aix;
 pub mod amr;
 pub mod anm;
 pub mod apm;
@@ -105,6 +109,7 @@ pub mod gdv;
 pub mod g722;
 pub mod g723_1;
 pub mod gsm;
+pub mod hca;
 pub mod hcom;
 pub mod hnm;
 pub mod ico;
@@ -119,6 +124,7 @@ pub mod ircam;
 pub mod iss;
 pub mod iv8;pub mod jv;
 pub mod kvag;
+pub mod ktx;
 pub mod laf;
 pub mod lrc;
 pub mod lvf;
@@ -196,6 +202,7 @@ pub use acm::AcmDemuxer;
 pub use adp::AdpDemuxer;
 pub use ads::AdsDemuxer;
 pub use adx::{AdxDemuxer, AdxMuxer};
+pub use aix::AixDemuxer;
 pub use amr::{AmrDemuxer, AmrMuxer};
 pub use anm::AnmDemuxer;
 pub use apm::{ApmDemuxer, ApmMuxer};
@@ -233,6 +240,7 @@ pub use g722::{G722Demuxer, G722Muxer};
 pub use g723_1::G7231Demuxer;
 pub use gsm::GsmDemuxer;
 pub use hcom::HcomDemuxer;
+pub use hca::HcaDemuxer;
 pub use hnm::HnmDemuxer;
 pub use ico::{IcoDemuxer, IcoMuxer};
 pub use imx::ImxDemuxer;
@@ -248,6 +256,7 @@ pub use iss::IssDemuxer;
 pub use iv8::Iv8Demuxer;
 pub use jv::JvDemuxer;
 pub use kvag::KvagDemuxer;
+pub use ktx::{KtxDemuxer, KtxMuxer, KtxOrientation};
 pub use laf::LafDemuxer;
 pub use lrc::{LrcDemuxer, LrcMuxer};
 pub use lvf::LvfDemuxer;

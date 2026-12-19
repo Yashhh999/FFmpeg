@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[ktx @ 000001a993814800] Unsupported ASTC GL format 0x93C0 in KTX.
+ktx_bad_gl_internal.ktx: Invalid data found when processing input

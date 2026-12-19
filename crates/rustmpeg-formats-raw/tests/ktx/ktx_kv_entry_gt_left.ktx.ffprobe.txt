@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[ktx @ 000001a18bfa2cc0] Invalid KTX key/value data.
+ktx_kv_entry_gt_left.ktx: Invalid data found when processing input

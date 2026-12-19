@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+[hca @ 00000235c713cec0] Decoder requires channel layout to be set

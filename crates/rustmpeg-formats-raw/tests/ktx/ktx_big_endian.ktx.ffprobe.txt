@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[ktx @ 000001bba1fe2440] KTX big-endian / unknown endianness not supported.
+ktx_big_endian.ktx: Invalid data found when processing input

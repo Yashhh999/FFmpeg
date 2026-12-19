@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+hca_probe_bad_magic.hca: Invalid data found when processing input

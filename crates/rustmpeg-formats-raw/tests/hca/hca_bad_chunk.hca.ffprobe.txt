@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+hca_bad_chunk.hca: Invalid data found when processing input

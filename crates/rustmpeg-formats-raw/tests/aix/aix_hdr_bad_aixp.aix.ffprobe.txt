@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+aix_hdr_bad_aixp.aix: Invalid data found when processing input

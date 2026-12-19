@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[ktx @ 000001b8372c2d00] Unsupported KTX texture layout.
+ktx_gl_type.ktx: Invalid data found when processing input

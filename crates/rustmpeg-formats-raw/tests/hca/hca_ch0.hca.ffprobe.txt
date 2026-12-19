@@ -1,0 +1,5 @@
+[rc=1]
+[stderr]
+[hca @ 000001ebe9a909c0] Decoder requires channel layout to be set
+    Last message repeated 2 times
+[hca @ 000001ebe9a90d80] Decoder requires channel layout to be set

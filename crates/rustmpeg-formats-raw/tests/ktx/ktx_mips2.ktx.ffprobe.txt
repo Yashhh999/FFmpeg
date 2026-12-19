@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[ktx @ 000001484c6a4640] Unsupported KTX texture layout.
+ktx_mips2.ktx: Invalid data found when processing input

@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[ktx @ 0000012f28422b00] Not a KTX file (bad magic).
+ktx_bad_magic.ktx: Invalid data found when processing input

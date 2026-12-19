@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+aix_hdr_nstreams0.aix: Invalid data found when processing input

@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[ktx @ 000002400b502700] KTX image size 4 does not match the 64 bytes required for a 8x8 texture with 4x4 blocks.
+ktx_trunc_image.ktx: Invalid data found when processing input

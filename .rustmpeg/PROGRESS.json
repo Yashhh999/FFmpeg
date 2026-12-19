@@ -21848,10 +21848,10 @@
    "c_file": "libavformat/aixdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/aix.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-196: AIX demuxer (formats-raw/src/aix.rs): 21 fixtures (multi-stream, AIXE interleave skip, negative-sequence empty packet, truncation, extradata short read, header errors). Traps: AIXP size counts the 8-byte sub-header (consumes size+8); ff_get_extradata's return is ignored (failed reads clear extradata); a negative sequence returns an empty packet with untouched fields."
   },
   {
    "c_file": "libavformat/allformats.c",
@@ -23261,10 +23261,10 @@
    "c_file": "libavformat/hca.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/hca.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-196: HCA demuxer (formats-raw/src/hca.rs): 18 crafted fixtures cross-checked against ffprobe 9.1 (rate/channels/tb/tag/duration/extradata) and every packet. Traps: st->duration = 1024*block_count is unsigned 32-bit (blockcount 0x400000 -> 0); probe compares through mask 0x7f7f7f7f; extradata = HCA\\0 + version + data offset + raw tail + 10 key bytes. Limit: hca_*key AVOptions do not exist locally (defaults used)."
   },
   {
    "c_file": "libavformat/hcom.c",
@@ -23828,19 +23828,19 @@
    "c_file": "libavformat/ktxdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ktx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-196: KTX 1.0 ASTC demuxer (formats-raw/src/ktx.rs): 33 fixtures covering every layout/kv/image-size error branch, sRGB/linear profiles, 5 block sizes and orientation. Traps: image_size must equal ceil(w/bx)*ceil(h/by)*16; kv entries are 4-byte padded; probe is 99. Orientation flips are exposed as KtxOrientation (AVCodecParameters has no coded side data)."
   },
   {
    "c_file": "libavformat/ktxenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ktx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-196: KTX muxer (ktx.rs): 9 remux round-trips BYTE-IDENTICAL to the system ffmpeg 9.1 KTX muxer (including flipped orientations) plus 10 muxer error cases. srgb is a plain field instead of an AVOption; orientation via KtxMuxer::orientation."
   },
   {
    "c_file": "libavformat/kvag.c",
