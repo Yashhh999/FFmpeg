@@ -1,0 +1,4 @@
+[stderr]
+[sga @ 0000024e09003700] Format sga detected only with low score of 1, misdetection possible!
+sga_empty.sga: End of file
+[rc=1]

@@ -1,0 +1,4 @@
+[stderr]
+[iss @ 00000215299f3f00] Failed parsing rate_divisor
+iss_bad_rate.iss: Invalid data found when processing input
+[rc=1]

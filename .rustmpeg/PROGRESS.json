@@ -23711,10 +23711,10 @@
    "c_file": "libavformat/iss.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/iss.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-175: ISS demuxer (formats-raw/src/iss.rs): 13 fixtures match ffprobe 9.1 (probe 100/0). Traps: tokens are space-terminated (a missing trailing space makes get_token eat the payload); pts is a sample count (byte_offset/(channels*2)); a clean EOF is reported as INVALIDDATA (demux.c rewrites it); rate_divisor > 44100 yields rate 0 and time base 0/1."
   },
   {
    "c_file": "libavformat/iterm2enc.c",
@@ -26078,10 +26078,10 @@
    "c_file": "libavformat/sga.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sga.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-175: SGA demuxer (formats-raw/src/sga.rs): 12 fixtures match ffprobe 9.1 (probe 100/10/0). Traps: the demuxer drains a 2048-byte chunk byte-by-byte before the next, so packets after zero padding are never returned; packet pos is the call-entry position; video time base is first_audio_size/sample_rate reduced; clock 0 leaves time base 0/1."
   },
   {
    "c_file": "libavformat/shared.c",
@@ -26312,19 +26312,19 @@
    "c_file": "libavformat/supdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sup.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-175: PGS SUP demuxer (formats-raw/src/sup.rs): 12 fixtures match ffprobe 9.1 (probe 12/25/50/100 by segment count). Traps: stored DTS 0 maps to AV_NOPTS_VALUE; a short final segment yields a CORRUPT packet, not an error."
   },
   {
    "c_file": "libavformat/supenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/sup.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-175: PGS SUP muxer (sup.rs): 11 remux references from ffmpeg -f sup -c copy -copyts are reproduced BYTE-IDENTICALLY, plus multi-segment splitting (mkvmerge layout) and error paths. Trailing bytes are rejected; fftools clamps non-monotonic DTS before the muxer."
   },
   {
    "c_file": "libavformat/svag.c",

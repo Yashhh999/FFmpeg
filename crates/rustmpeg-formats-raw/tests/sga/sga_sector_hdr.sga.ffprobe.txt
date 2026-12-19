@@ -1,0 +1,83 @@
+[PACKET]
+codec_type=audio
+stream_index=0
+pts=0
+pts_time=0.000000
+dts=0
+dts_time=0.000000
+duration=92
+duration_time=0.000131
+size=92
+pos=0
+flags=K__
+[/PACKET]
+[STREAM]
+index=0
+codec_name=pcm_sga
+codec_long_name=PCM SGA
+profile=unknown
+level=-99
+codec_type=audio
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+sample_fmt=u8
+sample_rate=700951
+channels=1
+channel_layout=mono
+bits_per_sample=8
+initial_padding=0
+seek_preroll=0
+id=N/A
+r_frame_rate=0/0
+avg_frame_rate=0/0
+time_base=1/700951
+start_pts=0
+start_time=0.000000
+duration_ts=2048
+duration=0.002922
+bit_rate=5607608
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=1
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=sga_sector_hdr.sga
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=sga
+format_long_name=Digital Pictures SGA
+start_time=0.000000
+duration=0.002922
+size=2048
+bit_rate=5607118
+probe_score=1
+[/FORMAT]
+[stderr]
+[sga @ 000002530acb5a80] Format sga detected only with low score of 1, misdetection possible!
+[sga @ 000002530acb5a80] Estimating duration from bitrate, this may be inaccurate
+Input #0, sga, from 'sga_sector_hdr.sga':
+  Duration: 00:00:00.00, start: 0.000000, bitrate: 5607 kb/s
+  Stream #0:0: Audio: pcm_sga, 700951 Hz, mono, u8, 5607 kb/s
+[rc=0]

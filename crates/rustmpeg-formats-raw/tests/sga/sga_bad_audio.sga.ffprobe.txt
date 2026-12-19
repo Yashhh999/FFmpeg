@@ -1,0 +1,4 @@
+[stderr]
+[sga @ 0000015570c53680] Format sga detected only with low score of 1, misdetection possible!
+sga_bad_audio.sga: Invalid data found when processing input
+[rc=1]

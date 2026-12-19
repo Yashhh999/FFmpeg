@@ -1,0 +1,4 @@
+[stderr]
+[iss @ 00000216b2563380] Failed parsing packet size
+iss_bad_token.iss: Invalid data found when processing input
+[rc=1]

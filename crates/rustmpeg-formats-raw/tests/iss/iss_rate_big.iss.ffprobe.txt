@@ -1,0 +1,15 @@
+[stderr]
+Ignoring attempt to set invalid timebase 1/0 for st:0
+[adpcm_ima_iss @ 00000229ecf6c840] Invalid sample rate: 0
+[iss @ 00000229ecec3040] Failed to open codec in avformat_find_stream_info
+[adpcm_ima_iss @ 00000229ecf6c840] Invalid sample rate: 0
+    Last message repeated 1 times
+[iss @ 00000229ecec3040] Failed to open codec in avformat_find_stream_info
+[iss @ 00000229ecec3040] Could not find codec parameters for stream 0 (Audio: adpcm_ima_iss, 0 channels): unspecified sample rate
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, iss, from 'iss_rate_big.iss':
+  Duration: N/A, start: 0.000356, bitrate: N/A
+  Stream #0:0: Audio: adpcm_ima_iss, mono, start 0.000356
+[adpcm_ima_iss @ 00000229ecf82200] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]

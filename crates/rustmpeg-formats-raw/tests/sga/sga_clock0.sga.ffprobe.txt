@@ -1,0 +1,14 @@
+[stderr]
+[sga @ 000002594a7d3880] Format sga detected only with low score of 1, misdetection possible!
+Ignoring attempt to set invalid timebase 1/0 for st:0
+[pcm_sga @ 000002594a88c640] Invalid sample rate: 0
+    Last message repeated 1 times
+[sga @ 000002594a7d3880] Failed to open codec in avformat_find_stream_info
+[sga @ 000002594a7d3880] Could not find codec parameters for stream 0 (Audio: pcm_sga, 0 channels): unspecified sample rate
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, sga, from 'sga_clock0.sga':
+  Duration: N/A, start: 0.000000, bitrate: N/A
+  Stream #0:0: Audio: pcm_sga, mono
+[pcm_sga @ 000002594a890a80] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]

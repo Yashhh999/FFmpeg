@@ -1,0 +1,4 @@
+[stderr]
+[iss @ 00000279787c52c0] Failed parsing stereo flag
+iss_bad_stereo.iss: Invalid data found when processing input
+[rc=1]

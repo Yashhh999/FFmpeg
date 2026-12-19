@@ -51,6 +51,10 @@
 //!
 //! LAF (Limitless Audio Format), Microsoft Windows ICO (demux + mux) and
 //! Delphine Software International CIN demuxers.
+//!
+//! Funcom ISS audio, Digital Pictures SGA and HDMV PGS SUP (demux + mux)
+//! complete the small-container batch; SUP's muxer splits multi-segment
+//! packets the way mkvmerge stores them.
 
 #![forbid(unsafe_code)]
 
@@ -103,6 +107,7 @@ pub mod shorten;
 pub mod g726;
 pub mod ilbc;
 pub mod ircam;
+pub mod iss;
 pub mod iv8;
 pub mod jv;
 pub mod kvag;
@@ -146,11 +151,13 @@ pub mod sdns;
 pub mod sdr2;
 pub mod sdx;
 pub mod ser;
+pub mod sga;
 pub mod sol;
 pub mod sox;
 pub mod siff;
 pub mod smjpeg;
 pub mod smush;
+pub mod sup;
 pub mod svag;
 pub mod svs;
 pub mod tak;
@@ -222,6 +229,7 @@ pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
 pub use ilbc::{IlbcDemuxer, IlbcMuxer};
 pub use ircam::{IrcamDemuxer, IrcamMuxer};
+pub use iss::IssDemuxer;
 pub use iv8::Iv8Demuxer;
 pub use jv::JvDemuxer;
 pub use kvag::KvagDemuxer;
@@ -260,11 +268,13 @@ pub use sdns::SdnsDemuxer;
 pub use sdr2::Sdr2Demuxer;
 pub use sdx::SdxDemuxer;
 pub use ser::SerDemuxer;
+pub use sga::SgaDemuxer;
 pub use sol::SolDemuxer;
 pub use sox::{SoxDemuxer, SoxMuxer};
 pub use siff::SiffDemuxer;
 pub use smjpeg::{SmjpegDemuxer, SmjpegMuxer};
 pub use smush::SmushDemuxer;
+pub use sup::{SupDemuxer, SupMuxer};
 pub use svag::SvagDemuxer;
 pub use svs::SvsDemuxer;
 pub use tak::TakDemuxer;

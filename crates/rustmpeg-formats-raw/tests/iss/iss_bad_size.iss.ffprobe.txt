@@ -1,0 +1,4 @@
+[stderr]
+[iss @ 00000199f8d23300] packet_size 0 is invalid
+iss_bad_size.iss: Invalid data found when processing input
+[rc=1]

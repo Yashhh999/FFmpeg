@@ -3460,3 +3460,7 @@
 ## wave-174 - filter batch 56: aemphasis/atilt/acontrast/stereotools/silencedetect (2026-12-19)
 - [DONE] af_aemphasis.c, af_atilt.c, af_acontrast.c, af_stereotools.c, af_silencedetect.c -> filters56.rs. 12 oracle tests (52 cases) byte-exact.
 - Traps: aemphasis default: shares the RIAA case; atilt keeps its state in the input sample type; stereotools evenes its delay and writes before reading; silencedetect's uninit flush reports open silence at frame_end.
+
+## wave-175 - misc formats 34: ISS/SGA/PGS SUP demux+mux (2026-12-19)
+- [DONE] iss.c, sga.c, supdec.c, supenc.c -> formats-raw. 37 fixtures vs ffprobe 9.1 and 11 SUP remux references BYTE-IDENTICAL.
+- Traps: SGA drains its 2048-byte chunk before the next (padding hides packets) and pos is the entry position; ISS tokens are space-terminated and a clean EOF surfaces as INVALIDDATA; SUP maps stored DTS 0 to NOPTS and splits multi-segment packets on mux.

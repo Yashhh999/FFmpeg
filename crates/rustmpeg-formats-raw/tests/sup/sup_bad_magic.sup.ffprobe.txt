@@ -1,0 +1,78 @@
+[PACKET]
+codec_type=subtitle
+stream_index=0
+pts=3600
+pts_time=0.040000
+dts=3600
+dts_time=0.040000
+duration=N/A
+duration_time=N/A
+size=18
+pos=0
+flags=K__
+[/PACKET]
+[STREAM]
+index=0
+codec_name=hdmv_pgs_subtitle
+codec_long_name=HDMV Presentation Graphic Stream subtitles
+profile=unknown
+level=-99
+codec_type=subtitle
+codec_tag_string=[0][0][0][0]
+codec_tag=0x0000
+width=1920
+height=1080
+id=N/A
+r_frame_rate=0/0
+avg_frame_rate=0/0
+time_base=1/90000
+start_pts=3600
+start_time=0.040000
+duration_ts=N/A
+duration=N/A
+bit_rate=N/A
+max_bit_rate=N/A
+bits_per_raw_sample=N/A
+nb_frames=N/A
+nb_read_frames=N/A
+nb_read_packets=1
+DISPOSITION:default=0
+DISPOSITION:dub=0
+DISPOSITION:original=0
+DISPOSITION:comment=0
+DISPOSITION:lyrics=0
+DISPOSITION:karaoke=0
+DISPOSITION:forced=0
+DISPOSITION:hearing_impaired=0
+DISPOSITION:visual_impaired=0
+DISPOSITION:clean_effects=0
+DISPOSITION:attached_pic=0
+DISPOSITION:timed_thumbnails=0
+DISPOSITION:non_diegetic=0
+DISPOSITION:captions=0
+DISPOSITION:descriptions=0
+DISPOSITION:metadata=0
+DISPOSITION:dependent=0
+DISPOSITION:still_image=0
+DISPOSITION:multilayer=0
+[/STREAM]
+[FORMAT]
+filename=sup_bad_magic.sup
+nb_streams=1
+nb_programs=0
+nb_stream_groups=0
+format_name=sup
+format_long_name=raw HDMV Presentation Graphic Stream subtitles
+start_time=0.040000
+duration=N/A
+size=41
+bit_rate=N/A
+probe_score=1
+[/FORMAT]
+[stderr]
+[sup @ 000001902a855240] Format sup detected only with low score of 1, misdetection possible!
+[pgssub @ 000001902a912880] Insufficient space for object
+Input #0, sup, from 'sup_bad_magic.sup':
+  Duration: N/A, start: 0.040000, bitrate: N/A
+  Stream #0:0: Subtitle: hdmv_pgs_subtitle (pgssub), 1920x1080, start 0.040000
+[rc=0]
