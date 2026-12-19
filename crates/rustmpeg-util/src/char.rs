@@ -146,6 +146,70 @@ pub const fn ceil_log2(x: u32) -> i32 {
     av_log2(x.wrapping_sub(1) << 1)
 }
 
+/// `ff_log2_tab[256]` (libavutil/log2_tab.c): `floor(log2(i))` per byte value,
+/// with entry 0 unused by the fast path (`ff_log2` forces `v|1`).
+pub static FF_LOG2_TAB: [u8; 256] = [
+    0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+    5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+    5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+    7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+];
+
+/// `ff_log2_c()` (intmath.h): table-based floor(log2(v)); `ff_log2_c(0) == 0`.
+#[inline]
+pub const fn ff_log2_c(v: u32) -> i32 {
+    let mut v = v;
+    let mut n = 0i32;
+    if v & 0xffff_0000 != 0 {
+        v >>= 16;
+        n += 16;
+    }
+    if v & 0xff00 != 0 {
+        v >>= 8;
+        n += 8;
+    }
+    n + FF_LOG2_TAB[v as usize] as i32
+}
+
+/// `ff_log2_16bit_c()` (intmath.h): 16-bit-input fast path.
+///
+/// Trap: like C, this assumes `v <= 0xFFFF`; a larger value indexes past
+/// `ff_log2_tab` (out-of-bounds read in C, bounds-check panic here).
+#[inline]
+pub const fn ff_log2_16bit_c(v: u32) -> i32 {
+    let mut v = v;
+    let mut n = 0i32;
+    if v & 0xff00 != 0 {
+        v >>= 8;
+        n += 8;
+    }
+    n + FF_LOG2_TAB[v as usize] as i32
+}
+
+/// `ff_clz()`: count leading zero bits (32 for zero, as `ff_clz_c`).
+#[inline]
+pub const fn ff_clz(x: u32) -> u32 {
+    x.leading_zeros()
+}
+
+/// `av_parity()`: parity (XOR of all bits) as 0 or 1.
+#[inline]
+pub const fn av_parity(v: u32) -> i32 {
+    (v.count_ones() & 1) as i32
+}
+
 /// `ff_ctzll(v)`: count trailing zeros of a nonzero u64 (0 if v==0 per
 /// `__builtin_ctzll` UB — Rust `trailing_zeros` returns 64; callers guard).
 #[inline]

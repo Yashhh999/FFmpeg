@@ -27617,10 +27617,10 @@
    "c_file": "libavutil/display.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/display.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-145: display.rs - av_display_rotation_get/set and av_display_matrix_flip. Oracle: upstream tests/display.c compiled against release/9.1 display.c - printed matrices and exact doubles reproduced bit-for-bit (-90 -> c056800000000000, singular -> NaN 7ff8000000000000)."
   },
   {
    "c_file": "libavutil/dovi_meta.c",
@@ -27995,10 +27995,10 @@
    "c_file": "libavutil/intmath.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/char.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-145: intmath in char.rs - av_log2/av_log2_16bit plus the intmath.h inline paths (FF_LOG2_TAB, ff_log2_c, ff_log2_16bit_c, ff_clz, av_parity). KATs verified exhaustively over all 16-bit inputs and 32-bit boundaries (no upstream test exists). Trap: ff_log2_16bit_c indexes past the table for v > 0xFFFF (OOB in C, bounds-checked here)."
   },
   {
    "c_file": "libavutil/lfg.c",
@@ -29156,10 +29156,10 @@
    "c_file": "libavutil/tree.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/tree.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-145: tree.rs - AVL tree (AVTree/AVTreeNode/AVTreeFind) with av_tree_find/insert/destroy/enumerate ported; C pointers map to arena indices. Oracle: the upstream tree.c LFG stress loop (10k rounds, same invariant check) ported 1:1. Traps: insert's return is NOT a success flag; next is consumed on insert and receives the removed node on delete; the double rotation mutates *child = (*tp)->child[i ^ 1]."
   },
   {
    "c_file": "libavutil/twofish.c",
@@ -29228,10 +29228,10 @@
    "c_file": "libavutil/uuid.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/uuid.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-145: uuid.rs - AVUUID parse/parse_range/urn_parse/unparse/equal/copy/nil. Oracle: upstream tests/uuid.c compiled against release/9.1 uuid.c exits 0; every assertion ported plus a round-trip. Traps: C-string semantics (strlen stops at NUL; the urn prefix must be at offset 0)."
   },
   {
    "c_file": "libavutil/version.c",

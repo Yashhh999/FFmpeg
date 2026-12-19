@@ -25,15 +25,26 @@ pub mod rational;
 pub mod samplefmt;
 
 pub mod avstring;
+pub mod display;
 pub mod mem;
 pub mod parseutils;
 pub mod timecode;
+pub mod tree;
+pub mod uuid;
+
+pub use display::{av_display_matrix_flip, av_display_rotation_get, av_display_rotation_set};
+pub use tree::{AVTree, AVTreeFind, AVTreeNode, AV_TREE_NULL};
+pub use uuid::{
+    av_uuid_copy, av_uuid_equal, av_uuid_nil, av_uuid_parse, av_uuid_parse_range, av_uuid_unparse,
+    av_uuid_urn_parse, AVUUID, AV_UUID_LEN,
+};
 
 // Convenience re-exports (flat, C-header-style access).
 pub use char::{
     av_clip, av_clip64, av_clip_int8, av_clip_int16, av_clip_uint8, av_clip_uint16, av_log2,
-    av_log2_u64, av_sat_add64, av_sat_sub64, ceil_log2, ff_abs, ff_abs64u, ff_ctz, ff_ctzll,
-    ff_max, ff_max_i32, ff_min, ff_min_i32,
+    av_log2_u64, av_parity, av_sat_add64, av_sat_sub64, ceil_log2, ff_abs, ff_abs64u, ff_clz,
+    ff_ctz, ff_ctzll, ff_log2_16bit_c, ff_log2_c, ff_max, ff_max_i32, ff_min, ff_min_i32,
+    FF_LOG2_TAB,
 };
 pub use cpu::{
     av_cpu_count, av_cpu_force_count, av_cpu_max_align, av_force_cpu_flags, av_get_cpu_flags,

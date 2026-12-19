@@ -3336,3 +3336,7 @@
 ## wave-144 - image codecs batch 17: RLE/HAP common/MQ coder (2026-12-19)
 - [DONE] rle.c, hap.c, mqc.c, mqcenc.c -> codecs-image. 10 oracle tests: TGA RLE payload byte-identical + 400 C differential vectors, real HAP packets, MQ tables/40 streams byte-identical to upstream C.
 - Traps: C !memcmp means equal; ff_mqc_initenc reads bp[-1]; MQ round-trip is not a valid oracle; ff_mqc_flush_to undercounts dst_len on a trailing 0xff.
+
+## wave-145 - util batch 7: intmath/tree/uuid/display (2026-12-19)
+- [DONE] intmath.c, tree.c, uuid.c, display.c -> rustmpeg-util. 9 oracle tests (upstream test programs compiled against release/9.1, exact doubles).
+- Traps: av_tree_insert's return is not a success flag and `next` receives the removed node; ff_log2_16bit_c over-reads for v > 0xFFFF; uuid parsing uses C-string semantics.
