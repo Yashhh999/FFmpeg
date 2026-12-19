@@ -5351,10 +5351,10 @@
    "c_file": "libavcodec/flashsv2enc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/flashsv2_enc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-155: flashsv2_enc.rs - block grid, bottom-up key/frame block state, hybrid 15/7 palette mode, diff-window tracking, zlib dictionary priming, header/block writer. Oracle: 34 frames across 3 sizes at -compression_level 0 -g 12 BYTE-IDENTICAL (including headerless stored-block payloads whose Adler-32 covers the primed key block). Limit: at default level the fixed-Huffman deflate replaces zlib so packets decode identically but are not byte-identical."
   },
   {
    "c_file": "libavcodec/flashsvenc.c",
@@ -8969,10 +8969,10 @@
    "c_file": "libavcodec/mjpegdec_common.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/mjpegdec_common.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-155: mjpegdec_common.rs - ff_mjpeg_build_vlc (Huffman count expansion + AC symbol mapping val+16, zero -> 16*256) on the workspace VLC builder. Oracle: differential table dump vs upstream C - 2344 entries for the four standard tables, byte-identical."
   },
   {
    "c_file": "libavcodec/mjpegenc.c",
@@ -10904,10 +10904,10 @@
    "c_file": "libavcodec/prores_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/prores_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-155: prores_parser.rs - ProRes frame-header analysis (dimensions, coded size, field order, picture structure, pixel format from fourcc/depth/chroma/alpha). Oracle: differential dump vs pinned upstream C, 962 cases (all profiles, every tag, every truncation prefix), byte-identical."
   },
   {
    "c_file": "libavcodec/prores_raw.c",
@@ -10922,10 +10922,10 @@
    "c_file": "libavcodec/prores_raw_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/prores_raw_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-155: prores_raw_parser.rs - ProRes RAW header analysis (profile from aprn/aprh, Bayer format, colour description). Part of the same 962-case differential. Trap: C only sets *poutbuf on success (caller's zero-initialized out_size modelled)."
   },
   {
    "c_file": "libavcodec/proresdata.c",

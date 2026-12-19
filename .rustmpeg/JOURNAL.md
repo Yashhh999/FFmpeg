@@ -3379,3 +3379,7 @@
 - [DONE] aac_parser.c, amr_parser.c, dvaudio_parser.c, mlp_parser.c -> codecs-audio (8 tests; AAC/MLP packet splits exact, decoded output identical; AMR-WB split exact with a bounded sample error from the existing decoder).
 - [DONE] serdec.c, anm.c, rcwtdec.c, rcwtenc.c -> formats-raw (9 tests; 39 fixtures vs ffprobe 9.1; RCWT mux byte-identical for 8 remuxes).
 - Traps: aac_sync reads only the last 7 bytes of its 64-bit state; MLP checksum gets header_size-2; SER invalid fps keeps 1/90000; ANM FFMAX(...,0) wraps unsigned; RCWT cluster PTS -1 is not NOPTS.
+
+## wave-155 - image codecs batch 19: FlashSV2 enc/ProRes parser/ProRes RAW parser/MJPEG VLC (2026-12-19)
+- [DONE] flashsv2enc.c, prores_parser.c, prores_raw_parser.c, mjpegdec_common.c -> codecs-image. 8 oracle tests: FlashSV2 level-0 packets byte-identical (34 frames), ProRes parsers 962 differential cases byte-identical, MJPEG VLC 2344 table entries byte-identical.
+- Traps: FlashSV2 block pointers are absolute; level-0 primed output is a headerless stored block with an Adler-32 over key+new data; ProRes RAW parser only sets poutbuf on success.
