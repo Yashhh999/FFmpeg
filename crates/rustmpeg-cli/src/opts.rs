@@ -15,6 +15,14 @@ use std::collections::BTreeMap;
 /// Parsed per-stream option value (spec string -> value).
 pub type SpecMap = BTreeMap<String, String>;
 
+/// One `-metadata[:spec] key=value` option: the raw argument is kept so
+/// `ffmpeg_mux_init` can reproduce upstream's split-at-`=` error handling.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MetadataOpt {
+    pub spec: String,
+    pub raw: String,
+}
+
 /// One input file group.
 #[derive(Debug, Clone, Default)]
 pub struct InputFile {
@@ -39,7 +47,7 @@ pub struct OutputFile {
     pub sample_fmt: Option<String>,
     pub filters: Vec<String>, // -vf/-af (no spec distinction at parse level)
     pub filter_complex: Option<String>,
-    pub metadata: Vec<(String, String)>,
+    pub metadata: Vec<MetadataOpt>,
     pub options: SpecMap,
     pub overwrite: Option<bool>,
 }
@@ -117,7 +125,10 @@ fn takes_arg(name: &str) -> Option<bool> {
         | "i_qfactor" | "i_quant_factor" | "i_quant_offset" | "b_quant_factor"
         | "b_quant_offset" | "b_q" | "global_quality" | "compression_level" | "muxpreload"
         | "muxdelay" | "muxed_size" | "strict" | "top" | "dc" | "vtag" | "sample_rate" | "code_size"
-        | "channels" | "channel_layout" | "sample_fmt" => true,
+        | "channels" | "channel_layout" | "sample_fmt"
+        | "force_key_frames" | "fps_mode" | "autoscale"
+        | "guess_layout_max" | "canvas_size" | "fix_sub_duration"
+        | "keep_metadata" | "streamid" => true,
         _ => return None,
     })
 }
@@ -204,6 +215,35 @@ pub fn locate_hide_banner(args: &[String]) -> bool {
     args.iter().any(|a| a == "-hide_banner" || a == "-hide_banner=1" || a == "-hide_banner=true")
 }
 
+/// Move options accumulated in an empty pending output group into the input
+/// group that the argument list actually terminated with `-i` (upstream
+/// `split_commandline` assigns options to the group they precede).
+fn merge_into_input(inp: &mut InputFile, out: OutputFile) {
+    if inp.format.is_none() {
+        inp.format = out.format;
+    }
+    inp.options.extend(out.options);
+    for (spec, v) in out.codecs {
+        let key = if spec == "s" {
+            "c".to_string()
+        } else {
+            format!("c:{spec}")
+        };
+        inp.options.insert(key, v);
+    }
+    // maps/filters/metadata are output-only options; an input group would
+    // reject them, so they are dropped like the upstream group split does.
+}
+
+/// Move options accumulated in an empty pending input group into the output
+/// group terminated by a bare URL argument.
+fn merge_into_output(out: &mut OutputFile, inp: InputFile) {
+    if out.format.is_none() {
+        out.format = inp.format;
+    }
+    out.options.extend(inp.options);
+}
+
 /// Main parser: two-phase like upstream (split groups, then assign).
 pub fn parse_commandline(args: &[String]) -> ParseOutcome {
     let mut cmd = ParsedCommand {
@@ -220,23 +260,13 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
         i += 1;
         if !raw.starts_with('-') || raw == "-" {
             // positional: starts an output (upstream: parse_arg_function = opt_output_file)
-            if let Some(mut out) = cur_output.take() {
-                out.url = raw;
-                out.index = cmd.outputs.len();
-                cmd.outputs.push(out);
-            } else if cur_input.is_some() {
-                // positional after input options without -i? upstream treats bare url as output
-                let mut out = OutputFile::default();
-                out.url = raw;
-                out.index = cmd.outputs.len();
-                cmd.outputs.push(out);
-            } else {
-                // bare url with no -i pending: output with no inputs (upstream errors later only if used)
-                let mut out = OutputFile::default();
-                out.url = raw;
-                out.index = cmd.outputs.len();
-                cmd.outputs.push(out);
+            let mut out = cur_output.take().unwrap_or_default();
+            out.url = raw;
+            out.index = cmd.outputs.len();
+            if let Some(inp) = cur_input.take() {
+                merge_into_output(&mut out, inp);
             }
+            cmd.outputs.push(out);
             continue;
         }
         // strip leading dashes (cmdutils handles -x and --x? upstream find_option strips ONE '-':
@@ -354,29 +384,21 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
                 cmd.cpucount = Some(value);
             }
             "i" => {
-                // -f/-pix_fmt/-s/-r etc. before -i attach to the pending input group (upstream split_commandline semantics)
-                let mut pending = cur_input.take();
-                if let Some(inp) = &pending {
-                    if !inp.url.is_empty() {
-                        let mut inp2 = pending.take().unwrap();
-                        inp2.index = cmd.inputs.len();
-                        cmd.inputs.push(inp2);
-                        pending = None;
-                    }
-                }
-                let mut nf = pending.unwrap_or_default();
+                // -f/-pix_fmt/-s/-r etc. seen before -i attach to this input
+                // group (upstream split_commandline semantics).
+                let mut nf = cur_input.take().unwrap_or_default();
                 nf.url = value;
                 nf.index = cmd.inputs.len();
-                cmd.inputs.push(nf);
-                cur_input = None;
-                // flush pending output first? `-i` after output options starts new input group
                 if let Some(out) = cur_output.take() {
-                    if !out.url.is_empty() {
+                    if out.url.is_empty() {
+                        merge_into_input(&mut nf, out);
+                    } else {
                         let mut out = out;
                         out.index = cmd.outputs.len();
                         cmd.outputs.push(out);
                     }
                 }
+                cmd.inputs.push(nf);
             }
             "f" => {
                 if cur_output.is_some() || (cur_input.is_none() && !cmd.outputs.is_empty()) {
@@ -445,11 +467,10 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
             }
             "metadata" => {
                 let out = cur_output.get_or_insert_with(OutputFile::default);
-                if let Some((k, v)) = value.split_once('=') {
-                    out.metadata.push((k.to_string(), v.to_string()));
-                } else {
-                    out.metadata.push((value, String::new()));
-                }
+                out.metadata.push(MetadataOpt {
+                    spec: spec.clone(),
+                    raw: value.clone(),
+                });
             }
             "movflags" => {
                 let out = cur_output.get_or_insert_with(OutputFile::default);

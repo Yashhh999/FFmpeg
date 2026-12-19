@@ -99,6 +99,9 @@ pub const KF_FORCE_SCD_METADATA: i32 = 3;
 /// the frame by the filter/encoder layers.
 #[derive(Debug, Clone)]
 pub struct FrameData {
+    /// Demuxer-estimated dts in AV_TIME_BASE_Q, used when the real dts is
+    /// missing (`fd->dts_est`; set by ffmpeg_demux's `ist_dts_update`).
+    pub dts_est: i64,
     /// Decoder-side time base / pts / frame number (`fd->dec`).
     pub dec_tb: AVRational,
     pub dec_pts: i64,
@@ -114,6 +117,7 @@ pub struct FrameData {
 impl Default for FrameData {
     fn default() -> Self {
         Self {
+            dts_est: AV_NOPTS_VALUE,
             dec_tb: AVRational::new(0, 1),
             dec_pts: AV_NOPTS_VALUE,
             dec_frame_num: -1,
@@ -156,11 +160,13 @@ pub struct EncStatsComponent {
 }
 
 /// `EncStats` (ffmpeg.h): the mutex-guarded `AVIOContext` becomes a plain
-/// `String` sink, since the CLI is single-threaded.
+/// `String` sink, since the CLI is single-threaded. `path` is the file the
+/// sink is flushed to (`AVIOContext *io` in C).
 #[derive(Debug, Clone, Default)]
 pub struct EncStats {
     pub components: Vec<EncStatsComponent>,
     pub io: String,
+    pub path: Option<String>,
 }
 
 /// `KeyframeForceCtx` (ffmpeg.h). `AVExpr` is not `Clone` in this port, so
@@ -282,7 +288,7 @@ impl Encoder {
     /// `apply_enc_options()`: the CLI's option dictionary is applied to the
     /// codec parameters where this crate models the option, otherwise the
     /// option is kept in `encoder_opts` for the codec factory.
-    fn apply_enc_options(&mut self, opts: &BTreeMap<String, String>) -> Result<(), i32> {
+    pub fn apply_enc_options(&mut self, opts: &BTreeMap<String, String>) -> Result<(), i32> {
         if let Some(par) = self.enc_ctx.as_mut() {
             if let Some(v) = opts.get("b").or_else(|| opts.get("b:v")) {
                 par.bit_rate = v.parse().unwrap_or(par.bit_rate);

@@ -365,10 +365,10 @@
    "c_file": "fftools/ffmpeg_demux.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/ffmpeg_demux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-139: rustmpeg-cli/src/ffmpeg_demux.rs - ist_find_unused, report_new_stream, seek_to_start, ts_discontinuity detect/process, ist_dts_update, ts_fixup, input_packet_process, readrate_sleep, do_send, demux_send, bsf_flush, discard_unused_programs, input_thread, demux_final_stats, ifile_close, ist_use/filter_add, choose_decoder, guess_input_channel_layout, display-matrix/mastering/content-light parsing, ist_add, safe_filename, dump_attachment, ifile_open + check_stream_specifier/match_stream_specifier. Mapped: ist -> (file, stream), scheduler -> sink, AVDictionary -> rustmpeg_util opt dict. Oracle: 6 end-to-end CLI tests byte-identical against ffmpeg 9.1 (map, -ss input/output, -t, metadata). Limits: no stream groups/programs/chapters in the context (local extensions), BSF chains parsed but not executed, no side data on AVCodecParameters, discard/wrap-bits on InputStream. Trap: cargo prepends target/debug to PATH so the oracle helper must skip the rustmpeg binary."
   },
   {
    "c_file": "fftools/ffmpeg_enc.c",
@@ -410,10 +410,10 @@
    "c_file": "fftools/ffmpeg_mux_init.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/ffmpeg_mux_init.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-139: rustmpeg-cli/src/ffmpeg_mux_init.rs - check_opt_bitexact, choose_encoder, unescape, enc_stats init/file/close, mux_stream_alloc, ost_get_filters, parse_matrix_coeffs, pixfmt selection, stereo3d parsing, new_stream_video/audio/subtitle, streamcopy_init, set_encoder_id, ost_add, map_auto/ manual (+ -map parsing), attachments, create_streams, setup_sync_queues, programs, parse_meta_type, of_add_metadata, chapters, copy_metadata, dispositions, forced keyframes, mux_alloc, of_open, of_stream_init codecpar finalization. Oracle: same 6 byte-identical CLI tests. Limits: hwaccel/threads/sub2video reduced to fields, metadata carried as documented local extensions (AVFormatContext has no metadata dict), WAV muxing does not write LIST/INFO."
   },
   {
    "c_file": "fftools/ffmpeg_opt.c",

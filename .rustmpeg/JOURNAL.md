@@ -3311,3 +3311,7 @@
 ## wave-138 - codec framework: avcodec.c + options.c (2026-12-19)
 - [DONE] avcodec.c, options.c -> rustmpeg-codec-core (avcodec.rs, options.rs). The full AVCodecContext option table (398 entries) matches `ffmpeg -h full` byte-exactly (463 rendered lines), and the send/receive state machine is unit-tested.
 - Traps: b/ab alias bit_rate and defaults apply in table order (audio 128000, video 200000); av_opt_get returns Some("") for unset strings; flush is a no-op for encoders without the FLUSH capability.
+
+## wave-139 - CLI: ffmpeg_demux.c + ffmpeg_mux_init.c (2026-12-19)
+- [DONE] both files -> rustmpeg-cli (ffmpeg_demux.rs, ffmpeg_mux_init.rs). 6 new end-to-end oracle tests byte-identical vs ffmpeg 9.1 (-map, -ss in/out, -t, metadata); 31 new unit tests.
+- Traps: cargo prepends target/debug to PATH so oracle helpers must skip our own binary; pending option groups migrate to the group terminated by -i (fixing -ss before -i); demuxer seek outcome recorded for the trim window.

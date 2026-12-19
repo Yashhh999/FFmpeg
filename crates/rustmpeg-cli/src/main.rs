@@ -12,6 +12,8 @@ mod mediatrans;
 mod videotrans;
 mod ffmpeg_enc;
 mod ffmpeg_filter;
+mod ffmpeg_demux;
+mod ffmpeg_mux_init;
 
 pub use opts::{parse_commandline, ParseOutcome};
 

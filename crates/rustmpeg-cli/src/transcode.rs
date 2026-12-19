@@ -10,6 +10,7 @@
 //! encoder chunk and metadata — sample data and fmt chunk are identical.
 
 use crate::opts::ParsedCommand;
+use crate::ffmpeg_demux::{DemuxGlobals, DemuxOptions, Demuxer};
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::MemoryIo;
 use rustmpeg_format_core::context::{InputFormat, OutputFormat, AVFormatContext};
@@ -35,7 +36,7 @@ fn fmt_name_to_sample_fmt(name: &str) -> Option<i32> {
     })
 }
 
-fn codec_name_to_pcm(name: &str) -> Option<(i32, i32, u32)> {
+pub(crate) fn codec_name_to_pcm(name: &str) -> Option<(i32, i32, u32)> {
     // (codec_id, sample_fmt, wav_tag)
     Some(match name {
         "copy" => return None,
@@ -133,19 +134,38 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             input.url
         ));
     }
+    // Drive the input through the ffmpeg_demux port: ifile_open applies
+    // -ss/-sseof/-t/-to, seeks the demuxer, sets the timestamp offset and
+    // builds the InputStream objects.
+    let demux_opts = DemuxOptions::from_input_file(input);
+    let demux_globals = DemuxGlobals::from_map(&input.options);
+    let mut inputs: Vec<Demuxer> = Vec::new();
     let mut demux = WavDemuxer::new();
-    let mut in_ctx = AVFormatContext::new(&input.url);
     let mut io = MemoryIo::from_slice(&data);
-    demux
-        .read_header(&mut in_ctx, &mut io)
-        .map_err(|c| format!("{}: {}", input.url, av_err2str(c)))?;
-    if in_ctx.streams.is_empty() {
+    let input_idx = crate::ffmpeg_demux::ifile_open(
+        &mut inputs,
+        &demux_opts,
+        &input.url,
+        &mut demux,
+        &mut io,
+        &demux_globals,
+    )
+    .map_err(|c| format!("{}: {}", input.url, av_err2str(c)))?;
+    if inputs[input_idx].f.ctx.streams.is_empty() {
         return Err(format!("{}: Invalid data found when processing input", input.url));
     }
-    let in_par = in_ctx.streams[0].codecpar.clone();
+    let in_par = inputs[input_idx].f.ctx.streams[0].codecpar.clone();
+    let in_tb = inputs[input_idx].f.ctx.streams[0].time_base;
     let in_fmt = in_par.format;
     let in_rate = in_par.sample_rate;
     let in_ch = in_par.ch_layout.nb_channels.max(1);
+
+    // -map selection subset: the WAV pipeline has exactly one input stream.
+    check_output_maps(cmd, &inputs[input_idx].f.ctx)?;
+
+    // Net -ss/-t/-to window in stream samples (the demuxer already seeked to
+    // the input -ss position; the output -ss/-t are applied at the muxer).
+    let trim = SampleTrim::from_options(cmd, in_tb, in_par.block_align, inputs[input_idx].seeked)?;
 
     // output codec selection: -c:a / -c (spec "a" or bare)
     let codec_opt = output
@@ -213,6 +233,7 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         st.codecpar.bits_per_coded_sample = bps * 8;
         st.time_base = AVRational::new(1, out_rate);
     }
+    apply_output_metadata(&mut out_ctx, cmd, &inputs[input_idx].f.ctx);
 
     // swresample context (identity rate; format + channel select)
     let in_mask = if in_par.ch_layout.mask != 0 {
@@ -247,11 +268,19 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
 
     let mut frames_written: i64 = 0;
     loop {
-        let pkt = match demux.read_packet(&mut in_ctx, &mut io) {
+        let mut pkt = match demux.read_packet(&mut inputs[input_idx].f.ctx, &mut io) {
             Ok(p) => p,
             Err(c) if c == AVERROR_EOF => break,
             Err(c) => return Err(format!("Error reading packet: {}", av_err2str(c))),
         };
+        if trim.applies() {
+            if trim.past_end(&pkt) {
+                break;
+            }
+            if !trim.trim(&mut pkt) {
+                continue;
+            }
+        }
         let samples = pkt.duration.max(0) as usize;
         if samples == 0 {
             continue;
@@ -450,6 +479,250 @@ fn find_fourcc_from(buf: &[u8], tag: &[u8], from: usize) -> Option<usize> {
     (from..=buf.len() - tag.len()).find(|&i| &buf[i..i + tag.len()] == tag)
 }
 
+// ---------------------------------------------------------- -ss/-t/-map/-metadata
+
+fn opt_time_us(m: &crate::opts::SpecMap, key: &str) -> Option<i64> {
+    let s = m.get(key)?;
+    let mut t = 0i64;
+    if rustmpeg_util::av_parse_time(&mut t, s, true) < 0 {
+        None
+    } else {
+        Some(t)
+    }
+}
+
+/// Sample-accurate trim window for the linear PCM WAV pipeline: the net
+/// effect of the demuxer seek plus the muxer's start/recording-time checks
+/// (`ffmpeg_demux.c` ts_fixup, `ffmpeg_mux.c` of_streamcopy) for fixed-size
+/// PCM packets.
+#[derive(Debug, Clone, Copy)]
+struct SampleTrim {
+    start: i64,
+    end: Option<i64>,
+    block_align: i64,
+}
+
+impl SampleTrim {
+    fn from_options(
+        cmd: &ParsedCommand,
+        tb: AVRational,
+        block_align: i32,
+        seeked: bool,
+    ) -> Result<Self, String> {
+        let i = &cmd.inputs[0].options;
+        let o = &cmd.outputs[0].options;
+        let to_samples =
+            |us: i64| rustmpeg_util::av_rescale_q(us, crate::ffmpeg_demux::AV_TIME_BASE_Q, tb);
+        let ss_in = opt_time_us(i, "ss").unwrap_or(0);
+        let seek_abs = to_samples(ss_in);
+        let ss_out = opt_time_us(o, "ss").map(to_samples).unwrap_or(0);
+        // When the demuxer seeked, the stream starts at the seek position and
+        // only the output -ss remains; otherwise -ss is a timestamp offset
+        // (ffmpeg_demux.c ts_fixup) and the samples are skipped here.
+        let demux_base = if seeked { seek_abs } else { ss_in };
+        let start = if seeked { ss_out } else { ss_in.wrapping_add(ss_out) };
+        let mut end: Option<i64> = None;
+        let mut limit = |v: i64| end = Some(end.map_or(v, |e: i64| e.min(v)));
+        if let Some(t) = opt_time_us(i, "t") {
+            limit(demux_base.wrapping_add(to_samples(t)));
+        }
+        if let Some(to) = opt_time_us(i, "to") {
+            limit(to_samples(to));
+        }
+        if let Some(t) = opt_time_us(o, "t") {
+            limit(start.wrapping_add(to_samples(t)));
+        }
+        if let Some(to) = opt_time_us(o, "to") {
+            limit(demux_base.wrapping_add(to_samples(to)));
+        }
+        Ok(Self {
+            start,
+            end,
+            block_align: i64::from(block_align.max(1)),
+        })
+    }
+
+    fn applies(&self) -> bool {
+        self.start > 0 || self.end.is_some()
+    }
+
+    fn past_end(&self, pkt: &AVPacket) -> bool {
+        self.end.is_some_and(|e| pkt.pts != AV_NOPTS_VALUE && pkt.pts >= e)
+    }
+
+    /// Keep only the part of the packet inside the window; false when the
+    /// packet is entirely outside.
+    fn trim(&self, pkt: &mut AVPacket) -> bool {
+        let dur = pkt.duration.max(0);
+        let p_start = if pkt.pts == AV_NOPTS_VALUE { 0 } else { pkt.pts };
+        let p_end = p_start.saturating_add(dur);
+        let keep_start = p_start.max(self.start);
+        let keep_end = match self.end {
+            Some(e) => p_end.min(e),
+            None => p_end,
+        };
+        if keep_end <= keep_start {
+            return false;
+        }
+        let skip = keep_start - p_start;
+        let keep = keep_end - keep_start;
+        if skip == 0 && keep == dur {
+            return true;
+        }
+        let skip_bytes = (skip * self.block_align) as usize;
+        let keep_bytes = (keep * self.block_align) as usize;
+        let data = pkt.data();
+        if skip_bytes + keep_bytes > data.len() {
+            return false;
+        }
+        let new_data = data[skip_bytes..skip_bytes + keep_bytes].to_vec();
+        let pts = keep_start;
+        let dts = if pkt.dts == AV_NOPTS_VALUE {
+            AV_NOPTS_VALUE
+        } else {
+            pkt.dts + skip
+        };
+        let tb = pkt.time_base;
+        let flags = pkt.flags;
+        let pos = pkt.pos;
+        let si = pkt.stream_index;
+        *pkt = AVPacket::new(&new_data);
+        pkt.pts = pts;
+        pkt.dts = dts;
+        pkt.duration = keep;
+        pkt.time_base = tb;
+        pkt.flags = flags;
+        pkt.pos = pos;
+        pkt.stream_index = si;
+        true
+    }
+}
+
+/// Validate `-map` for the single-stream WAV pipeline through the ported
+/// stream-specifier matcher. Negative maps disable earlier matches.
+fn check_output_maps(cmd: &ParsedCommand, ctx: &AVFormatContext) -> Result<(), String> {
+    let maps = &cmd.outputs[0].maps;
+    if maps.is_empty() {
+        return Ok(());
+    }
+    let mut selected = false;
+    for m in maps {
+        let mut a = m.as_str();
+        let neg = a.starts_with('-');
+        if neg {
+            a = &a[1..];
+        }
+        if a.starts_with('[') {
+            return Err(format!(
+                "Mapping a filtergraph output is not supported by this pipeline: {}",
+                m
+            ));
+        }
+        let (file_idx, used) = crate::ffmpeg_demux::c_strtol(a, 0);
+        if file_idx != 0 {
+            return Err(format!("Invalid input file index: {}.", file_idx));
+        }
+        let spec = a[used..].trim_start_matches(':');
+        let spec = spec.strip_suffix('?').unwrap_or(spec);
+        match crate::ffmpeg_demux::check_stream_specifier(ctx, 0, spec) {
+            Ok(v) if v > 0 => selected = !neg,
+            Ok(_) => {}
+            Err(_) => return Err(format!("Invalid stream specifier: {}", spec)),
+        }
+    }
+    if !selected {
+        return Err("Output file does not contain any stream".to_string());
+    }
+    Ok(())
+}
+
+/// Apply `-map_metadata`/`-metadata` to the output context the way
+/// `copy_meta()` + `of_add_metadata()` do for streams. Format-level metadata
+/// has no field on the local `AVFormatContext`; that half lives in
+/// `ffmpeg_mux_init::{copy_meta, of_add_metadata}` and is unit-tested there.
+/// The WAV muxer does not write metadata, so this only seeds the model.
+fn apply_output_metadata(
+    out_ctx: &mut AVFormatContext,
+    cmd: &ParsedCommand,
+    in_ctx: &AVFormatContext,
+) {
+    use crate::ffmpeg_mux_init::{dict_to_metadata, metadata_to_dict, parse_meta_type};
+    use rustmpeg_util::opt::AV_DICT_DONT_OVERWRITE;
+
+    let streams_manual = cmd.outputs[0]
+        .options
+        .keys()
+        .any(|k| k == "map_metadata" || k.starts_with("map_metadata:s"));
+
+    // copy_meta(): stream metadata is copied from the input by default.
+    if !streams_manual {
+        for j in 0..out_ctx.streams.len() {
+            if let Some(in_st) = in_ctx.streams.get(j) {
+                let mut d = metadata_to_dict(&out_ctx.streams[j].metadata);
+                let src = metadata_to_dict(&in_st.metadata);
+                rustmpeg_util::av_dict_copy(&mut d, src.as_ref(), AV_DICT_DONT_OVERWRITE);
+                out_ctx.streams[j].metadata = dict_to_metadata(&d);
+            }
+        }
+    }
+
+    // -map_metadata 0:s[:spec]
+    for (k, v) in &cmd.outputs[0].options {
+        if k != "map_metadata" && !k.starts_with("map_metadata:") {
+            continue;
+        }
+        let spec = k["map_metadata".len()..].trim_start_matches(':');
+        let parsed = parse_meta_type(spec).ok();
+        if !parsed.as_ref().is_some_and(|p| p.type_ == 's') {
+            continue;
+        }
+        let (file_idx, _used) = crate::ffmpeg_demux::c_strtol(v, 0);
+        if file_idx != 0 {
+            continue;
+        }
+        for j in 0..out_ctx.streams.len() {
+            if crate::ffmpeg_demux::check_stream_specifier(
+                out_ctx,
+                j,
+                parsed.as_ref().map(|p| p.stream_spec.as_str()).unwrap_or(""),
+            )
+            .unwrap_or(0)
+                > 0
+            {
+                if let Some(in_st) = in_ctx.streams.get(j) {
+                    let mut d = metadata_to_dict(&out_ctx.streams[j].metadata);
+                    let src = metadata_to_dict(&in_st.metadata);
+                    rustmpeg_util::av_dict_copy(&mut d, src.as_ref(), AV_DICT_DONT_OVERWRITE);
+                    out_ctx.streams[j].metadata = dict_to_metadata(&d);
+                }
+            }
+        }
+    }
+
+    // of_add_metadata(): -metadata[:spec] key=value
+    for meta in &cmd.outputs[0].metadata {
+        let Ok(pt) = parse_meta_type(&meta.spec) else {
+            continue;
+        };
+        let Some((key, val)) = meta.raw.split_once('=') else {
+            continue;
+        };
+        let val = if val.is_empty() { None } else { Some(val) };
+        if pt.type_ == 's' {
+            for j in 0..out_ctx.streams.len() {
+                if crate::ffmpeg_demux::check_stream_specifier(out_ctx, j, &pt.stream_spec)
+                    .unwrap_or(0)
+                    > 0
+                {
+                    let mut d = metadata_to_dict(&out_ctx.streams[j].metadata);
+                    rustmpeg_util::av_dict_set(&mut d, Some(key), val, 0);
+                    out_ctx.streams[j].metadata = dict_to_metadata(&d);
+                }
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -460,5 +733,40 @@ mod tests {
         assert_eq!(codec_name_to_pcm("pcm_f32le").unwrap().2, 0x0003);
         assert!(codec_name_to_pcm("copy").is_none());
         assert_eq!(codec_name_for_id(AV_CODEC_ID_PCM_S16LE), "pcm_s16le");
+    }
+
+    #[test]
+    fn sample_trim_cuts_partial_packets() {
+        // 4 stereo s16 samples per packet, block_align 4.
+        let mut pkt = AVPacket::new(&[0u8; 16]);
+        pkt.pts = 0;
+        pkt.dts = 0;
+        pkt.duration = 4;
+        let trim = SampleTrim {
+            start: 2,
+            end: Some(3),
+            block_align: 4,
+        };
+        assert!(trim.trim(&mut pkt));
+        assert_eq!(pkt.pts, 2);
+        assert_eq!(pkt.duration, 1);
+        assert_eq!(pkt.size(), 4);
+
+        // Packet entirely before the window is dropped.
+        let trim2 = SampleTrim {
+            start: 5,
+            end: None,
+            block_align: 4,
+        };
+        let mut pkt = AVPacket::new(&[0u8; 16]);
+        pkt.pts = 0;
+        pkt.duration = 4;
+        assert!(!trim2.trim(&mut pkt));
+
+        // Packet entirely after the window is past the end.
+        let mut pkt = AVPacket::new(&[0u8; 16]);
+        pkt.pts = 8;
+        pkt.duration = 4;
+        assert!(trim.past_end(&pkt));
     }
 }

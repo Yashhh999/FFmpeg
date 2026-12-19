@@ -101,7 +101,7 @@ pub fn is_video_job(cmd: &ParsedCommand) -> bool {
 }
 
 /// Encoder pixel formats, in upstream `AVCodec::pix_fmts` order.
-fn encoder_pix_fmts(codec_id: i32) -> Vec<i32> {
+pub(crate) fn encoder_pix_fmts(codec_id: i32) -> Vec<i32> {
     match codec_id {
         AV_CODEC_ID_PNG => vec![
             AV_PIX_FMT_RGB24,
