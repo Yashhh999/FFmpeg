@@ -1,0 +1,24 @@
+[0]
+ENCODER=Lavc63.24.100 libvpx
+DURATION=00:00:12.000000000
+webm_dash_manifest_duration=12003
+webm_dash_manifest_initialization_range=3982
+webm_dash_manifest_file_name=av12.webm
+webm_dash_manifest_track_number=1
+webm_dash_manifest_cues_start=62830
+webm_dash_manifest_cues_end=63050
+webm_dash_manifest_bandwidth=35918
+webm_dash_manifest_cluster_keyframe=1
+webm_dash_manifest_cue_timestamps=0,1000,2000,3000,4000,5000,6000,7000,8000,9000,10000,11000
+[1]
+ENCODER=Lavc63.24.100 libvorbis
+DURATION=00:00:12.003000000
+webm_dash_manifest_duration=12003
+webm_dash_manifest_initialization_range=3806
+webm_dash_manifest_file_name=audio12.webm
+webm_dash_manifest_track_number=1
+webm_dash_manifest_cues_start=29280
+webm_dash_manifest_cues_end=29518
+webm_dash_manifest_bandwidth=15525
+webm_dash_manifest_cluster_keyframe=1
+webm_dash_manifest_cue_timestamps=-3,0,988,991,1987,1990,2985,2988,3984,3987,4982,4985,5981,5984,6979,6982,7978,7981,8976,8979,9974,9977,10973,10976,11971,11974

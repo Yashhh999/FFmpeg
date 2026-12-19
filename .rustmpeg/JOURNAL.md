@@ -3556,3 +3556,8 @@
 ## wave-194 - util batch 12: fifo/file/file_open/fixed_dsp (2026-12-19)
 - [DONE] 4 entries -> rustmpeg-util. 12 oracle tests (upstream fifo/file tests, a fixed_dsp C harness, file_open observables).
 - Traps: fifo grow2's wrapped ring and offset_w branch; fixed_dsp advances win by len and fixed_sqrt(0,30) is 32767; O_RDONLY|O_CREAT needs a reopen dance and ACCMODE 3 is EINVAL.
+
+## wave-195 - WebM chunk + DASH manifest (2026-12-19)
+- [DONE] webm_chunk.c, webmdashenc.c -> formats-matroska. 10 oracle tests; 3/3 DASH manifest XMLs byte-identical, chunk/cluster/block layout records exact for 639 packets.
+- Traps: DASH mode caches one audio packet and splits clusters inside a chunk; the chunk URL uses chunk_index - 1; get_duration's atof makes DURATION=00:00:12.003 parse as 0; the mixed adaptation set only checks the first stream's type.
+- Limit: chunk bytes are not byte-identical (the inner muxer is the crate's MatroskaMuxer).

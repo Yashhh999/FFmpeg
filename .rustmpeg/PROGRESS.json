@@ -27104,19 +27104,19 @@
    "c_file": "libavformat/webm_chunk.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-matroska/src/webm_chunk.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-195: webm_chunk.rs (formats-matroska) over MatroskaMuxer in WebM/live/DASH mode (mux.rs gained is_dash/is_live, known-size Clusters, an audio packet cache, DASH audio cluster splitting and cluster_time_limit; demux.rs key-flag derivation now matches matroska_parse_block). Oracle: av12.webm video (120 packets / 12 chunks) and audio (519 packets) - every Cluster timecode and block (track, rel_ts, key, size) matches ffmpeg 9.1; chunk_start_index shifts file names; re-demux returns all packets with identical payloads/pts. Traps: DASH mode caches one audio packet (a chunk starts with the previous one) and clusters split inside a chunk; url expands chunk_index - 1. Limit: chunk bytes are not byte-identical (the inner muxer is this crate's MatroskaMuxer, not a full matroskaenc port - EBML layout/CRC/SeekHead differ), though chunking semantics match."
   },
   {
    "c_file": "libavformat/webmdashenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-matroska/src/webmdashenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-195: webmdashenc.rs (formats-matroska): the WebM DASH manifest writer. Oracle: 3/3 XMLs BYTE-IDENTICAL (2-adaptation-set static, single mixed adaptation set, and a live manifest with utc_timing_url/time shift). Traps: get_duration uses C atof so 'DURATION=00:00:12.003' parses as 0 (the real duration comes from webm_dash_manifest_duration); width/height/rate checks only run for the first stream's type branch; live needs FILENAME shaped *_<id>.<ext>; availabilityStartTime is wall-clock unless bitexact (then empty)."
   },
   {
    "c_file": "libavformat/webp_anim_dec.c",

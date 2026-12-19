@@ -88,13 +88,145 @@ pub struct MatroskaMuxer {
     cues: Vec<(i64, i64, i64)>, // (timecode, track, cluster_pos)
     started: bool,
     cluster_timecode_ms: i64,
-    first_pts_ms: Option<i64>,
+    /// WebM mode: DocType "webm" (matroskaenc `IS_WEBM`) instead of
+    /// "matroska", DocTypeVersion 2 like upstream's WebM default.
+    webm: bool,
+    /// DASH mode (matroskaenc `is_dash`): clusters are buffered and
+    /// written with a known size on flush, audio packets are cached one
+    /// packet deep and audio clusters split at `cluster_time_limit`.
+    dash: bool,
+    /// Live mode (matroskaenc `is_live`): no SeekHead/Duration in the
+    /// header and no Cues bookkeeping.
+    live: bool,
+    /// `cluster_time_limit` in milliseconds (matroskaenc converts it to
+    /// the file clock; the default clock is 1 ms so the value is reused).
+    cluster_time_limit_ms: i64,
+    /// A Cluster is open (matroskaenc `cluster_pos != -1`).
+    cluster_open: bool,
+    /// Cluster timestamp (matroskaenc `cluster_pts`, clamped to >= 0).
+    cluster_pts_ms: i64,
+    /// Buffered Cluster payload (Block elements) for DASH mode - the
+    /// `cluster_bc` dynamic buffer of matroskaenc.
+    cluster_buf: Vec<u8>,
+    /// One-packet audio cache (matroskaenc `cur_audio_pkt`).
+    cur_audio_pkt: Option<AVPacket>,
 }
 
 impl MatroskaMuxer {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// WebM output (DocType "webm") - matroskaenc `IS_WEBM`.
+    pub fn set_webm(&mut self, webm: bool) {
+        self.webm = webm;
+    }
+
+    /// DASH output mode - matroskaenc `is_dash`.
+    pub fn set_dash(&mut self, dash: bool) {
+        self.dash = dash;
+    }
+
+    /// Live output mode - matroskaenc `is_live`.
+    pub fn set_live(&mut self, live: bool) {
+        self.live = live;
+    }
+
+    /// `cluster_time_limit` in milliseconds (matroskaenc option, capped
+    /// to INT16_MAX ms by the 16-bit block timestamp offset upstream).
+    pub fn set_cluster_time_limit(&mut self, ms: i64) {
+        self.cluster_time_limit_ms = ms.min(i64::from(i16::MAX));
+    }
+
+    /// `mkv_end_cluster()`: close the current Cluster. In DASH mode the
+    /// buffered Cluster is written to `io` with its final size.
+    pub fn flush_cluster(&mut self, io: &mut dyn AvioWrite) -> Result<(), i32> {
+        if !self.cluster_open {
+            return Ok(());
+        }
+        self.cluster_open = false;
+        if self.dash {
+            let mut out = Vec::new();
+            write_id(&mut out, ID_CLUSTER);
+            write_size_min(&mut out, self.cluster_buf.len() as u64);
+            out.extend_from_slice(&self.cluster_buf);
+            self.cluster_buf.clear();
+            io.avio_write(&out)?;
+        }
+        Ok(())
+    }
+
+    fn start_cluster(&mut self, io: &mut dyn AvioWrite, ts_ms: i64) -> Result<(), i32> {
+        self.cluster_open = true;
+        self.cluster_timecode_ms = ts_ms.max(0);
+        self.cluster_pts_ms = ts_ms.max(0);
+        if self.dash {
+            self.cluster_buf.clear();
+            let mut cl = ElemWriter::new();
+            cl.uint_elem(0xE7, self.cluster_timecode_ms as u64);
+            self.cluster_buf.extend_from_slice(&cl.buf);
+            Ok(())
+        } else {
+            self.cluster_pos = io.avio_tell() as usize;
+            let mut cl = ElemWriter::new();
+            cl.id(ID_CLUSTER);
+            // unknown size cluster (upstream writes size placeholder patched at trailer for seekable; use unknown 0xFF)
+            cl.buf.push(0xFF);
+            cl.uint_elem(0xE7, self.cluster_timecode_ms as u64);
+            io.avio_write(&cl.buf).map(|_| ())
+        }
+    }
+
+    fn write_block(&mut self, io: &mut dyn AvioWrite, pkt: &AVPacket) -> Result<(), i32> {
+        let ts_ms = pkt_pts_ms(pkt);
+        // SimpleBlock
+        let rel_ts = ts_ms - self.cluster_pts_ms;
+        let mut block = Vec::new();
+        // track number vint (1 byte for <127)
+        let tn = (pkt.stream_index + 1) as u64;
+        if tn < 127 {
+            block.push(0x80 | tn as u8);
+        } else {
+            // 2-byte vint: marker 0x40
+            block.push(0x40 | ((tn >> 8) as u8 & 0x3F));
+            block.push(tn as u8);
+        }
+        block.extend_from_slice(&(rel_ts as i16).to_be_bytes());
+        let keyflag: u8 = if pkt.flags & rustmpeg_util::pkt_flag::KEY != 0 { 0x80 } else { 0 };
+        block.push(keyflag);
+        block.extend_from_slice(pkt.data());
+        let mut el = ElemWriter::new();
+        el.bytes_elem(0xA3, &block);
+        if self.dash {
+            self.cluster_buf.extend_from_slice(&el.buf);
+            Ok(())
+        } else {
+            io.avio_write(&el.buf).map(|_| ())
+        }
+    }
+
+    /// `mkv_write_packet_internal()`: start the Cluster if needed, split on
+    /// a 16-bit block timestamp overflow, then write the block.
+    fn write_one(
+        &mut self,
+        io: &mut dyn AvioWrite,
+        pkt: &AVPacket,
+    ) -> Result<(), i32> {
+        let ts_ms = pkt_pts_ms(pkt);
+        if !self.cluster_open {
+            if !self.live {
+                let pos = if self.dash { 0 } else { io.avio_tell() };
+                self.cues.push((ts_ms, (pkt.stream_index + 1) as i64, pos));
+            }
+            self.start_cluster(io, ts_ms)?;
+        }
+        let rel = ts_ms - self.cluster_pts_ms;
+        if (rel as i16) as i64 != rel {
+            self.flush_cluster(io)?;
+            self.start_cluster(io, ts_ms)?;
+        }
+        self.write_block(io, pkt)
     }
 
     fn build_header(&mut self, ctx: &AVFormatContext, out: &mut Vec<u8>) {
@@ -104,8 +236,8 @@ impl MatroskaMuxer {
         h.uint_elem(0x42F7, 1); // EBMLReadVersion
         h.uint_elem(0x42F2, 4); // EBMLMaxIDLength
         h.uint_elem(0x42F3, 8); // EBMLMaxSizeLength
-        h.str_elem(0x4282, "matroska"); // DocType
-        h.uint_elem(0x4287, 4); // DocTypeVersion
+        h.str_elem(0x4282, if self.webm { "webm" } else { "matroska" }); // DocType
+        h.uint_elem(0x4287, if self.webm { 2 } else { 4 }); // DocTypeVersion
         h.uint_elem(0x4285, 2); // DocTypeReadVersion
         let mut w = ElemWriter::new();
         w.master(ID_EBML_HEADER, &h.buf);
@@ -120,12 +252,15 @@ impl MatroskaMuxer {
         // SeekHead placeholder (Void-filled later by size; wave-5 writes real SeekHead after tracks known positions via two-pass in memory buffer at trailer patch time in bytes buffer)
         // Write SeekHead with 3 entries sized to fit: SeekID(4B id + size + 4B) + SeekPosition(varint)
         // Upstream reserves space; we write placeholder Void of 64 bytes then overwrite at trailer in seekable buffer.
-        self.seekhead_pos = out.len();
-        write_id(out, ID_SEEKHEAD);
-        write_size_min(out, 58);
-        let void_start = out.len();
-        out.extend_from_slice(&vec![0xECu8; 1]); // Void marker inside (content overwritten at trailer)
-        out.resize(void_start + 58, 0);
+        // Live output (webm_chunk) writes no SeekHead at all (matroskaenc `is_live`).
+        if !self.live {
+            self.seekhead_pos = out.len();
+            write_id(out, ID_SEEKHEAD);
+            write_size_min(out, 58);
+            let void_start = out.len();
+            out.extend_from_slice(&vec![0xECu8; 1]); // Void marker inside (content overwritten at trailer)
+            out.resize(void_start + 58, 0);
+        }
 
         // Info
         self.info_pos = out.len();
@@ -133,8 +268,10 @@ impl MatroskaMuxer {
         info.uint_elem(0x2AD7B1, 1_000_000); // TimestampScale
         info.str_elem(0x4D80, "rustmpeg"); // MuxingApp
         info.str_elem(0x5741, "rustmpeg"); // WritingApp
-        // Duration patched at trailer (placeholder float64)
-        info.float64_elem(0x4489, 0.0);
+        if !self.live {
+            // Duration patched at trailer (placeholder float64)
+            info.float64_elem(0x4489, 0.0);
+        }
         let mut iw = ElemWriter::new();
         iw.master(ID_INFO, &info.buf);
         out.extend_from_slice(&iw.buf);
@@ -244,56 +381,49 @@ impl OutputFormat for MatroskaMuxer {
     }
 
     fn write_packet(&mut self, ctx: &mut AVFormatContext, io: &mut dyn AvioWrite, pkt: &AVPacket) -> Result<(), i32> {
-        let ts_ms = pkt_pts_ms(pkt);
-        if self.first_pts_ms.is_none() {
-            self.first_pts_ms = Some(ts_ms);
-            self.cluster_timecode_ms = ts_ms;
-            // start cluster
-            let pos = io.avio_tell_pub();
-            self.cluster_pos = pos as usize;
-            self.cues.push((ts_ms, (pkt.stream_index + 1) as i64, pos));
-            let mut cl = ElemWriter::new();
-            cl.id(ID_CLUSTER);
-            // unknown size cluster (upstream writes size placeholder patched at trailer for seekable; use unknown 0xFF)
-            cl.buf.push(0xFF);
-            cl.uint_elem(0xE7, ts_ms.max(0) as u64);
-            io.avio_write(&cl.buf)?;
+        let codec_type = ctx
+            .streams
+            .get(pkt.stream_index.max(0) as usize)
+            .map_or(0, |s| s.codecpar.codec_type);
+        if self.dash && self.cluster_open {
+            // mkv_write_packet(): cluster split rules.
+            let cluster_time = pkt_pts_ms(pkt) - self.cluster_pts_ms;
+            let keyframe = pkt.flags & rustmpeg_util::pkt_flag::KEY != 0;
+            let start_new_cluster = if codec_type == AVMEDIA_TYPE_VIDEO {
+                // WebM DASH: first block of every Cluster is a key frame.
+                keyframe
+            } else if codec_type == AVMEDIA_TYPE_AUDIO {
+                // For DASH audio, create a Cluster per cluster_time_limit.
+                cluster_time > self.cluster_time_limit_ms
+            } else {
+                false
+            };
+            if start_new_cluster {
+                self.flush_cluster(io)?;
+            }
         }
-        // SimpleBlock
-        let rel_ts = (ts_ms - self.cluster_timecode_ms) as i16;
-        let mut block = Vec::new();
-        // track number vint (1 byte for <127)
-        let tn = (pkt.stream_index + 1) as u64;
-        if tn < 127 {
-            block.push(0x80 | tn as u8);
+        // matroskaenc buffers one audio packet so the packet containing a
+        // video keyframe timecode lands in the same cluster; the cached
+        // packet is written when the next one arrives (and by the trailer).
+        if self.dash && codec_type == AVMEDIA_TYPE_AUDIO {
+            if let Some(cached) = self.cur_audio_pkt.take() {
+                self.write_one(io, &cached)?;
+            }
+            if pkt.size() > 0 {
+                self.cur_audio_pkt = Some(pkt.clone());
+            }
+            Ok(())
         } else {
-            // 2-byte vint: marker 0x40
-            block.push(0x40 | ((tn >> 8) as u8 & 0x3F));
-            block.push(tn as u8);
+            self.write_one(io, pkt)
         }
-        block.extend_from_slice(&rel_ts.to_be_bytes());
-        let keyflag: u8 = if pkt.flags & rustmpeg_util::pkt_flag::KEY != 0 { 0x80 } else { 0 };
-        block.push(keyflag);
-        block.extend_from_slice(pkt.data());
-        let mut el = ElemWriter::new();
-        el.bytes_elem(0xA3, &block);
-        io.avio_write(&el.buf)?;
-        let _ = ctx;
-        Ok(())
     }
 
-    fn write_trailer(&mut self, ctx: &mut AVFormatContext, io: &mut dyn AvioWrite) -> Result<(), i32> {
-        let _ = ctx;
+    fn write_trailer(&mut self, _ctx: &mut AVFormatContext, io: &mut dyn AvioWrite) -> Result<(), i32> {
+        if let Some(cached) = self.cur_audio_pkt.take() {
+            self.write_one(io, &cached)?;
+        }
+        self.flush_cluster(io)?;
         io.avio_flush()
-    }
-}
-
-trait TellPub2 {
-    fn avio_tell_pub(&self) -> i64;
-}
-impl TellPub2 for dyn AvioWrite + '_ {
-    fn avio_tell_pub(&self) -> i64 {
-        0
     }
 }
 

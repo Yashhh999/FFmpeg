@@ -48,6 +48,7 @@ const ID_CLUSTER_TIMECODE: u32 = 0xE7;
 const ID_SIMPLEBLOCK: u32 = 0xA3;
 const ID_BLOCKGROUP: u32 = 0xA0;
 const ID_BLOCK: u32 = 0xA1;
+const ID_BLOCK_REFERENCE: u32 = 0xFB;
 const ID_BLOCK_DURATION: u32 = 0x9B;
 const ID_DOCTYPE: u32 = 0x4282;
 
@@ -350,6 +351,7 @@ impl MatroskaDemuxer {
         ctx: &AVFormatContext,
         payload: &[u8],
         is_simple: bool,
+        blockgroup_key: bool,
     ) -> Result<(), i32> {
         // Block header: track vint (value with marker), int16 BE timestamp rel, flags byte
         if payload.len() < 4 {
@@ -452,13 +454,17 @@ impl MatroskaDemuxer {
         let ts_ms = self.cluster_timecode + rel_ts;
         // timestamp scale: stream time_base is 1/1000 (mkv default tb numerator = scale). Upstream sets stream tb = {scale, 1000000} reduced.
         let tb = stream_timebase(self.timestamp_scale_ns);
-        for (fi, fdata) in frames.into_iter().enumerate() {
+        for fdata in frames {
             let mut pkt = AVPacket::new(&fdata);
             pkt.stream_index = stream_idx as i32;
             pkt.pts = ts_ms;
             pkt.dts = ts_ms;
             pkt.time_base = tb;
-            pkt.flags = if flags & 0x80 != 0 || is_simple && fi == 0 {
+            // matroska_parse_block(): a SimpleBlock's key flag is the block
+            // flag bit 0x80 (is_keyframe == -1); a BlockGroup's key flag is
+            // "no BlockReference" (is_keyframe = reference.count == 0).
+            let key = if is_simple { flags & 0x80 != 0 } else { blockgroup_key };
+            pkt.flags = if key {
                 rustmpeg_util::pkt_flag::KEY
             } else {
                 pkt.flags
@@ -672,27 +678,33 @@ impl InputFormat for MatroskaDemuxer {
                         let bend = Self::master_end(bsz, bds, elem_end);
                         if bid == ID_SIMPLEBLOCK {
                             let payload = &data[bds..bend.min(data.len())];
-                            let _ = self.read_block_packets(_ctx, payload, true);
+                            let _ = self.read_block_packets(_ctx, payload, true, false);
                             if let Some(pk) = self.pending.pop_front() {
                                 self.seek_positions.clear();
                                 self.seek_positions.push((0, bend));
                                 return Ok(pk);
                             }
                         } else if bid == ID_BLOCKGROUP {
-                            // find Block inside
+                            // find Block inside; key = no BlockReference
                             let mut q = bds;
+                            let mut block: Option<&[u8]> = None;
+                            let mut has_reference = false;
                             while q < bend {
                                 let (gid, gsz, _ghl, gds) = match Self::elem(&data, q) {
                                     Ok(v) => v,
                                     Err(_) => break,
                                 };
                                 let gend = Self::master_end(gsz, gds, bend);
-                                if gid == ID_BLOCK {
-                                    let payload = &data[gds..gend.min(data.len())];
-                                    let _ = self.read_block_packets(_ctx, payload, false);
+                                match gid {
+                                    ID_BLOCK => block = Some(&data[gds..gend.min(data.len())]),
+                                    ID_BLOCK_REFERENCE => has_reference = true,
+                                    _ => {}
                                 }
                                 q = gend;
                                 if gsz < 0 { break; }
+                            }
+                            if let Some(payload) = block {
+                                let _ = self.read_block_packets(_ctx, payload, false, !has_reference);
                             }
                             if let Some(pk) = self.pending.pop_front() {
                                 self.seek_positions.clear();
@@ -714,21 +726,27 @@ impl InputFormat for MatroskaDemuxer {
                     // treat as cluster member with retained cluster_timecode.
                     if id == ID_SIMPLEBLOCK {
                         let payload = &data[ds..elem_end.min(data.len())];
-                        let _ = self.read_block_packets(_ctx, payload, true);
+                        let _ = self.read_block_packets(_ctx, payload, true, false);
                     } else {
                         let mut q = ds;
+                        let mut block: Option<&[u8]> = None;
+                        let mut has_reference = false;
                         while q < elem_end {
                             let (gid, gsz, _ghl, gds) = match Self::elem(&data, q) {
                                 Ok(v) => v,
                                 Err(_) => break,
                             };
                             let gend = Self::master_end(gsz, gds, elem_end);
-                            if gid == ID_BLOCK {
-                                let payload = &data[gds..gend.min(data.len())];
-                                let _ = self.read_block_packets(_ctx, payload, false);
+                            match gid {
+                                ID_BLOCK => block = Some(&data[gds..gend.min(data.len())]),
+                                ID_BLOCK_REFERENCE => has_reference = true,
+                                _ => {}
                             }
                             q = gend;
                             if gsz < 0 { break; }
+                        }
+                        if let Some(payload) = block {
+                            let _ = self.read_block_packets(_ctx, payload, false, !has_reference);
                         }
                     }
                     if let Some(pk) = self.pending.pop_front() {
