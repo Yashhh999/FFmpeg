@@ -16331,10 +16331,10 @@
    "c_file": "libavfilter/af_aderivative.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters54.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-166: filter batch 54 (filters54.rs, audio) - 16 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. One-in/one-out upstream so nothing is projected away. Timeline/process_command/slice scheduling not modelled. aderivative/aintegral: no options; s16p/fltp/s32p/dblp (aintegral fltp/dblp)."
   },
   {
    "c_file": "libavfilter/af_adrc.c",
@@ -16358,10 +16358,10 @@
    "c_file": "libavfilter/af_adynamicsmooth.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters54.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-166: filter batch 54 (filters54.rs, audio) - 16 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. One-in/one-out upstream so nothing is projected away. Timeline/process_command/slice scheduling not modelled. adynamicsmooth: sensitivity 0..1000000, basefreq 2..1000000; dblp only. Uses in->sample_rate literally for wc; ffmin/fabs map to Rust min/abs with identical NaN behavior."
   },
   {
    "c_file": "libavfilter/af_aecho.c",
@@ -16781,10 +16781,10 @@
    "c_file": "libavfilter/af_compensationdelay.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters54.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-166: filter batch 54 (filters54.rs, audio) - 16 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. One-in/one-out upstream so nothing is projected away. Timeline/process_command/slice scheduling not modelled. compensationdelay: mm/cm/m/dry/wet/temp; dblp only. Delay recomputed only in configure; delay-line size uses the same truncated unsigned shift loop."
   },
   {
    "c_file": "libavfilter/af_crossfeed.c",
@@ -16799,10 +16799,10 @@
    "c_file": "libavfilter/af_crystalizer.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters54.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-166: filter batch 54 (filters54.rs, audio) - 16 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. One-in/one-out upstream so nothing is projected away. Timeline/process_command/slice scheduling not modelled. crystalizer: i -10..10, c; flt/fltp/dbl/dblp. 16 C template instantiations collapsed into per-format loops; prev updates with the UNCLIPPED value before clipping; scale = 1/(1-mult) in the sample type."
   },
   {
    "c_file": "libavfilter/af_dcshift.c",
@@ -16853,10 +16853,10 @@
    "c_file": "libavfilter/af_earwax.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters54.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-166: filter batch 54 (filters54.rs, audio) - 16 oracle tests byte-exact with -cpuflags 0 -filter_threads 1. One-in/one-out upstream so nothing is projected away. Timeline/process_command/slice scheduling not modelled. earwax: no options; s16p stereo 44100 only. Accumulates in i32 and shifts >> 7 before av_clip_int16; the 32-tap state is boundary-independent (verified in 10-sample frames)."
   },
   {
    "c_file": "libavfilter/af_extrastereo.c",

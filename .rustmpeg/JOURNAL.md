@@ -3423,3 +3423,7 @@
 ## wave-165 - audio codecs batch 17: Cook/On2AVC/Dolby E (2026-12-19)
 - [DONE] cook.c, on2avc.c, dolby_e.c (+ shared av_tx subset tx.rs) -> codecs-audio. 7 oracle tests: Cook all 238 frames, On2AVC all 1358 subframes, Dolby E all 256x6ch - SAMPLE-EXACT (max error 0) vs ffmpeg -cpuflags 0.
 - Traps: av_tx_fn is (s,out,in,stride) and wtf_end writes into src; On2AVC codebook symbols sign-extend and its escape test is inclusive; partial C initializers pad to the declared dimension; Dolby E tables must stay unsigned.
+
+## wave-166 - filter batch 54: audio filters (aderivative/integral, adynamicsmooth, compensationdelay, crystalizer, earwax) (2026-12-19)
+- [DONE] af_aderivative.c, af_adynamicsmooth.c, af_compensationdelay.c, af_crystalizer.c, af_earwax.c -> filters54.rs. 16 oracle tests byte-exact.
+- Traps: crystalizer's prev uses the unclipped value; earwax accumulates in i32 then >>7 before clipping; adynamicsmooth uses the literal sample rate; aderivative/aintegral share one file.
