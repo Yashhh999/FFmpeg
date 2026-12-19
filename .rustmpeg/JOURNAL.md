@@ -3340,3 +3340,7 @@
 ## wave-145 - util batch 7: intmath/tree/uuid/display (2026-12-19)
 - [DONE] intmath.c, tree.c, uuid.c, display.c -> rustmpeg-util. 9 oracle tests (upstream test programs compiled against release/9.1, exact doubles).
 - Traps: av_tree_insert's return is not a success flag and `next` receives the removed node; ff_log2_16bit_c over-reads for v > 0xFFFF; uuid parsing uses C-string semantics.
+
+## wave-146 - dts2pts BSF (2026-12-19)
+- [DONE] bsf/dts2pts.c -> rustmpeg-bsf/src/dts2pts.rs (+ h264_cbs PPS/slice-header and h265_cbs POC extensions). 11 oracle cases / 600 packets: every payload and reconstructed PTS byte-identical.
+- Traps: framecrc prints DTS then PTS; the CLI synthesizes DTS and rewrites PTS (expected PTS comes from the filter log); a POC miss keeps the input PTS; highest_poc updates before queueing; FIFO sizes 64/32.

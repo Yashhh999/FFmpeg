@@ -10,7 +10,8 @@
 //! `truehd_core`, `mpeg2_metadata`, `opus_metadata`, `dv_error_marker`,
 //! `dovi_rpu`, `dovi_split`, `h266_metadata` (`vvc_metadata`), `lcevc_metadata` and
 //! `vvc_mp4toannexb`, plus `trace_headers` (H.264, HEVC parameter sets,
-//! MPEG-2 and the log-only CBS trace infrastructure).
+//! MPEG-2 and the log-only CBS trace infrastructure) and `dts2pts`
+//! (H.264/HEVC PTS reconstruction from DTS).
 //!
 //! Every filter implements [`rustmpeg_codec_core::traits::BitstreamFilter`]:
 //! `init` receives the input codec parameters (`AVBSFContext.par_in`), and
@@ -39,6 +40,7 @@ pub mod dovi_rpu;
 pub mod dovi_split;
 pub mod dump_extradata;
 pub mod dv_error_marker;
+pub mod dts2pts;
 pub mod eac3_core;
 pub mod eia608_to_smpte436m;
 pub mod extract_extradata;
@@ -94,6 +96,7 @@ pub use dca_core::DcaCoreBsf;
 pub use dovi_rpu::DoviRpuBsf;
 pub use dovi_split::DoviSplitBsf;
 pub use dump_extradata::{DumpExtradataBsf, DUMP_FREQ_ALL, DUMP_FREQ_KEYFRAME};
+pub use dts2pts::Dts2PtsBsf;
 pub use dv_error_marker::DvErrorMarkerBsf;
 pub use eac3_core::Eac3CoreBsf;
 pub use eia608_to_smpte436m::Eia608ToSmpte436mBsf;

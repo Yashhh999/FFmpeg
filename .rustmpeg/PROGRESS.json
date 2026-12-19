@@ -2912,10 +2912,10 @@
    "c_file": "libavcodec/bsf/dts2pts.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/dts2pts.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-146: dts2pts BSF (9.1 moved all dts2pts logic into bsf/dts2pts.c; h264_cbs.rs gained PPS + full slice-header parsing through MMCO and h265_cbs.rs gained POC parsing). Oracle: 11 cases / 600 packets (H.264 Annex B/avcC/MBAFF/open-GOP/no-B/2-slices, HEVC Annex B/hvcC/CRA) - every output payload and reconstructed PTS matches, DTS/duration preserved. Traps: framecrc prints DTS then PTS; the CLI synthesizes DTS from video_delay; CLI PTS is rewritten so expected PTS comes from the filter log; a POC miss keeps the input PTS; highest_poc updates before queueing; FIFO 64/32. Limits: PAFF and POC types 1/2/MMCO-5 not oracle-covered; streams the C rejects after the POC field are accepted here."
   },
   {
    "c_file": "libavcodec/bsf/dump_extradata.c",

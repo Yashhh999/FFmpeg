@@ -41,6 +41,8 @@ use crate::h264_cbs::{read_rbsp_trailing_bits, write_rbsp_trailing_bits, CbsRead
 // NAL unit types (`libavcodec/hevc/hevc.h`).
 pub(crate) const HEVC_NAL_TRAIL_N: u32 = 0;
 pub(crate) const HEVC_NAL_BLA_W_LP: u32 = 16;
+pub(crate) const HEVC_NAL_IDR_W_RADL: u32 = 19;
+pub(crate) const HEVC_NAL_IDR_N_LP: u32 = 20;
 pub(crate) const HEVC_NAL_CRA_NUT: u32 = 21;
 pub(crate) const HEVC_NAL_RSV_VCL31: u32 = 31;
 pub(crate) const HEVC_NAL_VPS: u32 = 32;
@@ -2434,6 +2436,10 @@ pub(crate) fn write_sps(w: &mut CbsWriter, s: &H265RawSps, ctx: &H265Cbs) -> Res
 pub(crate) struct VpsInfo {
     pub max_sub_layers_minus1: u8,
     pub temporal_id_nesting_flag: u8,
+    /// `vps_max_num_reorder_pics[0]` and `vps_max_latency_increase_plus1[0]`
+    /// (used by the dts2pts latency estimate).
+    pub max_num_reorder_pics: u8,
+    pub max_latency_increase_plus1: u32,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -2443,6 +2449,9 @@ pub(crate) struct SpsInfo {
     pub log2_min_luma_coding_block_size_minus3: u8,
     pub log2_diff_max_min_luma_coding_block_size: u8,
     pub bit_depth_luma_minus8: u8,
+    pub log2_max_pic_order_cnt_lsb_minus4: u8,
+    pub separate_colour_plane_flag: u8,
+    pub vps_id: u8,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -2450,6 +2459,7 @@ pub(crate) struct PpsInfo {
     pub pps_pic_parameter_set_id: u8,
     pub pps_seq_parameter_set_id: u8,
     pub dependent_slice_segments_enabled_flag: u8,
+    pub output_flag_present_flag: u8,
     pub num_extra_slice_header_bits: u8,
     pub tiles_enabled_flag: u8,
     pub num_tile_columns_minus1: u16,
@@ -2468,7 +2478,7 @@ fn read_pps(r: &mut CbsReader, ctx: &H265Cbs) -> Result<PpsInfo, i32> {
     };
 
     let dependent = r.flag()?;
-    let _output_flag_present_flag = r.flag()?;
+    let output_flag_present_flag = r.flag()?;
     let extra = r.ub(3)? as u8;
     let _sign_data_hiding_enabled_flag = r.flag()?;
     let _cabac_init_present_flag = r.flag()?;
@@ -2518,6 +2528,7 @@ fn read_pps(r: &mut CbsReader, ctx: &H265Cbs) -> Result<PpsInfo, i32> {
         pps_pic_parameter_set_id: pps_id,
         pps_seq_parameter_set_id: seq_id,
         dependent_slice_segments_enabled_flag: dependent,
+        output_flag_present_flag,
         num_extra_slice_header_bits: extra,
         tiles_enabled_flag: tiles,
         num_tile_columns_minus1: ntc,
@@ -2593,6 +2604,93 @@ fn parse_slice_type(r: &mut CbsReader, ctx: &H265Cbs) -> Result<u8, i32> {
     }
 
     Ok(r.ue(0, 2)? as u8)
+}
+
+/// The part of `H265RawSliceHeader` the dts2pts filter reads.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct H265SliceHeaderPoc {
+    pub nal_unit_header: H265RawNalUnitHeader,
+    pub first_slice_segment_in_pic_flag: u8,
+    pub slice_pic_order_cnt_lsb: u32,
+    /// `slice_pic_parameter_set_id`'s SPS (the POC SPS lookup).
+    pub sps_id: u8,
+}
+
+/// `slice_segment_header()` read up to `slice_pic_order_cnt_lsb` (the fields
+/// dts2pts reads). Dependent slice segments carry no POC: the C struct keeps
+/// its zero-initialised `slice_pic_order_cnt_lsb`, reproduced here.
+pub(crate) fn read_slice_header_poc(
+    r: &mut CbsReader,
+    ctx: &H265Cbs,
+) -> Result<H265SliceHeaderPoc, i32> {
+    let mut hdr = H265SliceHeaderPoc::default();
+    read_nal_unit_header(r, &mut hdr.nal_unit_header, -1)?;
+    let nal_unit_type = u32::from(hdr.nal_unit_header.nal_unit_type);
+
+    hdr.first_slice_segment_in_pic_flag = r.flag()?;
+
+    if (HEVC_NAL_BLA_W_LP..=23).contains(&nal_unit_type) {
+        let _no_output_of_prior_pics_flag = r.flag()?;
+    }
+
+    let pps_id = r.ue(0, 63)? as u8;
+    let Some(pps) = ctx.pps.get(&pps_id).copied() else {
+        return Err(AVERROR_INVALIDDATA);
+    };
+    let Some(sps) = ctx.sps.get(&pps.pps_seq_parameter_set_id).copied() else {
+        return Err(AVERROR_INVALIDDATA);
+    };
+    hdr.sps_id = pps.pps_seq_parameter_set_id;
+
+    let pic_size_in_ctbs_y = {
+        let ctb_log2 = u32::from(sps.log2_min_luma_coding_block_size_minus3)
+            + 3
+            + u32::from(sps.log2_diff_max_min_luma_coding_block_size);
+        let width =
+            ((u32::from(sps.pic_width_in_luma_samples) + (1 << ctb_log2) - 1) >> ctb_log2).max(1);
+        let height =
+            ((u32::from(sps.pic_height_in_luma_samples) + (1 << ctb_log2) - 1) >> ctb_log2).max(1);
+        width * height
+    };
+
+    let dependent_slice_segment_flag;
+    if hdr.first_slice_segment_in_pic_flag == 0 {
+        let address_size = av_log2(pic_size_in_ctbs_y.wrapping_sub(1)) + 1;
+        if pps.dependent_slice_segments_enabled_flag != 0 {
+            dependent_slice_segment_flag = r.flag()?;
+        } else {
+            dependent_slice_segment_flag = 0;
+        }
+        let _slice_segment_address =
+            r.u(address_size as i32, 0, pic_size_in_ctbs_y.wrapping_sub(1))?;
+    } else {
+        dependent_slice_segment_flag = 0;
+    }
+
+    if dependent_slice_segment_flag != 0 {
+        return Ok(hdr);
+    }
+
+    for _ in 0..pps.num_extra_slice_header_bits {
+        let _slice_reserved_flag = r.flag()?;
+    }
+
+    let _slice_type = r.ue(0, 2)?;
+
+    if pps.output_flag_present_flag != 0 {
+        let _pic_output_flag = r.flag()?;
+    }
+
+    if sps.separate_colour_plane_flag != 0 {
+        let _colour_plane_id = r.u(2, 0, 2)?;
+    }
+
+    if nal_unit_type != HEVC_NAL_IDR_W_RADL && nal_unit_type != HEVC_NAL_IDR_N_LP {
+        hdr.slice_pic_order_cnt_lsb = r
+            .ub(i32::from(sps.log2_max_pic_order_cnt_lsb_minus4) + 4)?;
+    }
+
+    Ok(hdr)
 }
 
 // ---------------------------------------------------------------------------
@@ -2753,6 +2851,9 @@ impl H265Cbs {
                         VpsInfo {
                             max_sub_layers_minus1: vps.vps_max_sub_layers_minus1,
                             temporal_id_nesting_flag: vps.vps_temporal_id_nesting_flag,
+                            max_num_reorder_pics: vps.vps_max_num_reorder_pics[0],
+                            max_latency_increase_plus1: vps
+                                .vps_max_latency_increase_plus1[0],
                         },
                     );
                     unit.content = H265UnitContent::Vps(Box::new(vps));
@@ -2769,6 +2870,10 @@ impl H265Cbs {
                                 .log2_min_luma_coding_block_size_minus3,
                             log2_diff_max_min_luma_coding_block_size: sps
                                 .log2_diff_max_min_luma_coding_block_size,
+                            log2_max_pic_order_cnt_lsb_minus4: sps
+                                .log2_max_pic_order_cnt_lsb_minus4,
+                            separate_colour_plane_flag: sps.separate_colour_plane_flag,
+                            vps_id: sps.sps_video_parameter_set_id,
                             bit_depth_luma_minus8: sps.bit_depth_luma_minus8,
                         },
                     );
