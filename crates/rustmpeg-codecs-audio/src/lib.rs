@@ -5,6 +5,11 @@
 pub mod aac;
 pub mod aac_swb;
 pub mod aac_tables;
+pub mod tx;
+pub mod cook;
+pub mod on2avc;
+pub mod on2avcdata;
+pub mod dolby_e;
 pub mod aacps;
 pub mod aacsbr;
 pub mod adpcm;

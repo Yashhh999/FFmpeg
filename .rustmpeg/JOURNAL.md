@@ -3419,3 +3419,7 @@
 ## wave-164 - misc formats 32: PDV/PDV enc/MSP/IV8 (2026-12-19)
 - [DONE] pdvdec.c, pdvenc.c, mspdec.c, iv8.c -> formats-raw. 5 oracle tests; 32 fixtures vs ffprobe 9.1; PDV mux byte-identical.
 - Traps: PDV table entries are offset<<2|flags and its fps is raw float bits; MSP needs its checksum pre-check locally; IV8 pts wraps u32 into int and it has no EOF path.
+
+## wave-165 - audio codecs batch 17: Cook/On2AVC/Dolby E (2026-12-19)
+- [DONE] cook.c, on2avc.c, dolby_e.c (+ shared av_tx subset tx.rs) -> codecs-audio. 7 oracle tests: Cook all 238 frames, On2AVC all 1358 subframes, Dolby E all 256x6ch - SAMPLE-EXACT (max error 0) vs ffmpeg -cpuflags 0.
+- Traps: av_tx_fn is (s,out,in,stride) and wtf_end writes into src; On2AVC codebook symbols sign-extend and its escape test is inclusive; partial C initializers pad to the declared dimension; Dolby E tables must stay unsigned.

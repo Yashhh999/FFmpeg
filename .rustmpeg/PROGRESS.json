@@ -3911,10 +3911,10 @@
    "c_file": "libavcodec/cook.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/cook.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-165: Cook decoder (cook.rs + a shared literal av_tx subset tx.rs): FATE real/ra_cook.rm (joint stereo 44.1 kHz) - all 238 output frames SAMPLE-EXACT (max error 0) vs ffmpeg -cpuflags 0. Traps: av_tx_fn is (s,out,in,stride) and wtf_end actually writes into src; the decode XOR is alignment-independent; short packets are consumed without a frame. Limits: only joint-stereo 44.1k oracle-covered (mono/stereo subpacket and MC layouts are literal ports)."
   },
   {
    "c_file": "libavcodec/cook_parser.c",
@@ -4424,10 +4424,10 @@
    "c_file": "libavcodec/dolby_e.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dolby_e.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-165: Dolby E decoder (dolby_e.rs + tables + dolby_e_parse): FATE dolby_e/16-11 (S337M 16-bit words, 5.1, 44.8 kHz) - all 256 frames x 6 ch SAMPLE-EXACT. Trap: uint16 tables wrap -1 to 65535 then promote to int - keep them unsigned. Limits: 20/24-bit and other program configs are literal ports without samples."
   },
   {
    "c_file": "libavcodec/dolby_e_parse.c",
@@ -10013,10 +10013,10 @@
    "c_file": "libavcodec/on2avc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/on2avc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-165: On2AVC decoder (on2avc.rs + on2avcdata.rs): FATE vp7/potter-40.vp7 (AV500 mono 16 kHz) - all 1358 subframes SAMPLE-EXACT. Traps: 16-bit codebook symbols are sign-extended int16 (the escape test is val <= -16 || val >= 16); partial initializers zero-fill to the DECLARED dimension; pointer tables index past a row into contiguous 2D storage. Limits: max 2 channels; only AV500/LONG windows are oracle-covered."
   },
   {
    "c_file": "libavcodec/on2avcdata.c",
