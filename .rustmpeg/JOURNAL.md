@@ -3515,3 +3515,7 @@
 ## wave-184 - BSF batch 8: AHX->MP2, H.264 redundant PPS, EVC frame merge, APV metadata (2026-12-19)
 - [DONE] ahx_to_mp2.c, h264_redundant_pps.c, evc_frame_merge.c, apv_metadata.c (+ evc_ps/evc_parse, cbs_apv) -> rustmpeg-bsf. 11 cases BYTE-IDENTICAL (payloads, sizes, timestamps, flags, MP4 par_out).
 - Traps: put_bytes_at_ptr already skips (don't skip again); make_unit_writable clones the PPS so input/output contexts diverge; the fragment parses fully before fixups; APV's two-pass write sizes from the OLD payloads; EVC unrefs the input after an AU.
+
+## wave-185 - IAMF container family (2026-12-19)
+- [DONE] libavformat/iamf.c, iamf_parse.c, iamf_reader.c, iamf_writer.c, iamfdec.c, iamfenc.c + libavutil/iamf.c -> formats-mp4. 15 oracle tests; muxer output byte-identical (pcm stereo buffered+streaming, 5.1, FLAC, scalable 2-layer, trailer rewrite, iacb box).
+- Traps: the CLI needs explicit -stream_group definitions, -streamid for multi-stream groups, -t as an OUTPUT option, and 5.1(side) spelling; AAC codec configs read but never write; C reads uninitialized ret on some branches.

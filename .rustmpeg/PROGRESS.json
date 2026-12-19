@@ -23387,55 +23387,55 @@
    "c_file": "libavformat/iamf.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/iamf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-185: IAMF container family (formats-mp4/src/iamf*.rs): OBU parse (sequence header, mix presentation, audio element, codec config), reader/writer, raw demuxer/muxer with stream groups, and the MP4 iacb box helpers. Oracle: 15 tests - pcm stereo/5.1, Opus, FLAC and a scalable 2-layer file, plus ffprobe field comparisons, and our muxer output is BYTE-IDENTICAL for pcm stereo (buffered + streaming), 5.1, FLAC, the scalable file, the trailer-descriptor rewrite and the iacb box. Limits: MP4 sample-entry plumbing is exposed as helpers rather than wired into the reduced MOV demuxer/muxer; streaming mode cannot seek back for the trailer rewrite; discard marking omitted. Traps: the CLI needs explicit -stream_group, -streamid for multi-stream, -t as an output option, and 5.1(side) spelling; AAC configs are read but never written; C reads uninitialized ret on some branches (0 here)."
   },
   {
    "c_file": "libavformat/iamf_parse.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/iamf_parse.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-185: IAMF container family (formats-mp4/src/iamf*.rs): OBU parse (sequence header, mix presentation, audio element, codec config), reader/writer, raw demuxer/muxer with stream groups, and the MP4 iacb box helpers. Oracle: 15 tests - pcm stereo/5.1, Opus, FLAC and a scalable 2-layer file, plus ffprobe field comparisons, and our muxer output is BYTE-IDENTICAL for pcm stereo (buffered + streaming), 5.1, FLAC, the scalable file, the trailer-descriptor rewrite and the iacb box. Limits: MP4 sample-entry plumbing is exposed as helpers rather than wired into the reduced MOV demuxer/muxer; streaming mode cannot seek back for the trailer rewrite; discard marking omitted. Traps: the CLI needs explicit -stream_group, -streamid for multi-stream, -t as an output option, and 5.1(side) spelling; AAC configs are read but never written; C reads uninitialized ret on some branches (0 here)."
   },
   {
    "c_file": "libavformat/iamf_reader.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/iamf_reader.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-185: IAMF container family (formats-mp4/src/iamf*.rs): OBU parse (sequence header, mix presentation, audio element, codec config), reader/writer, raw demuxer/muxer with stream groups, and the MP4 iacb box helpers. Oracle: 15 tests - pcm stereo/5.1, Opus, FLAC and a scalable 2-layer file, plus ffprobe field comparisons, and our muxer output is BYTE-IDENTICAL for pcm stereo (buffered + streaming), 5.1, FLAC, the scalable file, the trailer-descriptor rewrite and the iacb box. Limits: MP4 sample-entry plumbing is exposed as helpers rather than wired into the reduced MOV demuxer/muxer; streaming mode cannot seek back for the trailer rewrite; discard marking omitted. Traps: the CLI needs explicit -stream_group, -streamid for multi-stream, -t as an output option, and 5.1(side) spelling; AAC configs are read but never written; C reads uninitialized ret on some branches (0 here)."
   },
   {
    "c_file": "libavformat/iamf_writer.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/iamf_writer.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-185: IAMF container family (formats-mp4/src/iamf*.rs): OBU parse (sequence header, mix presentation, audio element, codec config), reader/writer, raw demuxer/muxer with stream groups, and the MP4 iacb box helpers. Oracle: 15 tests - pcm stereo/5.1, Opus, FLAC and a scalable 2-layer file, plus ffprobe field comparisons, and our muxer output is BYTE-IDENTICAL for pcm stereo (buffered + streaming), 5.1, FLAC, the scalable file, the trailer-descriptor rewrite and the iacb box. Limits: MP4 sample-entry plumbing is exposed as helpers rather than wired into the reduced MOV demuxer/muxer; streaming mode cannot seek back for the trailer rewrite; discard marking omitted. Traps: the CLI needs explicit -stream_group, -streamid for multi-stream, -t as an output option, and 5.1(side) spelling; AAC configs are read but never written; C reads uninitialized ret on some branches (0 here)."
   },
   {
    "c_file": "libavformat/iamfdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/iamfdec.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-185: IAMF container family (formats-mp4/src/iamf*.rs): OBU parse (sequence header, mix presentation, audio element, codec config), reader/writer, raw demuxer/muxer with stream groups, and the MP4 iacb box helpers. Oracle: 15 tests - pcm stereo/5.1, Opus, FLAC and a scalable 2-layer file, plus ffprobe field comparisons, and our muxer output is BYTE-IDENTICAL for pcm stereo (buffered + streaming), 5.1, FLAC, the scalable file, the trailer-descriptor rewrite and the iacb box. Limits: MP4 sample-entry plumbing is exposed as helpers rather than wired into the reduced MOV demuxer/muxer; streaming mode cannot seek back for the trailer rewrite; discard marking omitted. Traps: the CLI needs explicit -stream_group, -streamid for multi-stream, -t as an output option, and 5.1(side) spelling; AAC configs are read but never written; C reads uninitialized ret on some branches (0 here)."
   },
   {
    "c_file": "libavformat/iamfenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/iamfenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-185: IAMF container family (formats-mp4/src/iamf*.rs): OBU parse (sequence header, mix presentation, audio element, codec config), reader/writer, raw demuxer/muxer with stream groups, and the MP4 iacb box helpers. Oracle: 15 tests - pcm stereo/5.1, Opus, FLAC and a scalable 2-layer file, plus ffprobe field comparisons, and our muxer output is BYTE-IDENTICAL for pcm stereo (buffered + streaming), 5.1, FLAC, the scalable file, the trailer-descriptor rewrite and the iacb box. Limits: MP4 sample-entry plumbing is exposed as helpers rather than wired into the reduced MOV demuxer/muxer; streaming mode cannot seek back for the trailer rewrite; discard marking omitted. Traps: the CLI needs explicit -stream_group, -streamid for multi-stream, -t as an output option, and 5.1(side) spelling; AAC configs are read but never written; C reads uninitialized ret on some branches (0 here)."
   },
   {
    "c_file": "libavformat/icecast.c",
@@ -27968,10 +27968,10 @@
    "c_file": "libavutil/iamf.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/iamf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-185: IAMF container family (formats-mp4/src/iamf*.rs): OBU parse (sequence header, mix presentation, audio element, codec config), reader/writer, raw demuxer/muxer with stream groups, and the MP4 iacb box helpers. Oracle: 15 tests - pcm stereo/5.1, Opus, FLAC and a scalable 2-layer file, plus ffprobe field comparisons, and our muxer output is BYTE-IDENTICAL for pcm stereo (buffered + streaming), 5.1, FLAC, the scalable file, the trailer-descriptor rewrite and the iacb box. Limits: MP4 sample-entry plumbing is exposed as helpers rather than wired into the reduced MOV demuxer/muxer; streaming mode cannot seek back for the trailer rewrite; discard marking omitted. Traps: the CLI needs explicit -stream_group, -streamid for multi-stream, -t as an output option, and 5.1(side) spelling; AAC configs are read but never written; C reads uninitialized ret on some branches (0 here)."
   },
   {
    "c_file": "libavutil/imgutils.c",

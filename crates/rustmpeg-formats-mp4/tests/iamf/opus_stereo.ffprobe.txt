@@ -1,0 +1,1 @@
+stream|index=0|codec_name=opus|sample_rate=48000|channels=2|channel_layout=stereo|seek_preroll=3840|id=0x0|time_base=1/48000|extradata_size=19

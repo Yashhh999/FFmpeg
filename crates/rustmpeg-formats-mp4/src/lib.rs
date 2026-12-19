@@ -8,6 +8,13 @@
 
 pub mod demux;
 pub mod dovi_isom;
+pub mod iamf;
+pub mod iamf_parse;
+pub mod iamf_reader;
+pub mod iamf_writer;
+pub mod iamf_mp4;
+pub mod iamfdec;
+pub mod iamfenc;
 pub mod isom;
 pub mod mov_chan;
 pub mod mov_esds;

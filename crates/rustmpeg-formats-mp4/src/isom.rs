@@ -767,6 +767,12 @@ fn mpeg4audio_get_config2(buf: &[u8]) -> Result<MPEG4AudioConfig, i32> {
     }
 }
 
+/// `avpriv_mpeg4audio_get_config2()` (`sync_extension = 1`), sample rate
+/// only: shared with the IAMF codec-config parser.
+pub(crate) fn mpeg4audio_get_config2_sample_rate(buf: &[u8]) -> Result<i32, i32> {
+    Ok(mpeg4audio_get_config2(buf)?.sample_rate)
+}
+
 // ---------------------------------------------------------------------------
 // esds parsing
 // ---------------------------------------------------------------------------
