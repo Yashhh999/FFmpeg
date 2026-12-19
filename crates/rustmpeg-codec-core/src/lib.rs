@@ -13,11 +13,14 @@ pub mod codec_id;
 pub mod codec_par;
 pub mod decode;
 pub mod encode;
+pub mod hashtable;
+pub mod mpeg4audio;
 pub mod options;
 pub mod packet;
 pub mod parser;
 pub mod profiles;
 pub mod traits;
+pub mod utils;
 
 pub use codec_desc::{
     avcodec_descriptor_get, avcodec_descriptor_get_by_name, avcodec_descriptor_next,

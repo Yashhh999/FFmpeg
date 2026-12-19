@@ -3452,3 +3452,7 @@
 ## wave-172 - image batch 21: VC-2 DWT, PNG DSP, FLV enc header, DVB sub enc (2026-12-19)
 - [DONE] vc2enc_dwt.c, pngdsp.c, flvenc.c, dvbsubenc.c -> codecs-image. 8 oracle tests vs compiled upstream C (184 DWT, 500 PNG DSP, 3024 FLV header, 15 DVB sub cases).
 - Traps: VC-2 DWT scratch is offset and reads rows before it while computing on wrapped u32 bit patterns; PAETH indexes before the rows; FLV temporal reference masks after int64 math; DVB sub segment lengths are patched afterwards.
+
+## wave-173 - core batch 3: mpeg4audio/sample_rates/hashtable/utils/codec_par (2026-12-19)
+- [DONE] 5 entries -> rustmpeg-codec-core. 33 oracle tests (ASC parsing incl. HE-AAC/USAC/ALS, Robin Hood table vs BTreeMap over 4000 ops, start-code differential, alignment, SEI layouts, a real ADTS->ASC roundtrip).
+- Traps: sampling_index stays 15 after an explicit rate; ps is -1 only for odd channel counts; hashtable set pre-increments and displaces while get/delete stop at a PSL gap; find_start_code returns after the window; H.264 alignment is +2 height / min 32 width.

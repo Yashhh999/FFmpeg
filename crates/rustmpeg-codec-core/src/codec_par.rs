@@ -1,8 +1,25 @@
-//! `AVCodecParameters` — stream codec descriptor (libavcodec/codec_par.h).
+//! `AVCodecParameters` — stream codec descriptor (libavcodec/codec_par.h) and
+//! the `libavcodec/codec_par.c` helpers.
+//!
 //! Field order/semantics mirror upstream; `ch_layout` uses the upstream
 //! mask+count pair (AVChannelLayout's mask view for fixed layouts).
+//!
+//! # Documented limits
+//!
+//! * `AVCodecParameters.coded_side_data` / `alpha_mode` and
+//!   `AVCodecContext.coded_side_data` do not exist in the local structs, so
+//!   `codec_parameters_copy_side_data()` and those two field copies are not
+//!   ported (the rest of each function is literal).
+//! * `extradata` keeps only the logical `extradata_size` bytes: the C
+//!   `AV_INPUT_BUFFER_PADDING_SIZE` zero tail is not represented (the checked
+//!   bit readers return zeros past the end instead).
+//! * `avcodec_parameters_from_context()` / `..._to_context()` live in
+//!   `avcodec.rs` (ported there before this file); this module owns
+//!   `codec_parameters_reset()`, `avcodec_parameters_alloc/free/copy()`.
 
 use rustmpeg_util::AVRational;
+
+use crate::codec_id::AV_CODEC_ID_NONE;
 
 /// `AVFieldOrder` (avutil: field order enum).
 pub mod field_order {
@@ -146,43 +163,15 @@ pub struct AVCodecParameters {
 }
 
 impl AVCodecParameters {
+    /// Convenience constructor: C `avcodec_parameters_alloc()` followed by
+    /// setting `codec_type` / `codec_id`.
     #[must_use]
     pub fn new(codec_type: i32, codec_id: i32) -> Self {
-        Self {
-            codec_type,
-            codec_id,
-            codec_tag: 0,
-            extradata: Vec::new(),
-            bits_per_coded_sample: 0,
-            bits_per_raw_sample: 0,
-            profile: -99, // AV_PROFILE_UNKNOWN
-            level: -99,
-            width: 0,
-            height: 0,
-            sample_aspect_ratio: AVRational::new(0, 1),
-            framerate: AVRational::new(0, 1),
-            field_order: field_order::UNKNOWN,
-            color_range: color::RANGE_UNSPECIFIED,
-            color_primaries: color::PRIM_UNSPECIFIED,
-            color_trc: color::TRC_UNSPECIFIED,
-            color_space: color::SPC_UNSPECIFIED,
-            chroma_location: color::CHROMA_LOC_UNSPECIFIED,
-            video_delay: 0,
-            ch_layout: ChannelLayout::default(),
-            sample_rate: 0,
-            block_align: 0,
-            frame_size: 0,
-            initial_padding: 0,
-            trailing_padding: 0,
-            seek_preroll: 0,
-            dmix_mode: 0,
-            ltrt_cmixlev: 0,
-            ltrt_surmixlev: 0,
-            loro_cmixlev: 0,
-            loro_surmixlev: 0,
-            format: -1,
-            bit_rate: 0,
-        }
+        let mut par = AVCodecParameters::default();
+        codec_parameters_reset(&mut par);
+        par.codec_type = codec_type;
+        par.codec_id = codec_id;
+        par
     }
 
     /// `avcodec_parameters_copy` analogue: deep copy (extradata cloned).
@@ -190,6 +179,79 @@ impl AVCodecParameters {
     pub fn clone_params(&self) -> Self {
         self.clone()
     }
+}
+
+/// `AV_LEVEL_UNKNOWN` (libavcodec/defs.h).
+pub const AV_LEVEL_UNKNOWN: i32 = -99;
+
+/// `AVALPHA_MODE_UNSPECIFIED` (libavutil/pixfmt.h).
+pub const AVALPHA_MODE_UNSPECIFIED: i32 = 0;
+
+/// `codec_parameters_reset()`: restore the state of a freshly allocated
+/// `AVCodecParameters` (the C post-`memset` fixups).
+pub fn codec_parameters_reset(par: &mut AVCodecParameters) {
+    // C: av_freep(&par->extradata); av_channel_layout_uninit(&par->ch_layout);
+    //    av_packet_side_data_free(&par->coded_side_data, ...); memset(par, 0).
+    *par = AVCodecParameters::default();
+
+    par.codec_type = crate::codec_id::AVMEDIA_TYPE_UNKNOWN;
+    par.codec_id = AV_CODEC_ID_NONE;
+    par.format = -1;
+    par.field_order = field_order::UNKNOWN;
+    par.color_range = color::RANGE_UNSPECIFIED;
+    par.color_primaries = color::PRIM_UNSPECIFIED;
+    par.color_trc = color::TRC_UNSPECIFIED;
+    par.color_space = color::SPC_UNSPECIFIED;
+    par.chroma_location = color::CHROMA_LOC_UNSPECIFIED;
+    par.sample_aspect_ratio = AVRational::new(0, 1);
+    par.framerate = AVRational::new(0, 1);
+    par.profile = AV_PROFILE_UNKNOWN;
+    par.level = AV_LEVEL_UNKNOWN;
+}
+
+/// `avcodec_parameters_alloc()`: a reset parameters struct. (C returns NULL
+/// on allocation failure; Rust cannot.)
+#[must_use]
+pub fn avcodec_parameters_alloc() -> AVCodecParameters {
+    let mut par = AVCodecParameters::default();
+    codec_parameters_reset(&mut par);
+    par
+}
+
+/// `avcodec_parameters_free()`: reset and drop.
+pub fn avcodec_parameters_free(par: &mut Option<AVCodecParameters>) {
+    if let Some(p) = par {
+        codec_parameters_reset(p);
+    }
+    *par = None;
+}
+
+/// `avcodec_parameters_copy()`: deep copy of every modeled field.
+///
+/// The C side-data copy is skipped (no `coded_side_data` field); `extradata`
+/// is copied without the C padding tail.
+///
+/// # Errors
+///
+/// Always `Ok` in this port (the C `AVERROR(ENOMEM)` paths cannot fail with
+/// Rust `Vec`s).
+pub fn avcodec_parameters_copy(
+    dst: &mut AVCodecParameters,
+    src: &AVCodecParameters,
+) -> Result<(), i32> {
+    codec_parameters_reset(dst);
+    *dst = src.clone();
+
+    dst.ch_layout = ChannelLayout::default();
+    dst.extradata = Vec::new();
+    if !src.extradata.is_empty() {
+        dst.extradata.clone_from(&src.extradata);
+    }
+
+    // av_channel_layout_copy(): the local layout is a plain value.
+    dst.ch_layout = src.ch_layout;
+
+    Ok(())
 }
 
 /// `AV_PROFILE_UNKNOWN`.

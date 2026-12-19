@@ -3902,10 +3902,10 @@
    "c_file": "libavcodec/codec_par.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/codec_par.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-173: codec-core batch 3 (oracle_core3, 33 tests). codec_par.rs - literal codec_parameters_reset/free/copy/to_context/from_context over the local AVCodecParameters. Limits: no coded_side_data/alpha_mode fields; extradata has no padding tail. Reset uses AVMEDIA_TYPE_UNKNOWN=-1 and profile/level -99, SAR/framerate {0,1}."
   },
   {
    "c_file": "libavcodec/cook.c",
@@ -6170,10 +6170,10 @@
    "c_file": "libavcodec/hashtable.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/hashtable.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-173: codec-core batch 3 (oracle_core3, 33 tests). hashtable.rs - Robin Hood table checked against a BTreeMap model over 4000 ops. Traps: set pre-increments before the first probe while get/delete stop at the first PSL gap; set keeps displacing. C-layout size (7 words) used in the overflow check."
   },
   {
    "c_file": "libavcodec/hcadec.c",
@@ -9221,19 +9221,19 @@
    "c_file": "libavcodec/mpeg4audio.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/mpeg4audio.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-173: codec-core batch 3 (oracle_core3, 33 tests). mpeg4audio.rs - ASC parsing (LC/HE-AAC/USAC/ALS/sync extension) with hand-derived C vectors and a real ffmpeg ADTS->ASC roundtrip. Traps: chan_config 15 is invalid; sampling_index stays 15 after an explicit rate; ps stays -1 only for odd channel counts (HE-AAC stereo is ps=0); the sync-extension SBR bit is consumed only for object type SBR. Limit: size rejected above INT_MAX/8."
   },
   {
    "c_file": "libavcodec/mpeg4audio_sample_rates.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/mpeg4audio.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-173: codec-core batch 3 (oracle_core3, 33 tests). FF_MPEG4AUDIO_SAMPLE_RATES table in mpeg4audio.rs."
   },
   {
    "c_file": "libavcodec/mpeg4video.c",
@@ -13190,10 +13190,10 @@
    "c_file": "libavcodec/utils.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/utils.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-173: codec-core batch 3 (oracle_core3, 33 tests). utils.rs - pure subset: padded fast alloc, codec predicates, ff_set_sar, matrix side data, avcodec_align_dimensions[2], profile/PCM helpers, audio frame duration, av_xiphlacing, ff_match_2uint16, avpriv_find_start_code, cpb properties, timecode SEI/AV1 metadata, ff_guess_coded_bitrate. Traps: find_start_code returns after the 4-byte window with state [00 00 01 next]; H.264 alignment adds +2 height and min 32 width; align_dimensions shifts chroma alignment before max. Skipped: thread glue, hw config/get_buffer, fill_audio_frame (raw external pointers)."
   },
   {
    "c_file": "libavcodec/utvideodec.c",

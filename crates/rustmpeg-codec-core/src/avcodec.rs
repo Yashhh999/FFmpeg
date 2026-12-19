@@ -1394,19 +1394,6 @@ pub fn avcodec_find_encoder_by_name(registry: &CodecRegistry, name: &str) -> Opt
 // codec_par.c: avcodec_parameters_to_context / from_context
 // ===========================================================================
 
-/// `codec_parameters_reset()` (`codec_par.c`): zeroed struct with the C
-/// post-memset fixups.
-fn codec_parameters_reset() -> AVCodecParameters {
-    AVCodecParameters {
-        codec_type: AVMEDIA_TYPE_UNKNOWN,
-        codec_id: AV_CODEC_ID_NONE,
-        format: -1,
-        field_order: AV_FIELD_UNKNOWN as i32,
-        color_range: AVCOL_RANGE_UNSPECIFIED as i32,
-        ..AVCodecParameters::default()
-    }
-}
-
 /// `avcodec_parameters_to_context()`.
 ///
 /// `coded_side_data` and `alpha_mode` are not part of the local
@@ -1485,7 +1472,7 @@ pub fn avcodec_parameters_from_context(
     par: &mut AVCodecParameters,
     codec: &AVCodecContext,
 ) -> Result<(), i32> {
-    *par = codec_parameters_reset();
+    crate::codec_par::codec_parameters_reset(par);
 
     par.codec_type = codec.codec_type;
     par.codec_id = codec.codec_id;
