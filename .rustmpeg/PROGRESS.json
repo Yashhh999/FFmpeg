@@ -18455,10 +18455,10 @@
    "c_file": "libavfilter/vf_bm3d.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters49.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-149: bm3d (filters49.rs) - sigma/block/bstep/group/range/mstep/thmse/hdthr/estim/ref/planes with C clamps and the thmse=0 derivation; exact AV_TX FFT/RDFT/DCT. 8-bit branches only; group-DCT with estim=final and group>1 is not oracle-exact (upstream stale-scratch feedback amplifies last-bit rounding) while every other mode is byte-exact. Traps: loop clamps inside for steps, retained counts coefficients, in-place DCT aliasing, lrintf ties-to-even."
   },
   {
    "c_file": "libavfilter/vf_boxblur.c",
@@ -19319,10 +19319,10 @@
    "c_file": "libavfilter/vf_gainmap.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters49.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-149: gainmap (filters49.rs) - mode/colorspace/min/max/gamma/offsets/nits with av_d2q rational semantics and a two-pass measurement path; CSP primaries/EOTF tables. av_clipf maps NaN to the low bound; quantq uses av_reduce at 2^22; no-op output zeroes only nb_channels planes. Oracle byte-exact."
   },
   {
    "c_file": "libavfilter/vf_gblur.c",
@@ -20543,10 +20543,10 @@
    "c_file": "libavfilter/vf_ssim360.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters49.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-149: ssim360 (filters49.rs) - all projection/stereo units, plane and tape algorithms, density maps, percentiles, metadata and stats lines. The summary All is nan on the tape case (upstream averages NaN chroma) while p50 is finite - reproduced. Heatmaps from heatmap_str only. 8-bit. Oracle exact."
   },
   {
    "c_file": "libavfilter/vf_stack.c",
@@ -20825,7 +20825,7 @@
    "rust_module": null,
    "status": "PENDING",
    "oracle": "PENDING",
-   "notes": ""
+   "notes": "wave-149: v360 PARTIAL (filters49.rs) - the complete AVOption table, all eight interpolation kernels, quaternions, mirroring and exchange are ported, but only the EQUIRECTANGULAR and FLAT projections are implemented (the other 23 return ENOSYS, including the default output c3x2); the alpha mask is not generated. 8-bit only. Traps: fixed-point kernels x16385 >> 14, per-pixel offset->normalize->rotate->normalize->mirror, M_PI products in double then narrowed. Stays PENDING until more projections are ported."
   },
   {
    "c_file": "libavfilter/vf_v360_vulkan.c",

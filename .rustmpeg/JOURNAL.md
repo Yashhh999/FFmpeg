@@ -3357,3 +3357,7 @@
 ## wave-148 - image codecs batch 18: EXIF/CGA data/CRI parser/RW2 parser (2026-12-19)
 - [DONE] exif.c, cga_data.c, cri_parser.c, rw2_parser.c -> codecs-image. 11 oracle tests: EXIF dump matches pinned upstream C byte-for-byte, parsers match cri_pipe/rw2_pipe.
 - Traps: IFD offset stored in int; bytestream2_seek clamps; EXIF keeps 64-bit slots and truncates only when printing; parse_ifd_list returns the next-IFD offset.
+
+## wave-149 - filter batch 49: null/bm3d/gainmap/ssim360/v360 (2026-12-19)
+- [DONE] vf_bm3d.c, vf_gainmap.c, vf_ssim360.c -> filters49.rs (26 oracle tests byte-exact; bm3d group-DCT final mode is the only non-exact path). [PARTIAL] vf_v360.c: full option table and kernels, but only equirectangular/flat projections - left PENDING.
+- Traps: bm3d loop clamps inside for steps; gainmap av_clipf maps NaN low and quantizes at 2^22; ssim360 averages NaN chroma into All; v360 M_PI products are computed in double then narrowed.
