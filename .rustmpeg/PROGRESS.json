@@ -16322,10 +16322,10 @@
    "c_file": "libavfilter/af_adenorm.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters55.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-168: filter batch 55 (filters55.rs, audio) - 12 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures are invariant under input framing (verified with asetnsamples=333). Framework-only skips: format negotiation as pad lists, slice threading, process_command/timeline. adenorm: level -451..-90, type dc/ac/square/pulse; FLTP/DBLP."
   },
   {
    "c_file": "libavfilter/af_aderivative.c",
@@ -16556,10 +16556,10 @@
    "c_file": "libavfilter/af_aphaser.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters55.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-168: filter batch 55 (filters55.rs, audio) - 12 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures are invariant under input framing (verified with asetnsamples=333). Framework-only skips: format negotiation as pad lists, slice threading, process_command/timeline. aphaser: in_gain/out_gain/delay/decay/speed/type; DBL/DBLP/FLT/FLTP/S32/S32P/S16/S16P. Trap: the planar path resets delay_pos/modulation_pos per channel from the context while the packed path carries them; init clipping warnings not emitted."
   },
   {
    "c_file": "libavfilter/af_apsyclip.c",
@@ -16574,10 +16574,10 @@
    "c_file": "libavfilter/af_apulsator.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters55.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-168: filter batch 55 (filters55.rs, audio) - 12 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures are invariant under input framing (verified with asetnsamples=333). Framework-only skips: format negotiation as pad lists, slice threading, process_command/timeline. apulsator: all 11 options (mode 0..4, timing bpm/ms/hz, offsets, width); DBL stereo."
   },
   {
    "c_file": "libavfilter/af_aresample.c",
@@ -17069,10 +17069,10 @@
    "c_file": "libavfilter/af_tremolo.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters55.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-168: filter batch 55 (filters55.rs, audio) - 12 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures are invariant under input framing (verified with asetnsamples=333). Framework-only skips: format negotiation as pad lists, slice threading, process_command/timeline. tremolo: f 0.1..20000, d 0..1; DBL only. The wave table matches generate_wave_table."
   },
   {
    "c_file": "libavfilter/af_vibrato.c",
@@ -17105,10 +17105,10 @@
    "c_file": "libavfilter/af_volumedetect.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters55.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-168: filter batch 55 (filters55.rs, audio) - 12 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures are invariant under input framing (verified with asetnsamples=333). Framework-only skips: format negotiation as pad lists, slice threading, process_command/timeline. volumedetect: metadata-only (histogram + log lines exposed, not printed); S16/S16P. The histogram has 0x10001 entries (max_volume probes 0x10000) but sums the first 0x10000, and logdb truncates to int for histogram_<n>db."
   },
   {
    "c_file": "libavfilter/af_whisper.c",

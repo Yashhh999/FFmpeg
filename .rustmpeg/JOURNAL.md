@@ -3432,3 +3432,7 @@
 - [DONE] jpeg2000htdec.c, j2kenc.c, mjpegenc_common.c -> codecs-image. 20 oracle tests: HTJ2K FATE sample pixel-exact, J2K encoder byte-identical in 11 configs, MJPEG headers byte-identical in 7 configs.
 - Traps: zbp is overwritten before cleanup; the forward DWT copies back with the mod offset; init_band uses original component bounds; the MQ pass rate excludes flushed bytes; MJPEG's default Huffman strategy is optimal.
 - prores_raw skipped (no sample and no encoder).
+
+## wave-168 - filter batch 55: tremolo/adenorm/aphaser/apulsator/volumedetect (2026-12-19)
+- [DONE] af_tremolo.c, af_adenorm.c, af_aphaser.c, af_apulsator.c, af_volumedetect.c -> filters55.rs. 12 oracle tests byte-exact.
+- Traps: the planar aphaser resets its delay/modulation positions per channel from the context (packed carries them); vibrato was rejected (uninitialized delay line - not oracle-stable); volumedetect's histogram has 0x10001 entries but sums 0x10000.
