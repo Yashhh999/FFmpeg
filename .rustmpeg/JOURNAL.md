@@ -3365,3 +3365,7 @@
 ## wave-150 - util batch 8: spherical/mastering_display_metadata/downmix_info/film_grain_params (2026-12-19)
 - [DONE] 4 entries -> rustmpeg-util. 14 oracle tests against the unmodified upstream test programs; 930-case tile-bounds sweep.
 - Traps: tile-bounds math wraps (u64 can hit SIZE_MAX); film-grain best selection uses strict < on width OR height so aspect can grow; AV1 needs exact subsampling while H.274 accepts lower; unknown types skip checks.
+
+## wave-151 - filter batch 50: reverse/trim/loop/select/drawgraph (2026-12-19)
+- [DONE] f_reverse.c, trim.c, f_loop.c, f_select.c, f_drawgraph.c -> filters50.rs (video halves; the audio halves were already in filters7). 6 oracle tests byte-exact.
+- Traps: loop does not consume input while draining its cache; reverse emits LIFO with arrival-order pts; select's scene score divides in double before clipping; drawgraph's bar condition relies on C precedence.

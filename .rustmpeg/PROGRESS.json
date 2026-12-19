@@ -17672,10 +17672,10 @@
    "c_file": "libavfilter/f_drawgraph.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters50.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-151: filter batch 50 (filters50.rs) - the video halves of f_reverse/trim/f_loop plus f_select and f_drawgraph. 6 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 -fps_mode passthrough (reverse; trim frame/time/duration/pts variants; loop cache/time/negative; select n/scene/t/between; signalstats,drawgraph with all modes and slides). Traps: loop does not consume input while cached frames drain (explicit FIFO needed); reverse emits LIFO content with pts in arrival order; loop keeps nb_frames after free_frames(); select scene score is clip(min(mafd, |mafd-prev|)/100) with double division before the float clip; drawgraph bar condition relies on C precedence; trim bare durations are seconds. Limits: 8-bit paths; loop frame-rate fallback is a caller field; select outputs>1 computes but the linear graph drops them; drawgraph uses av_strtod for its numeric prefix."
   },
   {
    "c_file": "libavfilter/f_ebur128.c",
@@ -17717,10 +17717,10 @@
    "c_file": "libavfilter/f_loop.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters50.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-151: filter batch 50 (filters50.rs) - the video halves of f_reverse/trim/f_loop plus f_select and f_drawgraph. 6 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 -fps_mode passthrough (reverse; trim frame/time/duration/pts variants; loop cache/time/negative; select n/scene/t/between; signalstats,drawgraph with all modes and slides). Traps: loop does not consume input while cached frames drain (explicit FIFO needed); reverse emits LIFO content with pts in arrival order; loop keeps nb_frames after free_frames(); select scene score is clip(min(mafd, |mafd-prev|)/100) with double division before the float clip; drawgraph bar condition relies on C precedence; trim bare durations are seconds. Limits: 8-bit paths; loop frame-rate fallback is a caller field; select outputs>1 computes but the linear graph drops them; drawgraph uses av_strtod for its numeric prefix."
   },
   {
    "c_file": "libavfilter/f_metadata.c",
@@ -17753,10 +17753,10 @@
    "c_file": "libavfilter/f_reverse.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "Partial (wave-57d): the AUDIO half areverse is ported in rustmpeg-filter/src/filters7.rs and oracle-verified with 7 byte-exact cases (mono/stereo odd frames, fltp/dblp, single frame, big frames, pts offset): full-stream buffering, reversed frame order with pts/duration from the original-order arrays and the pts[i]-pts[i-1]-nb_samples correction. The VIDEO reverse filter in the same C file is NOT implemented, so this file stays PENDING."
+   "rust_module": "rustmpeg-filter/src/filters50.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-151: filter batch 50 (filters50.rs) - the video halves of f_reverse/trim/f_loop plus f_select and f_drawgraph. 6 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 -fps_mode passthrough (reverse; trim frame/time/duration/pts variants; loop cache/time/negative; select n/scene/t/between; signalstats,drawgraph with all modes and slides). Traps: loop does not consume input while cached frames drain (explicit FIFO needed); reverse emits LIFO content with pts in arrival order; loop keeps nb_frames after free_frames(); select scene score is clip(min(mafd, |mafd-prev|)/100) with double division before the float clip; drawgraph bar condition relies on C precedence; trim bare durations are seconds. Limits: 8-bit paths; loop frame-rate fallback is a caller field; select outputs>1 computes but the linear graph drops them; drawgraph uses av_strtod for its numeric prefix."
   },
   {
    "c_file": "libavfilter/f_segment.c",
@@ -17771,10 +17771,10 @@
    "c_file": "libavfilter/f_select.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters50.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-151: filter batch 50 (filters50.rs) - the video halves of f_reverse/trim/f_loop plus f_select and f_drawgraph. 6 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 -fps_mode passthrough (reverse; trim frame/time/duration/pts variants; loop cache/time/negative; select n/scene/t/between; signalstats,drawgraph with all modes and slides). Traps: loop does not consume input while cached frames drain (explicit FIFO needed); reverse emits LIFO content with pts in arrival order; loop keeps nb_frames after free_frames(); select scene score is clip(min(mafd, |mafd-prev|)/100) with double division before the float clip; drawgraph bar condition relies on C precedence; trim bare durations are seconds. Limits: 8-bit paths; loop frame-rate fallback is a caller field; select outputs>1 computes but the linear graph drops them; drawgraph uses av_strtod for its numeric prefix."
   },
   {
    "c_file": "libavfilter/f_sendcmd.c",
@@ -18230,10 +18230,10 @@
    "c_file": "libavfilter/trim.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": "Partial (wave-57d): the AUDIO half atrim is ported in rustmpeg-filter/src/filters7.rs and oracle-verified with 9 byte-exact cases (start/end/start+end/duration/start_pts+end_pts/start_sample+end_sample/ms suffix/positional/fltp/777-sample partial frames): NEAR_INF rescale to 1/sample_rate, explicit pts merged by min/max, duration from first_pts, double nb_samples increment on the post-end drop path (C quirk), first partial frame rebased. The VIDEO trim filter in the same C file is NOT implemented, so this file stays PENDING."
+   "rust_module": "rustmpeg-filter/src/filters50.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-151: filter batch 50 (filters50.rs) - the video halves of f_reverse/trim/f_loop plus f_select and f_drawgraph. 6 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 -fps_mode passthrough (reverse; trim frame/time/duration/pts variants; loop cache/time/negative; select n/scene/t/between; signalstats,drawgraph with all modes and slides). Traps: loop does not consume input while cached frames drain (explicit FIFO needed); reverse emits LIFO content with pts in arrival order; loop keeps nb_frames after free_frames(); select scene score is clip(min(mafd, |mafd-prev|)/100) with double division before the float clip; drawgraph bar condition relies on C precedence; trim bare durations are seconds. Limits: 8-bit paths; loop frame-rate fallback is a caller field; select outputs>1 computes but the linear graph drops them; drawgraph uses av_strtod for its numeric prefix."
   },
   {
    "c_file": "libavfilter/vaapi_vpp.c",
