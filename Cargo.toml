@@ -48,7 +48,9 @@ members = [
 [workspace.package]
 edition = "2024"
 license = "LGPL-2.1-or-later"
-repository = "https://github.com/Yashhh999/FFmpeg"
+repository = "https://github.com/Yashhh999/rustmpeg"
+keywords = ["ffmpeg", "codec", "multimedia", "video", "audio"]
+categories = ["multimedia", "multimedia::video", "multimedia::audio"]
 rust-version = "1.85"
 
 [workspace.lints.clippy]
