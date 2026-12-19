@@ -6143,10 +6143,10 @@
    "c_file": "libavcodec/hap.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/hap_common.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-144: hap_common.rs - HAP container utilities (section tree, chunk bookkeeping, offset table). Oracle: 3 real ffmpeg HAP packets plus synthetic/mismatch/truncation tests. Note pixel decoding is hapdec.c (already DONE in the video crate). Trap: section size 0 means an extended 32-bit size; the offset table is optional; -cpuflags 0 changes the HAP DXT encoder output."
   },
   {
    "c_file": "libavcodec/hapdec.c",
@@ -9545,10 +9545,10 @@
    "c_file": "libavcodec/mqc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/mqc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-144: mqc.rs - JPEG 2000 MQ decoder tables/contexts. Oracle: table/context dump from pinned upstream C (no CLI path exposes the MQ coder - documented). Trap: ff_mqc_initenc reads bp[-1] (pre-byte modelled)."
   },
   {
    "c_file": "libavcodec/mqcdec.c",
@@ -9563,10 +9563,10 @@
    "c_file": "libavcodec/mqcenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/mqcenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-144: mqcenc.rs - MQ encoder. Oracle: 40 encoder streams byte-identical to pinned upstream C. Traps: MQ flush does not guarantee trailing-symbol decodability (round-trip is not a valid oracle); ff_mqc_flush_to undercounts dst_len when the last byte is 0xff (quirk preserved)."
   },
   {
    "c_file": "libavcodec/mscc.c",
@@ -11849,10 +11849,10 @@
    "c_file": "libavcodec/rle.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/rle.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-144: rle.rs - RLE decode/encode helpers. Oracle: byte-identical TGA RLE payload plus 400 random vectors against upstream rle.c compiled with gcc. Trap: C !memcmp means EQUAL - a naive !equal inverts the run condition."
   },
   {
    "c_file": "libavcodec/roqaudioenc.c",

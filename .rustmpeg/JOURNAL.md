@@ -3332,3 +3332,7 @@
 ## wave-143 - aviobuf.c completed (2026-12-19)
 - [DONE] aviobuf.c -> format-core/src/aviobuf.rs. 60 oracle tests. Ported the remaining helpers: str16 get/put, varlen, LEB read/write, write_lines, copy_url_options, CRC updates, AVBPrint readers, rewind_with_probe_data, realloc_buf, read_indirect, all avio_w{l,b}N and print_string_array.
 - Traps kept: get_str16 counts before the maxlen check and does not skip the remainder; GET_UTF16 accepts bad surrogates; read_leb stops at 8 bytes; write_leb(0) is one zero byte; av_crc is LSB-first (04C11DB7 = 0xE7E67603 for 123456789, A001 = 0xBB3D).
+
+## wave-144 - image codecs batch 17: RLE/HAP common/MQ coder (2026-12-19)
+- [DONE] rle.c, hap.c, mqc.c, mqcenc.c -> codecs-image. 10 oracle tests: TGA RLE payload byte-identical + 400 C differential vectors, real HAP packets, MQ tables/40 streams byte-identical to upstream C.
+- Traps: C !memcmp means equal; ff_mqc_initenc reads bp[-1]; MQ round-trip is not a valid oracle; ff_mqc_flush_to undercounts dst_len on a trailing 0xff.

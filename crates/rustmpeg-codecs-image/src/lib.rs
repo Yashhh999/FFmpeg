@@ -82,6 +82,10 @@ pub mod jpegtables;
 pub mod jpegquanttables;
 pub mod lclenc;
 pub mod png_common;
+pub mod hap_common;
+pub mod mqc;
+pub mod mqcenc;
+pub mod rle;
 
 mod inflate_safe;
 
@@ -184,6 +188,13 @@ pub use cbs_jpeg::{
 };
 pub use lclenc::LclEncoder;
 pub use png_common::{ff_png_get_nb_channels, ff_png_pass_row_size};
+pub use hap_common::{
+    ff_hap_free_context, ff_hap_parse_section_header, ff_hap_set_chunk_count, GetByteContext,
+    HapChunk, HapContext,
+};
+pub use mqc::{ff_mqc_init_contexts, MqcState};
+pub use mqcenc::MqcEncoder;
+pub use rle::{ff_rle_count_pixels, ff_rle_encode};
 
 
 
