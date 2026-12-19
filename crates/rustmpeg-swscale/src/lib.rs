@@ -30,19 +30,21 @@
 //!   `input_rgb2yuv_table` construction from `utils.c`.
 //! - The general scaler graph (`slice.c` `initFilter`, `hscale.c` and
 //!   `vscale.c` scalar kernels, `output.c`/`input.c` conversion plumbing) for
-//!   8-bit planar YUV <-> packed RGB, packed YUV (yuyv422/uyvy422) and NV12
-//!   inputs, 16-bit packed RGB inputs (rgb48/bgr48/rgba64/bgra64), gray,
-//!   alpha sources (yuva420p -> rgba/bgra) and 9-16 bit little/big-endian
-//!   planar sources, with bilinear/bicubic/point filters, including
-//!   full-chroma-interpolation outputs and range conversion.
+//!   8-bit planar YUV <-> packed RGB, packed YUV inputs and outputs
+//!   (yuyv422/yvyu422/uyvy422/vyu444/ya8), semi-planar inputs and outputs
+//!   (nv12/nv21/nv24/nv42/p010le/p016le), 8/15/16/12/30-bit packed RGB
+//!   inputs and outputs (including the ordered-dither writers), 16-bit
+//!   packed RGB inputs (rgb48/bgr48/rgba64/bgra64), gray, alpha sources
+//!   (yuva420p -> rgba/bgra), and 9-16 bit little/big-endian planar sources,
+//!   with bilinear/bicubic/point filters, including full-chroma-interpolation
+//!   outputs and range conversion.
 //!
-//! Not ported: packed YUV *outputs* through the general graph (only the
-//! unscaled wrappers above), P010/P016 and NV24/NV42 as *input* to the
-//! general graph (only the unscaled wrappers), X2RGB10 packed conversions,
-//! the `ALT32_CORR` pointer adjustments of `rgbToRgbWrapper` for `*_1`
-//! formats, the `rgbToRgbWrapper` kernels beyond the ported subset, packed-RGB
-//! alpha input, and the YA8 palette cases (unreachable upstream: `usePal`
-//! does not list YA8).
+//! Not ported: the direct YUV -> packed RGB converters for 8/4-bit and
+//! 48-bit RGB destinations, planar RGB (GBRP/GBRAP) as a general-graph
+//! *output*, packed-RGB alpha input to an alpha destination, 16-bit packed
+//! RGB big-endian sources in the general graph, and the YA8 palette cases
+//! (unreachable upstream: `usePal` does not list YA8 - YA8 is handled by the
+//! general graph instead).
 //!
 //! See `tests/convert/README.md` for the oracle fixture matrix.
 

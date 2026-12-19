@@ -106,34 +106,49 @@ that exact file:
 
 `rgb24_to_bgr24` is the same `rgbToRgbWrapper` class (`rgb24tobgr24`).
 
+Newer additions (the second wave):
+
+| fixture | path exercised |
+| --- | --- |
+| `yuv420p_to_{yuyv422,uyvy422,yvyu422}_bicubic`, `yuv444p_to_yuyv422_bicubic`, `yuv420p_to_yuyv422_80x60_{bicubic,bilinear}`, `yuv422p_to_uyvy422_80x60_bicubic`, `yuv420p_to_yvyu422_80x60_bicubic` | packed YUV422 *output* through the general graph (`yuv2422` X/2/1 writers) |
+| `yuv420p_to_vyu444`, `yuv444p_to_vyu444`, `vyu444_to_yuv420p`, `vyu444_to_rgb24` | packed VYU444 input/output (`vyuToY/UV`, `yuv2vyu444_*`) |
+| `yvyu422_to_yuv420p` | packed YVYU422 input (`yvy2ToUV`) |
+| `yuv420p_to_ya8`, `yuva420p_to_ya8` | packed YA8 output (`yuv2ya8_*`; alpha 255 when the source has none) |
+| `yuv444p_to_{nv12,nv21}`, `yuv422p_to_nv12`, `yuv420p_to_nv24` | interleaved semi-planar chroma output (`yuv2nv12cX`) |
+| `p010le_to_{rgb24,yuv444p}`, `p016le_to_rgb24`, `p010le_to_yuv420p_80x60_bicubic` | P010/P016 as general-graph input (`p01x` readers) |
+| `nv24_to_{rgb24,yuv422p}`, `nv42_to_yuv422p` | NV24/NV42 as general-graph input (`nv12/nv21` chroma readers) |
+| `x2rgb10le_to_gbrp16le/_gbrp10le`, `x2bgr10le_to_gbrp16le`, `gbrp16le_to_x2rgb10le`, `gbrp10le_to_x2rgb10le` | X2RGB10 <-> planar RGB16 (`packed30togbra10`, `gbr16ptopacked30`) |
+| `x2rgb10le_to_rgb48le/_bgr48le`, `x2bgr10le_to_rgb48le`, `x2rgb10le_to_rgba64le/_bgra64le` | `findRgbConvFn` X2RGB10 -> RGB48/RGBA64 kernels |
+| `x2rgb10le_to_{yuv420p,yuv444p,rgb24}`, `x2bgr10le_to_{yuv420p,rgb24}`, `x2rgb10le_to_yuv420p_80x60_bicubic` | X2RGB10/X2BGR10 as general-graph input (`rgb30le`/`bgr30le`) |
+| `yuv420p_to_x2rgb10le`, `yuv420p_to_x2bgr10le`, `yuv420p_to_x2rgb10le_65x49_bicubic`, `yuv444p_to_x2rgb10le`, `gray8_to_x2rgb10le`, `rgb48le_to_x2rgb10le`, `rgb48le_to_x2bgr10le` | X2RGB10/X2BGR10 as general-graph output (30-bit tables; full and non-full writers) |
+| `yuv420p_to_{rgb565le,rgb555le,rgb444le,bgr565le,bgr555le,bgr444le}`, `yuv422p_to_{rgb565le,rgb555le,bgr565le}`, `yuv444p_to_rgb565le`, `gray8_to_rgb565le`, `yuv420p_to_rgb565le_80x60_bicubic` | 15/16/12-bit packed RGB output through the general graph (ordered dithers) |
+| `yuv420p_to_{rgb565le,bgr555le,rgb444le}_67x48` | the partial-width tails (`dst_w & 4/2/1`) of the direct dither converters |
+| `rgb565le_to_bgr24`, `bgr565le_to_rgb24`, `rgb555le_to_bgr24`, `bgr555le_to_rgb24`, `rgb555le_to_bgr32`, `rgb565le_to_bgr32` | `rgbToRgbWrapper` 15/16-bit kernels |
+| `rgb444le_to_bgr444le`, `rgb555le_to_bgr555le`, `rgb565le_to_bgr555le`, `rgb565le_to_bgr565le`, `rgb555le_to_bgr565le`, `rgb555le_to_rgb565le`, `rgb565le_to_rgb555le`, `rgb444le_to_rgb555le` | 15/16-bit <-> 15/16-bit kernels |
+| `abgr_to_rgb24`, `rgb24_to_abgr`, `rgb555le_to_bgr32_1` | `ALT32_CORR` pointer adjustments of `rgbToRgbWrapper` (`*_1` formats) |
+| `ya8_to_rgba`, `ya8_to_bgra`, `ya8_to_rgb24`, `ya8_to_rgba_80x60_bicubic` | YA8 through the general graph (luma = even bytes, alpha = odd bytes) |
+
 ## Limits
 
-* Packed YUV / NV12 / NV24 outputs are only exact through the unscaled
-  wrappers above: yuv420p -> yuyv422/uyvy422 needs
-  `SWS_FAST_BILINEAR`/`SWS_POINT` (LQ path); with other scalers the general
-  graph has no packed-YUV writer.
-* P010/P016 and NV24/NV42 are handled only in the directions the wrappers
-  cover (YUV420 -> P01x, P01x-less planar -> NV24/NV42 and back); they are
-  not accepted as inputs to the general graph, and NV24/NV42 scaling is not
-  supported.
-* Palette sources convert to byte RGB and GBRP/GBRAP only. The YA8 palette
-  kernels exist upstream but are unreachable (`usePal` does not list YA8).
+* Planar RGB output (GBRP/GBRAP) from the general graph is not ported:
+  `ya8 -> gbrp`, `x2rgb10le -> gbrp` and similar are rejected at context
+  init.
+* Packed-RGB alpha input to an alpha destination is not ported.
+* 16-bit packed RGB sources are accepted by the general graph only in their
+  little-endian variants (`rgb565le`, `rgb555le`, `rgb444le`, ...).
+* The direct YUV -> packed RGB converters for 8-bit/4-bit and 48-bit RGB
+  (`yuv2rgb_c_8_ordered_dither`, `yuv2rgb_c_4*`, `yuv2rgb_c_48`, ...) are not
+  ported; only the 24/32-bit and 15/16/12-bit ordered-dither converters are.
+* The YA8 kernels inside `palToRgbWrapper`/`palToGbrpWrapper` are
+  unreachable in 9.1 (`usePal` does not list YA8); YA8 is handled by the
+  general graph instead, with fixtures above.
+* Odd-width packed YUV422/444 output is not oracle-comparable: upstream's
+  last pixel pair reads an uninitialized padding luma sample. This crate
+  clamps such reads to the row; fixtures use even widths.
 * Bayer -> RGB24/RGB48(LE)/YUV420P is ported for whole slices. References
   are generated with `-filter_threads 1`: when the graph runs
   multi-threaded upstream slices at `dst_slice_align` (2 for Bayer, 4 for
   yvu9), and the Bayer first/last-row edge handling then changes the output.
-* `rgbToRgbWrapper` covers the ported kernel subset only. The
-  `ALT32_CORR` pointer-adjustment cases (`*_1` RGB32 formats into
-  non-RGBA32 destinations, and vice versa) fall back to the general graph,
-  as do X2RGB10 conversions and the 15/16-bit BGR conversion kernels that
-  are not ported.
-* Packed RGB 15/16-bit *outputs* (`rgb555`, `rgb565`, ...) are produced by
-  the 9.1 graph with its own converter rather than `rgbToRgbWrapper` (the
-  oracle output is identical for every `-sws_flags`), so they are not
-  ported and are rejected at context init.
-* 16-bit packed RGB is accepted as an input for YUV/planar destinations
-  (`rgb48*`, `bgr48*`, `rgba64*`, `bgra64*`); packed RGB alpha input to an
-  alpha destination is not ported and is rejected at context init.
 * Same-size 16-bit endian swaps of planar YUV formats go through
   `planarCopyWrapper`; upstream also ends there because the simple-copy
   assignment comes after `bswap_16bpc` in `ff_get_unscaled_swscale`.
@@ -145,3 +160,8 @@ that exact file:
   `-filter_threads 1`: upstream's unscaled packed writer is not slice-safe
   (multi-threaded output differs by a few chroma bytes at slice boundaries),
   and this crate is single-threaded.
+* `rgbToRgbWrapper` kernels whose selection needs `SWS_FAST_BILINEAR`/
+  `SWS_POINT` (dithered 24/32 -> 15/16-bit conversions) are covered by the
+  dispatch unit test only: the 9.1 CLI oracle produces the same output for
+  every `-sws_flags`, i.e. it never runs the wrapper for those pairs.
+

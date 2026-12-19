@@ -470,6 +470,365 @@ fn rgb24to16(src: &[u8], dst: &mut [u8], src_size: usize) {
     }
 }
 
+/// `packed30togbra10` (swscale_unscaled.c): X2RGB10/X2BGR10 packed pixels to
+/// planar RGB(A) at `bpc` bits.
+#[allow(clippy::too_many_arguments)]
+fn packed30togbra10(
+    src: &[u8],
+    src_stride: i32,
+    dst: [&mut [u8]; 4],
+    dst_stride: [i32; 4],
+    src_slice_h: i32,
+    swap: i32,
+    bpc: i32,
+    shift: i32,
+    width: i32,
+) {
+    let dst_alpha = !dst[3].is_empty();
+    let scale_high = bpc - 10;
+    let scale_low = 10 - scale_high;
+    let alpha_val: u16 = ((1u32 << bpc) - 1) as u16;
+    let conv = |component: u32| -> u16 {
+        let v = ((component << scale_high) | (component >> scale_low)) << shift;
+        match swap {
+            3 | 2 => bswap16(v as u16),
+            _ => v as u16,
+        }
+    };
+    let d: [&mut [u8]; 4] = dst;
+    for h in 0..src_slice_h as usize {
+        let srow = &src[h * src_stride as usize..];
+        for x in 0..width as usize {
+            let p = native_u32(srow, 4 * x);
+            let c0 = conv((p >> 20) & 0x3FF);
+            let c1 = conv((p >> 10) & 0x3FF);
+            let c2 = conv(p & 0x3FF);
+            let o0 = h * dst_stride[0] as usize + 2 * x;
+            let o1 = h * dst_stride[1] as usize + 2 * x;
+            let o2 = h * dst_stride[2] as usize + 2 * x;
+            put_native_u16(d[0], o0, c0);
+            put_native_u16(d[1], o1, c1);
+            put_native_u16(d[2], o2, c2);
+            if dst_alpha {
+                let o3 = h * dst_stride[3] as usize + 2 * x;
+                let a = match swap {
+                    3 | 2 => bswap16(alpha_val) << shift,
+                    _ => alpha_val << shift,
+                };
+                put_native_u16(d[3], o3, a);
+            }
+        }
+    }
+}
+
+/// `gbr16ptopacked30` (swscale_unscaled.c): planar RGB 16-bit to
+/// X2RGB10/X2BGR10.
+#[allow(clippy::too_many_arguments)]
+fn gbr16ptopacked30(
+    src: [&[u8]; 4],
+    src_stride: [i32; 4],
+    dst: &mut [u8],
+    dst_stride: i32,
+    src_slice_h: i32,
+    swap: i32,
+    shift: i32,
+    width: i32,
+) {
+    assert!(shift >= 0);
+    for h in 0..src_slice_h as usize {
+        let d = h * dst_stride as usize;
+        for x in 0..width as usize {
+            let c = |v: u16| -> u32 {
+                match swap {
+                    3 | 1 => (bswap16(v) as u32) >> shift,
+                    _ => (v as u32) >> shift,
+                }
+            };
+            let c0 = c(native_u16(src[0], h * src_stride[0] as usize + 2 * x));
+            let c1 = c(native_u16(src[1], h * src_stride[1] as usize + 2 * x));
+            let c2 = c(native_u16(src[2], h * src_stride[2] as usize + 2 * x));
+            put_native_u32(dst, d + 4 * x, (3u32 << 30) + (c0 << 20) + (c1 << 10) + c2);
+        }
+    }
+}
+
+/// `DEFINE_X2RGB10TO16` / `DEFINE_X2RGB10TOBGR16` (rgb2rgb.c): X2RGB10/X2BGR10
+/// to 48/64-bit packed RGB(A).
+fn x2rgb10to16(
+    src: &[u8],
+    dst: &mut [u8],
+    src_size: usize,
+    swap: bool,
+    bgr: bool,
+    alpha: bool,
+) {
+    let num_pixels = src_size >> 2;
+    let comps = |p: u32| -> [u32; 3] {
+        if bgr {
+            [p & 0x3FF, (p >> 10) & 0x3FF, (p >> 20) & 0x3FF]
+        } else {
+            [(p >> 20) & 0x3FF, (p >> 10) & 0x3FF, p & 0x3FF]
+        }
+    };
+    for i in 0..num_pixels {
+        let p = native_u32(src, 4 * i);
+        let c = comps(p);
+        for k in 0..3 {
+            let v = (c[k] << 6 | c[k] >> 4) as u16;
+            let v = if swap { bswap16(v) } else { v };
+            put_native_u16(dst, 2 * ((3 + usize::from(alpha)) * i + k), v);
+        }
+        if alpha {
+            put_native_u16(dst, 2 * ((3 + 1) * i + 3), 0xffff);
+        }
+    }
+}
+
+/// `rgb32to16_c` (rgb2rgb_template.c).
+fn rgb32to16(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let mut s = 0;
+    let mut d = 0;
+    while s < src_size {
+        let rgb = native_u32(src, s) as i32;
+        s += 4;
+        put_native_u16(
+            dst,
+            2 * d,
+            (((rgb & 0xFF) >> 3) + ((rgb & 0xFC00) >> 5) + ((rgb & 0xF80000) >> 8)) as u16,
+        );
+        d += 1;
+    }
+}
+
+/// `rgb32tobgr16_c` (rgb2rgb_template.c).
+fn rgb32tobgr16(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let mut s = 0;
+    let mut d = 0;
+    while s < src_size {
+        let rgb = native_u32(src, s) as i32;
+        s += 4;
+        put_native_u16(
+            dst,
+            2 * d,
+            (((rgb & 0xF8) << 8) + ((rgb & 0xFC00) >> 5) + ((rgb & 0xF80000) >> 19)) as u16,
+        );
+        d += 1;
+    }
+}
+
+/// `rgb32to15_c` (rgb2rgb_template.c).
+fn rgb32to15(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let mut s = 0;
+    let mut d = 0;
+    while s < src_size {
+        let rgb = native_u32(src, s) as i32;
+        s += 4;
+        put_native_u16(
+            dst,
+            2 * d,
+            (((rgb & 0xFF) >> 3) + ((rgb & 0xF800) >> 6) + ((rgb & 0xF80000) >> 9)) as u16,
+        );
+        d += 1;
+    }
+}
+
+/// `rgb32tobgr15_c` (rgb2rgb_template.c).
+fn rgb32tobgr15(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let mut s = 0;
+    let mut d = 0;
+    while s < src_size {
+        let rgb = native_u32(src, s) as i32;
+        s += 4;
+        put_native_u16(
+            dst,
+            2 * d,
+            (((rgb & 0xF8) << 7) + ((rgb & 0xF800) >> 6) + ((rgb & 0xF80000) >> 19)) as u16,
+        );
+        d += 1;
+    }
+}
+
+/// `rgb24tobgr16_c` (rgb2rgb_template.c).
+fn rgb24tobgr16(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let mut s = 0;
+    let mut d = 0;
+    while s < src_size {
+        let b = src[s] as i32;
+        let g = src[s + 1] as i32;
+        let r = src[s + 2] as i32;
+        s += 3;
+        put_native_u16(
+            dst,
+            2 * d,
+            ((b >> 3) | ((g & 0xFC) << 3) | ((r & 0xF8) << 8)) as u16,
+        );
+        d += 1;
+    }
+}
+
+/// `rgb24tobgr15_c` (rgb2rgb_template.c).
+fn rgb24tobgr15(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let mut s = 0;
+    let mut d = 0;
+    while s < src_size {
+        let b = src[s] as i32;
+        let g = src[s + 1] as i32;
+        let r = src[s + 2] as i32;
+        s += 3;
+        put_native_u16(
+            dst,
+            2 * d,
+            ((b >> 3) | ((g & 0xF8) << 2) | ((r & 0xF8) << 7)) as u16,
+        );
+        d += 1;
+    }
+}
+
+/// `rgb15tobgr24_c` (rgb2rgb_template.c).
+fn rgb15tobgr24(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size / 2;
+    for i in 0..n {
+        let bgr = native_u16(src, 2 * i);
+        let d = 3 * i;
+        dst[d] = (((bgr & 0x001F) << 3) | ((bgr & 0x001F) >> 2)) as u8;
+        dst[d + 1] = (((bgr & 0x03E0) >> 2) | ((bgr & 0x03E0) >> 7)) as u8;
+        dst[d + 2] = (((bgr & 0x7C00) >> 7) | ((bgr & 0x7C00) >> 12)) as u8;
+    }
+}
+
+/// `rgb16tobgr24_c` (rgb2rgb_template.c).
+fn rgb16tobgr24(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size / 2;
+    for i in 0..n {
+        let bgr = native_u16(src, 2 * i);
+        let d = 3 * i;
+        dst[d] = (((bgr & 0x001F) << 3) | ((bgr & 0x001F) >> 2)) as u8;
+        dst[d + 1] = (((bgr & 0x07E0) >> 3) | ((bgr & 0x07E0) >> 9)) as u8;
+        dst[d + 2] = (((bgr & 0xF800) >> 8) | ((bgr & 0xF800) >> 13)) as u8;
+    }
+}
+
+/// `rgb15to32_c` (rgb2rgb_template.c).
+fn rgb15to32(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size / 2;
+    for i in 0..n {
+        let bgr = native_u16(src, 2 * i);
+        let d = 4 * i;
+        dst[d] = (((bgr & 0x001F) << 3) | ((bgr & 0x001F) >> 2)) as u8;
+        dst[d + 1] = (((bgr & 0x03E0) >> 2) | ((bgr & 0x03E0) >> 7)) as u8;
+        dst[d + 2] = (((bgr & 0x7C00) >> 7) | ((bgr & 0x7C00) >> 12)) as u8;
+        dst[d + 3] = 255;
+    }
+}
+
+/// `rgb16to32_c` (rgb2rgb_template.c).
+fn rgb16to32(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size / 2;
+    for i in 0..n {
+        let bgr = native_u16(src, 2 * i);
+        let d = 4 * i;
+        dst[d] = (((bgr & 0x001F) << 3) | ((bgr & 0x001F) >> 2)) as u8;
+        dst[d + 1] = (((bgr & 0x07E0) >> 3) | ((bgr & 0x07E0) >> 9)) as u8;
+        dst[d + 2] = (((bgr & 0xF800) >> 8) | ((bgr & 0xF800) >> 13)) as u8;
+        dst[d + 3] = 255;
+    }
+}
+
+/// `rgb15tobgr16_c` (rgb2rgb.c).
+fn rgb15tobgr16(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size >> 1;
+    for i in 0..n {
+        let rgb = native_u16(src, 2 * i) as u32;
+        put_native_u16(
+            dst,
+            2 * i,
+            (((rgb & 0x7C00) >> 10) | ((rgb & 0x3E0) << 1) | (rgb << 11)) as u16,
+        );
+    }
+}
+
+/// `rgb15tobgr15_c` (rgb2rgb.c).
+fn rgb15tobgr15(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size >> 1;
+    for i in 0..n {
+        let rgb = native_u16(src, 2 * i) as u32;
+        let br = rgb & 0x7C1F;
+        put_native_u16(dst, 2 * i, ((br >> 10) | (rgb & 0x3E0) | (br << 10)) as u16);
+    }
+}
+
+/// `rgb16tobgr15_c` (rgb2rgb.c).
+fn rgb16tobgr15(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size >> 1;
+    for i in 0..n {
+        let rgb = native_u16(src, 2 * i) as u32;
+        put_native_u16(
+            dst,
+            2 * i,
+            ((rgb >> 11) | ((rgb & 0x7C0) >> 1) | ((rgb & 0x1F) << 10)) as u16,
+        );
+    }
+}
+
+/// `rgb16tobgr16_c` (rgb2rgb.c).
+fn rgb16tobgr16(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size >> 1;
+    for i in 0..n {
+        let rgb = native_u16(src, 2 * i) as u32;
+        put_native_u16(dst, 2 * i, ((rgb >> 11) | (rgb & 0x7E0) | (rgb << 11)) as u16);
+    }
+}
+
+/// `rgb12tobgr12_c` (rgb2rgb.c).
+fn rgb12tobgr12(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size >> 1;
+    for i in 0..n {
+        let rgb = native_u16(src, 2 * i) as u32;
+        put_native_u16(dst, 2 * i, ((rgb << 8 | rgb & 0xF0 | rgb >> 8) & 0xFFF) as u16);
+    }
+}
+
+/// `rgb12to15` (rgb2rgb.c).
+fn rgb12to15(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size / 2;
+    for i in 0..n {
+        let rgb = native_u16(src, 2 * i) as u32;
+        let mut r = rgb & 0xF00;
+        let mut g = rgb & 0x0F0;
+        let mut b = rgb & 0x00F;
+        r = (r << 3) | ((r & 0x800) >> 1);
+        g = (g << 2) | ((g & 0x080) >> 2);
+        b = (b << 1) | (b >> 3);
+        put_native_u16(dst, 2 * i, (r | g | b) as u16);
+    }
+}
+
+/// `rgb15tobgr32_c` (rgb2rgb.c).
+fn rgb15tobgr32(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size / 2;
+    for i in 0..n {
+        let bgr = native_u16(src, 2 * i);
+        let d = 4 * i;
+        dst[d] = (((bgr & 0x7C00) >> 7) | ((bgr & 0x7C00) >> 12)) as u8;
+        dst[d + 1] = (((bgr & 0x03E0) >> 2) | ((bgr & 0x03E0) >> 7)) as u8;
+        dst[d + 2] = (((bgr & 0x001F) << 3) | ((bgr & 0x001F) >> 2)) as u8;
+        dst[d + 3] = 255;
+    }
+}
+
+/// `rgb16tobgr32` (rgb2rgb.c).
+fn rgb16tobgr32(src: &[u8], dst: &mut [u8], src_size: usize) {
+    let n = src_size / 2;
+    for i in 0..n {
+        let bgr = native_u16(src, 2 * i);
+        let d = 4 * i;
+        dst[d] = (((bgr & 0xF800) >> 8) | ((bgr & 0xF800) >> 13)) as u8;
+        dst[d + 1] = (((bgr & 0x07E0) >> 3) | ((bgr & 0x07E0) >> 9)) as u8;
+        dst[d + 2] = (((bgr & 0x001F) << 3) | ((bgr & 0x001F) >> 2)) as u8;
+        dst[d + 3] = 255;
+    }
+}
+
 /// One `rgbConvFn` from `findRgbConvFn` (swscale_unscaled.c).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RgbConv {
@@ -503,6 +862,32 @@ pub enum RgbConv {
     Rgb24To16,
     Rgb15To16,
     Rgb16To15,
+    Rgb12To15,
+    Rgb32To15,
+    Rgb32To16,
+    Rgb15To32,
+    Rgb16To32,
+    Rgb12ToBgr12,
+    Rgb15ToBgr15,
+    Rgb16ToBgr15,
+    Rgb24ToBgr15,
+    Rgb32ToBgr15,
+    Rgb15ToBgr16,
+    Rgb16ToBgr16,
+    Rgb24ToBgr16,
+    Rgb32ToBgr16,
+    Rgb15ToBgr24,
+    Rgb16ToBgr24,
+    Rgb15ToBgr32,
+    Rgb16ToBgr32,
+    X2Rgb10To48Nobswap,
+    X2Rgb10To48Bswap,
+    X2Rgb10To64Nobswap,
+    X2Rgb10To64Bswap,
+    X2Rgb10ToBgr48Nobswap,
+    X2Rgb10ToBgr48Bswap,
+    X2Rgb10ToBgr64Nobswap,
+    X2Rgb10ToBgr64Bswap,
 }
 
 impl RgbConv {
@@ -539,8 +924,39 @@ impl RgbConv {
             RgbConv::Rgb24To16 => rgb24to16(src, dst, src_size),
             RgbConv::Rgb15To16 => rgb15to16(src, dst, src_size),
             RgbConv::Rgb16To15 => rgb16to15(src, dst, src_size),
+            RgbConv::Rgb12To15 => rgb12to15(src, dst, src_size),
+            RgbConv::Rgb32To15 => rgb32to15(src, dst, src_size),
+            RgbConv::Rgb32To16 => rgb32to16(src, dst, src_size),
+            RgbConv::Rgb15To32 => rgb15to32(src, dst, src_size),
+            RgbConv::Rgb16To32 => rgb16to32(src, dst, src_size),
+            RgbConv::Rgb12ToBgr12 => rgb12tobgr12(src, dst, src_size),
+            RgbConv::Rgb15ToBgr15 => rgb15tobgr15(src, dst, src_size),
+            RgbConv::Rgb16ToBgr15 => rgb16tobgr15(src, dst, src_size),
+            RgbConv::Rgb24ToBgr15 => rgb24tobgr15(src, dst, src_size),
+            RgbConv::Rgb32ToBgr15 => rgb32tobgr15(src, dst, src_size),
+            RgbConv::Rgb15ToBgr16 => rgb15tobgr16(src, dst, src_size),
+            RgbConv::Rgb16ToBgr16 => rgb16tobgr16(src, dst, src_size),
+            RgbConv::Rgb24ToBgr16 => rgb24tobgr16(src, dst, src_size),
+            RgbConv::Rgb32ToBgr16 => rgb32tobgr16(src, dst, src_size),
+            RgbConv::Rgb15ToBgr24 => rgb15tobgr24(src, dst, src_size),
+            RgbConv::Rgb16ToBgr24 => rgb16tobgr24(src, dst, src_size),
+            RgbConv::Rgb15ToBgr32 => rgb15tobgr32(src, dst, src_size),
+            RgbConv::Rgb16ToBgr32 => rgb16tobgr32(src, dst, src_size),
+            RgbConv::X2Rgb10To48Nobswap => x2rgb10to16(src, dst, src_size, false, false, false),
+            RgbConv::X2Rgb10To48Bswap => x2rgb10to16(src, dst, src_size, true, false, false),
+            RgbConv::X2Rgb10To64Nobswap => x2rgb10to16(src, dst, src_size, false, false, true),
+            RgbConv::X2Rgb10To64Bswap => x2rgb10to16(src, dst, src_size, true, false, true),
+            RgbConv::X2Rgb10ToBgr48Nobswap => x2rgb10to16(src, dst, src_size, false, true, false),
+            RgbConv::X2Rgb10ToBgr48Bswap => x2rgb10to16(src, dst, src_size, true, true, false),
+            RgbConv::X2Rgb10ToBgr64Nobswap => x2rgb10to16(src, dst, src_size, false, true, true),
+            RgbConv::X2Rgb10ToBgr64Bswap => x2rgb10to16(src, dst, src_size, true, true, true),
         }
     }
+}
+
+/// `isX2RGB` (swscale_unscaled.c).
+fn is_x2rgb(f: i32) -> bool {
+    matches!(f, crate::fmt::AV_PIX_FMT_X2RGB10LE | crate::fmt::AV_PIX_FMT_X2BGR10LE)
 }
 
 /// `isRGBA32` (swscale_unscaled.c).
@@ -682,18 +1098,54 @@ pub fn find_rgb_conv(src_fmt: i32, dst_fmt: i32, bitexact: bool) -> Option<RgbCo
             | (f8::AV_PIX_FMT_BGRA64BE, f8::AV_PIX_FMT_BGR48LE) => Some(RgbConv::Rgb64To48Bswap),
             _ => None,
         };
+    } else if is_x2rgb(src_fmt) && is_rgb48(dst_fmt) {
+        conv = match (src_fmt, dst_fmt) {
+            (f8::AV_PIX_FMT_X2RGB10LE, pf::AV_PIX_FMT_RGB48LE)
+            | (f8::AV_PIX_FMT_X2BGR10LE, f8::AV_PIX_FMT_BGR48LE) => Some(RgbConv::X2Rgb10To48Nobswap),
+            (f8::AV_PIX_FMT_X2RGB10LE, pf::AV_PIX_FMT_RGB48BE)
+            | (f8::AV_PIX_FMT_X2BGR10LE, f8::AV_PIX_FMT_BGR48BE) => Some(RgbConv::X2Rgb10To48Bswap),
+            (f8::AV_PIX_FMT_X2RGB10LE, f8::AV_PIX_FMT_BGR48LE)
+            | (f8::AV_PIX_FMT_X2BGR10LE, pf::AV_PIX_FMT_RGB48LE) => {
+                Some(RgbConv::X2Rgb10ToBgr48Nobswap)
+            }
+            (f8::AV_PIX_FMT_X2RGB10LE, f8::AV_PIX_FMT_BGR48BE)
+            | (f8::AV_PIX_FMT_X2BGR10LE, pf::AV_PIX_FMT_RGB48BE) => {
+                Some(RgbConv::X2Rgb10ToBgr48Bswap)
+            }
+            _ => None,
+        };
+    } else if is_x2rgb(src_fmt) && is_rgba64(dst_fmt) {
+        conv = match (src_fmt, dst_fmt) {
+            (f8::AV_PIX_FMT_X2RGB10LE, f8::AV_PIX_FMT_RGBA64LE)
+            | (f8::AV_PIX_FMT_X2BGR10LE, f8::AV_PIX_FMT_BGRA64LE) => Some(RgbConv::X2Rgb10To64Nobswap),
+            (f8::AV_PIX_FMT_X2RGB10LE, f8::AV_PIX_FMT_RGBA64BE)
+            | (f8::AV_PIX_FMT_X2BGR10LE, f8::AV_PIX_FMT_BGRA64BE) => Some(RgbConv::X2Rgb10To64Bswap),
+            (f8::AV_PIX_FMT_X2RGB10LE, f8::AV_PIX_FMT_BGRA64LE)
+            | (f8::AV_PIX_FMT_X2BGR10LE, f8::AV_PIX_FMT_RGBA64LE) => {
+                Some(RgbConv::X2Rgb10ToBgr64Nobswap)
+            }
+            (f8::AV_PIX_FMT_X2RGB10LE, f8::AV_PIX_FMT_BGRA64BE)
+            | (f8::AV_PIX_FMT_X2BGR10LE, f8::AV_PIX_FMT_RGBA64BE) => {
+                Some(RgbConv::X2Rgb10ToBgr64Bswap)
+            }
+            _ => None,
+        };
     } else if (is_bgr_in_int(src_fmt) && is_bgr_in_int(dst_fmt))
         || (is_rgb_in_int(src_fmt) && is_rgb_in_int(dst_fmt))
     {
-        // key = srcId | dstId << 16
         conv = match (src_id, dst_id) {
+            (12, 15) => Some(RgbConv::Rgb12To15),
             (16, 15) => Some(RgbConv::Rgb16To15),
             (24, 15) => Some(RgbConv::Rgb24To15),
+            (32, 15) => Some(RgbConv::Rgb32To15),
             (15, 16) => Some(RgbConv::Rgb15To16),
             (24, 16) => Some(RgbConv::Rgb24To16),
+            (32, 16) => Some(RgbConv::Rgb32To16),
             (15, 24) => Some(RgbConv::Rgb15To24),
             (16, 24) => Some(RgbConv::Rgb16To24),
             (32, 24) => Some(RgbConv::Rgb32To24),
+            (15, 32) => Some(RgbConv::Rgb15To32),
+            (16, 32) => Some(RgbConv::Rgb16To32),
             (24, 32) => Some(RgbConv::Rgb24To32),
             _ => None,
         };
@@ -701,9 +1153,22 @@ pub fn find_rgb_conv(src_fmt: i32, dst_fmt: i32, bitexact: bool) -> Option<RgbCo
         || (is_rgb_in_int(src_fmt) && is_bgr_in_int(dst_fmt))
     {
         conv = match (src_id, dst_id) {
+            (12, 12) => Some(RgbConv::Rgb12ToBgr12),
+            (15, 15) => Some(RgbConv::Rgb15ToBgr15),
+            (16, 15) => Some(RgbConv::Rgb16ToBgr15),
+            (24, 15) => Some(RgbConv::Rgb24ToBgr15),
+            (32, 15) => Some(RgbConv::Rgb32ToBgr15),
+            (15, 16) => Some(RgbConv::Rgb15ToBgr16),
+            (16, 16) => Some(RgbConv::Rgb16ToBgr16),
+            (24, 16) => Some(RgbConv::Rgb24ToBgr16),
+            (32, 16) => Some(RgbConv::Rgb32ToBgr16),
+            (15, 24) => Some(RgbConv::Rgb15ToBgr24),
+            (16, 24) => Some(RgbConv::Rgb16ToBgr24),
             (24, 24) => Some(RgbConv::Rgb24ToBgr24),
-            (24, 32) => Some(RgbConv::Rgb24ToBgr32),
             (32, 24) => Some(RgbConv::Rgb32ToBgr24),
+            (15, 32) => Some(RgbConv::Rgb15ToBgr32),
+            (16, 32) => Some(RgbConv::Rgb16ToBgr32),
+            (24, 32) => Some(RgbConv::Rgb24ToBgr32),
             _ => None,
         };
     }
@@ -718,14 +1183,6 @@ pub fn find_rgb_conv(src_fmt: i32, dst_fmt: i32, bitexact: bool) -> Option<RgbCo
         && (dst_fmt == f8::AV_PIX_FMT_RGB32 || dst_fmt == f8::AV_PIX_FMT_BGR32)
         && !is_rgba32(src_fmt)
         && ALT32_CORR > 0
-    {
-        return None;
-    }
-    // Not ported: the ALT32_CORR pointer adjustments for *_1 formats.
-    if ((src_fmt == f8::AV_PIX_FMT_RGB32_1 || src_fmt == f8::AV_PIX_FMT_BGR32_1)
-        && !is_rgba32(dst_fmt))
-        || ((dst_fmt == f8::AV_PIX_FMT_RGB32_1 || dst_fmt == f8::AV_PIX_FMT_BGR32_1)
-            && !is_rgba32(src_fmt))
     {
         return None;
     }
@@ -1028,9 +1485,9 @@ fn packed32togbrap(
     }
 }
 
-/// `rgbToRgbWrapper` (swscale_unscaled.c) for the forward-stride, non-`*_1`
-/// cases (the `ALT32_CORR` pointer adjustments are not ported; see
-/// `find_rgb_conv`).
+/// `rgbToRgbWrapper` (swscale_unscaled.c) for forward strides, including the
+/// `ALT32_CORR` pointer adjustments and the first-pixel fixup of the `*_1`
+/// RGB32 formats.
 #[allow(clippy::too_many_arguments)]
 pub fn rgb_to_rgb(
     src: &PlaneSet,
@@ -1042,12 +1499,33 @@ pub fn rgb_to_rgb(
     src_h: i32,
     conv: RgbConv,
 ) {
+    use crate::fmt as f8;
     let src_bpp = crate::fmt::desc(src_fmt).map_or(1, |d| d.comp[0].step as usize);
     let dst_bpp = crate::fmt::desc(dst_fmt).map_or(1, |d| d.comp[0].step as usize);
     let src_bswap = src_bpp == 2 && crate::fmt::is_be(src_fmt);
     let dst_bswap = dst_bpp == 2 && crate::fmt::is_be(dst_fmt);
     let src_stride = src.stride[0];
-    let s = src.data[0];
+    let alt32_corr = ALT32_CORR as usize;
+
+    let alt32_src = (src_fmt == f8::AV_PIX_FMT_RGB32_1 || src_fmt == f8::AV_PIX_FMT_BGR32_1)
+        && !is_rgba32(dst_fmt);
+    let alt32_dst = (dst_fmt == f8::AV_PIX_FMT_RGB32_1 || dst_fmt == f8::AV_PIX_FMT_BGR32_1)
+        && !is_rgba32(src_fmt);
+
+    let src_off = if alt32_src { alt32_corr } else { 0 };
+    let dst_off = if alt32_dst { alt32_corr } else { 0 };
+    if alt32_dst {
+        // First byte of each destination row is set to 255; the conversion
+        // then writes one byte later.
+        for i in 0..src_h as usize {
+            dst0[dst_stride0 as usize * i] = 255;
+        }
+    }
+    // Upstream: dstStride[0] > 0 ? src_h - 1 : 0 (forward strides only here).
+    let row_ending_plane: i64 = if alt32_dst { src_h as i64 - 1 } else { -1 };
+
+    let s = &src.data[0][src_off.min(src.data[0].len())..];
+    let d0 = &mut dst0[dst_off..];
 
     if dst_stride0 as i64 * src_bpp as i64 == src_stride as i64 * dst_bpp as i64
         && src_stride > 0
@@ -1055,13 +1533,22 @@ pub fn rgb_to_rgb(
         && !dst_bswap
         && !src_bswap
     {
-        // row_ending_plane is always -1 here, so `cut` is 0.
+        let last_row = src_h as i64 - 1;
         let src_size = (src_h as usize - 1) * src_stride as usize + src_w as usize * src_bpp;
-        conv.run(s, dst0, src_size);
+        let cut = if last_row == row_ending_plane { src_bpp } else { 0 };
+        let padded = pad_to(s, src_size);
+        conv.run(&padded, d0, src_size - cut);
+        if cut > 0 {
+            let dst_pos = last_row as usize * dst_stride0 as usize
+                + (src_w as usize - 1) * 4
+                - alt32_corr;
+            rgb_pixel_to_alt32(conv, &padded[src_size - cut..], &mut d0[dst_pos..], src_bpp);
+        }
     } else {
         for i in 0..src_h as usize {
             let srow = &s[i * src_stride as usize..];
-            let drow = &mut dst0[i * dst_stride0 as usize..];
+            let drow = &mut d0[i * dst_stride0 as usize..];
+            let conv_w = src_w - i32::from((i as i64) == row_ending_plane);
             let mut swapped: Vec<u8> = Vec::new();
             let row: &[u8] = if src_bswap {
                 // Upstream only swaps src_w samples, not the whole row.
@@ -1073,7 +1560,17 @@ pub fn rgb_to_rgb(
             } else {
                 srow
             };
-            conv.run(row, drow, src_w as usize * src_bpp);
+            let row = pad_to(row, conv_w as usize * src_bpp);
+            conv.run(&row, drow, conv_w as usize * src_bpp);
+            if conv_w < src_w {
+                let dst_pos = conv_w as usize * 4 - alt32_corr;
+                rgb_pixel_to_alt32(
+                    conv,
+                    &row[conv_w as usize * src_bpp..],
+                    &mut drow[dst_pos..],
+                    src_bpp,
+                );
+            }
             if dst_bswap {
                 for j in 0..src_w as usize {
                     put_native_u16(drow, 2 * j, bswap16(native_u16(drow, 2 * j)));
@@ -1081,6 +1578,27 @@ pub fn rgb_to_rgb(
             }
         }
     }
+}
+
+/// Upstream reads up to a pixel past the visible data through buffer padding.
+/// Return a zero-padded copy when `data` is shorter than `needed` so the
+/// kernels stay in bounds; the padded bytes are always masked out upstream.
+fn pad_to(data: &[u8], needed: usize) -> std::borrow::Cow<'_, [u8]> {
+    if data.len() >= needed {
+        std::borrow::Cow::Borrowed(data)
+    } else {
+        let mut v = data.to_vec();
+        v.resize(needed + 4, 0);
+        std::borrow::Cow::Owned(v)
+    }
+}
+
+/// `rgb_pixel_to_alt32` (swscale_unscaled.c).
+fn rgb_pixel_to_alt32(conv: RgbConv, src: &[u8], dst: &mut [u8], src_bpp: usize) {
+    let mut pixel = [0u8; 4];
+    conv.run(src, &mut pixel, src_bpp);
+    let v = u32::from_le_bytes(pixel);
+    dst[..4].copy_from_slice(&((v << 8) | 0xFF).to_le_bytes());
 }
 
 /// `rgbToPlanarRgbaWrapper` (swscale_unscaled.c): packed byte RGB(A) -> GBRAP.
@@ -1166,6 +1684,26 @@ pub fn planar_rgb16_to_rgb16(
         f8::AV_PIX_FMT_BGRA64LE | f8::AV_PIX_FMT_BGRA64BE => gbr16ptopacked16(
             s102, st102, dst0, dst_stride0, src_slice_h, true, swap, bps, width,
         ),
+        f8::AV_PIX_FMT_X2RGB10LE => gbr16ptopacked30(
+            s201,
+            st201,
+            dst0,
+            dst_stride0,
+            src_slice_h,
+            swap,
+            bps + src_format.comp[0].shift - 10,
+            width,
+        ),
+        f8::AV_PIX_FMT_X2BGR10LE => gbr16ptopacked30(
+            s102,
+            st102,
+            dst0,
+            dst_stride0,
+            src_slice_h,
+            swap,
+            bps + src_format.comp[0].shift - 10,
+            width,
+        ),
         _ => {}
     }
 }
@@ -1186,6 +1724,7 @@ pub fn rgb16_to_planar_rgb16(
     let src_format = f8::desc(src_fmt).expect("src desc");
     let dst_format = f8::desc(dst_fmt).expect("dst desc");
     let bpc = dst_format.comp[0].depth;
+    let shift = dst_format.comp[0].shift;
     let alpha = src_format.flags & rustmpeg_util::pixfmt::AV_PIX_FMT_FLAG_ALPHA != 0;
     let mut swap = 0;
     if f8::is_be(src_fmt) {
@@ -1224,6 +1763,84 @@ pub fn rgb16_to_planar_rgb16(
             16 - bpc,
             width,
         ),
+        f8::AV_PIX_FMT_X2RGB10LE => packed30togbra10(
+            src.data[0],
+            src.stride[0],
+            [&mut *d2, &mut *d0, &mut *d1, &mut *d3],
+            [dst_stride[2], dst_stride[0], dst_stride[1], dst_stride[3]],
+            src_slice_h,
+            swap,
+            bpc,
+            shift,
+            width,
+        ),
+        f8::AV_PIX_FMT_X2BGR10LE => packed30togbra10(
+            src.data[0],
+            src.stride[0],
+            [&mut *d1, &mut *d0, &mut *d2, &mut *d3],
+            [dst_stride[1], dst_stride[0], dst_stride[2], dst_stride[3]],
+            src_slice_h,
+            swap,
+            bpc,
+            shift,
+            width,
+        ),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fmt as f8;
+    use rustmpeg_util::pixfmt as pf;
+
+    const RGB555LE: i32 = 39; // AV_PIX_FMT_RGB555LE
+
+    /// Every `(src, dst)` pair of upstream's `findRgbConvFn` switches maps to
+    /// the ported kernel. Pairs the CLI oracle cannot reach (dithered
+    /// 24/32 -> 15/16 conversions never run the unscaled wrapper) are still
+    /// checked here.
+    #[test]
+    fn rgb_conv_dispatch_table() {
+        let cases: &[(i32, i32, RgbConv)] = &[
+            // same class (RGB -> RGB or BGR -> BGR)
+            (f8::AV_PIX_FMT_RGB444LE, RGB555LE, RgbConv::Rgb12To15),
+            (pf::AV_PIX_FMT_RGB565LE, RGB555LE, RgbConv::Rgb16To15),
+            (pf::AV_PIX_FMT_RGB24, RGB555LE, RgbConv::Rgb24To15),
+            (f8::AV_PIX_FMT_RGB32_1, RGB555LE, RgbConv::Rgb32To15),
+            (RGB555LE, pf::AV_PIX_FMT_RGB565LE, RgbConv::Rgb15To16),
+            (pf::AV_PIX_FMT_RGB24, pf::AV_PIX_FMT_RGB565LE, RgbConv::Rgb24To16),
+            (f8::AV_PIX_FMT_RGB32_1, pf::AV_PIX_FMT_RGB565LE, RgbConv::Rgb32To16),
+            (RGB555LE, pf::AV_PIX_FMT_RGB24, RgbConv::Rgb15To24),
+            (pf::AV_PIX_FMT_RGB565LE, pf::AV_PIX_FMT_RGB24, RgbConv::Rgb16To24),
+            (f8::AV_PIX_FMT_RGB32_1, pf::AV_PIX_FMT_RGB24, RgbConv::Rgb32To24),
+            (RGB555LE, f8::AV_PIX_FMT_RGB32_1, RgbConv::Rgb15To32),
+            (pf::AV_PIX_FMT_RGB565LE, f8::AV_PIX_FMT_RGB32_1, RgbConv::Rgb16To32),
+            (pf::AV_PIX_FMT_RGB24, f8::AV_PIX_FMT_RGB32_1, RgbConv::Rgb24To32),
+            // cross class (RGB <-> BGR)
+            (f8::AV_PIX_FMT_RGB444LE, f8::AV_PIX_FMT_BGR444LE, RgbConv::Rgb12ToBgr12),
+            (RGB555LE, f8::AV_PIX_FMT_BGR555LE, RgbConv::Rgb15ToBgr15),
+            (pf::AV_PIX_FMT_RGB565LE, f8::AV_PIX_FMT_BGR555LE, RgbConv::Rgb16ToBgr15),
+            (pf::AV_PIX_FMT_RGB24, f8::AV_PIX_FMT_BGR555LE, RgbConv::Rgb24ToBgr15),
+            (f8::AV_PIX_FMT_RGB32_1, f8::AV_PIX_FMT_BGR555LE, RgbConv::Rgb32ToBgr15),
+            (RGB555LE, pf::AV_PIX_FMT_BGR565LE, RgbConv::Rgb15ToBgr16),
+            (pf::AV_PIX_FMT_RGB565LE, pf::AV_PIX_FMT_BGR565LE, RgbConv::Rgb16ToBgr16),
+            (pf::AV_PIX_FMT_RGB24, pf::AV_PIX_FMT_BGR565LE, RgbConv::Rgb24ToBgr16),
+            (f8::AV_PIX_FMT_RGB32_1, pf::AV_PIX_FMT_BGR565LE, RgbConv::Rgb32ToBgr16),
+            (RGB555LE, pf::AV_PIX_FMT_BGR24, RgbConv::Rgb15ToBgr24),
+            (pf::AV_PIX_FMT_RGB565LE, pf::AV_PIX_FMT_BGR24, RgbConv::Rgb16ToBgr24),
+            (pf::AV_PIX_FMT_RGB24, pf::AV_PIX_FMT_BGR24, RgbConv::Rgb24ToBgr24),
+            (f8::AV_PIX_FMT_RGB32_1, pf::AV_PIX_FMT_BGR24, RgbConv::Rgb32ToBgr24),
+            (RGB555LE, f8::AV_PIX_FMT_RGB32, RgbConv::Rgb15To32),
+            (pf::AV_PIX_FMT_RGB565LE, f8::AV_PIX_FMT_RGB32, RgbConv::Rgb16To32),
+            (pf::AV_PIX_FMT_RGB24, f8::AV_PIX_FMT_RGB32, RgbConv::Rgb24To32),
+            (RGB555LE, f8::AV_PIX_FMT_BGR32, RgbConv::Rgb15ToBgr32),
+            (pf::AV_PIX_FMT_RGB565LE, f8::AV_PIX_FMT_BGR32, RgbConv::Rgb16ToBgr32),
+            (pf::AV_PIX_FMT_RGB24, f8::AV_PIX_FMT_BGR32, RgbConv::Rgb24ToBgr32),
+        ];
+        for &(s, d, want) in cases {
+            assert_eq!(find_rgb_conv(s, d, false), Some(want), "src {s} dst {d}");
+        }
     }
 }
