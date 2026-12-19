@@ -17726,19 +17726,19 @@
    "c_file": "libavfilter/f_metadata.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters51.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-159: filter batch 51 (filters51.rs) - 18 oracle tests. Video halves only (the shared audio filters are not ported here). metadata: mode select/add/modify/delete/print, key, value, function, expr, file, direct; print header is frame:%-4pts:%-7s pts_time:%s using the input link counters; av_dict_get(\"\", IGNORE_SUFFIX) returns the first entry and iteration continues from it; comparisons use sscanf %f prefix semantics."
   },
   {
    "c_file": "libavfilter/f_perms.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters51.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-159: filter batch 51 (filters51.rs) - 18 oracle tests. Video halves only (the shared audio filters are not ported here). perms: mode none/ro/rw/toggle/random and seed; writability is real refcount state; seeded AVLFG from the MD5 of the seed."
   },
   {
    "c_file": "libavfilter/f_realtime.c",
@@ -17789,10 +17789,10 @@
    "c_file": "libavfilter/f_sidedata.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters51.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-159: filter batch 51 (filters51.rs) - 18 oracle tests. Video halves only (the shared audio filters are not ported here). sidedata: mode select/delete and all 31 named AV_FRAME_DATA constants; delete without type removes first-entry types in a loop, not the whole vec."
   },
   {
    "c_file": "libavfilter/f_streamselect.c",
@@ -18086,19 +18086,19 @@
    "c_file": "libavfilter/setpts.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters51.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-159: filter batch 51 (filters51.rs) - 18 oracle tests. Video halves only (the shared audio filters are not ported here). setpts: expr over all 21 C variables, strip_fps; D2TS emulates x86 cvttsd2si (out-of-range -> INT64_MIN, not saturating), %g decides %e vs %f from the rounded exponent, and (N+1)/FR/TB double-rounds literally."
   },
   {
    "c_file": "libavfilter/settb.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters51.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-159: filter batch 51 (filters51.rs) - 18 oracle tests. Video halves only (the shared audio filters are not ported here). settb: expr/tb over AVTB/intb/sr; duration always rescaled but PTS only when the time bases differ; av_d2q maps AVTB*1000 to 1/1000."
   },
   {
    "c_file": "libavfilter/signature_lookup.c",

@@ -3395,3 +3395,7 @@
 ## wave-158 - video codecs batch 14: FLV/MSA1/RV10+RV20/AVS2 table/CAVS AEC init (2026-12-19)
 - [DONE] flvdec.c, mss3.c, rv10.c, avs2.c, cavs_aec.c -> codecs-video. 11 oracle tests; FLV/RV10/RV20/MSA1 pixel-exact.
 - Fixed a real H.263 bug: the AC escape at level -128 skipped 6 bits. Traps: MSS3 relies on u32 wrapping; next_pic aliases cur_pic; RV builds its frame context at open time.
+
+## wave-159 - filter batch 51: metadata/sidedata/setpts/settb/perms (2026-12-19)
+- [DONE] f_metadata.c, f_sidedata.c, setpts.c, settb.c, f_perms.c -> filters51.rs (video halves). 18 oracle tests exact.
+- Traps: D2TS must emulate cvttsd2si (INT64_MIN out of range); %g picks %e/%f from the rounded exponent; setpts double-rounds literally; metadata iteration continues from the av_dict_get first entry.
