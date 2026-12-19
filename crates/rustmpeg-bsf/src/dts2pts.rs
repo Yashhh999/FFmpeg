@@ -599,9 +599,10 @@ fn get_mmco_reset(header: &H264RawSliceHeader) -> bool {
     }
 
     for i in 0..H264_MAX_MMCO_COUNT {
-        if header.mmco[i] == 0 {
+        let mmco = header.mmco[i].memory_management_control_operation;
+        if mmco == 0 {
             return false;
-        } else if header.mmco[i] == 5 {
+        } else if mmco == 5 {
             return true;
         }
     }
@@ -1125,11 +1126,11 @@ mod tests {
         assert!(!get_mmco_reset(&h));
         h.nal_unit_header.nal_ref_idc = 3;
         h.adaptive_ref_pic_marking_mode_flag = 1;
-        h.mmco[0] = 1;
-        h.mmco[1] = 0;
+        h.mmco[0].memory_management_control_operation = 1;
+        h.mmco[1].memory_management_control_operation = 0;
         assert!(!get_mmco_reset(&h));
-        h.mmco[1] = 5;
-        h.mmco[2] = 0;
+        h.mmco[1].memory_management_control_operation = 5;
+        h.mmco[2].memory_management_control_operation = 0;
         assert!(get_mmco_reset(&h));
         h.nal_unit_header.nal_ref_idc = 0;
         assert!(!get_mmco_reset(&h));

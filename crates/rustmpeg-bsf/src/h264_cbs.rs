@@ -119,6 +119,12 @@ impl<'a> CbsReader<'a> {
         self.gb.show_bits(8)
     }
 
+    /// The underlying input buffer (`GetBitContext.buffer`).
+    #[inline]
+    pub(crate) fn buffer(&self) -> &'a [u8] {
+        self.gb.buffer()
+    }
+
     /// `show_bits(s, n)` (peek without consuming).
     #[inline]
     pub(crate) fn show_bits(&self, n: i32) -> u32 {
@@ -239,7 +245,7 @@ impl<'a> CbsReader<'a> {
 /// Thin wrapper over [`PutBitContext`] adding the CBS range-checked accessors.
 #[derive(Clone, Default)]
 pub(crate) struct CbsWriter {
-    pb: PutBitContext,
+    pub(crate) pb: PutBitContext,
 }
 
 impl CbsWriter {
@@ -385,7 +391,7 @@ pub(crate) struct H264RawNalUnitHeader {
     pub avc_3d_extension_flag: u8,
 }
 
-fn read_nal_unit_header(
+pub(crate) fn read_nal_unit_header(
     r: &mut CbsReader,
     h: &mut H264RawNalUnitHeader,
     valid_type_mask: u32,
@@ -411,7 +417,7 @@ fn read_nal_unit_header(
     Ok(())
 }
 
-fn write_nal_unit_header(w: &mut CbsWriter, h: &H264RawNalUnitHeader) -> Result<(), i32> {
+pub(crate) fn write_nal_unit_header(w: &mut CbsWriter, h: &H264RawNalUnitHeader) -> Result<(), i32> {
     w.fixed(1, 0)?; // forbidden_zero_bit
     w.ub(2, h.nal_ref_idc as u32)?;
     w.ub(5, h.nal_unit_type as u32)?;
@@ -1391,13 +1397,145 @@ pub(crate) fn read_pps(
     Ok(p)
 }
 
+/// `pps()` write (`cbs_h264_syntax_template.c`). `sps_list` is the SPS table
+/// of the writing context.
+pub(crate) fn write_pps(
+    w: &mut CbsWriter,
+    p: &H264RawPps,
+    sps_list: &[Option<H264RawSps>],
+) -> Result<(), i32> {
+    write_nal_unit_header(w, &p.nal_unit_header)?;
+
+    w.ue(u32::from(p.pic_parameter_set_id), 0, 255)?;
+    w.ue(u32::from(p.seq_parameter_set_id), 0, 31)?;
+
+    let Some(sps) = sps_list
+        .get(p.seq_parameter_set_id as usize)
+        .and_then(Option::as_ref)
+    else {
+        return Err(AVERROR_INVALIDDATA);
+    };
+
+    w.flag(p.entropy_coding_mode_flag)?;
+    w.flag(p.bottom_field_pic_order_in_frame_present_flag)?;
+
+    w.ue(u32::from(p.num_slice_groups_minus1), 0, 7)?;
+    if p.num_slice_groups_minus1 > 0 {
+        let pic_size = (u32::from(sps.pic_width_in_mbs_minus1) + 1)
+            * (u32::from(sps.pic_height_in_map_units_minus1) + 1);
+
+        w.ue(u32::from(p.slice_group_map_type), 0, 6)?;
+
+        if p.slice_group_map_type == 0 {
+            for i_group in 0..=p.num_slice_groups_minus1 as usize {
+                w.ue(u32::from(p.run_length_minus1[i_group]), 0, pic_size - 1)?;
+            }
+        } else if p.slice_group_map_type == 2 {
+            for i_group in 0..p.num_slice_groups_minus1 as usize {
+                w.ue(u32::from(p.top_left[i_group]), 0, pic_size - 1)?;
+                w.ue(
+                    u32::from(p.bottom_right[i_group]),
+                    u32::from(p.top_left[i_group]),
+                    pic_size - 1,
+                )?;
+            }
+        } else if p.slice_group_map_type == 3
+            || p.slice_group_map_type == 4
+            || p.slice_group_map_type == 5
+        {
+            w.flag(p.slice_group_change_direction_flag)?;
+            w.ue(u32::from(p.slice_group_change_rate_minus1), 0, pic_size - 1)?;
+        } else if p.slice_group_map_type == 6 {
+            w.ue(
+                u32::from(p.pic_size_in_map_units_minus1),
+                pic_size - 1,
+                pic_size - 1,
+            )?;
+
+            let width = av_log2(2 * u32::from(p.num_slice_groups_minus1) + 1);
+            for i in 0..=p.pic_size_in_map_units_minus1 as usize {
+                let Some(&group_id) = p.slice_group_id.get(i) else {
+                    // C would read past the allocated array here.
+                    return Err(AVERROR_INVALIDDATA);
+                };
+                w.u(width as i32, u32::from(group_id), 0, u32::from(p.num_slice_groups_minus1))?;
+            }
+        }
+    }
+
+    w.ue(u32::from(p.num_ref_idx_l0_default_active_minus1), 0, 31)?;
+    w.ue(u32::from(p.num_ref_idx_l1_default_active_minus1), 0, 31)?;
+
+    w.flag(p.weighted_pred_flag)?;
+    w.u(2, u32::from(p.weighted_bipred_idc), 0, 2)?;
+
+    w.se(
+        i32::from(p.pic_init_qp_minus26),
+        -26 - 6 * i32::from(sps.bit_depth_luma_minus8),
+        25,
+    )?;
+    w.se(i32::from(p.pic_init_qs_minus26), -26, 25)?;
+    w.se(i32::from(p.chroma_qp_index_offset), -12, 12)?;
+
+    w.flag(p.deblocking_filter_control_present_flag)?;
+    w.flag(p.constrained_intra_pred_flag)?;
+    w.flag(p.redundant_pic_cnt_present_flag)?;
+
+    if p.more_rbsp_data != 0 {
+        w.flag(p.transform_8x8_mode_flag)?;
+
+        w.flag(p.pic_scaling_matrix_present_flag)?;
+        if p.pic_scaling_matrix_present_flag != 0 {
+            let count = 6
+                + (if sps.chroma_format_idc != 3 { 2 } else { 6 })
+                    * i32::from(p.transform_8x8_mode_flag != 0);
+            for i in 0..count as usize {
+                w.flag(p.pic_scaling_list_present_flag[i])?;
+                if p.pic_scaling_list_present_flag[i] != 0 {
+                    if i < 6 {
+                        write_scaling_list(w, &p.scaling_list_4x4[i], 16)?;
+                    } else {
+                        write_scaling_list(w, &p.scaling_list_8x8[i - 6], 64)?;
+                    }
+                }
+            }
+        }
+
+        w.se(i32::from(p.second_chroma_qp_index_offset), -12, 12)?;
+    } else {
+        infer(p.transform_8x8_mode_flag, 0)?;
+        infer(p.pic_scaling_matrix_present_flag, 0)?;
+        infer(p.second_chroma_qp_index_offset, p.chroma_qp_index_offset)?;
+    }
+
+    write_rbsp_trailing_bits(w)?;
+
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------
 // Slice header
 // ---------------------------------------------------------------------------
 
-/// `H264RawSliceHeader` (libavcodec/cbs_h264.h), reduced to the fields the
-/// dts2pts filter reads. Every other syntax element is parsed (so the reader
-/// advances exactly like C) and discarded.
+/// `H264RawSliceHeader` (`libavcodec/cbs_h264.h`), full field set so that the
+/// header can be read and written back exactly like C.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct H264RawRplm {
+    pub modification_of_pic_nums_idc: u8,
+    pub abs_diff_pic_num_minus1: i32,
+    pub long_term_pic_num: u8,
+}
+
+/// One `mmco[]` entry of `H264RawSliceHeader`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct H264RawMmco {
+    pub memory_management_control_operation: u8,
+    pub difference_of_pic_nums_minus1: i32,
+    pub long_term_pic_num: u8,
+    pub long_term_frame_idx: u8,
+    pub max_long_term_frame_idx_plus1: u8,
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct H264RawSliceHeader {
     pub nal_unit_header: H264RawNalUnitHeader,
@@ -1406,17 +1544,70 @@ pub(crate) struct H264RawSliceHeader {
     /// (`CodedBitstreamH264Context.active_sps` after parsing).
     pub active_sps_id: u8,
 
+    pub first_mb_in_slice: u32,
+    pub slice_type: u8,
+
+    pub pic_parameter_set_id: u8,
+
+    pub colour_plane_id: u8,
+
     pub frame_num: u16,
     pub field_pic_flag: u8,
     pub bottom_field_flag: u8,
+
+    pub idr_pic_id: u16,
 
     pub pic_order_cnt_lsb: u16,
     pub delta_pic_order_cnt_bottom: i32,
     pub delta_pic_order_cnt: [i32; 2],
 
+    pub redundant_pic_cnt: u8,
+    pub direct_spatial_mv_pred_flag: u8,
+
+    pub num_ref_idx_active_override_flag: u8,
+    pub num_ref_idx_l0_active_minus1: u8,
+    pub num_ref_idx_l1_active_minus1: u8,
+
+    pub ref_pic_list_modification_flag_l0: u8,
+    pub ref_pic_list_modification_flag_l1: u8,
+    pub rplm_l0: [H264RawRplm; H264_MAX_RPLM_COUNT],
+    pub rplm_l1: [H264RawRplm; H264_MAX_RPLM_COUNT],
+
+    pub luma_log2_weight_denom: u8,
+    pub chroma_log2_weight_denom: u8,
+
+    pub luma_weight_l0_flag: [u8; H264_MAX_REFS],
+    pub luma_weight_l0: [i8; H264_MAX_REFS],
+    pub luma_offset_l0: [i8; H264_MAX_REFS],
+    pub chroma_weight_l0_flag: [u8; H264_MAX_REFS],
+    pub chroma_weight_l0: [[i8; 2]; H264_MAX_REFS],
+    pub chroma_offset_l0: [[i8; 2]; H264_MAX_REFS],
+
+    pub luma_weight_l1_flag: [u8; H264_MAX_REFS],
+    pub luma_weight_l1: [i8; H264_MAX_REFS],
+    pub luma_offset_l1: [i8; H264_MAX_REFS],
+    pub chroma_weight_l1_flag: [u8; H264_MAX_REFS],
+    pub chroma_weight_l1: [[i8; 2]; H264_MAX_REFS],
+    pub chroma_offset_l1: [[i8; 2]; H264_MAX_REFS],
+
+    pub no_output_of_prior_pics_flag: u8,
+    pub long_term_reference_flag: u8,
+
     pub adaptive_ref_pic_marking_mode_flag: u8,
-    /// `memory_management_control_operation` of every `mmco[i]` entry.
-    pub mmco: [u8; H264_MAX_MMCO_COUNT],
+    pub mmco: [H264RawMmco; H264_MAX_MMCO_COUNT],
+
+    pub cabac_init_idc: u8,
+
+    pub slice_qp_delta: i8,
+
+    pub sp_for_switch_flag: u8,
+    pub slice_qs_delta: i8,
+
+    pub disable_deblocking_filter_idc: u8,
+    pub slice_alpha_c0_offset_div2: i8,
+    pub slice_beta_offset_div2: i8,
+
+    pub slice_group_change_cycle: u16,
 }
 
 impl Default for H264RawSliceHeader {
@@ -1424,65 +1615,104 @@ impl Default for H264RawSliceHeader {
         Self {
             nal_unit_header: H264RawNalUnitHeader::default(),
             active_sps_id: 0,
+            first_mb_in_slice: 0,
+            slice_type: 0,
+            pic_parameter_set_id: 0,
+            colour_plane_id: 0,
             frame_num: 0,
             field_pic_flag: 0,
             bottom_field_flag: 0,
+            idr_pic_id: 0,
             pic_order_cnt_lsb: 0,
             delta_pic_order_cnt_bottom: 0,
             delta_pic_order_cnt: [0; 2],
+            redundant_pic_cnt: 0,
+            direct_spatial_mv_pred_flag: 0,
+            num_ref_idx_active_override_flag: 0,
+            num_ref_idx_l0_active_minus1: 0,
+            num_ref_idx_l1_active_minus1: 0,
+            ref_pic_list_modification_flag_l0: 0,
+            ref_pic_list_modification_flag_l1: 0,
+            rplm_l0: [H264RawRplm::default(); H264_MAX_RPLM_COUNT],
+            rplm_l1: [H264RawRplm::default(); H264_MAX_RPLM_COUNT],
+            luma_log2_weight_denom: 0,
+            chroma_log2_weight_denom: 0,
+            luma_weight_l0_flag: [0; H264_MAX_REFS],
+            luma_weight_l0: [0; H264_MAX_REFS],
+            luma_offset_l0: [0; H264_MAX_REFS],
+            chroma_weight_l0_flag: [0; H264_MAX_REFS],
+            chroma_weight_l0: [[0; 2]; H264_MAX_REFS],
+            chroma_offset_l0: [[0; 2]; H264_MAX_REFS],
+            luma_weight_l1_flag: [0; H264_MAX_REFS],
+            luma_weight_l1: [0; H264_MAX_REFS],
+            luma_offset_l1: [0; H264_MAX_REFS],
+            chroma_weight_l1_flag: [0; H264_MAX_REFS],
+            chroma_weight_l1: [[0; 2]; H264_MAX_REFS],
+            chroma_offset_l1: [[0; 2]; H264_MAX_REFS],
+            no_output_of_prior_pics_flag: 0,
+            long_term_reference_flag: 0,
             adaptive_ref_pic_marking_mode_flag: 0,
-            mmco: [0; H264_MAX_MMCO_COUNT],
+            mmco: [H264RawMmco::default(); H264_MAX_MMCO_COUNT],
+            cabac_init_idc: 0,
+            slice_qp_delta: 0,
+            sp_for_switch_flag: 0,
+            slice_qs_delta: 0,
+            disable_deblocking_filter_idc: 0,
+            slice_alpha_c0_offset_div2: 0,
+            slice_beta_offset_div2: 0,
+            slice_group_change_cycle: 0,
         }
     }
 }
 
-/// `ref_pic_list_modification()`.
+/// `ref_pic_list_modification()` read.
 fn read_ref_pic_list_modification(
     r: &mut CbsReader,
-    slice_type: u8,
-    field_pic_flag: u8,
+    hdr: &mut H264RawSliceHeader,
     sps: &H264RawSps,
 ) -> Result<(), i32> {
-    let st = u32::from(slice_type);
+    let st = u32::from(hdr.slice_type);
     if st % 5 != 2 && st % 5 != 4 {
-        let flag = r.flag()?;
-        if flag != 0 {
-            for _ in 0..H264_MAX_RPLM_COUNT {
-                let mopn = r.ue(0, 3)?;
+        hdr.ref_pic_list_modification_flag_l0 = r.flag()?;
+        if hdr.ref_pic_list_modification_flag_l0 != 0 {
+            for i in 0..H264_MAX_RPLM_COUNT {
+                hdr.rplm_l0[i].modification_of_pic_nums_idc = r.ue(0, 3)? as u8;
+                let mopn = u32::from(hdr.rplm_l0[i].modification_of_pic_nums_idc);
                 if mopn == 3 {
                     break;
                 }
                 if mopn == 0 || mopn == 1 {
-                    let _ = r.ue(
+                    hdr.rplm_l0[i].abs_diff_pic_num_minus1 = r.ue(
                         0,
-                        (1 + u32::from(field_pic_flag))
+                        (1 + u32::from(hdr.field_pic_flag))
                             * (1 << (u32::from(sps.log2_max_frame_num_minus4) + 4)),
-                    )?;
+                    )? as i32;
                 } else if mopn == 2 {
-                    let _ =
-                        r.ue(0, u32::from(sps.max_num_ref_frames).wrapping_sub(1))?;
+                    hdr.rplm_l0[i].long_term_pic_num =
+                        r.ue(0, u32::from(sps.max_num_ref_frames).wrapping_sub(1))? as u8;
                 }
             }
         }
     }
 
     if st % 5 == 1 {
-        let flag = r.flag()?;
-        if flag != 0 {
-            for _ in 0..H264_MAX_RPLM_COUNT {
-                let mopn = r.ue(0, 3)?;
+        hdr.ref_pic_list_modification_flag_l1 = r.flag()?;
+        if hdr.ref_pic_list_modification_flag_l1 != 0 {
+            for i in 0..H264_MAX_RPLM_COUNT {
+                hdr.rplm_l1[i].modification_of_pic_nums_idc = r.ue(0, 3)? as u8;
+                let mopn = u32::from(hdr.rplm_l1[i].modification_of_pic_nums_idc);
                 if mopn == 3 {
                     break;
                 }
                 if mopn == 0 || mopn == 1 {
-                    let _ = r.ue(
+                    hdr.rplm_l1[i].abs_diff_pic_num_minus1 = r.ue(
                         0,
-                        (1 + u32::from(field_pic_flag))
+                        (1 + u32::from(hdr.field_pic_flag))
                             * (1 << (u32::from(sps.log2_max_frame_num_minus4) + 4)),
-                    )?;
+                    )? as i32;
                 } else if mopn == 2 {
-                    let _ =
-                        r.ue(0, u32::from(sps.max_num_ref_frames).wrapping_sub(1))?;
+                    hdr.rplm_l1[i].long_term_pic_num =
+                        r.ue(0, u32::from(sps.max_num_ref_frames).wrapping_sub(1))? as u8;
                 }
             }
         }
@@ -1491,51 +1721,121 @@ fn read_ref_pic_list_modification(
     Ok(())
 }
 
-/// `pred_weight_table()`.
-fn read_pred_weight_table(
-    r: &mut CbsReader,
-    slice_type: u8,
-    num_ref_idx_l0_active_minus1: u8,
-    num_ref_idx_l1_active_minus1: u8,
+/// `ref_pic_list_modification()` write.
+fn write_ref_pic_list_modification(
+    w: &mut CbsWriter,
+    hdr: &H264RawSliceHeader,
     sps: &H264RawSps,
 ) -> Result<(), i32> {
-    let _luma_log2_weight_denom = r.ue(0, 7)?;
-
-    let chroma = sps.separate_colour_plane_flag == 0 && sps.chroma_format_idc != 0;
-    if chroma {
-        let _chroma_log2_weight_denom = r.ue(0, 7)?;
-    }
-
-    for _ in 0..=num_ref_idx_l0_active_minus1 {
-        let luma_weight_l0_flag = r.flag()?;
-        if luma_weight_l0_flag != 0 {
-            let _ = r.se(-128, 127)?;
-            let _ = r.se(-128, 127)?;
-        }
-        if chroma {
-            let chroma_weight_l0_flag = r.flag()?;
-            if chroma_weight_l0_flag != 0 {
-                for _ in 0..2 {
-                    let _ = r.se(-128, 127)?;
-                    let _ = r.se(-128, 127)?;
+    let st = u32::from(hdr.slice_type);
+    if st % 5 != 2 && st % 5 != 4 {
+        w.flag(hdr.ref_pic_list_modification_flag_l0)?;
+        if hdr.ref_pic_list_modification_flag_l0 != 0 {
+            for i in 0..H264_MAX_RPLM_COUNT {
+                w.ue(
+                    u32::from(hdr.rplm_l0[i].modification_of_pic_nums_idc),
+                    0,
+                    3,
+                )?;
+                let mopn = u32::from(hdr.rplm_l0[i].modification_of_pic_nums_idc);
+                if mopn == 3 {
+                    break;
+                }
+                if mopn == 0 || mopn == 1 {
+                    w.ue(
+                        hdr.rplm_l0[i].abs_diff_pic_num_minus1 as u32,
+                        0,
+                        (1 + u32::from(hdr.field_pic_flag))
+                            * (1 << (u32::from(sps.log2_max_frame_num_minus4) + 4)),
+                    )?;
+                } else if mopn == 2 {
+                    w.ue(
+                        u32::from(hdr.rplm_l0[i].long_term_pic_num),
+                        0,
+                        u32::from(sps.max_num_ref_frames).wrapping_sub(1),
+                    )?;
                 }
             }
         }
     }
 
-    if u32::from(slice_type) % 5 == 1 {
-        for _ in 0..=num_ref_idx_l1_active_minus1 {
-            let luma_weight_l1_flag = r.flag()?;
-            if luma_weight_l1_flag != 0 {
-                let _ = r.se(-128, 127)?;
-                let _ = r.se(-128, 127)?;
+    if st % 5 == 1 {
+        w.flag(hdr.ref_pic_list_modification_flag_l1)?;
+        if hdr.ref_pic_list_modification_flag_l1 != 0 {
+            for i in 0..H264_MAX_RPLM_COUNT {
+                w.ue(
+                    u32::from(hdr.rplm_l1[i].modification_of_pic_nums_idc),
+                    0,
+                    3,
+                )?;
+                let mopn = u32::from(hdr.rplm_l1[i].modification_of_pic_nums_idc);
+                if mopn == 3 {
+                    break;
+                }
+                if mopn == 0 || mopn == 1 {
+                    w.ue(
+                        hdr.rplm_l1[i].abs_diff_pic_num_minus1 as u32,
+                        0,
+                        (1 + u32::from(hdr.field_pic_flag))
+                            * (1 << (u32::from(sps.log2_max_frame_num_minus4) + 4)),
+                    )?;
+                } else if mopn == 2 {
+                    w.ue(
+                        u32::from(hdr.rplm_l1[i].long_term_pic_num),
+                        0,
+                        u32::from(sps.max_num_ref_frames).wrapping_sub(1),
+                    )?;
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// `pred_weight_table()` read.
+fn read_pred_weight_table(
+    r: &mut CbsReader,
+    hdr: &mut H264RawSliceHeader,
+    sps: &H264RawSps,
+) -> Result<(), i32> {
+    hdr.luma_log2_weight_denom = r.ue(0, 7)? as u8;
+
+    let chroma = sps.separate_colour_plane_flag == 0 && sps.chroma_format_idc != 0;
+    if chroma {
+        hdr.chroma_log2_weight_denom = r.ue(0, 7)? as u8;
+    }
+
+    for i in 0..=hdr.num_ref_idx_l0_active_minus1 as usize {
+        hdr.luma_weight_l0_flag[i] = r.flag()?;
+        if hdr.luma_weight_l0_flag[i] != 0 {
+            hdr.luma_weight_l0[i] = r.se(-128, 127)? as i8;
+            hdr.luma_offset_l0[i] = r.se(-128, 127)? as i8;
+        }
+        if chroma {
+            hdr.chroma_weight_l0_flag[i] = r.flag()?;
+            if hdr.chroma_weight_l0_flag[i] != 0 {
+                for j in 0..2 {
+                    hdr.chroma_weight_l0[i][j] = r.se(-128, 127)? as i8;
+                    hdr.chroma_offset_l0[i][j] = r.se(-128, 127)? as i8;
+                }
+            }
+        }
+    }
+
+    if u32::from(hdr.slice_type) % 5 == 1 {
+        for i in 0..=hdr.num_ref_idx_l1_active_minus1 as usize {
+            hdr.luma_weight_l1_flag[i] = r.flag()?;
+            if hdr.luma_weight_l1_flag[i] != 0 {
+                hdr.luma_weight_l1[i] = r.se(-128, 127)? as i8;
+                hdr.luma_offset_l1[i] = r.se(-128, 127)? as i8;
             }
             if chroma {
-                let chroma_weight_l1_flag = r.flag()?;
-                if chroma_weight_l1_flag != 0 {
-                    for _ in 0..2 {
-                        let _ = r.se(-128, 127)?;
-                        let _ = r.se(-128, 127)?;
+                hdr.chroma_weight_l1_flag[i] = r.flag()?;
+                if hdr.chroma_weight_l1_flag[i] != 0 {
+                    for j in 0..2 {
+                        hdr.chroma_weight_l1[i][j] = r.se(-128, 127)? as i8;
+                        hdr.chroma_offset_l1[i][j] = r.se(-128, 127)? as i8;
                     }
                 }
             }
@@ -1545,7 +1845,59 @@ fn read_pred_weight_table(
     Ok(())
 }
 
-/// `dec_ref_pic_marking()`.
+/// `pred_weight_table()` write.
+fn write_pred_weight_table(
+    w: &mut CbsWriter,
+    hdr: &H264RawSliceHeader,
+    sps: &H264RawSps,
+) -> Result<(), i32> {
+    w.ue(u32::from(hdr.luma_log2_weight_denom), 0, 7)?;
+
+    let chroma = sps.separate_colour_plane_flag == 0 && sps.chroma_format_idc != 0;
+    if chroma {
+        w.ue(u32::from(hdr.chroma_log2_weight_denom), 0, 7)?;
+    }
+
+    for i in 0..=hdr.num_ref_idx_l0_active_minus1 as usize {
+        w.flag(hdr.luma_weight_l0_flag[i])?;
+        if hdr.luma_weight_l0_flag[i] != 0 {
+            w.se(i32::from(hdr.luma_weight_l0[i]), -128, 127)?;
+            w.se(i32::from(hdr.luma_offset_l0[i]), -128, 127)?;
+        }
+        if chroma {
+            w.flag(hdr.chroma_weight_l0_flag[i])?;
+            if hdr.chroma_weight_l0_flag[i] != 0 {
+                for j in 0..2 {
+                    w.se(i32::from(hdr.chroma_weight_l0[i][j]), -128, 127)?;
+                    w.se(i32::from(hdr.chroma_offset_l0[i][j]), -128, 127)?;
+                }
+            }
+        }
+    }
+
+    if u32::from(hdr.slice_type) % 5 == 1 {
+        for i in 0..=hdr.num_ref_idx_l1_active_minus1 as usize {
+            w.flag(hdr.luma_weight_l1_flag[i])?;
+            if hdr.luma_weight_l1_flag[i] != 0 {
+                w.se(i32::from(hdr.luma_weight_l1[i]), -128, 127)?;
+                w.se(i32::from(hdr.luma_offset_l1[i]), -128, 127)?;
+            }
+            if chroma {
+                w.flag(hdr.chroma_weight_l1_flag[i])?;
+                if hdr.chroma_weight_l1_flag[i] != 0 {
+                    for j in 0..2 {
+                        w.se(i32::from(hdr.chroma_weight_l1[i][j]), -128, 127)?;
+                        w.se(i32::from(hdr.chroma_offset_l1[i][j]), -128, 127)?;
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// `dec_ref_pic_marking()` read.
 fn read_dec_ref_pic_marking(
     r: &mut CbsReader,
     hdr: &mut H264RawSliceHeader,
@@ -1553,31 +1905,91 @@ fn read_dec_ref_pic_marking(
     idr_pic_flag: bool,
 ) -> Result<(), i32> {
     if idr_pic_flag {
-        let _no_output_of_prior_pics_flag = r.flag()?;
-        let _long_term_reference_flag = r.flag()?;
+        hdr.no_output_of_prior_pics_flag = r.flag()?;
+        hdr.long_term_reference_flag = r.flag()?;
     } else {
         hdr.adaptive_ref_pic_marking_mode_flag = r.flag()?;
         if hdr.adaptive_ref_pic_marking_mode_flag != 0 {
             let mut i = 0usize;
             while i < H264_MAX_MMCO_COUNT {
                 let mmco = r.ue(0, 6)?;
-                hdr.mmco[i] = mmco as u8;
+                hdr.mmco[i].memory_management_control_operation = mmco as u8;
                 if mmco == 0 {
                     break;
                 }
                 if mmco == 1 || mmco == 3 {
-                    let _ = r.ue(0, i32::MAX as u32)?;
+                    hdr.mmco[i].difference_of_pic_nums_minus1 = r.ue(0, i32::MAX as u32)? as i32;
                 }
                 if mmco == 2 {
-                    let _ =
-                        r.ue(0, u32::from(sps.max_num_ref_frames).wrapping_sub(1))?;
+                    hdr.mmco[i].long_term_pic_num =
+                        r.ue(0, u32::from(sps.max_num_ref_frames).wrapping_sub(1))? as u8;
                 }
                 if mmco == 3 || mmco == 6 {
-                    let _ =
-                        r.ue(0, u32::from(sps.max_num_ref_frames).wrapping_sub(1))?;
+                    hdr.mmco[i].long_term_frame_idx =
+                        r.ue(0, u32::from(sps.max_num_ref_frames).wrapping_sub(1))? as u8;
                 }
                 if mmco == 4 {
-                    let _ = r.ue(0, u32::from(sps.max_num_ref_frames))?;
+                    hdr.mmco[i].max_long_term_frame_idx_plus1 =
+                        r.ue(0, u32::from(sps.max_num_ref_frames))? as u8;
+                }
+                i += 1;
+            }
+            if i == H264_MAX_MMCO_COUNT {
+                return Err(AVERROR_INVALIDDATA);
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// `dec_ref_pic_marking()` write.
+fn write_dec_ref_pic_marking(
+    w: &mut CbsWriter,
+    hdr: &H264RawSliceHeader,
+    sps: &H264RawSps,
+    idr_pic_flag: bool,
+) -> Result<(), i32> {
+    if idr_pic_flag {
+        w.flag(hdr.no_output_of_prior_pics_flag)?;
+        w.flag(hdr.long_term_reference_flag)?;
+    } else {
+        w.flag(hdr.adaptive_ref_pic_marking_mode_flag)?;
+        if hdr.adaptive_ref_pic_marking_mode_flag != 0 {
+            let mut i = 0usize;
+            while i < H264_MAX_MMCO_COUNT {
+                w.ue(
+                    u32::from(hdr.mmco[i].memory_management_control_operation),
+                    0,
+                    6,
+                )?;
+                let mmco = u32::from(hdr.mmco[i].memory_management_control_operation);
+                if mmco == 0 {
+                    break;
+                }
+                if mmco == 1 || mmco == 3 {
+                    w.ue(hdr.mmco[i].difference_of_pic_nums_minus1 as u32, 0, i32::MAX as u32)?;
+                }
+                if mmco == 2 {
+                    w.ue(
+                        u32::from(hdr.mmco[i].long_term_pic_num),
+                        0,
+                        u32::from(sps.max_num_ref_frames).wrapping_sub(1),
+                    )?;
+                }
+                if mmco == 3 || mmco == 6 {
+                    w.ue(
+                        u32::from(hdr.mmco[i].long_term_frame_idx),
+                        0,
+                        u32::from(sps.max_num_ref_frames).wrapping_sub(1),
+                    )?;
+                }
+                if mmco == 4 {
+                    w.ue(
+                        u32::from(hdr.mmco[i].max_long_term_frame_idx_plus1),
+                        0,
+                        u32::from(sps.max_num_ref_frames),
+                    )?;
                 }
                 i += 1;
             }
@@ -1618,23 +2030,23 @@ pub(crate) fn read_slice_header(
             hdr.nal_unit_header.nal_unit_type == H264_NAL_IDR_SLICE as u8
         };
 
-    let _first_mb_in_slice = r.ue(0, H264_MAX_MB_PIC_SIZE - 1)?;
-    let slice_type = r.ue(0, 9)? as u8;
+    hdr.first_mb_in_slice = r.ue(0, H264_MAX_MB_PIC_SIZE - 1)?;
+    hdr.slice_type = r.ue(0, 9)? as u8;
 
-    let slice_type_i = slice_type % 5 == 2;
-    let slice_type_p = slice_type % 5 == 0;
-    let slice_type_b = slice_type % 5 == 1;
-    let slice_type_si = slice_type % 5 == 4;
-    let slice_type_sp = slice_type % 5 == 3;
+    let slice_type_i = hdr.slice_type % 5 == 2;
+    let slice_type_p = hdr.slice_type % 5 == 0;
+    let slice_type_b = hdr.slice_type % 5 == 1;
+    let slice_type_si = hdr.slice_type % 5 == 4;
+    let slice_type_sp = hdr.slice_type % 5 == 3;
 
     if idr_pic_flag && !(slice_type_i || slice_type_si) {
         return Err(AVERROR_INVALIDDATA);
     }
 
-    let _pic_parameter_set_id = r.ue(0, 255)?;
+    hdr.pic_parameter_set_id = r.ue(0, 255)? as u8;
 
     let Some(pps) = pps_list
-        .get(_pic_parameter_set_id as usize)
+        .get(hdr.pic_parameter_set_id as usize)
         .and_then(Option::as_ref)
     else {
         return Err(AVERROR_INVALIDDATA);
@@ -1648,7 +2060,7 @@ pub(crate) fn read_slice_header(
     hdr.active_sps_id = pps.seq_parameter_set_id;
 
     if sps.separate_colour_plane_flag != 0 {
-        let _colour_plane_id = r.u(2, 0, 2)?;
+        hdr.colour_plane_id = r.u(2, 0, 2)? as u8;
     }
 
     hdr.frame_num = r.ub(i32::from(sps.log2_max_frame_num_minus4) + 4)? as u16;
@@ -1657,15 +2069,21 @@ pub(crate) fn read_slice_header(
         hdr.field_pic_flag = r.flag()?;
         if hdr.field_pic_flag != 0 {
             hdr.bottom_field_flag = r.flag()?;
+        } else {
+            hdr.bottom_field_flag = 0; // infer(bottom_field_flag, 0)
         }
+    } else {
+        hdr.field_pic_flag = 0; // infer(field_pic_flag, 0)
+        hdr.bottom_field_flag = 0; // infer(bottom_field_flag, 0)
     }
 
     if idr_pic_flag {
-        let _idr_pic_id = r.ue(0, 65535)?;
+        hdr.idr_pic_id = r.ue(0, 65535)? as u16;
     }
 
     if sps.pic_order_cnt_type == 0 {
-        hdr.pic_order_cnt_lsb = r.ub(i32::from(sps.log2_max_pic_order_cnt_lsb_minus4) + 4)? as u16;
+        hdr.pic_order_cnt_lsb =
+            r.ub(i32::from(sps.log2_max_pic_order_cnt_lsb_minus4) + 4)? as u16;
         if pps.bottom_field_pic_order_in_frame_present_flag != 0 && hdr.field_pic_flag == 0 {
             hdr.delta_pic_order_cnt_bottom = r.se(i32::MIN + 1, i32::MAX)?;
         }
@@ -1674,53 +2092,49 @@ pub(crate) fn read_slice_header(
             hdr.delta_pic_order_cnt[0] = r.se(i32::MIN + 1, i32::MAX)?;
             if pps.bottom_field_pic_order_in_frame_present_flag != 0 && hdr.field_pic_flag == 0 {
                 hdr.delta_pic_order_cnt[1] = r.se(i32::MIN + 1, i32::MAX)?;
+            } else {
+                hdr.delta_pic_order_cnt[1] = 0; // infer
             }
+        } else {
+            hdr.delta_pic_order_cnt = [0; 2]; // infer
         }
     }
 
-    let redundant_pic_cnt = if pps.redundant_pic_cnt_present_flag != 0 {
-        r.ue(0, 127)?
+    if pps.redundant_pic_cnt_present_flag != 0 {
+        hdr.redundant_pic_cnt = r.ue(0, 127)? as u8;
     } else {
-        0
-    };
+        hdr.redundant_pic_cnt = 0; // infer
+    }
 
     if hdr.nal_unit_header.nal_unit_type != H264_NAL_AUXILIARY_SLICE as u8
-        && redundant_pic_cnt == 0
+        && hdr.redundant_pic_cnt == 0
     {
         *last_slice_nal_unit_type = u32::from(hdr.nal_unit_header.nal_unit_type);
     }
 
     if slice_type_b {
-        let _direct_spatial_mv_pred_flag = r.flag()?;
+        hdr.direct_spatial_mv_pred_flag = r.flag()?;
     }
 
-    let mut num_ref_idx_l0_active_minus1 = 0u8;
-    let mut num_ref_idx_l1_active_minus1 = 0u8;
     if slice_type_p || slice_type_sp || slice_type_b {
-        let override_flag = r.flag()?;
-        if override_flag != 0 {
-            num_ref_idx_l0_active_minus1 = r.ue(0, 31)? as u8;
+        hdr.num_ref_idx_active_override_flag = r.flag()?;
+        if hdr.num_ref_idx_active_override_flag != 0 {
+            hdr.num_ref_idx_l0_active_minus1 = r.ue(0, 31)? as u8;
             if slice_type_b {
-                num_ref_idx_l1_active_minus1 = r.ue(0, 31)? as u8;
+                hdr.num_ref_idx_l1_active_minus1 = r.ue(0, 31)? as u8;
             }
         } else {
-            num_ref_idx_l0_active_minus1 = pps.num_ref_idx_l0_default_active_minus1;
-            num_ref_idx_l1_active_minus1 = pps.num_ref_idx_l1_default_active_minus1;
+            hdr.num_ref_idx_l0_active_minus1 = pps.num_ref_idx_l0_default_active_minus1;
+            hdr.num_ref_idx_l1_active_minus1 = pps.num_ref_idx_l1_default_active_minus1;
         }
     }
 
-    read_ref_pic_list_modification(r, slice_type, hdr.field_pic_flag, sps)?;
+    read_ref_pic_list_modification(r, &mut hdr, sps)?;
 
     if (pps.weighted_pred_flag != 0 && (slice_type_p || slice_type_sp))
         || (pps.weighted_bipred_idc == 1 && slice_type_b)
     {
-        read_pred_weight_table(
-            r,
-            slice_type,
-            num_ref_idx_l0_active_minus1,
-            num_ref_idx_l1_active_minus1,
-            sps,
-        )?;
+        read_pred_weight_table(r, &mut hdr, sps)?;
     }
 
     if hdr.nal_unit_header.nal_ref_idc != 0 {
@@ -1728,25 +2142,25 @@ pub(crate) fn read_slice_header(
     }
 
     if pps.entropy_coding_mode_flag != 0 && !slice_type_i && !slice_type_si {
-        let _cabac_init_idc = r.ue(0, 2)?;
+        hdr.cabac_init_idc = r.ue(0, 2)? as u8;
     }
 
-    let _slice_qp_delta = r.se(
+    hdr.slice_qp_delta = r.se(
         -51 - 6 * i32::from(sps.bit_depth_luma_minus8),
         51 + 6 * i32::from(sps.bit_depth_luma_minus8),
-    )?;
+    )? as i8;
     if slice_type_sp || slice_type_si {
         if slice_type_sp {
-            let _sp_for_switch_flag = r.flag()?;
+            hdr.sp_for_switch_flag = r.flag()?;
         }
-        let _slice_qs_delta = r.se(-51, 51)?;
+        hdr.slice_qs_delta = r.se(-51, 51)? as i8;
     }
 
     if pps.deblocking_filter_control_present_flag != 0 {
-        let disable_deblocking_filter_idc = r.ue(0, 2)?;
-        if disable_deblocking_filter_idc != 1 {
-            let _slice_alpha_c0_offset_div2 = r.se(-6, 6)?;
-            let _slice_beta_offset_div2 = r.se(-6, 6)?;
+        hdr.disable_deblocking_filter_idc = r.ue(0, 2)? as u8;
+        if hdr.disable_deblocking_filter_idc != 1 {
+            hdr.slice_alpha_c0_offset_div2 = r.se(-6, 6)? as i8;
+            hdr.slice_beta_offset_div2 = r.se(-6, 6)? as i8;
         }
     }
 
@@ -1759,7 +2173,7 @@ pub(crate) fn read_slice_header(
         let max = (pic_size + u32::from(pps.slice_group_change_rate_minus1))
             / (u32::from(pps.slice_group_change_rate_minus1) + 1);
         let bits = crate::av_ceil_log2((max + 1) as i32);
-        let _slice_group_change_cycle = r.u(bits, 0, max)?;
+        hdr.slice_group_change_cycle = r.u(bits, 0, max)? as u16;
     }
 
     if pps.entropy_coding_mode_flag != 0 {
@@ -1769,6 +2183,201 @@ pub(crate) fn read_slice_header(
     }
 
     Ok(hdr)
+}
+
+/// `slice_header()` write. Like C, it uses the SPS/PPS tables of the writing
+/// context and updates `last_slice_nal_unit_type` in place.
+pub(crate) fn write_slice_header(
+    w: &mut CbsWriter,
+    sps_list: &[Option<H264RawSps>],
+    pps_list: &[Option<H264RawPps>],
+    hdr: &H264RawSliceHeader,
+    last_slice_nal_unit_type: &mut u32,
+) -> Result<(), i32> {
+    write_nal_unit_header(w, &hdr.nal_unit_header)?;
+
+    let idr_pic_flag =
+        if hdr.nal_unit_header.nal_unit_type == H264_NAL_AUXILIARY_SLICE as u8 {
+            if *last_slice_nal_unit_type == 0 {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            *last_slice_nal_unit_type == H264_NAL_IDR_SLICE
+        } else {
+            hdr.nal_unit_header.nal_unit_type == H264_NAL_IDR_SLICE as u8
+        };
+
+    w.ue(hdr.first_mb_in_slice, 0, H264_MAX_MB_PIC_SIZE - 1)?;
+    w.ue(u32::from(hdr.slice_type), 0, 9)?;
+
+    let slice_type_i = hdr.slice_type % 5 == 2;
+    let slice_type_p = hdr.slice_type % 5 == 0;
+    let slice_type_b = hdr.slice_type % 5 == 1;
+    let slice_type_si = hdr.slice_type % 5 == 4;
+    let slice_type_sp = hdr.slice_type % 5 == 3;
+
+    if idr_pic_flag && !(slice_type_i || slice_type_si) {
+        return Err(AVERROR_INVALIDDATA);
+    }
+
+    w.ue(u32::from(hdr.pic_parameter_set_id), 0, 255)?;
+
+    let Some(pps) = pps_list
+        .get(hdr.pic_parameter_set_id as usize)
+        .and_then(Option::as_ref)
+    else {
+        return Err(AVERROR_INVALIDDATA);
+    };
+    let Some(sps) = sps_list
+        .get(pps.seq_parameter_set_id as usize)
+        .and_then(Option::as_ref)
+    else {
+        return Err(AVERROR_INVALIDDATA);
+    };
+
+    if sps.separate_colour_plane_flag != 0 {
+        w.u(2, u32::from(hdr.colour_plane_id), 0, 2)?;
+    }
+
+    w.ub(i32::from(sps.log2_max_frame_num_minus4) + 4, u32::from(hdr.frame_num))?;
+
+    if sps.frame_mbs_only_flag == 0 {
+        w.flag(hdr.field_pic_flag)?;
+        if hdr.field_pic_flag != 0 {
+            w.flag(hdr.bottom_field_flag)?;
+        } else {
+            infer(hdr.bottom_field_flag, 0)?;
+        }
+    } else {
+        infer(hdr.field_pic_flag, 0)?;
+        infer(hdr.bottom_field_flag, 0)?;
+    }
+
+    if idr_pic_flag {
+        w.ue(u32::from(hdr.idr_pic_id), 0, 65535)?;
+    }
+
+    if sps.pic_order_cnt_type == 0 {
+        w.ub(
+            i32::from(sps.log2_max_pic_order_cnt_lsb_minus4) + 4,
+            u32::from(hdr.pic_order_cnt_lsb),
+        )?;
+        if pps.bottom_field_pic_order_in_frame_present_flag != 0 && hdr.field_pic_flag == 0 {
+            w.se(hdr.delta_pic_order_cnt_bottom, i32::MIN + 1, i32::MAX)?;
+        }
+    } else if sps.pic_order_cnt_type == 1 {
+        if sps.delta_pic_order_always_zero_flag == 0 {
+            w.se(hdr.delta_pic_order_cnt[0], i32::MIN + 1, i32::MAX)?;
+            if pps.bottom_field_pic_order_in_frame_present_flag != 0 && hdr.field_pic_flag == 0 {
+                w.se(hdr.delta_pic_order_cnt[1], i32::MIN + 1, i32::MAX)?;
+            } else {
+                infer(hdr.delta_pic_order_cnt[1], 0)?;
+            }
+        } else {
+            infer(hdr.delta_pic_order_cnt[0], 0)?;
+            infer(hdr.delta_pic_order_cnt[1], 0)?;
+        }
+    }
+
+    if pps.redundant_pic_cnt_present_flag != 0 {
+        w.ue(u32::from(hdr.redundant_pic_cnt), 0, 127)?;
+    } else {
+        infer(hdr.redundant_pic_cnt, 0)?;
+    }
+
+    if hdr.nal_unit_header.nal_unit_type != H264_NAL_AUXILIARY_SLICE as u8
+        && hdr.redundant_pic_cnt == 0
+    {
+        *last_slice_nal_unit_type = u32::from(hdr.nal_unit_header.nal_unit_type);
+    }
+
+    if slice_type_b {
+        w.flag(hdr.direct_spatial_mv_pred_flag)?;
+    }
+
+    if slice_type_p || slice_type_sp || slice_type_b {
+        w.flag(hdr.num_ref_idx_active_override_flag)?;
+        if hdr.num_ref_idx_active_override_flag != 0 {
+            w.ue(u32::from(hdr.num_ref_idx_l0_active_minus1), 0, 31)?;
+            if slice_type_b {
+                w.ue(u32::from(hdr.num_ref_idx_l1_active_minus1), 0, 31)?;
+            }
+        } else {
+            infer(
+                hdr.num_ref_idx_l0_active_minus1,
+                pps.num_ref_idx_l0_default_active_minus1,
+            )?;
+            infer(
+                hdr.num_ref_idx_l1_active_minus1,
+                pps.num_ref_idx_l1_default_active_minus1,
+            )?;
+        }
+    }
+
+    if hdr.nal_unit_header.nal_unit_type == 20 || hdr.nal_unit_header.nal_unit_type == 21 {
+        return Err(AVERROR_PATCHWELCOME);
+    }
+    write_ref_pic_list_modification(w, hdr, sps)?;
+
+    if (pps.weighted_pred_flag != 0 && (slice_type_p || slice_type_sp))
+        || (pps.weighted_bipred_idc == 1 && slice_type_b)
+    {
+        write_pred_weight_table(w, hdr, sps)?;
+    }
+
+    if hdr.nal_unit_header.nal_ref_idc != 0 {
+        write_dec_ref_pic_marking(w, hdr, sps, idr_pic_flag)?;
+    }
+
+    if pps.entropy_coding_mode_flag != 0 && !slice_type_i && !slice_type_si {
+        w.ue(u32::from(hdr.cabac_init_idc), 0, 2)?;
+    }
+
+    w.se(
+        i32::from(hdr.slice_qp_delta),
+        -51 - 6 * i32::from(sps.bit_depth_luma_minus8),
+        51 + 6 * i32::from(sps.bit_depth_luma_minus8),
+    )?;
+    if slice_type_sp || slice_type_si {
+        if slice_type_sp {
+            w.flag(hdr.sp_for_switch_flag)?;
+        }
+        w.se(i32::from(hdr.slice_qs_delta), -51, 51)?;
+    }
+
+    if pps.deblocking_filter_control_present_flag != 0 {
+        w.ue(u32::from(hdr.disable_deblocking_filter_idc), 0, 2)?;
+        if hdr.disable_deblocking_filter_idc != 1 {
+            w.se(i32::from(hdr.slice_alpha_c0_offset_div2), -6, 6)?;
+            w.se(i32::from(hdr.slice_beta_offset_div2), -6, 6)?;
+        } else {
+            infer(hdr.slice_alpha_c0_offset_div2, 0)?;
+            infer(hdr.slice_beta_offset_div2, 0)?;
+        }
+    } else {
+        infer(hdr.disable_deblocking_filter_idc, 0)?;
+        infer(hdr.slice_alpha_c0_offset_div2, 0)?;
+        infer(hdr.slice_beta_offset_div2, 0)?;
+    }
+
+    if pps.num_slice_groups_minus1 > 0
+        && pps.slice_group_map_type >= 3
+        && pps.slice_group_map_type <= 5
+    {
+        let pic_size = (u32::from(sps.pic_width_in_mbs_minus1) + 1)
+            * (u32::from(sps.pic_height_in_map_units_minus1) + 1);
+        let max = (pic_size + u32::from(pps.slice_group_change_rate_minus1))
+            / (u32::from(pps.slice_group_change_rate_minus1) + 1);
+        let bits = crate::av_ceil_log2((max + 1) as i32);
+        w.u(bits, u32::from(hdr.slice_group_change_cycle), 0, max)?;
+    }
+
+    if pps.entropy_coding_mode_flag != 0 {
+        while w.put_bits_count() % 8 != 0 {
+            w.fixed(1, 1)?;
+        }
+    }
+
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------

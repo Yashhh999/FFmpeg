@@ -11,7 +11,8 @@
 //! `dovi_rpu`, `dovi_split`, `h266_metadata` (`vvc_metadata`), `lcevc_metadata` and
 //! `vvc_mp4toannexb`, plus `trace_headers` (H.264, HEVC parameter sets,
 //! MPEG-2 and the log-only CBS trace infrastructure) and `dts2pts`
-//! (H.264/HEVC PTS reconstruction from DTS).
+//! (H.264/HEVC PTS reconstruction from DTS), `ahx_to_mp2`, `apv_metadata`,
+//! `evc_frame_merge` and `h264_redundant_pps`.
 //!
 //! Every filter implements [`rustmpeg_codec_core::traits::BitstreamFilter`]:
 //! `init` receives the input codec parameters (`AVBSFContext.par_in`), and
@@ -30,6 +31,9 @@
 #![forbid(unsafe_code)]
 
 pub mod aac_adtstoasc;
+pub mod ahx_to_mp2;
+mod apv_cbs;
+pub mod apv_metadata;
 mod av1_cbs;
 pub mod av1_frame_merge;
 pub mod av1_frame_split;
@@ -43,12 +47,15 @@ pub mod dv_error_marker;
 pub mod dts2pts;
 pub mod eac3_core;
 pub mod eia608_to_smpte436m;
+pub mod evc_frame_merge;
+mod evc_parser;
 pub mod extract_extradata;
 mod expr;
 pub mod filter_units;
 mod h264_cbs;
 pub mod h264_metadata;
 pub mod h264_mp4toannexb;
+pub mod h264_redundant_pps;
 mod h265_cbs;
 pub mod h265_metadata;
 mod h266_cbs;
@@ -88,6 +95,8 @@ pub mod vp9_superframe_split;
 pub mod vvc_mp4toannexb;
 
 pub use aac_adtstoasc::AacAdtsToAscBsf;
+pub use ahx_to_mp2::AhxToMp2Bsf;
+pub use apv_metadata::ApvMetadataBsf;
 pub use av1_frame_merge::Av1FrameMergeBsf;
 pub use av1_frame_split::Av1FrameSplitBsf;
 pub use av1_metadata::Av1MetadataBsf;
@@ -100,10 +109,12 @@ pub use dts2pts::Dts2PtsBsf;
 pub use dv_error_marker::DvErrorMarkerBsf;
 pub use eac3_core::Eac3CoreBsf;
 pub use eia608_to_smpte436m::Eia608ToSmpte436mBsf;
+pub use evc_frame_merge::EvcFrameMergeBsf;
 pub use extract_extradata::ExtractExtradataBsf;
 pub use filter_units::FilterUnitsBsf;
 pub use h264_metadata::H264MetadataBsf;
 pub use h264_mp4toannexb::H264Mp4ToAnnexBBsf;
+pub use h264_redundant_pps::H264RedundantPpsBsf;
 pub use h265_metadata::H265MetadataBsf;
 pub use h266_metadata::H266MetadataBsf;
 pub use hapqa_extract::HapqaExtractBsf;

@@ -1,0 +1,8 @@
+filter=apv_metadata
+codec=apv
+in=6485:N/A,N/A,0,___
+in=6745:N/A,N/A,0,___
+in=6671:N/A,N/A,0,___
+out=6470:N/A,N/A,0,___
+out=6748:N/A,N/A,0,___
+out=6674:N/A,N/A,0,___

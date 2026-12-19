@@ -2831,19 +2831,19 @@
    "c_file": "libavcodec/bsf/ahx_to_mp2.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/ahx_to_mp2.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-184: ahx_to_mp2 BSF (bsf/src/ahx_to_mp2.rs). Oracle: crafted AHX via the ADX demuxer (extradata[4]=16), 9 packets pad to 1044 - byte-identical. The bsf never inspects payload bytes."
   },
   {
    "c_file": "libavcodec/bsf/apv_metadata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/apv_metadata.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-184: apv_metadata BSF (bsf/src/apv_metadata.rs + apv_cbs.rs, a cbs_apv port). Oracle: 5 cases (roundtrip, colour update, delete_filler, combined, gray num_comp=1, 4444 num_comp=4) - byte-identical. Traps: the two-pass metadata write uses OLD payload sizes in pass 1; the AU-info parse starts at the PBU header so AU-info always fails upstream (quirk reproduced); extradata fragments are ignored so a non-empty input extradata yields the aPv1 signature as output."
   },
   {
    "c_file": "libavcodec/bsf/av1_frame_merge.c",
@@ -2957,10 +2957,10 @@
    "c_file": "libavcodec/bsf/evc_frame_merge.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/evc_frame_merge.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-184: evc_frame_merge BSF (bsf/src/evc_frame_merge.rs). Oracle: libxeve stream (-bf 0 -tune zerolatency), 13 NAL packets + filler -> 11 AUs - byte-identical to the evc demuxer's internal filter. Traps: av_packet_unref(in) after an AU discards the remainder (port clears it); flush_packet() exposes the EOF AU. Timestamps are NOPTS (ffprobe's dts is synthesized)."
   },
   {
    "c_file": "libavcodec/bsf/extract_extradata.c",
@@ -3002,10 +3002,10 @@
    "c_file": "libavcodec/bsf/h264_redundant_pps.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/h264_redundant_pps.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-184: h264_redundant_pps BSF (bsf/src/h264_redundant_pps.rs) on a two-CBS-context model (input/output). Traps: make_unit_writable clones the PPS so input keeps the original while output gets the modified one; the whole fragment is parsed before fixups run (a later PPS is visible to an earlier slice's fixup but not its parse); C field truncations are observable. Oracle: CAVLC, CABAC 8x8dct weighted, MP4 avcC - byte-identical incl. the upstream oddity of rewriting slices with a modified weighted_pred_flag and a zeroed pred_weight_table."
   },
   {
    "c_file": "libavcodec/bsf/h265_metadata.c",
@@ -3497,10 +3497,10 @@
    "c_file": "libavcodec/cbs_apv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": "rustmpeg-codecs-video/src/apv.rs",
+   "rust_module": "rustmpeg-bsf/src/apv_cbs.rs",
    "status": "DONE",
    "oracle": "PASS",
-   "notes": "wave-147: APV (Advanced Professional Video) decoder - apv_decode.c, apv_entropy.c, cbs_apv.c, apv_dsp.c in codecs-video/src/apv.rs: access-unit/PBU framing, frame header, tiles, VLC-LUT construction, entropy block decode, dequant+IDCT, plane output. Oracle: 3 liboapv-encoded samples (yuv422p10le 64x48, yuv444p10le 72x50, yuva444p10le 50x34 with cropping) - every frame pixel-exact vs ffmpeg -cpuflags 0. Traps: the raw muxer prefixes each AU with a u32 length (packets start at aPv1); the 260 KiB VLC LUT overflows the 1 MiB debug stack so it is built on an 8 MiB thread; the quant matrix is read [x][y] but applied transposed; k_run is read but prev_k_level updates only on some paths. Limits: metadata PBUs not attached as side data, auxiliary frames ignored, software path only."
+   "notes": "wave-184: APV CBS (bsf/src/apv_cbs.rs): PBU split/assemble, frame/tile/metadata/AU-info syntax, two-pass metadata sizing. Exercised by the 5 apv_metadata oracle cases."
   },
   {
    "c_file": "libavcodec/cbs_apv_syntax_template.c",
@@ -4973,10 +4973,10 @@
    "c_file": "libavcodec/evc_parse.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/evc_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-184: EVC slice header parse (bsf/src/evc_parser.rs), used by evc_frame_merge."
   },
   {
    "c_file": "libavcodec/evc_parser.c",
@@ -4991,10 +4991,10 @@
    "c_file": "libavcodec/evc_ps.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-bsf/src/evc_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-184: EVC SPS/PPS parse (bsf/src/evc_parser.rs), used by evc_frame_merge - slice POC derivation verified against the 11-AU oracle split."
   },
   {
    "c_file": "libavcodec/evrcdec.c",

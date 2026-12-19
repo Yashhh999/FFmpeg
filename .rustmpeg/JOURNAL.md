@@ -3511,3 +3511,7 @@
 ## wave-183b - fix disposition constants (2026-12-19)
 - context.rs had TIMED_THUMBNAILS = 0x1000 (upstream 0x0800) and MULTIPLE (upstream MULTILAYER). Now upstream-exact with MULTIPLE kept as an alias.
 - format-core and mpegts suites stay green.
+
+## wave-184 - BSF batch 8: AHX->MP2, H.264 redundant PPS, EVC frame merge, APV metadata (2026-12-19)
+- [DONE] ahx_to_mp2.c, h264_redundant_pps.c, evc_frame_merge.c, apv_metadata.c (+ evc_ps/evc_parse, cbs_apv) -> rustmpeg-bsf. 11 cases BYTE-IDENTICAL (payloads, sizes, timestamps, flags, MP4 par_out).
+- Traps: put_bytes_at_ptr already skips (don't skip again); make_unit_writable clones the PPS so input/output contexts diverge; the fragment parses fully before fixups; APV's two-pass write sizes from the OLD payloads; EVC unrefs the input after an AU.
