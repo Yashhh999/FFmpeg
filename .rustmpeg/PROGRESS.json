@@ -23144,10 +23144,10 @@
    "c_file": "libavformat/genh.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/genh.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-190: GENH demuxer (formats-raw/src/genh.rs): 27 files covering codecs 0-7/10-13/17, THP extradata, start_offset 0x800 override, negative skip and all error branches match ffprobe 9.1. Traps: start_offset - avio_tell() can be negative (seek back); ffio_read_size short reads return EIO (first error for some THP cases); block_align overrides happen after align*ch; duration is u32 stored in i64."
   },
   {
    "c_file": "libavformat/gif.c",
@@ -23342,10 +23342,10 @@
    "c_file": "libavformat/hnm.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/hnm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-190: HNM demuxer (formats-raw/src/hnm.rs): 8 crafted files match ffprobe 9.1 (hnm4video 320x200, tb 1/24, 1-byte extradata). Traps: an invalid chunk size wraps as u32 and the chunk is still dispatched; skipped SD/unknown chunks return a zero-size packet; eof_reached is sticky (EofTracked wrapper)."
   },
   {
    "c_file": "libavformat/http.c",
@@ -23612,10 +23612,10 @@
    "c_file": "libavformat/imx.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/imx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-190: Simbiosis IMX demuxer (formats-raw/src/imx.rs): 9 files match ffprobe 9.1 (video PAL8 + audio mono mask 0x4, tb 1/15 and 1/22050, exact 1024-byte palette side data). Traps: packet pos is the read_packet entry snapshot (also used by the KEY test); palette sizes not divisible by 3 leave bytes re-parsed as the next chunk header; the probe uses native-endian reads."
   },
   {
    "c_file": "libavformat/ingenientdec.c",
@@ -24458,10 +24458,10 @@
    "c_file": "libavformat/mpjpeg.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/mpjpeg.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-190: MPJPEG muxer (formats-raw/src/mpjpeg.rs): output BYTE-IDENTICAL (3218 bytes) to ffmpeg -f mjpeg -c copy -f mpjpeg. Every packet (including the last) is followed by \\r\\n--ffmpeg\\r\\n; Content-length is pkt.size(). Only the default ffmpeg boundary is implemented."
   },
   {
    "c_file": "libavformat/mpjpegdec.c",

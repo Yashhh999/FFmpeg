@@ -27,6 +27,10 @@ pub struct RefPacket {
     pub size: usize,
     pub pos: Option<i64>,
     pub flags: String,
+    /// `data_hash=MD5:...` value (lowercase hex), when `-show_data_hash` was used.
+    pub data_hash: Option<String>,
+    /// `side_data_type` values of the packet's `[SIDE_DATA]` blocks.
+    pub side_data: Vec<String>,
 }
 
 /// A parsed ffprobe reference file.
@@ -56,6 +60,7 @@ impl Reference {
             Packet,
             Stream,
             Format,
+            SideData,
         }
         let mut mode = Mode::None;
         let mut pkt = RefPacket::default();
@@ -80,6 +85,8 @@ impl Reference {
                 }
                 "[FORMAT]" => mode = Mode::Format,
                 "[/FORMAT]" | "[stderr]" => mode = Mode::None,
+                "[SIDE_DATA]" => mode = Mode::SideData,
+                "[/SIDE_DATA]" => mode = Mode::Packet,
                 _ => {
                     if let Some(v) = line.strip_prefix("[rc=") {
                         r.rc = v.trim_end_matches(']').parse().unwrap();
@@ -95,10 +102,18 @@ impl Reference {
                                 "size" => pkt.size = v.parse().unwrap(),
                                 "pos" => pkt.pos = parse_num(v),
                                 "flags" => pkt.flags = v.to_string(),
+                                "data_hash" => {
+                                    pkt.data_hash = v.strip_prefix("MD5:").map(str::to_string)
+                                }
                                 _ => {}
                             },
                             Mode::Stream => stream.push((k.to_string(), v.to_string())),
                             Mode::Format => r.format.push((k.to_string(), v.to_string())),
+                            Mode::SideData => {
+                                if k == "side_data_type" {
+                                    pkt.side_data.push(v.to_string());
+                                }
+                            }
                             Mode::None => {}
                         }
                     }
@@ -114,6 +129,16 @@ impl Reference {
             .iter()
             .find(|(k, _)| k == key)
             .map(|(_, v)| v.as_str())
+    }
+
+    pub fn stream_i64(&self, idx: usize, key: &str) -> Option<i64> {
+        self.stream_field(idx, key).and_then(|v| {
+            if v == "N/A" {
+                None
+            } else {
+                Some(v.parse().unwrap_or_else(|e| panic!("{v}: {e}")))
+            }
+        })
     }
 
     pub fn format_field(&self, key: &str) -> Option<&str> {

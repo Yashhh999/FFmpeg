@@ -3535,3 +3535,7 @@
 ## wave-189 - filter batch 58: acrusher/asubboost/alimiter/mcompand/drmeter (2026-12-19)
 - [DONE] af_acrusher.c, af_asubboost.c, af_alimiter.c, af_mcompand.c, af_drmeter.c -> filters58.rs. 8 oracle tests byte-exact.
 - Traps: mcompand shares Crossover.pos across channels while previous[] is per channel, so partial last frames depend on framing; asubboost keeps the previous layout on a channels parse error; drmeter exposes its %g log lines.
+
+## wave-190 - misc formats 36: HNM/IMX/GENH demuxers + MPJPEG muxer (2026-12-19)
+- [DONE] hnm.c, imx.c, genh.c, mpjpeg.c -> formats-raw. 46 fixtures vs ffprobe 9.1; MPJPEG muxer byte-identical.
+- Traps: HNM wraps chunk sizes as u32 and keeps sticky EOF; IMX packet pos is the read_packet entry snapshot; GENH start_offset can be negative and short reads are EIO; MPJPEG terminates every packet (incl. the last) with the boundary.

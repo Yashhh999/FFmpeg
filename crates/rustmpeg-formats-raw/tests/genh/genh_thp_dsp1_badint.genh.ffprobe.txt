@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+genh_thp_dsp1_badint.genh: Invalid data found when processing input

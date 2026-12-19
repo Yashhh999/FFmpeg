@@ -1,0 +1,3 @@
+[rc=1]
+[stderr]
+genh_hdr_gt_start.genh: Invalid data found when processing input

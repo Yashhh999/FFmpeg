@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[hnm @ 000001cb9c3339c0] invalid resolution: 100x100
+hnm_bad_res.hnm: Invalid data found when processing input

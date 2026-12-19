@@ -55,6 +55,9 @@
 //! Funcom ISS audio, Digital Pictures SGA and HDMV PGS SUP (demux + mux)
 //! complete the small-container batch; SUP's muxer splits multi-segment
 //! packets the way mkvmerge stores them.
+//!
+//! Later additions: Cryo HNM4 (Cryo HNM v4), Simbiosis game IMX and GENH
+//! ("GENeric Header") demuxers, plus the MIME multipart JPEG muxer.
 
 #![forbid(unsafe_code)]
 
@@ -103,16 +106,18 @@ pub mod g722;
 pub mod g723_1;
 pub mod gsm;
 pub mod hcom;
+pub mod hnm;
 pub mod ico;
+pub mod imx;
 pub mod idroq;
 mod idx;
 pub mod shorten;
 pub mod g726;
+pub mod genh;
 pub mod ilbc;
 pub mod ircam;
 pub mod iss;
-pub mod iv8;
-pub mod jv;
+pub mod iv8;pub mod jv;
 pub mod kvag;
 pub mod laf;
 pub mod lrc;
@@ -122,6 +127,7 @@ pub mod mgsts;
 pub mod mm;
 pub mod mods;
 mod muxio;
+pub mod mpjpeg;
 pub mod msf;
 pub mod msp;
 pub mod mtaf;
@@ -227,12 +233,15 @@ pub use g722::{G722Demuxer, G722Muxer};
 pub use g723_1::G7231Demuxer;
 pub use gsm::GsmDemuxer;
 pub use hcom::HcomDemuxer;
+pub use hnm::HnmDemuxer;
 pub use ico::{IcoDemuxer, IcoMuxer};
+pub use imx::ImxDemuxer;
 pub use idroq::{RoqDemuxer, RoqMuxer};
 pub use fwse::FwseDemuxer;
 pub use gdv::GdvDemuxer;
 pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
+pub use genh::GenhDemuxer;
 pub use ilbc::{IlbcDemuxer, IlbcMuxer};
 pub use ircam::{IrcamDemuxer, IrcamMuxer};
 pub use iss::IssDemuxer;
@@ -250,6 +259,7 @@ pub use msf::MsfDemuxer;
 pub use msp::MspDemuxer;
 pub use mtaf::MtafDemuxer;
 pub use muxio::AvioWriteSeek;
+pub use mpjpeg::MpjpegMuxer;
 pub use mtv::MtvDemuxer;
 pub use musx::MusxDemuxer;
 pub use mvi::MviDemuxer;
