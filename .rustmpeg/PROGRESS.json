@@ -4262,10 +4262,10 @@
    "c_file": "libavcodec/decode.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/decode.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-146: rustmpeg-codec-core decode.rs - literal port of libavcodec/decode.c. The send/receive state machine (buffered packet/frame, EAGAIN, EOF, drain), preinit/flush, packet props, padding/discard, buffer helpers and capability semantics are ported; AVCodecInternal now models the C DecodeContext/EncodeContext members. 29 oracle tests (oracle_decode_encode) + FLAC decoder/encoder cross-checks stay green. Traps: EAGAIN is both backpressure and the discard_samples signal (converted to 0 after bookkeeping); last_pkt_props is property-only; the drain path signals flush once per receive attempt (counter 2 with delay); encoder flush is a no-op without AV_CODEC_CAP_ENCODER_FLUSH. Limits: BSFs are identity, no frame threading/hwaccel/get_format, coded side data absent, ff_get_encode_buffer takes an explicit size, av_assert0 sites return AVERROR_BUG."
   },
   {
    "c_file": "libavcodec/dfa.c",
@@ -4937,10 +4937,10 @@
    "c_file": "libavcodec/encode.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codec-core/src/encode.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-146: rustmpeg-codec-core encode.rs - literal port of libavcodec/encode.c. The send/receive state machine (buffered packet/frame, EAGAIN, EOF, drain), preinit/flush, packet props, padding/discard, buffer helpers and capability semantics are ported; AVCodecInternal now models the C DecodeContext/EncodeContext members. 29 oracle tests (oracle_decode_encode) + FLAC decoder/encoder cross-checks stay green. Traps: EAGAIN is both backpressure and the discard_samples signal (converted to 0 after bookkeeping); last_pkt_props is property-only; the drain path signals flush once per receive attempt (counter 2 with delay); encoder flush is a no-op without AV_CODEC_CAP_ENCODER_FLUSH. Limits: BSFs are identity, no frame threading/hwaccel/get_format, coded side data absent, ff_get_encode_buffer takes an explicit size, av_assert0 sites return AVERROR_BUG."
   },
   {
    "c_file": "libavcodec/error_resilience.c",

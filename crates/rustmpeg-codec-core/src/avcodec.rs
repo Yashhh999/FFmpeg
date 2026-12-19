@@ -385,7 +385,7 @@ use rustmpeg_util::opt::{
     OptObject,
 };
 use rustmpeg_util::{
-    av_match_list, averror, AVERROR_BUG, AVERROR_EOF, AVChannelLayout, AVFrame, AVPacket,
+    av_match_list, averror, AVChannelLayout, AVFrame, AVPacket,
     AVRational, AV_CHANNEL_ORDER_AMBISONIC, AV_CHANNEL_ORDER_CUSTOM, AV_CHANNEL_ORDER_NATIVE,
     AV_CHANNEL_ORDER_UNSPEC, AV_PIX_FMT_NONE, AV_SAMPLE_FMT_NONE,
 };
@@ -396,7 +396,7 @@ use crate::codec_id::{
     AVMEDIA_TYPE_UNKNOWN, AVMEDIA_TYPE_VIDEO, AV_CODEC_ID_NONE,
 };
 use crate::codec_par::{AVCodecParameters, ChannelLayout, AV_INPUT_BUFFER_PADDING_SIZE};
-use crate::traits::{CodecRegistry, Decoder, Encoder, AVERROR_EAGAIN};
+use crate::traits::{CodecRegistry, Decoder, Encoder};
 
 pub use crate::codec_desc::avcodec_get_name;
 pub use crate::options::avcodec_get_class;
@@ -493,44 +493,82 @@ impl AVCodecHandle {
 // ===========================================================================
 
 /// C `AVCodecInternal` plus the `DecodeContext`/`EncodeContext` fields the
-/// send/receive wrappers touch.
+/// send/receive wrappers touch (`libavcodec/internal.h`, `decode.c`,
+/// `encode.c`).
+///
+/// C allocates a `DecodeContext` or an `EncodeContext` whose first member is
+/// `AVCodecInternal`; the Rust model keeps one struct with both context
+/// extensions as fields (a decoder never touches `encode` and vice versa).
+/// The packet/frame members are always allocated like the C pointers, and
+/// "empty" is expressed by their content (`AVPACKET_IS_EMPTY`,
+/// `frame->buf[0] == NULL`).
 #[allow(clippy::struct_excessive_bools)]
 pub struct AVCodecInternal {
-    instance: AVCodecInstance,
-    /// `avci->buffer_frame`.
-    buffer_frame: Option<AVFrame>,
-    /// `avci->buffer_pkt`.
-    buffer_pkt: Option<AVPacket>,
-    /// `avci->draining` (encoder drain requested by `avcodec_send_frame(NULL)`).
-    draining: bool,
+    /// The live codec object (C `AVCodec *codec` + callback table).
+    pub(crate) instance: AVCodecInstance,
+    /// `avci->buffer_frame` (always allocated; empty = no `buf[0]`).
+    pub(crate) buffer_frame: AVFrame,
+    /// Rust adaptation: `buffer_frame` holds a frame submitted through
+    /// `avcodec_send_frame()`. C can rely on `buffer_frame->buf[0]`, but an
+    /// empty `AVFrame` (no buffer) is otherwise indistinguishable from the
+    /// unset frame, and the local codec model accepts empty frames.
+    pub(crate) buffer_frame_queued: bool,
+    /// `avci->buffer_pkt` (always allocated; empty via `AVPACKET_IS_EMPTY`).
+    pub(crate) buffer_pkt: AVPacket,
+    /// `avci->in_pkt`: packet currently handed to a decode-API decoder.
+    pub(crate) in_pkt: AVPacket,
+    /// `avci->last_pkt_props`: properties of the last packet passed for
+    /// decoding.
+    pub(crate) last_pkt_props: AVPacket,
+    /// `avci->in_frame`: input frame of the simple encode API.
+    pub(crate) in_frame: AVFrame,
+    /// Rust adaptation: `in_frame` was filled by `ff_encode_get_frame()`.
+    /// Needed because an empty `AVFrame` is a legal local input and is
+    /// indistinguishable from the unset frame that signals a drain.
+    pub(crate) in_frame_queued: bool,
+    /// `avci->byte_buffer` (bitstream scratch buffer used by encoders).
+    pub(crate) byte_buffer: Option<rustmpeg_util::AVBuffer>,
+    /// `avci->draining`: a flush was signalled and `ff_decode_get_packet()` /
+    /// `ff_encode_get_frame()` reported EOF.
+    pub(crate) draining: bool,
     /// `avci->draining_done`.
-    draining_done: bool,
-    /// `decode_ctx(avci)->draining_started`.
-    draining_started: bool,
-    /// Rust adaptation: the trait flush (`send_packet(None)` / `send_frame(None)`)
-    /// is forwarded exactly once per drain.
-    flush_sent: bool,
-    /// `avci->skip_samples` (`= avctx->delay` at open).
-    skip_samples: i32,
+    pub(crate) draining_done: bool,
+    /// `avci->skip_samples`: samples to skip at the start of the next decoded
+    /// frame (`= avctx->delay` at open).
+    pub(crate) skip_samples: i32,
+    /// `avci->pad_samples`: audio encoders may request padding to a multiple
+    /// of this value (0 = use `frame_size`).
+    pub(crate) pad_samples: i32,
     /// `avci->recon_frame` (encoder reconstructed-frame output).
-    recon_frame: Option<AVFrame>,
+    pub(crate) recon_frame: Option<AVFrame>,
     /// `avci->needs_close`.
-    needs_close: bool,
+    pub(crate) needs_close: bool,
+    /// `DecodeContext` extension fields.
+    pub(crate) decode: crate::decode::DecodeContext,
+    /// `EncodeContext` extension fields.
+    pub(crate) encode: crate::encode::EncodeContext,
 }
 
 impl AVCodecInternal {
     fn new(instance: AVCodecInstance) -> Self {
         Self {
             instance,
-            buffer_frame: None,
-            buffer_pkt: None,
+            buffer_frame: AVFrame::new(),
+            buffer_frame_queued: false,
+            buffer_pkt: crate::decode::av_packet_alloc(),
+            in_pkt: crate::decode::av_packet_alloc(),
+            last_pkt_props: crate::decode::av_packet_alloc(),
+            in_frame: AVFrame::new(),
+            in_frame_queued: false,
+            byte_buffer: None,
             draining: false,
             draining_done: false,
-            draining_started: false,
-            flush_sent: false,
             skip_samples: 0,
+            pad_samples: 0,
             recon_frame: None,
             needs_close: false,
+            decode: crate::decode::DecodeContext::new(),
+            encode: crate::encode::EncodeContext::new(),
         }
     }
 }
@@ -589,11 +627,11 @@ impl fmt::Debug for AVCodecContext {
 impl AVCodecContext {
     /// The open codec state (`avctx->internal`); callers check
     /// [`AVCodecContext::is_open`] first, like C dereferences the pointer.
-    fn internal(&mut self) -> &mut AVCodecInternal {
+    pub(crate) fn internal(&mut self) -> &mut AVCodecInternal {
         self.internal.as_mut().expect("codec is open")
     }
 
-    fn internal_ref(&self) -> &AVCodecInternal {
+    pub(crate) fn internal_ref(&self) -> &AVCodecInternal {
         self.internal.as_ref().expect("codec is open")
     }
 
@@ -891,16 +929,16 @@ impl AVCodecContext {
 
     // ---- internal helpers ----
 
-    fn is_open_and(&self, kind: AVCodecKind) -> bool {
+    pub(crate) fn is_open_and(&self, kind: AVCodecKind) -> bool {
         self.is_open() && self.codec.is_some_and(|c| c.kind == kind)
     }
 
     /// `av_opt_get_int("frame_number")` used as `avctx->frame_num`.
-    fn frame_num(&self) -> i64 {
+    pub(crate) fn frame_num(&self) -> i64 {
         self.option_int("frame_number")
     }
 
-    fn set_frame_num(&mut self, value: i64) {
+    pub(crate) fn set_frame_num(&mut self, value: i64) {
         self.set_option_int("frame_number", value);
     }
 
@@ -911,230 +949,6 @@ impl AVCodecContext {
         Ok(par)
     }
 
-    // ---- decoder receive path (decode.c) ----
-
-    /// `ff_decode_receive_frame_internal()` adapted to the trait model:
-    /// pull frames from the decoder, feeding it buffered packets and the
-    /// final flush signal as needed.
-    fn decode_receive_frame_internal(&mut self) -> Result<AVFrame, i32> {
-        if self.internal.as_ref().is_some_and(|i| i.draining_done) {
-            return Err(AVERROR_EOF);
-        }
-        loop {
-            let res = match &mut self.internal().instance {
-                AVCodecInstance::Decoder(d) => d.receive_frame(),
-                AVCodecInstance::Encoder(_) => return Err(averror(22)),
-            };
-            match res {
-                Ok(mut frame) => {
-                    if self.codec_type == AVMEDIA_TYPE_VIDEO {
-                        if frame.width == 0 {
-                            frame.width = self.width();
-                        }
-                        if frame.height == 0 {
-                            frame.height = self.height();
-                        }
-                    }
-                    self.fill_frame_props(&mut frame);
-                    return Ok(frame);
-                }
-                Err(AVERROR_EAGAIN) => {
-                    if let Some(pkt) = self.internal().buffer_pkt.take() {
-                        let res = match &mut self.internal().instance {
-                            AVCodecInstance::Decoder(d) => d.send_packet(Some(&pkt)),
-                            AVCodecInstance::Encoder(_) => unreachable!(),
-                        };
-                        res?;
-                        continue;
-                    }
-                    let internal = self.internal();
-                    if internal.draining_started && !internal.flush_sent {
-                        internal.flush_sent = true;
-                        let res = match &mut internal.instance {
-                            AVCodecInstance::Decoder(d) => d.send_packet(None),
-                            AVCodecInstance::Encoder(_) => unreachable!(),
-                        };
-                        res?;
-                        continue;
-                    }
-                    return Err(AVERROR_EAGAIN);
-                }
-                Err(AVERROR_EOF) => {
-                    self.internal().draining_done = true;
-                    return Err(AVERROR_EOF);
-                }
-                Err(e) => return Err(e),
-            }
-        }
-    }
-
-    /// `fill_frame_props()` (decode.c).
-    fn fill_frame_props(&self, frame: &mut AVFrame) {
-        if frame.color_primaries == AVCOL_PRI_UNSPECIFIED as i32 {
-            frame.color_primaries = self.option_int("color_primaries") as i32;
-        }
-        if frame.color_trc == AVCOL_TRC_UNSPECIFIED as i32 {
-            frame.color_trc = self.option_int("color_trc") as i32;
-        }
-        if frame.colorspace == AVCOL_SPC_UNSPECIFIED as i32 {
-            frame.colorspace = self.option_int("colorspace") as i32;
-        }
-        if frame.color_range == AVCOL_RANGE_UNSPECIFIED as i32 {
-            frame.color_range = self.option_int("color_range") as i32;
-        }
-        if frame.chroma_location == AVCHROMA_LOC_UNSPECIFIED as i32 {
-            frame.chroma_location = self.option_int("chroma_sample_location") as i32;
-        }
-        if frame.alpha_mode == AVALPHA_MODE_UNSPECIFIED as i32 {
-            frame.alpha_mode = self.option_int("alpha_mode") as i32;
-        }
-
-        if self.codec_type == AVMEDIA_TYPE_VIDEO {
-            if frame.sample_aspect_ratio.num == 0 {
-                frame.sample_aspect_ratio = self.sample_aspect_ratio();
-            }
-            if frame.format == AV_PIX_FMT_NONE {
-                frame.format = self.pix_fmt();
-            }
-        } else if self.codec_type == AVMEDIA_TYPE_AUDIO {
-            if frame.format == AV_SAMPLE_FMT_NONE {
-                frame.format = self.sample_fmt;
-            }
-            if frame.ch_layout.nb_channels == 0 {
-                frame.ch_layout = self.ch_layout();
-            }
-            if frame.sample_rate == 0 {
-                frame.sample_rate = self.sample_rate();
-            }
-        }
-    }
-
-    /// `frame_validate()` (decode.c). C `av_assert0(0)` for other media
-    /// types is modeled as `AVERROR_BUG`.
-    fn frame_validate(&self, frame: &AVFrame) -> Result<(), i32> {
-        if frame.buf[0].is_none() || frame.format < 0 {
-            return Err(AVERROR_BUG);
-        }
-        match self.codec_type {
-            AVMEDIA_TYPE_VIDEO => {
-                if frame.width <= 0 || frame.height <= 0 {
-                    return Err(AVERROR_BUG);
-                }
-            }
-            AVMEDIA_TYPE_AUDIO => {
-                if !av_channel_layout_check(&frame.ch_layout) || frame.sample_rate <= 0 {
-                    return Err(AVERROR_BUG);
-                }
-            }
-            _ => return Err(AVERROR_BUG),
-        }
-        Ok(())
-    }
-
-    /// `apply_cropping()` (decode.c).
-    fn apply_cropping(&self, frame: &mut AVFrame) -> Result<(), i32> {
-        let width = usize::try_from(frame.width).unwrap_or(0);
-        let height = usize::try_from(frame.height).unwrap_or(0);
-        if frame.crop_right >= width
-            || frame.crop_left >= width - frame.crop_right
-            || frame.crop_bottom >= height
-            || frame.crop_top >= height - frame.crop_bottom
-        {
-            frame.crop_left = 0;
-            frame.crop_right = 0;
-            frame.crop_top = 0;
-            frame.crop_bottom = 0;
-            return Ok(());
-        }
-        if self.option_int("apply_cropping") == 0 {
-            return Ok(());
-        }
-        let flags = if self.flags() & AV_CODEC_FLAG_UNALIGNED != 0 {
-            rustmpeg_util::frame_crop::UNALIGNED
-        } else {
-            0
-        };
-        let ret = rustmpeg_util::av_frame_apply_cropping(frame, flags);
-        if ret < 0 { Err(ret) } else { Ok(()) }
-    }
-
-    /// `ff_decode_receive_frame()` (decode.c).
-    fn ff_decode_receive_frame(&mut self, frame: &mut AVFrame) -> Result<(), i32> {
-        if let Some(buffered) = self.internal().buffer_frame.take() {
-            *frame = buffered;
-        } else {
-            *frame = self.decode_receive_frame_internal()?;
-        }
-
-        self.frame_validate(frame)?;
-        if self.codec_type == AVMEDIA_TYPE_VIDEO {
-            self.apply_cropping(frame)?;
-        }
-        let n = self.frame_num();
-        self.set_frame_num(n + 1);
-        Ok(())
-    }
-
-    /// `ff_encode_receive_frame()` (encode.c): reconstructed frame output.
-    fn ff_encode_receive_frame(&mut self, frame: &mut AVFrame) -> Result<(), i32> {
-        let internal = self.internal();
-        let Some(recon) = internal.recon_frame.as_ref() else {
-            return Err(averror(22));
-        };
-        if recon.buf[0].is_none() {
-            return Err(if internal.draining_done {
-                AVERROR_EOF
-            } else {
-                AVERROR_EAGAIN
-            });
-        }
-        *frame = internal.recon_frame.take().expect("checked");
-        Ok(())
-    }
-
-    // ---- encoder receive path (encode.c) ----
-
-    /// `encode_receive_packet_internal()` adapted to the trait model.
-    fn encode_receive_packet_internal(&mut self) -> Result<AVPacket, i32> {
-        if self.internal.as_ref().is_some_and(|i| i.draining_done) {
-            return Err(AVERROR_EOF);
-        }
-        loop {
-            let res = match &mut self.internal().instance {
-                AVCodecInstance::Encoder(e) => e.receive_packet(),
-                AVCodecInstance::Decoder(_) => return Err(averror(22)),
-            };
-            match res {
-                Ok(pkt) => return Ok(pkt),
-                Err(AVERROR_EAGAIN) => {
-                    if let Some(frame) = self.internal().buffer_frame.take() {
-                        let res = match &mut self.internal().instance {
-                            AVCodecInstance::Encoder(e) => e.send_frame(Some(&frame)),
-                            AVCodecInstance::Decoder(_) => unreachable!(),
-                        };
-                        res?;
-                        continue;
-                    }
-                    let internal = self.internal();
-                    if internal.draining && !internal.flush_sent {
-                        internal.flush_sent = true;
-                        let res = match &mut internal.instance {
-                            AVCodecInstance::Encoder(e) => e.send_frame(None),
-                            AVCodecInstance::Decoder(_) => unreachable!(),
-                        };
-                        res?;
-                        continue;
-                    }
-                    return Err(AVERROR_EAGAIN);
-                }
-                Err(AVERROR_EOF) => {
-                    self.internal().draining_done = true;
-                    return Err(AVERROR_EOF);
-                }
-                Err(e) => return Err(e),
-            }
-        }
-    }
 }
 
 // ===========================================================================
@@ -1378,8 +1192,14 @@ pub fn avcodec_open2(
         }
     }
 
-    // ff_decode_preinit / ff_encode_preinit and threading are not modeled;
-    // the codec init is the trait's open().
+    // ff_decode_preinit / ff_encode_preinit: only the send/receive state
+    // initialization is modeled (bsfs, threading, hwaccel and the codec
+    // configuration checks live in the codec's own open()).
+    if ctx.is_decoder() {
+        crate::decode::ff_decode_preinit(ctx);
+    } else {
+        crate::encode::ff_encode_preinit(ctx);
+    }
     let par = match ctx.parameters_for_open() {
         Ok(par) => par,
         Err(e) => {
@@ -1429,31 +1249,30 @@ pub fn avcodec_open2(
 }
 
 /// `avcodec_flush_buffers()` (avcodec.c).
+///
+/// Encoders that do not declare [`AV_CODEC_CAP_ENCODER_FLUSH`] are a no-op
+/// (the C function logs a warning and returns); decoders always reset.
 pub fn avcodec_flush_buffers(avctx: &mut AVCodecContext) {
-    let is_encoder = avctx.is_encoder();
-    let caps = avctx.codec.map_or(0, |c| c.capabilities);
-    let Some(internal) = avctx.internal.as_mut() else {
+    if avctx.internal.is_none() {
+        // C dereferences avctx->internal (the context must be open); keep the
+        // previous local behaviour of a no-op on a closed context.
         return;
-    };
-
-    if is_encoder {
-        if caps & AV_CODEC_CAP_ENCODER_FLUSH as i32 == 0 {
-            // Encoders that do not declare flush support are a no-op.
+    }
+    if avctx.is_encoder() {
+        if avctx.codec.map_or(0, |c| c.capabilities) & AV_CODEC_CAP_ENCODER_FLUSH as i32 == 0 {
             return;
         }
-        // ff_encode_flush_buffers()
-        internal.buffer_frame = None;
-        internal.recon_frame = None;
+        crate::encode::ff_encode_flush_buffers(avctx);
     } else {
-        // ff_decode_flush_buffers()
-        internal.draining_started = false;
+        crate::decode::ff_decode_flush_buffers(avctx);
     }
 
+    let internal = avctx.internal();
     internal.draining = false;
     internal.draining_done = false;
-    internal.flush_sent = false;
-    internal.buffer_frame = None;
-    internal.buffer_pkt = None;
+    rustmpeg_util::av_frame_unref(&mut internal.buffer_frame);
+    internal.buffer_frame_queued = false;
+    crate::decode::av_packet_unref(&mut internal.buffer_pkt);
 
     match &mut internal.instance {
         AVCodecInstance::Decoder(d) => d.flush(),
@@ -1473,7 +1292,8 @@ pub fn avcodec_is_open(s: &AVCodecContext) -> bool {
 
 /// `avcodec_receive_frame()`.
 ///
-/// `frame` is unref'ed first, like C.
+/// `frame` is unref'ed first, like C. Delegates to the literal port in
+/// [`crate::decode`] (decoder) or [`crate::encode`] (reconstructed frame).
 ///
 /// # Errors
 ///
@@ -1484,15 +1304,7 @@ pub fn avcodec_receive_frame(
     avctx: &mut AVCodecContext,
     frame: &mut AVFrame,
 ) -> Result<(), i32> {
-    *frame = AVFrame::new();
-    if !avctx.is_open() || avctx.codec.is_none() {
-        return Err(averror(22));
-    }
-    if avctx.is_decoder() {
-        avctx.ff_decode_receive_frame(frame)
-    } else {
-        avctx.ff_encode_receive_frame(frame)
-    }
+    crate::decode::avcodec_receive_frame(avctx, frame)
 }
 
 // ===========================================================================
@@ -1500,6 +1312,8 @@ pub fn avcodec_receive_frame(
 // ===========================================================================
 
 /// `avcodec_send_packet()`.
+///
+/// Delegates to [`crate::decode::avcodec_send_packet`].
 ///
 /// # Errors
 ///
@@ -1510,36 +1324,7 @@ pub fn avcodec_send_packet(
     avctx: &mut AVCodecContext,
     avpkt: Option<&AVPacket>,
 ) -> Result<(), i32> {
-    if !avctx.is_open_and(AVCodecKind::Decoder) {
-        return Err(averror(22));
-    }
-    if avctx.internal_ref().draining_started {
-        return Err(AVERROR_EOF);
-    }
-    if let Some(pkt) = avpkt {
-        // C: `avpkt && !avpkt->size && avpkt->data` (an empty packet with a
-        // data pointer is invalid; flush is the NULL packet).
-        if pkt.size() == 0 {
-            return Err(averror(22));
-        }
-        if avctx.internal_ref().buffer_pkt.is_some() {
-            return Err(AVERROR_EAGAIN);
-        }
-        avctx.internal().buffer_pkt = Some(pkt.clone());
-    } else {
-        avctx.internal().draining_started = true;
-    }
-
-    if avctx.internal_ref().buffer_frame.is_none()
-        && !avctx.internal_ref().draining_started
-    {
-        match avctx.decode_receive_frame_internal() {
-            Ok(frame) => avctx.internal().buffer_frame = Some(frame),
-            Err(e) if e == AVERROR_EAGAIN || e == AVERROR_EOF => {}
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(())
+    crate::decode::avcodec_send_packet(avctx, avpkt)
 }
 
 // ===========================================================================
@@ -1547,6 +1332,8 @@ pub fn avcodec_send_packet(
 // ===========================================================================
 
 /// `avcodec_send_frame()`.
+///
+/// Delegates to [`crate::encode::avcodec_send_frame`].
 ///
 /// # Errors
 ///
@@ -1557,37 +1344,12 @@ pub fn avcodec_send_frame(
     avctx: &mut AVCodecContext,
     frame: Option<&AVFrame>,
 ) -> Result<(), i32> {
-    if !avctx.is_open_and(AVCodecKind::Encoder) {
-        return Err(averror(22));
-    }
-    if avctx.internal_ref().draining {
-        return Err(AVERROR_EOF);
-    }
-    if avctx.internal_ref().buffer_frame.is_some() {
-        return Err(AVERROR_EAGAIN);
-    }
-    match frame {
-        None => avctx.internal().draining = true,
-        Some(frame) => {
-            // encode_send_frame_internal(): the frame is buffered for the encoder.
-            avctx.internal().buffer_frame = Some(frame.clone());
-        }
-    }
-
-    if avctx.internal_ref().buffer_pkt.is_none() {
-        match avctx.encode_receive_packet_internal() {
-            Ok(pkt) => avctx.internal().buffer_pkt = Some(pkt),
-            Err(e) if e == AVERROR_EAGAIN || e == AVERROR_EOF => {}
-            Err(e) => return Err(e),
-        }
-    }
-
-    let n = avctx.frame_num();
-    avctx.set_frame_num(n + 1);
-    Ok(())
+    crate::encode::avcodec_send_frame(avctx, frame)
 }
 
 /// `avcodec_receive_packet()`.
+///
+/// Delegates to [`crate::encode::avcodec_receive_packet`].
 ///
 /// # Errors
 ///
@@ -1597,16 +1359,7 @@ pub fn avcodec_receive_packet(
     avctx: &mut AVCodecContext,
     avpkt: &mut AVPacket,
 ) -> Result<(), i32> {
-    *avpkt = AVPacket::new(&[]); // av_packet_unref(avpkt)
-    if !avctx.is_open_and(AVCodecKind::Encoder) {
-        return Err(averror(22));
-    }
-    if let Some(pkt) = avctx.internal().buffer_pkt.take() {
-        *avpkt = pkt;
-    } else {
-        *avpkt = avctx.encode_receive_packet_internal()?;
-    }
-    Ok(())
+    crate::encode::avcodec_receive_packet(avctx, avpkt)
 }
 
 // ===========================================================================
@@ -1817,7 +1570,7 @@ fn get_bit_rate(ctx: &AVCodecContext) -> i64 {
 }
 
 /// `ff_set_dimensions()` (libavcodec/utils.c).
-fn ff_set_dimensions(ctx: &mut AVCodecContext, width: i32, height: i32) -> i32 {
+pub(crate) fn ff_set_dimensions(ctx: &mut AVCodecContext, width: i32, height: i32) -> i32 {
     let mut width = width;
     let mut height = height;
     let ret = av_image_check_size2(
@@ -1840,7 +1593,7 @@ fn ff_set_dimensions(ctx: &mut AVCodecContext, width: i32, height: i32) -> i32 {
 }
 
 /// `AV_CEIL_RSHIFT(a, b)` for the non-negative dimensions used here.
-fn av_ceil_rshift(a: i32, b: i32) -> i32 {
+pub(crate) fn av_ceil_rshift(a: i32, b: i32) -> i32 {
     if b <= 0 {
         return a;
     }
@@ -2046,8 +1799,8 @@ mod tests {
     use super::*;
     #[allow(clippy::wildcard_imports)]
     use crate::codec_id::*;
-    use crate::traits::{IdentityPcmDecoder, IdentityPcmEncoder};
-    use rustmpeg_util::{av_opt_get_int, AV_SAMPLE_FMT_S16};
+    use crate::traits::{IdentityPcmDecoder, IdentityPcmEncoder, AVERROR_EAGAIN};
+    use rustmpeg_util::{av_opt_get_int, AVERROR_EOF, AV_SAMPLE_FMT_S16};
 
     fn audio_par() -> AVCodecParameters {
         let mut par = AVCodecParameters::new(AVMEDIA_TYPE_AUDIO, AV_CODEC_ID_PCM_S16LE);

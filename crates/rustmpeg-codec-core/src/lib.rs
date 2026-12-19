@@ -10,6 +10,8 @@ pub mod avcodec;
 pub mod codec_desc;
 pub mod codec_id;
 pub mod codec_par;
+pub mod decode;
+pub mod encode;
 pub mod options;
 pub mod profiles;
 pub mod traits;

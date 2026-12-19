@@ -3344,3 +3344,8 @@
 ## wave-146 - dts2pts BSF (2026-12-19)
 - [DONE] bsf/dts2pts.c -> rustmpeg-bsf/src/dts2pts.rs (+ h264_cbs PPS/slice-header and h265_cbs POC extensions). 11 oracle cases / 600 packets: every payload and reconstructed PTS byte-identical.
 - Traps: framecrc prints DTS then PTS; the CLI synthesizes DTS and rewrites PTS (expected PTS comes from the filter log); a POC miss keeps the input PTS; highest_poc updates before queueing; FIFO sizes 64/32.
+
+## wave-146b - encode/decode cores (2026-12-19)
+- [DONE] decode.c, encode.c -> rustmpeg-codec-core (decode.rs, encode.rs). 29 oracle tests; FLAC decoder/encoder cross-checks green.
+- Traps: EAGAIN doubles as the discard_samples signal; last_pkt_props is property-only; the drain path signals flush once per attempt; encoder flush needs AV_CODEC_CAP_ENCODER_FLUSH.
+- Limits: identity BSFs, no frame threading/hwaccel, no coded side data, av_assert0 sites return AVERROR_BUG.
