@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[adx @ 00000213396832c0] Unsupported format: 5
+in\adx_unsup.adx: Invalid data found when processing input

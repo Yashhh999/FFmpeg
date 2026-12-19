@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[adx @ 00000189d4e93540] Invalid sample rate 0
+in\adx_zero_rate.adx: Invalid data found when processing input

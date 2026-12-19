@@ -21785,10 +21785,10 @@
    "c_file": "libavformat/adxdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/adx.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-157: ADX/AHX demuxer + raw ADX muxer (formats-raw/src/adx.rs): 16 fixtures match ffprobe 9.1 (extradata md5, rate/channels/mask/bitrate, reduced time base 32/rate, packet pts/block index/duration/CORRUPT/md5, AHX extradata[4]==16, header errors). Traps: a short read keeps CORRUPT - adxdec clears it only in the trim branch; the muxer writes no header and patches offset 12 with (size-36)/ch/18*32 only when it fits u32. The muxer output is BYTE-IDENTICAL to ffmpeg (rawenc.c muxer; that shared file stays PENDING)."
   },
   {
    "c_file": "libavformat/aeadec.c",
@@ -24620,10 +24620,10 @@
    "c_file": "libavformat/mxg.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/mxg.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-157: MxPEG demuxer (formats-raw/src/mxg.rs): 8 fixtures match ffprobe 9.1 (mxpeg + pcm_alaw mono, tb 1/1000000, marker growth, buffer compaction, EOF). Traps: the latched AVIO EOF flag is checked, not the position (short files need padding); an APP13 inside a video frame compacts the buffer and can truncate the next video packet to FF D9; large marker segments grow the buffer and reset cache_size."
   },
   {
    "c_file": "libavformat/nal.c",
@@ -25061,10 +25061,10 @@
    "c_file": "libavformat/pva.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/pva.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-157: PVA demuxer (formats-raw/src/pva.rs): 12 fixtures match ffprobe 9.1 (probe 50/25, both streams tb 1/90000, packets, PES continuation, PTS parse, malformed recovery, truncation). Traps: read_packet maps every error incl. EOF to INVALIDDATA (never EOF); continue_pes is clamped; recovery seeks and swallows packets. read_timestamp exposed as an inherent method (the trait has no read_timestamp)."
   },
   {
    "c_file": "libavformat/pvfdec.c",

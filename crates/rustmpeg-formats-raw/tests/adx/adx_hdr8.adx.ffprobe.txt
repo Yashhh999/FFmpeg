@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[adx @ 0000015d4f703100] Invalid extradata size.
+in\adx_hdr8.adx: Invalid data found when processing input

@@ -46,6 +46,8 @@
 //!
 //! Ubisoft Rayman 2 APM (demux + mux), Sony PS2 VPK audio and Gremlin
 //! Digital Video demuxers.
+//!
+//! CRI ADX (demux + raw mux), TechnoTrend PVA and MxPEG clip demuxers.
 
 #![forbid(unsafe_code)]
 
@@ -53,6 +55,7 @@ pub mod aa3;
 pub mod acm;
 pub mod adp;
 pub mod ads;
+pub mod adx;
 pub mod amr;
 pub mod anm;
 pub mod apm;
@@ -105,6 +108,7 @@ pub mod mtaf;
 pub mod mtv;
 pub mod musx;
 pub mod mvi;
+pub mod mxg;
 pub mod nc;
 pub mod nistsphere;
 pub mod nsp;
@@ -115,6 +119,7 @@ mod pcm;
 pub mod pmp;
 pub mod pp_bnk;
 pub mod ppm;
+pub mod pva;
 pub mod pvf;
 pub mod qcp;
 pub mod qoa;
@@ -160,6 +165,7 @@ pub use aa3::Aa3Demuxer;
 pub use acm::AcmDemuxer;
 pub use adp::AdpDemuxer;
 pub use ads::AdsDemuxer;
+pub use adx::{AdxDemuxer, AdxMuxer};
 pub use amr::{AmrDemuxer, AmrMuxer};
 pub use anm::AnmDemuxer;
 pub use apm::{ApmDemuxer, ApmMuxer};
@@ -212,6 +218,7 @@ pub use muxio::AvioWriteSeek;
 pub use mtv::MtvDemuxer;
 pub use musx::MusxDemuxer;
 pub use mvi::MviDemuxer;
+pub use mxg::MxgDemuxer;
 pub use nc::NcDemuxer;
 pub use nistsphere::NistsphereDemuxer;
 pub use nsp::NspDemuxer;
@@ -258,6 +265,7 @@ pub use wve::WveDemuxer;
 pub use xmd::XmdDemuxer;
 pub use yop::YopDemuxer;
 pub use ppm::{ppm_mux_packet, ppm_parse_header, PpmHeader};
+pub use pva::PvaDemuxer;
 pub use rawvideo::{RawvideoDemuxer, RawvideoMuxer};
 pub use rcwt::{RcwtDemuxer, RcwtMuxer};
 pub use yuv4mpeg::{Yuv4mpegDemuxer, Yuv4mpegHeader, Yuv4mpegMuxer};

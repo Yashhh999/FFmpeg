@@ -3387,3 +3387,7 @@
 ## wave-156 - audio codecs batch 16: FTR Voice/G.729 parser/Misc4 parser (2026-12-19)
 - [DONE] ftr.c, g729_parser.c, misc4_parser.c -> codecs-audio. 14 oracle tests; FTR bit-exact, both parsers packet-exact and sample-exact.
 - Traps: FTR payload obfuscation is an involution gated by an ADTS header bit; g729 keeps block_size 0 for >2 channels and flushes a short tail; misc4 segmentation depends on chunking (per-call local index).
+
+## wave-157 - misc formats 30: ADX/PVA/MXG (2026-12-19)
+- [DONE] adxdec.c (+ADX mux), pva.c, mxg.c -> formats-raw. 7 oracle tests / 36 fixtures vs ffprobe 9.1; ADX mux byte-identical.
+- Traps: ADX keeps CORRUPT on short reads and its muxer patches offset 12 only when the size fits u32; PVA maps every error including EOF to INVALIDDATA; MXG checks the latched EOF flag and its APP13 can truncate the next video packet.

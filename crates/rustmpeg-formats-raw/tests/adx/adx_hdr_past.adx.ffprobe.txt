@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[adx @ 0000018589262d40] Failed to read extradata of size 103
+in\adx_hdr_past.adx: Invalid data found when processing input

@@ -1,0 +1,4 @@
+[rc=1]
+[stderr]
+[adx @ 000002aee33b2a80] invalid number of channels 0
+in\adx_zero_ch.adx: Invalid data found when processing input
