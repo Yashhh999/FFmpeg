@@ -3531,3 +3531,7 @@
 ## wave-188 - util batch 11: detection_bbox/dovi_meta/encryption_info/executor (2026-12-19)
 - [DONE] 4 entries -> rustmpeg-util. 14 oracle tests against upstream libavutil tests plus a C layout dump.
 - Traps: DOVI internal header offset is 48 (tail padding) and mapping size is 5144; the executor is LIFO on equal priority and must not drain when nested; encryption init-info get_side_data returns NULL for count=0; bbox boxes start at 280.
+
+## wave-189 - filter batch 58: acrusher/asubboost/alimiter/mcompand/drmeter (2026-12-19)
+- [DONE] af_acrusher.c, af_asubboost.c, af_alimiter.c, af_mcompand.c, af_drmeter.c -> filters58.rs. 8 oracle tests byte-exact.
+- Traps: mcompand shares Crossover.pos across channels while previous[] is per channel, so partial last frames depend on framing; asubboost keeps the previous layout on a channels parse error; drmeter exposes its %g log lines.

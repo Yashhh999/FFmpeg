@@ -16286,10 +16286,10 @@
    "c_file": "libavfilter/af_acrusher.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters58.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-189: filter batch 58 (filters58.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (whole raw stream; drmeter also compares its log values). No template/arch DSP exists for these. acrusher: level_in/out, bits 1..64, mix, mode lin/log, dc, aa, samples, lfo, lforange, lforate; dbl."
   },
   {
    "c_file": "libavfilter/af_adeclick.c",
@@ -16475,10 +16475,10 @@
    "c_file": "libavfilter/af_alimiter.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters58.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-189: filter batch 58 (filters58.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (whole raw stream; drmeter also compares its log values). No template/arch DSP exists for these. alimiter: level_in/out, limit, attack, release, asc, asc_level, level, latency; dbl. Ports asc auto-release, fifo timestamp correction and latency trim/pad (drain() for the tail)."
   },
   {
    "c_file": "libavfilter/af_amerge.c",
@@ -16682,10 +16682,10 @@
    "c_file": "libavfilter/af_asubboost.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters58.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-189: filter batch 58 (filters58.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (whole raw stream; drmeter also compares its log values). No template/arch DSP exists for these. asubboost: dry/wet/boost/decay/feedback/cutoff/slope/delay/channels; dblp. The channels layout uses AVChannelLayout::from_string and keeps the previous layout on a parse error."
   },
   {
    "c_file": "libavfilter/af_asupercut.c",
@@ -16835,10 +16835,10 @@
    "c_file": "libavfilter/af_drmeter.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters58.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-189: filter batch 58 (filters58.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (whole raw stream; drmeter also compares its log values). No template/arch DSP exists for these. drmeter: length 0.01..10; flt/fltp any channel count. Samples pass through untouched; the upstream %g log lines are exposed via stats_lines() (incl. the No data/nan paths)."
   },
   {
    "c_file": "libavfilter/af_dynaudnorm.c",
@@ -16952,10 +16952,10 @@
    "c_file": "libavfilter/af_mcompand.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters58.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-189: filter batch 58 (filters58.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (whole raw stream; drmeter also compares its log values). No template/arch DSP exists for these. mcompand: args with the default 5-band string. Trap: C shares Crossover.pos across a band's channels while previous[] is per channel, so the partial last frame reads the mirrored ring out of phase - output depends on the last frame length (full frames are invariant). Includes the never-initialized delay_size look-ahead quirk and the negative-delay clamp."
   },
   {
    "c_file": "libavfilter/af_pan.c",
