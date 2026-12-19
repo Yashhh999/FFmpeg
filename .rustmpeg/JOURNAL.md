@@ -3565,3 +3565,7 @@
 ## wave-196 - misc formats 37: HCA/AIX/KTX demux+mux (2026-12-19)
 - [DONE] hca.c, aixdec.c, ktxdec.c, ktxenc.c -> formats-raw. 72 fixtures vs ffprobe 9.1; KTX mux 9/9 byte-identical.
 - Traps: HCA duration wraps u32 and probe masks 0x7f7f7f7f; AIX consumes size+8 and ignores extradata read errors; KTX validates image_size exactly and pads kv entries to 4 bytes.
+
+## wave-197 - MPEG-PS muxer + raw MPEG video demuxer (2026-12-19)
+- [DONE] mpegenc.c, mpegvideodec.c -> formats-mpegps. 5 MPEG-PS muxers BYTE-IDENTICAL (mpeg/vob/svcd/dvd/ac3-vob), raw m2v packet list matches ffprobe.
+- Real parser bugs fixed while comparing payload bytes: ff_combine_frame END_NOT_FOUND appended at the buffer end instead of pc->index, the padding-byte memcpy was missing, and header_count=-2 was wrongly applied to valid MPEG-audio headers.

@@ -25,7 +25,7 @@ const AV_PARSER_PTS_NB: usize = 4;
 /// `MAX_REORDER_DELAY`.
 const MAX_REORDER_DELAY: usize = 16;
 /// `RELATIVE_TS_BASE`.
-const RELATIVE_TS_BASE: i64 = i64::MAX - (1 << 48);
+pub(crate) const RELATIVE_TS_BASE: i64 = i64::MAX - (1 << 48);
 const END_NOT_FOUND: i32 = -1;
 
 const SEQ_END_CODE: u32 = 0x1b7;
@@ -39,7 +39,7 @@ const AV_PICTURE_TYPE_NONE: i32 = 0;
 const AV_PICTURE_TYPE_I: i32 = 1;
 const AV_PICTURE_TYPE_B: i32 = 3;
 
-fn is_relative(ts: i64) -> bool {
+pub(crate) fn is_relative(ts: i64) -> bool {
     ts > RELATIVE_TS_BASE - (1 << 48)
 }
 
@@ -83,6 +83,12 @@ struct ParseContext {
 impl ParseContext {
     /// Port of `ff_combine_frame`. Returns `(output, original next)` when a
     /// complete frame is available.
+    ///
+    /// The C function copies `next + AV_INPUT_BUFFER_PADDING_SIZE` bytes of
+    /// the current input into the parse buffer so that the *next* call's
+    /// overread loop can pick up the first bytes of the following frame.
+    /// `buf` has no padding here, so reads past its end yield zero bytes
+    /// (C relies on the guaranteed zero padding).
     fn combine_frame(&mut self, next: i32, buf: &[u8]) -> Option<(Vec<u8>, i32)> {
         // Copy overread bytes from last frame into buffer.
         while self.overread > 0 {
@@ -98,6 +104,7 @@ impl ParseContext {
         }
 
         if next > buf.len() as i32 {
+            // C returns AVERROR(EINVAL); the parser treats < 0 as "not yet".
             return None;
         }
 
@@ -110,7 +117,13 @@ impl ParseContext {
         self.last_index = self.index;
 
         if next == END_NOT_FOUND {
-            self.buffer.extend_from_slice(buf);
+            // C: memcpy(&pc->buffer[pc->index], *buf, *buf_size);
+            //     pc->index += *buf_size;
+            let pos = self.index;
+            if self.buffer.len() < pos + buf.len() {
+                self.buffer.resize(pos + buf.len(), 0);
+            }
+            self.buffer[pos..pos + buf.len()].copy_from_slice(buf);
             self.index += buf.len();
             return None;
         }
@@ -121,9 +134,19 @@ impl ParseContext {
 
         let out: Vec<u8>;
         if self.index > 0 {
-            // Append the frame bytes to the buffered data.
-            if next > 0 {
-                self.buffer.extend_from_slice(&buf[..next as usize]);
+            // memcpy(&pc->buffer[pc->index], *buf,
+            //        next + AV_INPUT_BUFFER_PADDING_SIZE);
+            let n = next + av_input_padding_size();
+            if n > 0 {
+                for k in 0..n as usize {
+                    let b = buf.get(k).copied().unwrap_or(0);
+                    let pos = self.index + k;
+                    if pos < self.buffer.len() {
+                        self.buffer[pos] = b;
+                    } else {
+                        self.buffer.push(b);
+                    }
+                }
             }
             // Keep the buffer contents: overread bytes beyond the frame end
             // are consumed by the next call's overread loop (C does not
@@ -136,6 +159,8 @@ impl ParseContext {
             self.index = 0;
         } else {
             if next < 0 {
+                // C: av_assert0(next >= 0 || pc->buffer) -- with an empty
+                // buffer this would read before the allocation.
                 return None;
             }
             out = buf[..next as usize].to_vec();
@@ -151,6 +176,8 @@ impl ParseContext {
             let b = if idx >= 0 {
                 self.buffer.get(idx as usize).copied().unwrap_or(0)
             } else {
+                // C reads before pc->buffer here (undefined); zero is the
+                // only safe choice.
                 0
             };
             self.state = (self.state << 8) | u32::from(b);
@@ -161,6 +188,11 @@ impl ParseContext {
 
         Some((out, next_orig))
     }
+}
+
+/// `AV_INPUT_BUFFER_PADDING_SIZE`.
+fn av_input_padding_size() -> i32 {
+    64
 }
 
 /// Per-stream parser state (`AVCodecParserContext` subset).
@@ -461,9 +493,6 @@ fn mpegaudio_parse(
                 state = (state << 8) | u32::from(buf[i]);
                 i += 1;
                 if let Some(h) = parse_mpga_header(&u32_to_be_bytes(state)) {
-                    if i > 4 {
-                        ps.header_count = -2;
-                    }
                     let header_threshold = i32::from(
                         stream_codec_id != AV_CODEC_ID_NONE && stream_codec_id != h.codec_id,
                     );

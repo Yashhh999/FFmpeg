@@ -3236,10 +3236,10 @@
    "c_file": "libavcodec/bsf/sink.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/sink.rs",
+   "status": "DONE",
+   "oracle": "MODEL",
+   "notes": "wave-191: sink BSF (rustmpeg-bsf/src/sink.rs): input-link FIFO, get_packet with PEEK/NO_REQUEST, status acknowledgement, warning-limit growth, time-base/parameters accessors. The graph scheduler (ff_bsf_graph_run_once, packet_wanted_out) has no standalone equivalent and is modelled as one empty source round then EAGAIN (documented). No CLI oracle exists for graph endpoints: unit-tested state machine."
   },
   {
    "c_file": "libavcodec/bsf/smpte436m_to_eia608.c",
@@ -3254,10 +3254,10 @@
    "c_file": "libavcodec/bsf/source.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/source.rs",
+   "status": "DONE",
+   "oracle": "MODEL",
+   "notes": "wave-191: source BSF (rustmpeg-bsf/src/source.rs): add_packet with PUSH/KEEP_REF, close, get_status (upstream returns the positive AVERROR(EOF)=1 sentinel), activate/failed requests, output link FIFO and parameters/time-base configuration. Graph push has no standalone equivalent (no-op, documented). No CLI oracle exists for graph endpoints: unit-tested state machine."
   },
   {
    "c_file": "libavcodec/bsf/trace_headers.c",
@@ -3272,10 +3272,10 @@
    "c_file": "libavcodec/bsf/trim.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "crates/rustmpeg-bsf/src/trim.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-191: trim BSF (rustmpeg-bsf/src/trim.rs): start/end with pts/dts/pkt_index/msec/duration types, start_rel/end_rel, trim_packets, preroll/preroll_size, audio trimmed through AV_PKT_DATA_SKIP_SAMPLES (head/tail/reason composition, skip carry across dropped packets). Oracle: 23 embedded CLI fixtures (tests/oracle_bsf14.rs, fixtures/bsf14) byte-identical - h264 mpegts 13 cases (pts/dts axes, index, msec, relative, duration, no-trim, preroll, preroll overflow), pcm_s16le wav 8 cases, aac priming 2 cases; payload+pts/dts/duration/flags/side data."
   },
   {
    "c_file": "libavcodec/bsf/truehd_core.c",
@@ -24422,10 +24422,10 @@
    "c_file": "libavformat/mpegenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mpegps/src/mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-197: mpegenc.rs in rustmpeg-formats-mpegps - all five MPEG-PS muxers (mpeg/vcd/vob/svcd/dvd) as MpegPsMuxer. Oracle: 5 fixtures BYTE-IDENTICAL to ffmpeg 9.1 (each reference is a verified demux->mux fixed point): MPEG-1 system, VOB, SVCD, DVD with NAV packs, AC-3 private stream. Traps: the MPEG-1 pack header is 63 bits + zero pad; int/size_t mixes ported with C conversions (wrapping_sub, unsigned compare); first-SCR/preload and avoid_negative_ts must be pinned identically on both sides. Limits: CPB properties via a setter (no coded_side_data), VCD not byte-tested, LPCM/PCM-DVD/DTS/MLP/TrueHD paths ported without a fixture."
   },
   {
    "c_file": "libavformat/mpegts.c",
@@ -24449,10 +24449,10 @@
    "c_file": "libavformat/mpegvideodec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mpegps/src/mpegvideo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-197: mpegvideodec.rs in rustmpeg-formats-mpegps - mpegvideo_probe + the raw video demuxer plumbing (MpegVideoDemuxer, AVSTREAM_PARSE_FULL_RAW via the existing splitter). Oracle: the raw MPEG-2 elementary stream packet list (stream/pts/dts/size/key) matches ffprobe 9.1. Fixing the payload comparison surfaced real parser bugs that are now fixed: ff_combine_frame appended at the buffer end instead of pc->index on END_NOT_FOUND, the memcpy of next + padding bytes was missing, and header_count = -2 was wrongly applied to valid MPEG-audio headers."
   },
   {
    "c_file": "libavformat/mpjpeg.c",
