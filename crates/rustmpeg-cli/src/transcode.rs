@@ -11,6 +11,9 @@
 
 use crate::opts::ParsedCommand;
 use crate::ffmpeg_demux::{DemuxGlobals, DemuxOptions, Demuxer};
+use crate::ffmpeg_mux::MuxQueue;
+use crate::ffmpeg_mux_init::{mux_format_flags, InputStreamRef, MuxStream, Muxer, OutputStream};
+use crate::ffmpeg::{FfmpegGlobals, ReportState, SyncScheduler};
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_format_core::avio::MemoryIo;
 use rustmpeg_format_core::context::{InputFormat, OutputFormat, AVFormatContext};
@@ -74,21 +77,9 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     let input = &cmd.inputs[0];
     let output = &cmd.outputs[0];
 
-    // overwrite guard (upstream prompt semantics: -y overrides, -n errors, default prompts)
-    let out_path = std::path::Path::new(&output.url);
-    if out_path.exists() && !cmd.overwrite {
-        if cmd.never_overwrite {
-            return Err(format!(
-                "{}: File exists, aborting.\nTo overwrite, use '-y' option.",
-                output.url
-            ));
-        }
-        // non-interactive: treat as abort like upstream without tty yes
-        return Err(format!(
-            "{}: File exists, aborting.\nTo overwrite, use '-y' option.",
-            output.url
-        ));
-    }
+    // assert_file_overwrite() (ffmpeg_opt.c): -y overrides, -n errors, and
+    // the default aborts (the interactive prompt is not modelled).
+    cmd.globals.assert_file_overwrite(&output.url)?;
 
     if crate::videotrans::is_video_job(cmd) {
         return crate::videotrans::run_video_transcode(cmd);
@@ -138,7 +129,10 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
     // -ss/-sseof/-t/-to, seeks the demuxer, sets the timestamp offset and
     // builds the InputStream objects.
     let demux_opts = DemuxOptions::from_input_file(input);
-    let demux_globals = DemuxGlobals::from_map(&input.options);
+    // Global fftools flags live in the global option group
+    // (`ffmpeg_opt::GlobalOptions`), not on the input file.
+    let global_map = cmd.globals.to_map();
+    let demux_globals = DemuxGlobals::from_map(&global_map);
     let mut inputs: Vec<Demuxer> = Vec::new();
     let mut demux = WavDemuxer::new();
     let mut io = MemoryIo::from_slice(&data);
@@ -259,14 +253,40 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
         swr.rematrix_map = Some(map);
     }
 
-    // mux header into memory buffer (linear model; sizes patched below)
-    let mut out_io = MemoryIo::new_writable();
-    let mut mux = WavMuxer::new();
-    mux.write_header(&mut out_ctx, &mut out_io)
-        .map_err(|c| format!("Error opening output file {}: {}", output.url, av_err2str(c)))?;
-    let data_pos = data_pos_of(&out_io);
+    // ---- ffmpeg_mux/ffmpeg object model: one Muxer owning the output
+    // AVFormatContext, the muxer instance and the in-memory AVIO.
+    let mut muxer = Muxer::new(0);
+    muxer.fc = out_ctx;
+    muxer.of.url = output.url.clone();
+    muxer.format_name = "wav".to_string();
+    muxer.format_flags = mux_format_flags("wav");
+    muxer.limit_filesize = i64::MAX;
+    muxer.mux = Some(Box::new(WavMuxer::new()));
+    muxer.pb = Some(MemoryIo::new_writable());
+    {
+        let mut ost = OutputStream::new(0, 0, AVMEDIA_TYPE_AUDIO);
+        ost.st = 0;
+        ost.ist = Some(InputStreamRef {
+            file: input_idx,
+            stream: 0,
+        });
+        let mut ms = MuxStream::new(ost, "out#0:wav:0".to_string());
+        ms.par_in = muxer.fc.streams[0].codecpar.clone();
+        muxer.of.streams.push(ms);
+        muxer.of.nb_streams = 1;
+        muxer.sch_stream_idx = vec![0];
+        muxer.nb_sch_stream_idx = 1;
+    }
+    let ret = crate::ffmpeg_mux::mux_check_init(&mut muxer);
+    if ret < 0 {
+        return Err(av_err2str(ret));
+    }
+    let data_pos = data_pos_of(muxer.pb.as_ref().unwrap());
 
-    let mut frames_written: i64 = 0;
+    // The mux "thread" consumes this queue; the synchronous scheduler drains
+    // it in ffmpeg::transcode().
+    let mut mux_queue = MuxQueue::new(1);
+
     loop {
         let mut pkt = match demux.read_packet(&mut inputs[input_idx].f.ctx, &mut io) {
             Ok(p) => p,
@@ -307,40 +327,48 @@ pub fn run_transcode(cmd: &ParsedCommand) -> Result<i32, String> {
             out_pkt.flags = pkt_flag::KEY;
             let _ = in_bps;
         }
-        mux.write_packet(&mut out_ctx, &mut out_io, &out_pkt)
-            .map_err(|c| av_err2str(c))?;
-        frames_written += out_pkt.duration.max(0);
+        mux_queue.push_packet(0, out_pkt, crate::ffmpeg_enc::FrameData::default());
     }
-    mux.write_trailer(&mut out_ctx, &mut out_io).map_err(|c| av_err2str(c))?;
-    let mut bytes = out_io.into_bytes();
+    mux_queue.set_eof();
+
+    // Main transcode loop (ffmpeg.c): run the mux thread through the
+    // synchronous scheduler, write the trailer and print the final report.
+    let mut muxers = vec![muxer];
+    let mut fglobals = FfmpegGlobals::from_map(&global_map);
+    let mut report = ReportState::default();
+    let mut sched = SyncScheduler::new(mux_queue, demux_globals);
+    let mut progress = crate::ffmpeg::ProgressOutput::new(cmd.globals.progress_url.clone());
+    let bench_start = crate::ffmpeg::get_benchmark_time_stamps();
+    let ret = crate::ffmpeg::transcode(
+        &mut sched,
+        &mut muxers,
+        &inputs,
+        &mut fglobals,
+        &mut report,
+        if progress.is_active() { Some(&mut progress) } else { None },
+    );
+    if ret < 0 {
+        return Err(av_err2str(ret));
+    }
+    // ffmpeg.c main(): -benchmark prints the elapsed user/sys/real times
+    // after transcode() and the maxrss line during cleanup.
+    if fglobals.do_benchmark {
+        let t = crate::ffmpeg::get_benchmark_time_stamps();
+        eprintln!(
+            "bench: utime={:.3}s stime={:.3}s rtime={:.3}s",
+            (t.user_usec - bench_start.user_usec) as f64 / 1_000_000.0,
+            (t.sys_usec - bench_start.sys_usec) as f64 / 1_000_000.0,
+            (t.real_usec - bench_start.real_usec) as f64 / 1_000_000.0,
+        );
+        eprintln!("bench: maxrss={}KiB", crate::ffmpeg::getmaxrss() / 1024);
+    }
+    let mut bytes = muxers[0].pb.take().unwrap().into_bytes();
     patch_header_sizes(&mut bytes, data_pos);
     // fmt chunk size field fix: our muxer wrote payload then size; canonical
     // layout needs size BEFORE payload - rebuild that region:
     bytes = fix_fmt_chunk(&bytes);
     std::fs::write(&output.url, &bytes)
         .map_err(|e| format!("{}: {}", output.url, io_error_string(&e)))?;
-
-    // progress line (upstream-shaped, to stderr like fftools status)
-    let secs = if out_rate > 0 {
-        frames_written as f64 / out_rate as f64
-    } else {
-        0.0
-    };
-    let size_kib = bytes.len() as f64 / 1024.0;
-    let bitrate = if secs > 0.0 {
-        (bytes.len() as f64 * 8.0 / secs / 1000.0) as i64
-    } else {
-        0
-    };
-    eprintln!(
-        "frame=    1 fps=0.0 q=-0.0 Lsize={:>7}kB time={:02}:{:02}:{:05.2} bitrate={:>7}.{}kbits/s speed=   0x",
-        size_kib,
-        (secs / 3600.0) as i64,
-        ((secs / 60.0) as i64) % 60,
-        secs % 60.0,
-        bitrate / 10,
-        bitrate % 10
-    );
     Ok(0)
 }
 

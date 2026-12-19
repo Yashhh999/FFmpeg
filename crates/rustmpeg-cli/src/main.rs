@@ -7,6 +7,9 @@
 //! 0 success/help/version, 1 option/IO errors.
 
 mod opts;
+mod cmdutils;
+mod ffmpeg_opt;
+mod opt_common;
 mod transcode;
 mod mediatrans;
 mod videotrans;
@@ -14,6 +17,8 @@ mod ffmpeg_enc;
 mod ffmpeg_filter;
 mod ffmpeg_demux;
 mod ffmpeg_mux_init;
+mod ffmpeg_mux;
+mod ffmpeg;
 
 pub use opts::{parse_commandline, ParseOutcome};
 
@@ -22,14 +27,26 @@ fn main() {
     std::process::exit(run(&argv));
 }
 
+/// `show_banner()` suppression: `-hide_banner` anywhere, or `-version`
+/// (which prints the program information itself).
+fn print_banner(args: &[String]) -> bool {
+    !opts::locate_hide_banner(args) && !args.iter().any(|a| a == "-version")
+}
+
 /// Exit-code returning runner (testable).
 pub fn run(args: &[String]) -> i32 {
     match parse_commandline(args) {
         ParseOutcome::ExitText(text, code) => {
+            if print_banner(args) {
+                eprint!("{}", opts::banner_text());
+            }
             print!("{}", text);
             code
         }
         ParseOutcome::Error(msg, code) => {
+            if print_banner(args) {
+                eprint!("{}", opts::banner_text());
+            }
             eprint!("{}", msg);
             code
         }

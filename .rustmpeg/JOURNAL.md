@@ -3519,3 +3519,7 @@
 ## wave-185 - IAMF container family (2026-12-19)
 - [DONE] libavformat/iamf.c, iamf_parse.c, iamf_reader.c, iamf_writer.c, iamfdec.c, iamfenc.c + libavutil/iamf.c -> formats-mp4. 15 oracle tests; muxer output byte-identical (pcm stereo buffered+streaming, 5.1, FLAC, scalable 2-layer, trailer rewrite, iacb box).
 - Traps: the CLI needs explicit -stream_group definitions, -streamid for multi-stream groups, -t as an OUTPUT option, and 5.1(side) spelling; AAC codec configs read but never write; C reads uninitialized ret on some branches.
+
+## wave-186 - CLI: ffmpeg_mux.c + ffmpeg.c + ffmpeg_opt.c + cmdutils.c + opt_common.c (2026-12-19)
+- [DONE] 5 fftools entries -> rustmpeg-cli. cli_mux_oracle 5/5, cli_opt_oracle 22/22 (byte-identical -h, exact listing headers, progress/benchmark keys, group-flag errors), plus the earlier demux/filter/enc oracles.
+- Traps: OPT_EXIT consumes the next argv unconditionally; -i/-dec are separators; -c canonicalizes to codec then folds to c; -h installs a help log callback so the exit line goes to stdout regardless of log level; -limit_filesize defaults to UINT64_MAX.

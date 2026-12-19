@@ -2006,7 +2006,7 @@ fn pkt_end_pts(pkt: &AVPacket) -> i64 {
 }
 
 /// `err_merge()` (ffmpeg_utils.h): prefer real errors over EOF.
-fn err_merge(err0: i32, err1: i32) -> i32 {
+pub(crate) fn err_merge(err0: i32, err1: i32) -> i32 {
     // prefer "real" errors over EOF
     if (err0 >= 0 || err0 == AVERROR_EOF) && err1 < 0 {
         return err1;

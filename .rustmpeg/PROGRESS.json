@@ -338,19 +338,19 @@
    "c_file": "fftools/cmdutils.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": "rustmpeg-cli/src/opts.rs (split/parse semantics)",
+   "rust_module": "rustmpeg-cli/src/cmdutils.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-1"
+   "oracle": "PASS",
+   "notes": "wave-186: rustmpeg-cli/src/cmdutils.rs - OptionType/exact OPT_* bits, OptionDef, find_option, parse_number, write_option_value, stream_specifier_parse, show_help_options. Trap: show_help_options prints its trailing newline even for empty sections (the blank lines between sections)."
   },
   {
    "c_file": "fftools/ffmpeg.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": "rustmpeg-cli/src/main.rs+transcode.rs+videotrans.rs",
+   "rust_module": "rustmpeg-cli/src/ffmpeg.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-7"
+   "oracle": "PASS",
+   "notes": "wave-186: rustmpeg-cli/src/ffmpeg.rs - the 9.1 shell/loop layer: transcode() control flow, print_report format_report, print_stream_maps, ist/ost iteration, benchmark helpers, key handling, progress. 9.1 has no transcode_step/process_input/output (they are scheduler threads already ported), so they map to the synchronous demux/filter/enc/mux loops. Limits: BSF chains parsed but not executed, latency probes N/A, print_sdp reachable only on the no-RTP path, no signal/tty handling or rss/cpu benchmarks."
   },
   {
    "c_file": "fftools/ffmpeg_dec.c",
@@ -401,10 +401,10 @@
    "c_file": "fftools/ffmpeg_mux.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/ffmpeg_mux.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-186: rustmpeg-cli/src/ffmpeg_mux.rs - filesize/mux_fixup_ts/write_packet/sync_queue_process/mux_packet_filter/muxer_thread/of_streamcopy/mux_check_init/check_written/mux_final_stats/of_write_trailer/of_filesize/print_sdp. Mapped: AVFormatContext/AVIOContext/AVOutputFormat -> Muxer::fc/pb/mux, av_interleaved_write_frame -> OutputFormat::write_packet, mux thread -> synchronous MuxQueue, sq -> one-slot SyncQueue. 5 end-to-end mux oracle tests (remux, PCM re-encode, -map, -t, -ss+-t) are byte-identical to ffmpeg 9.1 after the oracle-only LIST chunk is stripped. Trap: -limit_filesize defaulted to 0 (immediate EOF) - upstream is UINT64_MAX."
   },
   {
    "c_file": "fftools/ffmpeg_mux_init.c",
@@ -419,10 +419,10 @@
    "c_file": "fftools/ffmpeg_opt.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": "rustmpeg-cli/src/opts.rs (pending-input grouping)",
+   "rust_module": "rustmpeg-cli/src/ffmpeg_opt.rs",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-9"
+   "oracle": "PASS",
+   "notes": "wave-186: rustmpeg-cli/src/ffmpeg_opt.rs - the full option table (193 entries = all 195 minus VAAPI/QSV conditionals), GlobalOptions, OptTarget mapping, apply_option/apply_func, help/usage, and the opt_* handlers (-map, -target, -preset, -vstats, -streamid, -timecode, -bitrate, -qscale, -profile, -filter_complex, -filter_threads, -stats_period, -abort_on, -progress, -timelimit, hw stubs), view specifier and validate_group_options. Traps: OPT_EXIT consumes the next argv unconditionally; -i/-dec are separators not OptionDefs; unknown -key value is accepted only through passthrough AVOption classes; -c canonicalizes to codec then folds back to c."
   },
   {
    "c_file": "fftools/ffmpeg_sched.c",
@@ -491,10 +491,10 @@
    "c_file": "fftools/opt_common.c",
    "library": "fftools",
    "target_crate": "rustmpeg-cli",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-cli/src/opt_common.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-186: rustmpeg-cli/src/opt_common.rs - -L/-version/-buildconf and the listing paths (-formats/-muxers/-demuxers/-devices/-codecs/-decoders/-encoders/-bsfs/-protocols/-filters/-pix_fmts/-layouts/-sample_fmts/-dispositions/-colors/-hwaccels) with the upstream layout over local registries. Trap: -h/-version install log_callback_help so the final exit line goes to stdout and ignores log level, while -formats does not."
   },
   {
    "c_file": "fftools/resources/resman.c",

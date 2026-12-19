@@ -65,7 +65,8 @@ use rustmpeg_codec_core::codec_desc::{
 };
 use rustmpeg_codec_core::codec_id::*;
 use rustmpeg_codec_core::codec_par::AVCodecParameters;
-use rustmpeg_format_core::context::{flags as fmt_flags, AVFormatContext};
+use rustmpeg_format_core::avio::MemoryIo;
+use rustmpeg_format_core::context::{flags as fmt_flags, AVFormatContext, OutputFormat};
 use rustmpeg_util::opt::{
     av_dict_copy, av_dict_get, av_dict_iterate, av_dict_parse_string, av_dict_set, AVDictionary,
     AVDictionaryEntry, AV_DICT_DONT_OVERWRITE, AV_DICT_IGNORE_SUFFIX, AV_DICT_MATCH_CASE,
@@ -423,6 +424,16 @@ pub struct Muxer {
     pub of: OutputFile,
     pub log_name: String,
     pub fc: AVFormatContext,
+    /// `AVFormatContext::oformat` + the opened muxer instance (owned by the
+    /// muxer object model; see `ffmpeg_mux`).
+    pub mux: Option<Box<dyn OutputFormat>>,
+    /// `AVFormatContext::pb`: this CLI muxes into memory and the caller
+    /// dumps the bytes once the trailer has been written.
+    pub pb: Option<MemoryIo>,
+    /// `sch_mux_sub_heartbeat()` sink for `-fix_sub_duration`: the C
+    /// scheduler forwards heartbeat packets to the demuxer; the local model
+    /// keeps them on the muxer.
+    pub sub_heartbeats: Vec<AVPacket>,
     pub sch_idx: i32,
     pub sch_stream_idx: Vec<usize>,
     pub nb_sch_stream_idx: usize,
@@ -459,6 +470,9 @@ pub struct Muxer {
 pub struct MuxFormatFlags {
     pub variable_fps: bool,
     pub notimestamps: bool,
+    /// `AVFMT_TS_NONSTRICT`: the muxer accepts non-monotonic timestamps.
+    /// None of the muxers linked into this CLI sets it in the local model.
+    pub ts_nonstrict: bool,
     pub global_header: bool,
     pub fixed_framesize: bool,
     pub nofile: bool,
@@ -528,7 +542,8 @@ impl MuxOptions {
             start_time: get_time_us(o, "ss").unwrap_or(AV_NOPTS_VALUE),
             stop_time: get_time_us(o, "to").unwrap_or(INT64_MAX),
             recording_time: get_time_us(o, "t").unwrap_or(INT64_MAX),
-            limit_filesize: o.get("fs").and_then(|v| v.parse().ok()).unwrap_or(0),
+            // ffmpeg_opt.c initializes limit_filesize to UINT64_MAX.
+            limit_filesize: o.get("fs").and_then(|v| v.parse().ok()).unwrap_or(INT64_MAX),
             shortest: get_bool(o, "shortest").unwrap_or(false),
             shortest_buf_duration: o
                 .get("shortest_buf_duration")
@@ -3395,12 +3410,15 @@ impl Muxer {
             of: OutputFile::new(index),
             log_name: format!("out#{index}"),
             fc: AVFormatContext::new(""),
+            mux: None,
+            pb: None,
+            sub_heartbeats: Vec::new(),
             sch_idx: index as i32,
             sch_stream_idx: Vec::new(),
             nb_sch_stream_idx: 0,
             opts: None,
             enc_opts_used: None,
-            limit_filesize: 0,
+            limit_filesize: INT64_MAX,
             last_filesize: 0,
             header_written: false,
             sq_enc: None,

@@ -50,6 +50,14 @@ pub struct OutputFile {
     pub metadata: Vec<MetadataOpt>,
     pub options: SpecMap,
     pub overwrite: Option<bool>,
+    /// Per-stream filter chains with their specifier preserved
+    /// (`-vf`/`-af`/`-filter[:spec]`); [`Self::filters`] keeps the flat chain
+    /// used by the existing transcode pipeline.
+    pub filter_specs: SpecMap,
+    /// Parsed `-map` arguments (see `ffmpeg_opt::parse_map_spec`).
+    pub parsed_maps: Vec<crate::ffmpeg_opt::MapSpec>,
+    /// `-attach` file names.
+    pub attachments: Vec<String>,
 }
 
 /// Whole-command parse result.
@@ -66,6 +74,12 @@ pub struct ParsedCommand {
     pub show_list: Option<&'static str>, // muxers/demuxers/...
     pub cpuflags: Option<String>,
     pub cpucount: Option<String>,
+    /// Global fftools variables (`ffmpeg_opt::GlobalOptions`): the local
+    /// equivalent of the `ffmpeg_opt.c` globals, filled from the global group.
+    pub globals: crate::ffmpeg_opt::GlobalOptions,
+    /// `-dec <url>` loopback decoder inputs (the local CLI has no loopback
+    /// decoder runtime, so the url is only recorded).
+    pub decoder_inputs: Vec<String>,
 }
 
 /// Parse outcome.
@@ -78,79 +92,25 @@ pub enum ParseOutcome {
     Error(String, i32),
 }
 
-/// Options that take a following argument (upstream OPT_TYPE_* with args).
+/// Option metadata comes from the [`crate::ffmpeg_opt::OPTIONS`] table, the
+/// single source of truth for names, argument arity, groups and specifiers
+/// (the old hand-maintained subset lists were removed).
 fn takes_arg(name: &str) -> Option<bool> {
-    // Returns Some(true)=needs arg, Some(false)=no arg, None=unknown.
-    Some(match name {
-        // global funcs with arg
-        "v" | "loglevel" | "cpuflags" | "cpucount" | "max_alloc" => true,
-        // exit funcs (optional topic arg for -h handled specially like C OPT_FUNC_ARG? 
-        // In upstream -h takes optional arg consumed only when it looks like a topic;
-        // cmdutils: show_help is OPT_TYPE_FUNC without FUNC_ARG -> does NOT consume next arg.
-        // But `ffmpeg -h long` works because... actually -h is defined with "topic" arg name yet
-        // no OPT_FUNC_ARG flag; upstream parses `-h long` by consuming? Verified: oracle accepts.
-        // We treat -h/-help/? specially: peek next arg if it is long/full/type=.../basic? 
-        "h" | "help" | "-help" | "?" => false,
-        "L" | "license" | "version" | "buildconf" | "muxers" | "demuxers" | "formats" | "devices"
-        | "codecs" | "decoders" | "encoders" | "bsfs" | "protocols" | "filters" | "pix_fmts"
-        | "layouts" | "sample_fmts" | "dispositions" | "colors" | "hide_banner" | "report" | "y"
-        | "n" | "stats" | "nostats" | "benchmark" | "stdin" | "copyts" | "start_at_zero" | "bitexact"
-        | "shortest" | "xerror" | "vn" | "an" | "sn" | "dn" | "re" | "dump" | "hex"
-        | "debug_ts" | "ignore_unknown" | "copy_unknown" | "recast_media" | "print_graphs"
-        | "auto_conversion_filters" | "find_stream_info" => false,
-        // file/stream options with args
-        "i" | "f" | "c" | "codec" | "acodec" | "vcodec" | "scodec" | "dcodec" | "b" | "ab" | "vb"
-        | "sb" | "pix_fmt" | "sample_fmt" | "ar" | "ac" | "r" | "s" | "aspect" | "t" | "to" | "ss"
-        | "sseof" | "metadata" | "map" | "map_metadata" | "map_chapters" | "vf" | "af" | "filter"
-        | "filter_complex" | "q" | "qscale" | "profile" | "preset" | "pre" | "vpre" | "apre"
-        | "spre" | "tag" | "atag" | "vtag" | "stag" | "frames" | "vframes" | "aframes" | "dframes"
-        | "movflags" | "fflags" | "seek_timestamp" | "accurate_seek" | "isync" | "itsoffset"
-        | "itsscale" | "timestamp" | "program" | "stream_group" | "fs" | "timelimit" | "progress"
-        | "readrate" | "target" | "format" | "audio_bitrate" | "video_bitrate" | "bitrate"
-        | "crf" | "maxrate" | "bufsize" | "g" | "keyint_min" | "sc_threshold" | "threads"
-        | "filter_threads" | "filter_complex_threads" | "thread_queue_size" | "stream_loop"
-        | "wallclock_ts" | "copytb" | "shortest_buf_duration" | "dts_delta_threshold"
-        | "dts_error_threshold" | "frame_drop_threshold" | "stats_period" | "attach"
-        | "dump_attachment" | "discard" | "disposition" | "bits_per_raw_sample" | "fpsmax"
-        | "stereo3d" | "display_rotation" | "lavfi" | "reinit_filter" | "drop_changed"
-        | "stats_enc_pre" | "stats_enc_post" | "stats_mux_pre" | "stats_enc_pre_fmt"
-        | "stats_enc_post_fmt" | "stats_mux_pre_fmt" | "reinit_opts" | "mastering_display"
-        | "content_light" | "pass" | "passlogfile" | "timecode" | "intra_matrix" | "inter_matrix"
-        | "chroma_intra_matrix" | "rc_override" | "vstats_file" | "vstats" | "vstats_version"
-        | "level" | "field_order" | "color_range" | "colorspace" | "color_primaries" | "color_trc"
-        | "chroma_sample_location" | "noise_reduction" | "ilme" | "psnr" | "flags" | "flags2"
-        | "cmp" | "subcmp" | "mbcmp" | "pred" | "me" | "dct" | "coder" | "context"
-        | "mb_q" | "trellis" | "scenecut" | "rc_buf_aggressivity" | "rc_initial_cplx"
-        | "rc_eq" | "rc_max_rate" | "rc_min_rate" | "rc_buffer_size" | "rc_buffer_aggressivity"
-        | "i_qfactor" | "i_quant_factor" | "i_quant_offset" | "b_quant_factor"
-        | "b_quant_offset" | "b_q" | "global_quality" | "compression_level" | "muxpreload"
-        | "muxdelay" | "muxed_size" | "strict" | "top" | "dc" | "vtag" | "sample_rate" | "code_size"
-        | "channels" | "channel_layout" | "sample_fmt"
-        | "force_key_frames" | "fps_mode" | "autoscale"
-        | "guess_layout_max" | "canvas_size" | "fix_sub_duration"
-        | "keep_metadata" | "streamid" => true,
-        _ => return None,
-    })
+    crate::ffmpeg_opt::takes_arg(name)
 }
 
-/// Canonicalize alt names to canonical names (ffmpeg_opt.c OPT_HAS_CANON/ALT).
-fn canonical(name: &str) -> &str {
+/// Canonicalize alt names to canonical names (ffmpeg_opt.c `OPT_HAS_CANON`).
+/// Unknown names return `""` so callers can fall back to the raw option.
+///
+/// The codec family is folded onto `-c` for dispatch: the table canonical of
+/// `-vcodec` is `codec` (the alternate spelling), while the parser's codec
+/// arm is keyed on `c` (the canonical option that owns the field).
+fn canonical(name: &str) -> &'static str {
     match name {
-        "acodec" | "vcodec" | "scodec" | "dcodec" => "c",
-        "codec" => "c",
-        "vf" | "af" | "filter" => "filter",
-        "qscale" => "q",
-        "vpre" | "apre" | "spre" => "pre",
-        "b" => "b",
-        "vb" => "b:v",
-        "ab" => "b:a",
-        "sb" => "b:s",
-        "vframes" | "aframes" | "dframes" => "frames",
-        "atag" | "vtag" | "stag" => "tag",
-        _ => name,
+        "c" | "codec" | "acodec" | "vcodec" | "scodec" | "dcodec" => "c",
+        _ => crate::ffmpeg_opt::canonical_name(name),
     }
 }
-
 /// `parse_duration` subset (ffmpeg_opt parse_time_or_date): accepts
 /// `[-]HH:MM:SS.mmm`, `SS[.mmm]s`, `MM:SS`, bare seconds. Returns seconds*1e6 (AV_TIME_BASE).
 pub fn parse_duration_us(s: &str) -> Result<i64, String> {
@@ -203,6 +163,14 @@ fn unrecognized(opt: &str) -> ParseOutcome {
     )
 }
 
+/// `ffmpeg.c` main() logs these two verbose lines on exit; after
+/// `show_help()`/`show_version()` installed `log_callback_help` they reach
+/// stdout regardless of the log level, which is why `-h`/`-version` end with
+/// them in the oracle output.
+fn exit_text_tail() -> &'static str {
+    "\nExiting with exit code 0\n"
+}
+
 fn missing_arg(opt: &str) -> ParseOutcome {
     ParseOutcome::Error(
         format!("Missing argument for option '{}'\n", opt),
@@ -253,18 +221,29 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
     let mut i = 0usize;
     let mut cur_input: Option<InputFile> = None;
     let mut cur_output: Option<OutputFile> = None;
+    // `--` terminates option parsing (cmdutils split_commandline `dashdash`).
+    let mut dashdash = false;
 
     // Helper closures as fns via macros not possible; inline logic below.
     while i < args.len() {
         let raw = args[i].clone();
         i += 1;
-        if !raw.starts_with('-') || raw == "-" {
+        if raw == "--" && !dashdash {
+            dashdash = true;
+            continue;
+        }
+        if dashdash || !raw.starts_with('-') || raw == "-" {
             // positional: starts an output (upstream: parse_arg_function = opt_output_file)
             let mut out = cur_output.take().unwrap_or_default();
             out.url = raw;
             out.index = cmd.outputs.len();
             if let Some(inp) = cur_input.take() {
                 merge_into_output(&mut out, inp);
+            }
+            if let Err(msg) =
+                crate::ffmpeg_opt::validate_group_options(&out.options, crate::ffmpeg_opt::GroupKind::Output, &out.url)
+            {
+                return ParseOutcome::Error(msg, 1);
             }
             cmd.outputs.push(out);
             continue;
@@ -289,38 +268,44 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
                 }
             }
         }
-        let needs = takes_arg(&lookup_name);
-        let needs = match needs {
+        let needs = match takes_arg(&lookup_name) {
             Some(v) => v,
+            // Named group separators (`-i`, `-dec`) always take an argument.
+            None if crate::ffmpeg_opt::group_separator(&lookup_name).is_some() => true,
             None => {
-                // AVOption passthrough in upstream parse_option accepts unknown
-                // `-key value` as decoder/muxer options when inside a file group.
-                // ffmpeg_opt split_commandline (newer) rejects unknowns not in table
-                // unless they match `OPT_HAS_ALT` patterns - oracle rejects -bogusoption123.
-                return unrecognized(&opt_full);
+                // `opt_default()` AVOption passthrough: upstream accepts an
+                // unknown `-key value` only when the key exists in one of the
+                // libav* AVOption classes. The local class stand-in is
+                // `AVOPTION_PASSTHROUGH`; `-bogusoption123` stays rejected.
+                if crate::ffmpeg_opt::is_avoption_passthrough(&lookup_name) && i < args.len() {
+                    true
+                } else {
+                    return unrecognized(&opt_full);
+                }
             }
         };
         let _ = negated;
 
-        // -h family special topic consumption (upstream: show_help consumes next
-        // argv only if it does not start with '-'... verified against oracle build:
-        // `ffmpeg -h long` prints long help. We consume next non-dash arg as topic only
-        // when it is exactly long/full or starts with type=.)
+        // -h family: upstream consumes the next argv unconditionally for
+        // OPT_EXIT options and hands it to show_help().
         if lookup_name == "h" || lookup_name == "help" || lookup_name == "-help" || lookup_name == "?" {
-            let mut topic: Option<String> = None;
-            if i < args.len() {
-                let nxt = &args[i];
-                if nxt == "long" || nxt == "full" || nxt.starts_with("type=") || nxt == "basic" {
-                    topic = Some(nxt.clone());
-                    i += 1;
-                }
-            }
+            // Consumed unconditionally like the C OPT_EXIT path; the parser
+            // returns right after, so the index does not need updating.
+            // `show_help()` splits `type=name` at '=' and passes the type to
+            // show_help_default(): without an AVOption class tree only the
+            // `Unknown help option '<type>'.` path can be reproduced.
+            let topic: Option<String> = args
+                .get(i)
+                .map(|t| t.split('=').next().unwrap_or("").to_string());
             cmd.show_help = Some(topic.unwrap_or_default());
-            return ParseOutcome::ExitText(help_text(cmd.show_help.as_deref()), 0);
+            return ParseOutcome::ExitText(
+                format!("{}{}", help_text(cmd.show_help.as_deref()), exit_text_tail()),
+                0,
+            );
         }
         if lookup_name == "version" {
             cmd.show_version = true;
-            return ParseOutcome::ExitText(version_text(), 0);
+            return ParseOutcome::ExitText(format!("{}{}", version_text(), exit_text_tail()), 0);
         }
         if matches!(
             lookup_name.as_str(),
@@ -342,6 +327,7 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
                 | "sample_fmts"
                 | "dispositions"
                 | "colors"
+                | "hwaccels"
         ) {
             let what = show_name_for(&lookup_name);
             return ParseOutcome::ExitText(listing_text(what), 0);
@@ -360,22 +346,33 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
             Some("1".to_string())
         };
         let value = arg_value.unwrap_or_default();
-        let canon = canonical(&lookup_name).to_string();
+        let canon_name = canonical(&lookup_name);
+        let canon = if canon_name.is_empty() {
+            lookup_name.clone()
+        } else {
+            canon_name.to_string()
+        };
 
         match canon.as_str() {
             "hide_banner" => {
                 cmd.hide_banner = value != "0";
+                cmd.globals.hide_banner = cmd.hide_banner;
             }
             "y" => {
                 cmd.overwrite = true;
                 cmd.never_overwrite = false;
+                cmd.globals.file_overwrite = true;
+                cmd.globals.no_file_overwrite = false;
             }
             "n" => {
                 cmd.never_overwrite = true;
                 cmd.overwrite = false;
+                cmd.globals.no_file_overwrite = true;
+                cmd.globals.file_overwrite = false;
             }
             "v" | "loglevel" => {
-                cmd.loglevel = Some(value);
+                cmd.loglevel = Some(value.clone());
+                cmd.globals.loglevel = Some(value);
             }
             "cpuflags" => {
                 cmd.cpuflags = Some(value);
@@ -398,7 +395,19 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
                         cmd.outputs.push(out);
                     }
                 }
+                if let Err(msg) = crate::ffmpeg_opt::validate_group_options(
+                    &nf.options,
+                    crate::ffmpeg_opt::GroupKind::Input,
+                    &nf.url,
+                ) {
+                    return ParseOutcome::Error(msg, 1);
+                }
                 cmd.inputs.push(nf);
+            }
+            "dec" => {
+                // Loopback decoder group separator; no decoder runtime is
+                // modelled locally, so the url is only recorded.
+                cmd.decoder_inputs.push(value);
             }
             "f" => {
                 if cur_output.is_some() || (cur_input.is_none() && !cmd.outputs.is_empty()) {
@@ -417,9 +426,31 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
                 }
             }
             "c" => {
+                // -acodec/-vcodec/-scodec/-dcodec are the media-typed forms of
+                // -c (ffmpeg_opt.c opt_audio_codec etc. call
+                // parse_option("codec:a")). An explicit :spec is only used
+                // for the plain -c form.
+                let media = match lookup_name.as_str() {
+                    "acodec" => Some("a"),
+                    "vcodec" => Some("v"),
+                    "scodec" => Some("s"),
+                    "dcodec" => Some("d"),
+                    _ => None,
+                };
+                let key = if let Some(m) = media {
+                    m.to_string()
+                } else if !spec.is_empty() {
+                    spec.clone()
+                } else {
+                    "s".to_string()
+                };
                 let out = cur_output.get_or_insert_with(OutputFile::default);
-                let key = if spec.is_empty() { "s".to_string() } else { spec.clone() };
-                out.options.insert("c".to_string(), value.clone());
+                let opt_key = if key == "s" {
+                    "c".to_string()
+                } else {
+                    format!("c:{}", key)
+                };
+                out.options.insert(opt_key, value.clone());
                 out.codecs.insert(key, value);
             }
             "b" | "b:v" | "b:a" | "b:s" => {
@@ -452,16 +483,35 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
                 let out = cur_output.get_or_insert_with(OutputFile::default);
                 out.sample_fmt = Some(value);
             }
-            "map" => {
-                let out = cur_output.get_or_insert_with(OutputFile::default);
-                out.maps.push(value);
-            }
+            "map" => match crate::ffmpeg_opt::parse_map_spec(&value) {
+                Ok(m) => {
+                    let out = cur_output.get_or_insert_with(OutputFile::default);
+                    out.parsed_maps.push(m);
+                    out.maps.push(value);
+                }
+                Err(e) => return ParseOutcome::Error(format!("{}\n", e), 1),
+            },
             "filter" => {
+                // -vf/-af/-filter all accumulate into the flat chain used by
+                // the pipeline; the specifier-preserving map keeps the
+                // upstream `filter[:spec]` key for `opt_match_per_stream*`.
+                let media = match lookup_name.as_str() {
+                    "vf" => "v",
+                    "af" => "a",
+                    _ => "",
+                };
+                let key = match (media.is_empty(), spec.is_empty()) {
+                    (true, true) => "filter".to_string(),
+                    (true, false) => format!("filter:{}", spec),
+                    (false, true) => format!("filter:{}", media),
+                    (false, false) => format!("filter:{}:{}", media, spec),
+                };
                 let out = cur_output.get_or_insert_with(OutputFile::default);
-                // -vf/-af/-filter all accumulate into filters
+                out.filter_specs.insert(key, value.clone());
                 out.filters.push(value);
             }
             "filter_complex" => {
+                cmd.globals.filtergraphs.push(value.clone());
                 let out = cur_output.get_or_insert_with(OutputFile::default);
                 out.filter_complex = Some(value);
             }
@@ -477,22 +527,38 @@ pub fn parse_commandline(args: &[String]) -> ParseOutcome {
                 out.options.insert("movflags".to_string(), value);
             }
             _ => {
-                // Generic: attach to current output if any, else input, else global options map on temp output.
-                if cur_input.is_some() && cur_output.is_none() {
+                if crate::ffmpeg_opt::find_ff_option(&lookup_name).is_none() {
+                    // AVOption passthrough (`opt_default()`): the name is a
+                    // private option of a local demuxer/decoder, so it is
+                    // attached to the current file group verbatim.
                     let key = if spec.is_empty() {
-                        canon.clone()
+                        lookup_name.clone()
                     } else {
-                        format!("{}:{}", canon, spec)
+                        format!("{}:{}", lookup_name, spec)
                     };
-                    cur_input.as_mut().unwrap().options.insert(key, value);
+                    if cur_input.is_some() && cur_output.is_none() {
+                        cur_input.as_mut().unwrap().options.insert(key, value);
+                    } else {
+                        cur_output
+                            .get_or_insert_with(OutputFile::default)
+                            .options
+                            .insert(key, value);
+                    }
                 } else {
-                    let out = cur_output.get_or_insert_with(OutputFile::default);
-                    let key = if spec.is_empty() {
-                        canon.clone()
-                    } else {
-                        format!("{}:{}", canon, spec)
-                    };
-                    out.options.insert(key, value);
+                    match crate::ffmpeg_opt::apply_option(
+                        &mut cmd,
+                        &mut cur_input,
+                        &mut cur_output,
+                        &lookup_name,
+                        &spec,
+                        &value,
+                    ) {
+                        Ok(_) => {}
+                        Err(e) if e == crate::ffmpeg_opt::EXIT_REQUESTED => {
+                            return ParseOutcome::ExitText(String::new(), 0);
+                        }
+                        Err(e) => return ParseOutcome::Error(format!("{}\n", e), 1),
+                    }
                 }
             }
         }
@@ -535,6 +601,7 @@ fn show_name_for(name: &str) -> &'static str {
         "sample_fmts" => "sample_fmts",
         "dispositions" => "dispositions",
         "colors" => "colors",
+        "hwaccels" => "hwaccels",
         "buildconf" => "buildconf",
         "L" | "license" => "license",
         _ => "formats",
@@ -560,76 +627,13 @@ pub fn banner_text() -> String {
 }
 
 pub fn help_text(topic: Option<&str>) -> String {
-    let mut s = String::new();
-    s.push_str("Universal media converter\n");
-    s.push_str("usage: ffmpeg [options] [[infile options] -i infile]... {[outfile options] outfile}...\n\n");
-    s.push_str("Getting help:\n");
-    s.push_str("    -h      -- print basic options\n");
-    s.push_str("    -h long -- print more options\n");
-    s.push_str("    -h full -- print all options (including all format and codec specific options, very long)\n");
-    s.push_str("    -h type=name -- print all options for the named decoder/encoder/demuxer/muxer/filter/bsf/protocol\n");
-    s.push_str("    See man ffmpeg for detailed description of the options.\n\n");
-    match topic {
-        Some("long") | Some("full") => {
-            s.push_str("Advanced options (see -h for basics):\n");
-            s.push_str("  -y / -n, -hide_banner, -loglevel, -stats, -benchmark\n");
-            s.push_str("  Per-file: -f, -i, -map, -c[:spec], -b[:spec], -pix_fmt, -vf/-af, -filter_complex, -metadata\n");
-        }
-        _ => {
-            s.push_str("Main options:\n");
-            s.push_str("-L                  show license\n");
-            s.push_str("-h <topic>          show help\n");
-            s.push_str("-version            show version\n");
-            s.push_str("-muxers             show available muxers\n");
-            s.push_str("-demuxers           show available demuxers\n");
-            s.push_str("-decoders           show available decoders\n");
-            s.push_str("-encoders           show available encoders\n");
-            s.push_str("-filters            show available filters\n");
-            s.push_str("-pix_fmts           show available pixel formats\n");
-            s.push_str("-layouts            show standard channel layouts\n");
-            s.push_str("-sample_fmts        show available audio sample formats\n\n");
-            s.push_str("Advanced options:\n");
-            s.push_str("-y                  overwrite output files\n");
-            s.push_str("-f format           force container format (auto-detected otherwise)\n");
-            s.push_str("-i filename         input file name\n");
-        }
-    }
-    s
+    crate::ffmpeg_opt::show_help_default(topic)
 }
 
+/// Informational option text, delegated to the `opt_common` port.
 pub fn listing_text(what: &str) -> String {
-    match what {
-        "license" => "ffmpeg is free software; you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation; either version 3 of the License, or
-(at your option) any later version.
-
-ffmpeg is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-".to_string(),
-        "muxers" => "File formats:
- DE wav              WAV muxer (rustmpeg)
-".to_string(),
-        "demuxers" => "File formats:
- D  wav              WAV demuxer (rustmpeg)
-".to_string(),
-        "formats" => "File formats:
- DE wav              WAV demuxer (rustmpeg)
-".to_string(),
-        "decoders" => "File formats:
- A..... pcm_s16le              PCM signed 16-bit little-endian (rustmpeg identity)
-".to_string(),
-        "encoders" => "File formats:
- A..... pcm_s16le              PCM signed 16-bit little-endian (rustmpeg identity)
-".to_string(),
-        _ => format!("File formats:
- ({} listing unavailable in rustmpeg wave)
-", what),
-    }
+    crate::opt_common::listing_for(what).unwrap_or_default()
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -650,7 +654,7 @@ mod tests {
                 assert_eq!(cmd.inputs[0].url, "in.wav");
                 assert_eq!(cmd.outputs.len(), 1);
                 assert_eq!(cmd.outputs[0].url, "out.wav");
-                assert_eq!(cmd.outputs[0].codecs.get("a").map(|s| s.as_str()), Some("pcm_s32le"));
+                assert_eq!(cmd.outputs[0].codecs.get("a").map(|s| s.as_str()), Some("pcm_s32le"), "{:?}", cmd.outputs[0]);
             }
             _ => panic!("expected Run"),
         }
@@ -679,7 +683,9 @@ mod tests {
             _ => panic!("expected help"),
         }
         match parse_commandline(&args(&["-h", "long"])) {
-            ParseOutcome::ExitText(t, 0) => assert!(t.contains("Advanced options"), "{}", t),
+            ParseOutcome::ExitText(t, 0) => {
+                assert!(t.contains("Advanced global options:"), "{}", t)
+            }
             _ => panic!("expected long help"),
         }
     }
