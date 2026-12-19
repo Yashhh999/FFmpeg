@@ -17,4 +17,5 @@ pub mod demux;
 pub mod mux;
 
 pub use demux::MpegTsDemuxer;
+pub use demux::MpegTsRawDemuxer;
 pub use mux::MpegTsMuxer;

@@ -3478,3 +3478,8 @@
 - context.rs had AUTOGENPTS = 0x0080 (that is CUSTOM_IO) and BITEXACT = 0x0200 (that is FLUSH_PACKETS; BITEXACT is 0x0400).
 - The whole AVFMT_FLAG_* set now matches release/9.1 avformat.h (GENPTS..AUTO_BSF), AUTOGENPTS is a documented alias of GENPTS.
 - All format-core and dependent format/codec muxer suites stay green.
+
+## wave-178 - MPEG-TS demuxer completed (2026-12-19)
+- [DONE] mpegts.c/mpegts.h -> formats-mpegts/src/demux/ (mod, sections, pes, parser). 17 oracle tests vs ffprobe 9.1 (7 fixtures incl. M2TS and raw PCR) + 36 unit tests; the pre-existing mux suite stays byte-identical.
+- Traps: M2TS pkt pos includes the TP_extra header; DVHS skip once per call; only the first split frame keeps the PES pos; AC-3 44.1k uses the exact frame table + av_add_stable; crc_valid = !av_crc with invalid sections delivered as 2 after 10 failures; section callbacks see the full 4096-byte buffer; mpegtsraw starts after the 8 KiB probe.
+- Limits: no AVStreamGroup/Dolby Vision coded side data (dovi_config exposed), timed-ID3 metadata not applied, timestamp seek not available in the harness.

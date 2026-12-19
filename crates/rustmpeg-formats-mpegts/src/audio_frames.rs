@@ -123,15 +123,47 @@ fn parse_mpeg_audio(buf: &[u8]) -> Option<AudioFrameInfo> {
     })
 }
 
-/// AC-3 frame size in 16-bit words for 48 kHz, indexed by frmsizecod (0..=37).
-const AC3_FRMSIZE_48: [u16; 38] = [
-    64, 64, 80, 80, 96, 96, 112, 112, 128, 128, 160, 160, 192, 192, 224, 224, 256, 256, 320, 320,
-    384, 384, 448, 448, 512, 512, 640, 640, 768, 768, 896, 896, 1024, 1024, 1280, 1280, 1536, 1536,
-];
-
-/// AC-3 frame size in 16-bit words for 44.1 kHz (per bitrate code, frmsizecod / 2).
-const AC3_FRMSIZE_44: [u16; 19] = [
-    69, 87, 104, 121, 139, 174, 208, 243, 278, 348, 417, 487, 557, 696, 835, 975, 1114, 1253, 1393,
+/// AC-3 frame size in 16-bit words: `ff_ac3_frame_size_tab[38][3]`
+/// (indexed by frmsizecod, then fscod 0=48k / 1=44.1k / 2=32k).
+const AC3_FRAME_SIZE_TAB: [[u16; 3]; 38] = [
+    [64, 69, 96],
+    [64, 70, 96],
+    [80, 87, 120],
+    [80, 88, 120],
+    [96, 104, 144],
+    [96, 105, 144],
+    [112, 121, 168],
+    [112, 122, 168],
+    [128, 139, 192],
+    [128, 140, 192],
+    [160, 174, 240],
+    [160, 175, 240],
+    [192, 208, 288],
+    [192, 209, 288],
+    [224, 243, 336],
+    [224, 244, 336],
+    [256, 278, 384],
+    [256, 279, 384],
+    [320, 348, 480],
+    [320, 349, 480],
+    [384, 417, 576],
+    [384, 418, 576],
+    [448, 487, 672],
+    [448, 488, 672],
+    [512, 557, 768],
+    [512, 558, 768],
+    [640, 696, 960],
+    [640, 697, 960],
+    [768, 835, 1152],
+    [768, 836, 1152],
+    [896, 975, 1344],
+    [896, 976, 1344],
+    [1024, 1114, 1536],
+    [1024, 1115, 1536],
+    [1152, 1253, 1728],
+    [1152, 1254, 1728],
+    [1280, 1393, 1920],
+    [1280, 1394, 1920],
 ];
 
 fn parse_ac3(buf: &[u8]) -> Option<AudioFrameInfo> {
@@ -148,26 +180,17 @@ fn parse_ac3(buf: &[u8]) -> Option<AudioFrameInfo> {
         if buf.len() < 6 {
             return None;
         }
-        let fscod = buf[4] >> 6;
+        let fscod = (buf[4] >> 6) as usize;
         let frmsizecod = (buf[4] & 0x3F) as usize;
-        if frmsizecod > 37 {
+        if frmsizecod > 37 || fscod > 2 {
             return None;
         }
-        let words = match fscod {
-            0 => AC3_FRMSIZE_48[frmsizecod],
-            1 => AC3_FRMSIZE_44[frmsizecod / 2],
-            2 => AC3_FRMSIZE_48[frmsizecod] * 3 / 2,
-            _ => return None,
-        };
+        let words = AC3_FRAME_SIZE_TAB[frmsizecod][fscod];
         let size = words as usize * 2;
         if size < 6 {
             return None;
         }
-        let sample_rate = match fscod {
-            0 => 48000u32,
-            1 => 44100,
-            _ => 32000,
-        };
+        let sample_rate = [48000u32, 44100, 32000][fscod];
         let samples = 1536u32;
         Some(AudioFrameInfo {
             size,

@@ -24431,10 +24431,10 @@
    "c_file": "libavformat/mpegts.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": "rustmpeg-formats-mpegts/src/demux.rs",
+   "rust_module": "rustmpeg-formats-mpegts/src/demux/",
    "status": "DONE",
-   "oracle": "KAT_PASS",
-   "notes": "wave-53 MPEG-TS demux: PAT/PMT/PES/adaptation fields, PTS/DTS, CRC32, H.264/AAC/AC-3/MPEG-2/MP2 stream types; oracle: packets match ffprobe on h264+aac/ac3, mpeg2+mp2 fixtures"
+   "oracle": "PASS",
+   "notes": "wave-178: MPEG-TS demuxer completed (mpegts.c/mpegts.h) in rustmpeg-formats-mpegts/src/demux/ (mod, sections, pes, parser). 17 oracle tests against ffprobe 9.1 over 7 fixtures (mpeg2+mp2 with a language tag, h264+aac, hevc only, ac3 only, 3-stream, M2TS 192-byte, raw PCR) comparing stream fields, programs (pmt/pcr/service name/provider/stream indices) and every packet (stream/pts/dts/size/pos/flags/payload md5), plus 36 unit tests and the raw demuxer. Traps reproduced: M2TS pos includes the TP_extra header (avio_tell - raw_packet_size) while FEC uses packet_start-16; the DVHS skip happens once per call; only the first split frame keeps the PES pos; 44.1 kHz AC-3 uses the exact frame table and av_add_stable; crc_valid = !av_crc (invalid sections delivered as 2 after ten failures); callbacks see the whole 4096-byte section buffer (signed offsets); pes->st is only set by mpegts_set_stream_info; mpegtsraw starts after the 8 KiB probe and sets pos to the end of the packet; a short TS probes 0; raw_packet_size may change during resync. Limits: stream groups and Dolby Vision side data have no AVStreamGroup/coded_side_data (dovi_config exposed), timed-ID3 metadata not applied, timestamp seek unavailable (byte seek only), MPEG-4 SL extradata synthesis and some parser stages emulated only where observable."
   },
   {
    "c_file": "libavformat/mpegtsenc.c",
