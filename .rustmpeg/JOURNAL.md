@@ -3448,3 +3448,7 @@
 ## wave-171 - util batch 9: AES-CTR/ambient viewing env/HDR10+/HDR Vivid metadata (2026-12-19)
 - [DONE] aes_ctr.c, ambient_viewing_environment.c, hdr_dynamic_metadata.c, hdr_dynamic_vivid_metadata.c -> rustmpeg-util. 14 oracle tests, T.35 payloads byte-exact.
 - Traps: AES-CTR increments only the low counter half (while increment_iv touches the top), so in-place decrypt needs a fresh context; AVHDRPlusPercentile's leading u8 in a 4-aligned array shifts naive cursors by 3 bytes; HDR denominator types differ (int64 vs int32 wrapping).
+
+## wave-172 - image batch 21: VC-2 DWT, PNG DSP, FLV enc header, DVB sub enc (2026-12-19)
+- [DONE] vc2enc_dwt.c, pngdsp.c, flvenc.c, dvbsubenc.c -> codecs-image. 8 oracle tests vs compiled upstream C (184 DWT, 500 PNG DSP, 3024 FLV header, 15 DVB sub cases).
+- Traps: VC-2 DWT scratch is offset and reads rows before it while computing on wrapped u32 bit patterns; PAETH indexes before the rows; FLV temporal reference masks after int64 math; DVB sub segment lengths are patched afterwards.

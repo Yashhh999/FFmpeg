@@ -94,6 +94,10 @@ pub mod hap_common;
 pub mod mqc;
 pub mod mqcenc;
 pub mod rle;
+pub mod vc2enc_dwt;
+pub mod pngdsp;
+pub mod flvenc;
+pub mod dvbsubenc;
 
 mod inflate_safe;
 

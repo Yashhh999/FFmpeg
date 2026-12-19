@@ -4649,10 +4649,10 @@
    "c_file": "libavcodec/dvbsubenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/dvbsubenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-172: image batch 21 (codecs-image) - oracle from upstream C compiled with gcc (no ffmpeg needed at test time). dvbsubenc.rs - return value and the whole output buffer (including partial writes on error paths) match C for 2/4/8 bpp, 0-3 rectangles, palettes 0..256, display size set/unset and short buffers (15 cases). Traps: buf_size is tracked literally with segment lengths patched afterwards; CLUT entries use the rectangle nb_colors while bpp uses max(min_bpp colors, nb_colors); av_assert0 cases return EINVAL."
   },
   {
    "c_file": "libavcodec/dvd_nav_parser.c",
@@ -5405,10 +5405,10 @@
    "c_file": "libavcodec/flvenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/flvenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-172: image batch 21 (codecs-image) - oracle from upstream C compiled with gcc (no ffmpeg needed at test time). flvenc.rs - all header bits match for every picture size, P/I, quantizers incl. out-of-range, picture numbers and time bases (3024 cases). Traps: temporal reference is int64 multiply/divide then & 0xff; a zero time_base.den is UB in C and yields 0 here; values mask to n bits like av_zero_extend."
   },
   {
    "c_file": "libavcodec/fmvc.c",
@@ -10409,10 +10409,10 @@
    "c_file": "libavcodec/pngdsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/pngdsp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-172: image batch 21 (codecs-image) - oracle from upstream C compiled with gcc (no ffmpeg needed at test time). pngdsp.rs - add_bytes_l2 and PAETH byte-exact over 500 cases (bpp 1..8, w 0..40, row offsets). PAETH indexes before the rows (dst[i-bpp]/top[i-bpp]) - the API takes full buffers plus row positions. add_bytes_l2 uses the 64-bit pb_7f/pb_80 trick with native-endian words."
   },
   {
    "c_file": "libavcodec/pngenc.c",
@@ -13613,10 +13613,10 @@
    "c_file": "libavcodec/vc2enc_dwt.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/vc2enc_dwt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-172: image batch 21 (codecs-image) - oracle from upstream C compiled with gcc (no ffmpeg needed at test time). vc2enc_dwt.rs - 9/7, 5/3, Haar and Haar+shift outputs bit-identical over 184 cases (dims 2x2..8x4, odd strides, full-range coefficients). Traps: C's scratch pointer is offset by padding and reads rows before it; the code operates on uint32 bit patterns cast to int32 with arithmetic shifts (wrapping_* used); loop bounds like x < width-2 become saturating ranges; statement order in the final vertical lifting is preserved."
   },
   {
    "c_file": "libavcodec/vcr1.c",
