@@ -23729,10 +23729,10 @@
    "c_file": "libavformat/iv8.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/iv8.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-164: IV8 (IndigoVision 8000) demuxer (formats-raw/src/iv8.rs): 12 fixtures match ffprobe 9.1 (captured with -fflags noparse; the demuxer sets AVSTREAM_PARSE_FULL). Traps: pts is a u32 assigned to a C int (negative values wrap, e.g. 0xFFFFFFF0 -> -16); there is no EOF path (a zero record yields -1, a partial header can yield EOF)."
   },
   {
    "c_file": "libavformat/ivfdec.c",
@@ -24512,10 +24512,10 @@
    "c_file": "libavformat/mspdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/msp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-164: MSP (Microsoft Paint) demuxer (formats-raw/src/msp.rs): 11 fixtures match ffprobe 9.1. Traps: probe needs buf_size > 32 and a XOR checksum of the first 24 header bytes stored at offset 24; zero dimensions return -22 via an av_image_check_size done locally (the util port omits the pre-check); MSP2 row sizes are u16 LE summed with wrapping and the packet is grown by that sum; av_append_packet sets CORRUPT on a short read."
   },
   {
    "c_file": "libavformat/mtaf.c",
@@ -24989,19 +24989,19 @@
    "c_file": "libavformat/pdvdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/pdv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-164: PDV (PlayDate Video) demuxer + muxer (formats-raw/src/pdv.rs): 9 fixtures match ffprobe 9.1 (format name, stream fields, packets, exact end error) and 3 remuxes are BYTE-IDENTICAL to the system pdv muxer (table-gap patch-back). Traps: table entries are offset<<2|flags where flag 0 stops index construction and the final entry is the payload end (-max_frames changes every offset via table_gap); fps is raw float bits (NaN keeps 1/90000, 29.97f = 15712911/524288, muxer converts back with av_q2intfloat); pdv_read_seek is a forward keyframe index search. write_trailer_seekable patches."
   },
   {
    "c_file": "libavformat/pdvenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/pdv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-164: PDV muxer (pdv.rs): 3 fixtures byte-identical to ffmpeg 9.1 pdv output including the table-gap patch-back; -copyinkf is needed for the non-key remux reference. write_trailer only flushes on the write-only AVIO trait."
   },
   {
    "c_file": "libavformat/pjsdec.c",

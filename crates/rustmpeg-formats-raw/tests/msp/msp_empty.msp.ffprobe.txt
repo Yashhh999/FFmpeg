@@ -1,0 +1,3 @@
+[stderr]
+msp_empty.msp: Invalid data found when processing input
+[rc=1]

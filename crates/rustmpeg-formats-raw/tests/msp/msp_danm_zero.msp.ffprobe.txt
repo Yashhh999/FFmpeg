@@ -1,0 +1,4 @@
+[stderr]
+[IMGUTILS @ 000000f8b6fff300] Picture size 0x0 is invalid
+msp_danm_zero.msp: Invalid argument
+[rc=1]

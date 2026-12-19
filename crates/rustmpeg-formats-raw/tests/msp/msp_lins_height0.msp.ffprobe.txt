@@ -1,0 +1,3 @@
+[stderr]
+msp_lins_height0.msp: Invalid data found when processing input
+[rc=1]

@@ -3415,3 +3415,7 @@
 ## wave-163 - filter batch 53: asetnsamples/dcshift/extrastereo/haas/stereowiden (2026-12-19)
 - [DONE] af_asetnsamples.c, af_dcshift.c, af_extrastereo.c, af_haas.c, af_stereowiden.c -> filters53.rs. 14 oracle tests byte-exact.
 - Traps: asetnsamples depends on framework take/skip semantics; dcshift clips an int64 (double truncates first); haas writes mid before reading taps; stereowiden lrintf is ties-to-even.
+
+## wave-164 - misc formats 32: PDV/PDV enc/MSP/IV8 (2026-12-19)
+- [DONE] pdvdec.c, pdvenc.c, mspdec.c, iv8.c -> formats-raw. 5 oracle tests; 32 fixtures vs ffprobe 9.1; PDV mux byte-identical.
+- Traps: PDV table entries are offset<<2|flags and its fps is raw float bits; MSP needs its checksum pre-check locally; IV8 pts wraps u32 into int and it has no EOF path.

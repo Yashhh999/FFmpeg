@@ -194,6 +194,115 @@ pub fn av_get_packet(io: &mut dyn AvioRead, size: i32) -> Result<AVPacket, i32> 
     }
 }
 
+/// Replace a packet's payload while keeping every other field.
+fn set_packet_data(pkt: &mut AVPacket, data: &[u8], flags: i32) {
+    let pts = pkt.pts;
+    let dts = pkt.dts;
+    let duration = pkt.duration;
+    let stream_index = pkt.stream_index;
+    let pos = pkt.pos;
+    let time_base = pkt.time_base;
+    let side_data = std::mem::take(&mut pkt.side_data);
+    *pkt = AVPacket::new(data);
+    pkt.flags = flags;
+    pkt.pts = pts;
+    pkt.dts = dts;
+    pkt.duration = duration;
+    pkt.stream_index = stream_index;
+    pkt.pos = pos;
+    pkt.time_base = time_base;
+    pkt.side_data = side_data;
+}
+
+/// `append_packet_chunked` (libavformat/utils.c), literal port.
+///
+/// Reads in sane-sized chunks, growing the packet as it goes. A short read
+/// keeps the bytes read and sets `AV_PKT_FLAG_CORRUPT`; the return value is
+/// the number of bytes appended when the packet grew, otherwise the last
+/// read result (which can be negative).
+fn append_packet_chunked(
+    io: &mut dyn AvioRead,
+    pkt: &mut AVPacket,
+    mut size: i32,
+) -> Result<i32, i32> {
+    let orig_size = pkt.size();
+    let mut data = pkt.data().to_vec();
+    let mut flags = pkt.flags;
+    let mut ret: i32 = 0;
+
+    while size > 0 {
+        let prev_size = data.len();
+        let mut read_size = size;
+        if read_size > SANE_CHUNK_SIZE / 10 {
+            read_size = ffio_limit(io, read_size);
+            read_size = read_size.min(SANE_CHUNK_SIZE);
+        }
+
+        // av_grow_packet(pkt, read_size).
+        if read_size < 0 {
+            ret = -22;
+            break;
+        }
+        let max_grow = i32::MAX as usize - 64;
+        if data.len() > max_grow || read_size as usize > max_grow - data.len() {
+            ret = -22;
+            break;
+        }
+        if data.try_reserve_exact(read_size as usize).is_err() {
+            ret = -12; // AVERROR(ENOMEM)
+            break;
+        }
+        data.resize(prev_size + read_size as usize, 0);
+
+        ret = match io.avio_read(&mut data[prev_size..]) {
+            Ok(0) if read_size > 0 => AVERROR_EOF,
+            Ok(n) => n as i32,
+            Err(e) => e,
+        };
+        if ret != read_size {
+            // av_shrink_packet(pkt, prev_size + FFMAX(ret, 0));
+            data.truncate(prev_size + ret.max(0) as usize);
+            break;
+        }
+        size -= read_size;
+    }
+    if size > 0 {
+        flags |= pkt_flag::CORRUPT;
+    }
+    if data.is_empty() {
+        // av_packet_unref(): the packet is reset, flags included.
+        flags = 0;
+    }
+    set_packet_data(pkt, &data, flags);
+
+    let appended = data.len() as i64 - orig_size as i64;
+    if appended > 0 {
+        Ok(appended as i32)
+    } else if ret < 0 {
+        // The C caller compares the returned int against 0; keep the exact
+        // negative value by turning it into the local error channel.
+        Err(ret)
+    } else {
+        Ok(ret)
+    }
+}
+
+/// `av_append_packet` (libavformat/utils.c): an empty packet starts with
+/// `av_get_packet`, otherwise the chunked append above runs.
+pub fn av_append_packet(
+    io: &mut dyn AvioRead,
+    pkt: &mut AVPacket,
+    size: i32,
+) -> Result<i32, i32> {
+    if pkt.size() == 0 {
+        let fresh = av_get_packet(io, size)?;
+        let len = fresh.size() as i32;
+        *pkt = fresh;
+        return Ok(len);
+    }
+    append_packet_chunked(io, pkt, size)
+}
+
 /// `ff_pcm_read_packet` (libavformat/pcm.c), literal port.
 pub fn pcm_read_packet(ctx: &AVFormatContext, io: &mut dyn AvioRead) -> Result<AVPacket, i32> {
     let Some(st) = ctx.streams.first() else {
