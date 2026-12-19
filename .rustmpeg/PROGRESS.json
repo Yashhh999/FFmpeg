@@ -16385,10 +16385,10 @@
    "c_file": "libavfilter/af_aexciter.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters57.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-179: filter batch 57 (filters57.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures re-verified framing-invariant with asetnsamples=333. aexciter: 8 options incl. listen; DBL."
   },
   {
    "c_file": "libavfilter/af_afade.c",
@@ -16457,10 +16457,10 @@
    "c_file": "libavfilter/af_agate.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters57.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-179: filter batch 57 (filters57.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures re-verified framing-invariant with asetnsamples=333. agate: 12 options incl. mode downward/upward, detection, link; DBL + stereo. Trap: level_in is passed as the sidechain gain - the documented level_sc option has NO effect on agate (only sidechaingate, which is a 2-input filter and not part of this port)."
   },
   {
    "c_file": "libavfilter/af_aiir.c",
@@ -16790,10 +16790,10 @@
    "c_file": "libavfilter/af_crossfeed.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters57.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-179: filter batch 57 (filters57.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures re-verified framing-invariant with asetnsamples=333. crossfeed: strength/range/slope/levels/block_size; DBL stereo. Traps: coefficients use ff_exp10 = exp2(M_LOG2_10*x), NOT pow(10,x) (1-ulp differences otherwise); block mode saves w1/w2 after the first half-block only (upstream quirk); a partial final block is zero-padded (C reads out of bounds), so block fixtures use divisor sizes and drain() at EOF. Rejects: flanger/chorus/asoftclip/asupercut read uninitialized heap state in C (not oracle-stable)."
   },
   {
    "c_file": "libavfilter/af_crystalizer.c",
@@ -16817,10 +16817,10 @@
    "c_file": "libavfilter/af_deesser.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters57.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-179: filter batch 57 (filters57.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures re-verified framing-invariant with asetnsamples=333. deesser: i/m/f/s (mode i/o/e); DBLP. At defaults it is near-passthrough but not bit-exact (iir + (x-iir)/1 rounds)."
   },
   {
    "c_file": "libavfilter/af_dialoguenhance.c",
@@ -17087,10 +17087,10 @@
    "c_file": "libavfilter/af_virtualbass.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters57.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-179: filter batch 57 (filters57.rs, audio) - 8 oracle tests byte-exact with -cpuflags 0 -filter_threads 1; fixtures re-verified framing-invariant with asetnsamples=333. virtualbass: cutoff/strength; DBL; stereo in, 2.1 out (the output frame keeps its 3-channel properties - av_frame_copy_props does not copy format/channels/layout)."
   },
   {
    "c_file": "libavfilter/af_volume.c",

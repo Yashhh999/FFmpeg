@@ -3483,3 +3483,8 @@
 - [DONE] mpegts.c/mpegts.h -> formats-mpegts/src/demux/ (mod, sections, pes, parser). 17 oracle tests vs ffprobe 9.1 (7 fixtures incl. M2TS and raw PCR) + 36 unit tests; the pre-existing mux suite stays byte-identical.
 - Traps: M2TS pkt pos includes the TP_extra header; DVHS skip once per call; only the first split frame keeps the PES pos; AC-3 44.1k uses the exact frame table + av_add_stable; crc_valid = !av_crc with invalid sections delivered as 2 after 10 failures; section callbacks see the full 4096-byte buffer; mpegtsraw starts after the 8 KiB probe.
 - Limits: no AVStreamGroup/Dolby Vision coded side data (dovi_config exposed), timed-ID3 metadata not applied, timestamp seek not available in the harness.
+
+## wave-179 - filter batch 57: deesser/virtualbass/agate/aexciter/crossfeed (2026-12-19)
+- [DONE] af_deesser.c, af_virtualbass.c, af_agate.c, af_aexciter.c, af_crossfeed.c -> filters57.rs. 8 oracle tests byte-exact.
+- Traps: crossfeed uses ff_exp10 (exp2(M_LOG2_10*x)) not pow(10,x), and block mode saves state after the first half-block only; agate's level_sc has no effect (only sidechaingate).
+- Rejects (documented): flanger/chorus/asoftclip/asupercut read uninitialized heap state in C.
