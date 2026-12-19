@@ -12,7 +12,8 @@
 //! `vvc_mp4toannexb`, plus `trace_headers` (H.264, HEVC parameter sets,
 //! MPEG-2 and the log-only CBS trace infrastructure) and `dts2pts`
 //! (H.264/HEVC PTS reconstruction from DTS), `ahx_to_mp2`, `apv_metadata`,
-//! `evc_frame_merge` and `h264_redundant_pps`.
+//! `evc_frame_merge`, `h264_redundant_pps`, `trim`, and the graph endpoints
+//! `sink` and `source`.
 //!
 //! Every filter implements [`rustmpeg_codec_core::traits::BitstreamFilter`]:
 //! `init` receives the input codec parameters (`AVBSFContext.par_in`), and
@@ -83,10 +84,13 @@ pub mod remove_extradata;
 pub mod setts;
 pub mod showinfo;
 pub mod side_data;
+pub mod sink;
 mod smpte_436m;
 pub mod trace_headers;
 pub mod smpte436m_to_eia608;
+pub mod source;
 pub mod truehd_core;
+pub mod trim;
 mod vp9;
 pub mod vp9_metadata;
 pub mod vp9_raw_reorder;
@@ -140,9 +144,12 @@ pub use remove_extradata::{
 pub use setts::SetTsBsf;
 pub use showinfo::ShowInfoBsf;
 pub use side_data::SideDataBsf;
+pub use sink::SinkBsf;
 pub use smpte436m_to_eia608::Smpte436mToEia608Bsf;
+pub use source::SourceBsf;
 pub use trace_headers::TraceHeadersBsf;
 pub use truehd_core::TruehdCoreBsf;
+pub use trim::TrimBsf;
 pub use vp9_metadata::Vp9MetadataBsf;
 pub use vp9_raw_reorder::Vp9RawReorderBsf;
 pub use vp9_superframe::Vp9SuperframeBsf;

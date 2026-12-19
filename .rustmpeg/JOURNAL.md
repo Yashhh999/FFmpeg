@@ -3573,3 +3573,9 @@
 ## wave-198 - audio batch 19: ACELP pitch delay / MLZ / TAK parser (2026-12-19)
 - [DONE] acelp_pitch_delay.c, mlz.c, tak_parser.c -> codecs-audio. 9 tests: TAK parser sample-exact on 4 streams, ACELP 370 golden lines and MLZ 521 cases bit-exact vs compiled C.
 - Traps: MLZ switch break does not exit the loop and decode_string bounds by remaining size; ACELP sqrtf stays float; TAK needed is computed once and EOF needs repeated empty calls.
+
+## wave-199 - BSF batch 9: trim, sink, source (2026-12-19)
+- [DONE] the last three PENDING bsf entries -> rustmpeg-bsf: trim (PASS), sink/source (MODEL - graph endpoints with no CLI oracle, unit-tested state machines).
+- trim: 23 CLI cases (228 output packets) byte-identical - payload, pts/dts/duration, flags and side data (h264/mpegts, pcm/wav, aac with priming).
+- Traps: AV_PKT_DATA_SKIP_SAMPLES is 11 (not 9); source status returns the positive AVERROR(EOF)=1 sentinel; the start bound anchors on the first packet seen while the end bound anchors on the first exported one; av_adler32 starts at 0.
+- The bitstream-filter crate is now complete for every registered bsf entry.
