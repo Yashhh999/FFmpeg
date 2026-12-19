@@ -22703,10 +22703,10 @@
    "c_file": "libavformat/dovi_isom.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-mp4/src/dovi_isom.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-140: dovi_isom.rs - ff_isom_parse_dvcc_dvvc / ff_isom_put_dvcc_dvvc + a local DOVI record matching libavutil/dovi_meta.h. Oracle: real HEVC MP4s with injected dvcC/dvvC boxes remuxed by ffmpeg -strict unofficial - put(parse(x)) equals the C payload for 5 full-size cases, non-canonical inputs normalise like C (short padded to 24, tail zeroed), and bad_s3 returns INVALIDDATA. Traps: the box fourcc depends on profile (dvcC<=7, dvvC 8..10, dvwC>10) and is the caller's choice; the 24-byte payload is not the 9-byte record; parse reads only 5 bytes while put always writes 24 with reserved bits zeroed; side data replaces same-type entries; the size guard is inclusive at 1 GiB. Limit: coded_side_data is an explicit Vec (AVCodecParameters has no such field)."
   },
   {
    "c_file": "libavformat/dsfdec.c",

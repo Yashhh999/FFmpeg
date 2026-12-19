@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 pub mod demux;
+pub mod dovi_isom;
 pub mod isom;
 pub mod mov_chan;
 pub mod mov_esds;

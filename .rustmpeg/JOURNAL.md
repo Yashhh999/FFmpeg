@@ -3315,3 +3315,7 @@
 ## wave-139 - CLI: ffmpeg_demux.c + ffmpeg_mux_init.c (2026-12-19)
 - [DONE] both files -> rustmpeg-cli (ffmpeg_demux.rs, ffmpeg_mux_init.rs). 6 new end-to-end oracle tests byte-identical vs ffmpeg 9.1 (-map, -ss in/out, -t, metadata); 31 new unit tests.
 - Traps: cargo prepends target/debug to PATH so oracle helpers must skip our own binary; pending option groups migrate to the group terminated by -i (fixing -ss before -i); demuxer seek outcome recorded for the trim window.
+
+## wave-140 - dovi_isom.c (2026-12-19)
+- [DONE] dovi_isom.c -> formats-mp4. 4 oracle tests; dvcC/dvvC box payloads byte-identical to ffmpeg -strict unofficial remuxes, non-canonical inputs normalised like C.
+- Traps: the fourcc is profile-dependent and chosen by the caller; the 24-byte box payload is not the 9-byte record; parse reads 5 bytes but put writes 24.
