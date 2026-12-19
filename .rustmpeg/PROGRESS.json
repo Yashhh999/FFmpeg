@@ -2507,10 +2507,10 @@
    "c_file": "libavcodec/av1_levels.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/av1_levels.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-169: video batch 15 (codecs-video) - oracle from release/9.1 C compiled with gcc into deterministic harnesses, outputs embedded; tests never invoke C or ffmpeg. No truncation surface (fixed-size arrays) - never-panic tested with random extreme blocks. av1_levels.rs - table dump, 4000 random ff_av1_guess_level calls, boundary probes. Traps: int vs uint32_t comparisons (negatives become huge); display_rate is a float multiply of a uint64."
   },
   {
    "c_file": "libavcodec/av1_parse.c",
@@ -4244,10 +4244,10 @@
    "c_file": "libavcodec/dctref.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dctref.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-169: video batch 15 (codecs-video) - oracle from release/9.1 C compiled with gcc into deterministic harnesses, outputs embedded; tests never invoke C or ffmpeg. No truncation surface (fixed-size arrays) - never-panic tested with random extreme blocks. dctref.rs - ff_ref_fdct/idct on 24 random + 1 extreme block. Trap: C stores into short via x86 cvttsd2si then wrap; Rust's saturating `as i16` would differ (explicit truncation used). f64::cos/sqrt matched gcc/ucrt bit-for-bit here (platform-dependent, documented)."
   },
   {
    "c_file": "libavcodec/dds.c",
@@ -5054,19 +5054,19 @@
    "c_file": "libavcodec/faandct.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/faandct.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-169: video batch 15 (codecs-video) - oracle from release/9.1 C compiled with gcc into deterministic harnesses, outputs embedded; tests never invoke C or ffmpeg. No truncation surface (fixed-size arrays) - never-panic tested with random extreme blocks. faandct.rs - ff_faandct/ff_faandct248 float-exact on 24 blocks. Trap: float code with double constants must compute in f64 and round back to f32."
   },
   {
    "c_file": "libavcodec/faanidct.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/faanidct.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-169: video batch 15 (codecs-video) - oracle from release/9.1 C compiled with gcc into deterministic harnesses, outputs embedded; tests never invoke C or ffmpeg. No truncation surface (fixed-size arrays) - never-panic tested with random extreme blocks. faanidct.rs - ff_faanidct/_add/_put float-exact. Traps: same f64 intermediate rule; lrintf is ties-to-even and its long result truncates on i16 store but not before av_clip_uint8."
   },
   {
    "c_file": "libavcodec/fastaudio.c",

@@ -3436,3 +3436,7 @@
 ## wave-168 - filter batch 55: tremolo/adenorm/aphaser/apulsator/volumedetect (2026-12-19)
 - [DONE] af_tremolo.c, af_adenorm.c, af_aphaser.c, af_apulsator.c, af_volumedetect.c -> filters55.rs. 12 oracle tests byte-exact.
 - Traps: the planar aphaser resets its delay/modulation positions per channel from the context (packed carries them); vibrato was rejected (uninitialized delay line - not oracle-stable); volumedetect's histogram has 0x10001 entries but sums 0x10000.
+
+## wave-169 - video batch 15: AV1 levels, dctref, FAAN DCT/IDCT (2026-12-19)
+- [DONE] av1_levels.c, dctref.c, faandct.c, faanidct.c -> codecs-video. 6 oracle tests vs compiled upstream C harnesses.
+- Traps: FAAN code is float but its constants are double - compute in f64 and round back; lrintf is ties-to-even and truncates on i16 store; dctref needs cvttsd2si-style truncation, not saturating casts; av1_levels compares int with uint32.

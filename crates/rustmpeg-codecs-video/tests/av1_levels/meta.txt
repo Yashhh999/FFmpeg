@@ -1,0 +1,11 @@
+codec: av1_levels (libavcodec/av1_levels.c)
+oracle: FFmpeg release/9.1 upstream source, compiled with gcc 16.2 (x86-64, -O0)
+rust: crates/rustmpeg-codecs-video/src/av1_levels.rs
+test: crates/rustmpeg-codecs-video/tests/oracle_video_batch15.rs
+data: levels_golden.txt
+  T: full AV1LevelDescriptor table dump (floats as IEEE-754 bit patterns)
+  G: 4000 deterministic pseudo-random ff_av1_guess_level() calls
+  E: boundary probes for every table entry, both tiers, bitrate +-1
+notes: the C harness includes libavcodec/av1_levels.c directly, so the static
+  av1_levels[] table itself is dumped. The committed Rust test never invokes C
+  or ffmpeg.

@@ -1,0 +1,11 @@
+codec: dctref (libavcodec/dctref.c)
+oracle: FFmpeg release/9.1 upstream source, compiled with gcc 16.2 (x86-64, -O0)
+rust: crates/rustmpeg-codecs-video/src/dctref.rs
+test: crates/rustmpeg-codecs-video/tests/oracle_video_batch15.rs
+data: dctref_golden.txt
+  C: 64 coefficient bit patterns produced by ff_ref_dct_init()
+  IN/FD/ID/FI: 24 pseudo-random int16 blocks plus one extreme block, with
+    ff_ref_fdct, ff_ref_idct and fdct-then-idct outputs
+notes: coefficients are exact: Rust f64 sqrt/cos produce the same bits as the
+  gcc/ucrt oracle here. double->short stores are reproduced as
+  cvttsd2si-to-i32 then 16-bit truncation (the x86-64 C behaviour).

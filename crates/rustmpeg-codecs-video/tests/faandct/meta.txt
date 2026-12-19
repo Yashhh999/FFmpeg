@@ -1,0 +1,12 @@
+codec: faandct (libavcodec/faandct.c)
+oracle: FFmpeg release/9.1 upstream source, compiled with gcc 16.2 (x86-64, -O0)
+rust: crates/rustmpeg-codecs-video/src/faandct.rs
+test: crates/rustmpeg-codecs-video/tests/oracle_video_batch15.rs
+data: faandct_golden.txt
+  IN: int16 input block
+  D8: ff_faandct output
+  D2: ff_faandct248 output
+notes: 24 pseudo-random blocks plus one extreme block (only D8). Float math
+  keeps C's promotions: float variables multiplied by double constants are
+  computed in f64 and rounded back to f32; lrintf is round-ties-even and the
+  long result truncates to int16_t.

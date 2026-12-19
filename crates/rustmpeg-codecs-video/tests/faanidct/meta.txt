@@ -1,0 +1,13 @@
+codec: faanidct (libavcodec/faanidct.c)
+oracle: FFmpeg release/9.1 upstream source, compiled with gcc 16.2 (x86-64, -O0)
+rust: crates/rustmpeg-codecs-video/src/faanidct.rs
+test: crates/rustmpeg-codecs-video/tests/oracle_video_batch15.rs
+data: faanidct_golden.txt
+  IN: int16 input block
+  ID: ff_faanidct output block
+  DE: 8x8 visible part of a pseudo-random 8x16 destination buffer
+  AD: ff_faanidct_add result, PU: ff_faanidct_put result
+notes: 24 pseudo-random cases. The harness prints the visible 8x8 of a
+  16-byte-stride destination; the Rust test rebuilds that buffer so the
+  untouched border is preserved. Float promotions and lrintf conversions are
+  reproduced exactly as in C.
