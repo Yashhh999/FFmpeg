@@ -27680,28 +27680,28 @@
    "c_file": "libavutil/fifo.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/fifo.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-194: oracle_util_batch12 (12 tests) against the real release/9.1 libavutil built in scratch. fifo.rs - AVFifo with all 16 API functions + AUTO_GROW; the deterministic half matches the upstream fifo test stdout (tests/ref/fate/fifo). Traps: grow2's wrapped-ring memcpy/memmove and the offset_w = copy == inc ? 0 : nb_elems + copy branch; peek zeroes nb_elems on EINVAL; drain2 asserts; is_empty clears only after a write; a failing callback keeps produced elements."
   },
   {
    "c_file": "libavutil/file.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/file.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-194: oracle_util_batch12 (12 tests) against the real release/9.1 libavutil built in scratch. file.rs - av_file_map/unmap; the read-into-buffer path equals the C !HAVE_MMAP branch. Limit: shared mapping is approximated by read (extending the file) and write-back on unmap - final contents match but cross-process intermediate visibility does not."
   },
   {
    "c_file": "libavutil/file_open.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/file_open.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-194: oracle_util_batch12 (12 tests) against the real release/9.1 libavutil built in scratch. file_open.rs - avpriv_open/tempfile/fopen_utf8. Traps: O_RDONLY|O_CREAT needs create-then-reopen; O_ACCMODE == 3 is EINVAL; the fopen parser accepts r++ but rejects unknown chars; CLOEXEC/NOINHERIT are no-ops. Tempfile names use a seeded LCG instead of mkstemp."
   },
   {
    "c_file": "libavutil/film_grain_params.c",
@@ -27716,10 +27716,10 @@
    "c_file": "libavutil/fixed_dsp.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/fixed_dsp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-194: oracle_util_batch12 (12 tests) against the real release/9.1 libavutil built in scratch. fixed_dsp.rs - 7 kernels + AVFixedDSPContext + fixed_sqrt. Traps: C advances win by len so wj = win[len+j]; vector_fmul_window_scaled adds the round term before shifting by bits and clips through int; butterflies_fixed accumulates unsigned (wrapping); fixed_sqrt(0,30) is 32767 because the refinement runs unconditionally for bits > 15. No SIMD dispatch."
   },
   {
    "c_file": "libavutil/float2half.c",

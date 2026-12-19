@@ -357,3 +357,25 @@ pub use encryption_info::{
 pub use executor::{
     av_executor_alloc, av_executor_execute, av_executor_free, AVExecutor, AVTaskCallbacks,
 };
+
+pub mod fifo;
+pub mod file;
+pub mod file_open;
+pub mod fixed_dsp;
+
+pub use fifo::{
+    av_fifo_alloc2, av_fifo_auto_grow_limit, av_fifo_can_read, av_fifo_can_write, av_fifo_drain2,
+    av_fifo_elem_size, av_fifo_freep2, av_fifo_grow2, av_fifo_peek, av_fifo_peek_to_cb,
+    av_fifo_read, av_fifo_read_to_cb, av_fifo_reset2, av_fifo_write, av_fifo_write_from_cb, AVFifo,
+    AV_FIFO_FLAG_AUTO_GROW,
+};
+pub use file::{av_file_map, av_file_map_shared, av_file_unmap, av_file_unmap_shared};
+pub use file_open::{
+    avpriv_fopen_utf8, avpriv_open, avpriv_tempfile, file_log_ctx, from_io_error,
+    LIBAVUTIL_VERSION_INT, O_APPEND, O_BINARY, O_CLOEXEC, O_CREAT, O_EXCL, O_NOINHERIT, O_RDONLY,
+    O_RDWR, O_TRUNC, O_WRONLY,
+};
+pub use fixed_dsp::{
+    avpriv_alloc_fixed_dsp, butterflies_fixed, fixed_sqrt, scalarproduct_fixed,
+    vector_fmul_window_scaled, AVFixedDSPContext,
+};

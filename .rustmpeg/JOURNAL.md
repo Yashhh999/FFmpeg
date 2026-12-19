@@ -3552,3 +3552,7 @@
 ## wave-193 - MP4 crate: isom_tags.c + movenchint.c (2026-12-19)
 - [DONE] both -> rustmpeg-formats-mp4. 6 oracle tests: 12 real files resolve their stsd fourcc correctly; 6 hint samples rebuilt byte-identically.
 - Traps: MKTAG is little-endian while file fourccs are big-endian and duplicate tags make table order semantic; hint constructor sample numbers are 1-based; ts_diff is a signed reinterpretation; AVPacket::default() is not the C default.
+
+## wave-194 - util batch 12: fifo/file/file_open/fixed_dsp (2026-12-19)
+- [DONE] 4 entries -> rustmpeg-util. 12 oracle tests (upstream fifo/file tests, a fixed_dsp C harness, file_open observables).
+- Traps: fifo grow2's wrapped ring and offset_w branch; fixed_dsp advances win by len and fixed_sqrt(0,30) is 32767; O_RDONLY|O_CREAT needs a reopen dance and ACCMODE 3 is EINVAL.
