@@ -70,22 +70,22 @@ const JPEG2000_QSTY_SI: u8 = 1;
 const JPEG2000_QSTY_SE: u8 = 2;
 
 // T1 flags
-const T1_SIG_N: i32 = 0x0001;
-const T1_SIG_E: i32 = 0x0002;
-const T1_SIG_W: i32 = 0x0004;
-const T1_SIG_S: i32 = 0x0008;
-const T1_SIG_NE: i32 = 0x0010;
-const T1_SIG_NW: i32 = 0x0020;
-const T1_SIG_SE: i32 = 0x0040;
-const T1_SIG_SW: i32 = 0x0080;
-const T1_SIG_NB: i32 = T1_SIG_N | T1_SIG_E | T1_SIG_S | T1_SIG_W | T1_SIG_NE | T1_SIG_NW | T1_SIG_SE | T1_SIG_SW;
-const T1_SGN_N: i32 = 0x0100;
-const T1_SGN_S: i32 = 0x0200;
-const T1_SGN_W: i32 = 0x0400;
-const T1_SGN_E: i32 = 0x0800;
-const T1_VIS: i32 = 0x1000;
-const T1_SIG: i32 = 0x2000;
-const T1_REF: i32 = 0x4000;
+pub(crate) const T1_SIG_N: i32 = 0x0001;
+pub(crate) const T1_SIG_E: i32 = 0x0002;
+pub(crate) const T1_SIG_W: i32 = 0x0004;
+pub(crate) const T1_SIG_S: i32 = 0x0008;
+pub(crate) const T1_SIG_NE: i32 = 0x0010;
+pub(crate) const T1_SIG_NW: i32 = 0x0020;
+pub(crate) const T1_SIG_SE: i32 = 0x0040;
+pub(crate) const T1_SIG_SW: i32 = 0x0080;
+pub(crate) const T1_SIG_NB: i32 = T1_SIG_N | T1_SIG_E | T1_SIG_S | T1_SIG_W | T1_SIG_NE | T1_SIG_NW | T1_SIG_SE | T1_SIG_SW;
+pub(crate) const T1_SGN_N: i32 = 0x0100;
+pub(crate) const T1_SGN_S: i32 = 0x0200;
+pub(crate) const T1_SGN_W: i32 = 0x0400;
+pub(crate) const T1_SGN_E: i32 = 0x0800;
+pub(crate) const T1_VIS: i32 = 0x1000;
+pub(crate) const T1_SIG: i32 = 0x2000;
+pub(crate) const T1_REF: i32 = 0x4000;
 
 // code-block coding styles
 const CBLK_BYPASS: u8 = 0x01;
@@ -473,7 +473,7 @@ struct Tier1Luts {
 
 static TIER1_LUTS: OnceLock<Tier1Luts> = OnceLock::new();
 
-fn getsigctxno(flag: i32, bandno: usize) -> u8 {
+pub(crate) fn getsigctxno(flag: i32, bandno: usize) -> u8 {
     let (mut h, mut v, d);
     h = i32::from(flag & T1_SIG_E != 0) + i32::from(flag & T1_SIG_W != 0);
     v = i32::from(flag & T1_SIG_N != 0) + i32::from(flag & T1_SIG_S != 0);
@@ -540,7 +540,7 @@ const CONTRIBTAB: [[i32; 3]; 3] = [[0, -1, 1], [-1, -1, 0], [1, 0, 1]];
 const CTXLBLTAB: [[i32; 3]; 3] = [[13, 12, 11], [10, 9, 10], [11, 12, 13]];
 const XORBITTAB: [[i32; 3]; 3] = [[1, 1, 1], [1, 0, 0], [0, 0, 0]];
 
-fn getsgnctxno(flag: i32) -> (u8, u8) {
+pub(crate) fn getsgnctxno(flag: i32) -> (u8, u8) {
     let hx = if flag & T1_SIG_E != 0 {
         if flag & T1_SGN_E != 0 { 1 } else { 2 }
     } else {
@@ -593,7 +593,7 @@ fn tier1_luts() -> &'static Tier1Luts {
 }
 
 #[inline]
-fn getrefctxno(flag: i32) -> usize {
+pub(crate) fn getrefctxno(flag: i32) -> usize {
     const REFCTXNO_LUT: [[u8; 2]; 2] = [[14, 15], [16, 16]];
     REFCTXNO_LUT[((flag >> 14) & 1) as usize][usize::from(flag & 255 != 0)] as usize
 }
@@ -827,6 +827,26 @@ fn decode_cblk(
     roi_shift: u8,
     m_b: i32,
 ) -> Result<i32, i32> {
+    if cblk.modes & 0x40 != 0 {
+        // HTJ2K code-block: the whole tier-1 decode is jpeg2000htdec.c.
+        let mut p = crate::jpeg2000ht::HtParams {
+            data: &mut t1.data,
+            flags: &mut t1.flags,
+            stride: t1.stride,
+            cblk_data: &mut cblk.data,
+            cblk_length: cblk.length,
+            npasses: cblk.npasses,
+            zbp: cblk.zbp,
+            pass_lengths: cblk.pass_lengths,
+            modes: cblk.modes,
+            width,
+            height,
+            m_b,
+            roi_shift,
+        };
+        return crate::jpeg2000ht::ff_jpeg2000_decode_htj2k(&mut p);
+    }
+
     let stride = t1.stride;
     t1.data[..(stride * height) as usize].fill(0);
 
@@ -1506,6 +1526,10 @@ struct Cblk {
     data_start: Vec<i32>,
     modes: u8,
     coord: [[i32; 2]; 2],
+    // HTJ2K-specific (jpeg2000.h Jpeg2000Cblk).
+    zbp: i32,
+    pass_lengths: [u32; 2],
+    ht_plhd: u8,
 }
 
 #[derive(Clone, Default)]
@@ -1611,10 +1635,8 @@ fn get_cox(g: &mut ByteReader, c: &mut CodingStyle) -> Result<(), i32> {
     }
 
     c.cblk_style = g.get_u8();
-    // HTJ2K code-block styles (bits 6-7) are unsupported.
-    if c.cblk_style & 0xc0 != 0 {
-        return Err(AVERROR_PATCHWELCOME);
-    }
+    // HTJ2K code-block styles (bits 6-7, jpeg2000htdec.c) are decoded by the
+    // HT tier-1 path; the VSC/SEGSYM/BYPASS bits keep their usual meaning.
 
     c.transform = g.get_u8();
 
@@ -1849,6 +1871,13 @@ struct Jp2Context<'a> {
     pix_fmt: i32,
     dimx: i32,
     dimy: i32,
+    // CAP marker state (jpeg2000dec.c: isHT / Ccap15_* / HT_B).
+    is_ht: bool,
+    ccap15_b14_15: u8,
+    ccap15_b12: bool,
+    ccap15_b11: bool,
+    ccap15_b05: bool,
+    ht_b: i32,
 }
 
 impl<'a> Jp2Context<'a> {
@@ -1886,6 +1915,12 @@ impl<'a> Jp2Context<'a> {
             pix_fmt: -1,
             dimx: 0,
             dimy: 0,
+            is_ht: false,
+            ccap15_b14_15: 0,
+            ccap15_b12: false,
+            ccap15_b11: false,
+            ccap15_b05: false,
+            ht_b: 0,
         }
     }
 
@@ -2154,21 +2189,49 @@ impl<'a> Jp2Context<'a> {
         Ok(())
     }
 
-    /// `get_cap`: extended capabilities. HTJ2K is unsupported.
+    /// `get_cap`: extended capabilities (HTJ2K signalling).
     fn get_cap(&mut self) -> Result<(), i32> {
         if self.g.bytes_left() < 6 {
             return Err(AVERROR_INVALIDDATA);
         }
         let pcap = self.g.get_be32();
-        let is_ht = (pcap >> (31 - (15 - 1))) & 1 != 0;
+        self.is_ht = (pcap >> (31 - (15 - 1))) & 1 != 0;
+        let mut ccap_i = [0u16; 32];
         for i in 0..32 {
             if (pcap >> (31 - i)) & 1 != 0 {
-                let _ccap = self.g.get_be16();
+                ccap_i[i] = self.g.get_be16();
             }
         }
-        if is_ht {
-            // HTJ2K block coding (jpeg2000htdec.c) is out of scope.
-            return Err(AVERROR_PATCHWELCOME);
+        let ccap_15 = ccap_i[14];
+        if self.is_ht {
+            // Bits 14-15: HT set mode.
+            self.ccap15_b14_15 = match (ccap_15 >> 14) & 0x3 {
+                0x3 => 3, // HTJ2K_MIXED
+                0x1 => 1, // HTJ2K_HTDECLARED
+                0x0 => 0, // HTJ2K_HTONLY
+                _ => return Err(-22), // AVERROR(EINVAL)
+            };
+            // Bit 13: MULTIHT is not supported.
+            if (ccap_15 >> 13) & 1 != 0 {
+                return Err(AVERROR_PATCHWELCOME);
+            }
+            self.ccap15_b12 = (ccap_15 >> 12) & 1 != 0;
+            self.ccap15_b11 = (ccap_15 >> 11) & 1 != 0;
+            self.ccap15_b05 = (ccap_15 >> 5) & 1 != 0;
+            let p = ccap_15 & 0x1F;
+            self.ht_b = if p == 0 {
+                8
+            } else if p < 20 {
+                i32::from(p) + 8
+            } else if p < 31 {
+                4 * (i32::from(p) - 19) + 27
+            } else {
+                74
+            };
+            if self.ht_b > 31 {
+                // Codestream exceeds available precision (B > 31).
+                return Err(AVERROR_INVALIDDATA);
+            }
         }
         Ok(())
     }
@@ -2303,6 +2366,9 @@ impl<'a> Jp2Context<'a> {
                     self.get_cap()
                 }
                 JPEG2000_COD => {
+                    if in_tile_headers && self.is_ht && !self.ccap15_b11 {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
                     let ncomp = self.ncomponents;
                     if in_tile_headers {
                         let ti = self.curtileno as usize;
@@ -2315,6 +2381,9 @@ impl<'a> Jp2Context<'a> {
                     }
                 }
                 JPEG2000_COC => {
+                    if in_tile_headers && self.is_ht && !self.ccap15_b11 {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
                     let ncomp = self.ncomponents;
                     if in_tile_headers {
                         let ti = self.curtileno as usize;
@@ -2327,6 +2396,9 @@ impl<'a> Jp2Context<'a> {
                     }
                 }
                 JPEG2000_QCD => {
+                    if in_tile_headers && self.is_ht && !self.ccap15_b11 {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
                     let ncomp = self.ncomponents;
                     if in_tile_headers {
                         let ti = self.curtileno as usize;
@@ -2339,6 +2411,9 @@ impl<'a> Jp2Context<'a> {
                     }
                 }
                 JPEG2000_QCC => {
+                    if in_tile_headers && self.is_ht && !self.ccap15_b11 {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
                     let ncomp = self.ncomponents;
                     if in_tile_headers {
                         let ti = self.curtileno as usize;
@@ -2351,6 +2426,9 @@ impl<'a> Jp2Context<'a> {
                     }
                 }
                 JPEG2000_POC => {
+                    if in_tile_headers && self.is_ht && !self.ccap15_b11 {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
                     let ncomp = self.ncomponents;
                     if in_tile_headers {
                         let ti = self.curtileno as usize;
@@ -2365,7 +2443,16 @@ impl<'a> Jp2Context<'a> {
                         r
                     }
                 }
-                JPEG2000_RGN => self.get_rgn(),
+                JPEG2000_RGN => {
+                    if in_tile_headers && self.is_ht && !self.ccap15_b11 {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
+                    let r = self.get_rgn();
+                    if self.is_ht && !self.ccap15_b12 {
+                        return Err(AVERROR_INVALIDDATA);
+                    }
+                    r
+                }
                 JPEG2000_SOT => {
                     in_tile_headers = true;
                     self.get_sot(len)
@@ -2730,6 +2817,9 @@ fn init_prec(
         cblk.lblock = 3;
         cblk.length = 0;
         cblk.npasses = 0;
+        cblk.zbp = 0;
+        cblk.pass_lengths = [0; 2];
+        cblk.ht_plhd = 0;
     }
     Ok(())
 }
@@ -2853,8 +2943,8 @@ fn decode_packet(
             if !cblk.incl {
                 cblk.modes = codsty.cblk_style;
                 if cblk.modes >= 0x40 {
-                    // HT code-block
-                    return Err(AVERROR_PATCHWELCOME);
+                    // HT code-block: may start with placeholder passes.
+                    cblk.ht_plhd = 1;
                 }
                 if layno > 0 {
                     // The C code computes this value and then discards it; the
@@ -2873,6 +2963,7 @@ fn decode_packet(
                     }
                     cblk.incl = true;
                     cblk.nonzerobits = v as u8;
+                    cblk.zbp = zbp;
                     cblk.lblock = 3;
                 }
             } else {
@@ -2904,8 +2995,8 @@ fn decode_packet(
             cblk.data_start.resize(new_len, 0);
             cblk.lblock = cblk.lblock.wrapping_add(llen as u8);
 
-            // Count the number of necessary terminations.
-            {
+            // Count the number of necessary terminations (non-HT only).
+            if cblk.modes & 0x40 == 0 {
                 let mut newpasses_copy = newpasses;
                 let mut npasses_copy = i32::from(cblk.npasses);
                 while newpasses_copy > 0 {
@@ -2924,20 +3015,115 @@ fn decode_packet(
             }
 
             let mut bits_to_read: i32 = 0;
-            let segment_bytes: i32;
-            let mut segment_passes: i32;
+            let mut segment_bytes: u32 = 0;
+            let mut segment_passes: i32 = 0;
             let mut next_segment_passes: i32 = 0;
             let mut bypass_term_threshold: i32 = 0;
+            let mut pass_bound: i32;
+            let mut href_passes: i32;
 
-            if cblk.modes & (CBLK_TERMALL | CBLK_BYPASS) == 0 {
+            let ht_mixed = cblk.modes & 0xc0 == 0xc0;
+
+            if cblk.ht_plhd != 0 {
+                href_passes = (i32::from(cblk.npasses) + newpasses - 1) % 3;
+                segment_passes = newpasses - href_passes;
+                pass_bound = 2;
+                bits_to_read = i32::from(cblk.lblock);
+                if segment_passes < 1 {
+                    // No possible HT cleanup pass here; may have placeholder
+                    // passes or an original J2K block bitstream (MIXED mode).
+                    segment_passes = newpasses;
+                    while pass_bound <= segment_passes {
+                        bits_to_read += 1;
+                        pass_bound += pass_bound;
+                    }
+                    segment_bytes = get_bits(g, bit_index, bits_to_read) as u32;
+                    if segment_bytes != 0 && ht_mixed {
+                        cblk.ht_plhd = 0;
+                        cblk.modes &= !0x40;
+                    }
+                } else {
+                    while pass_bound <= segment_passes {
+                        bits_to_read += 1;
+                        pass_bound += pass_bound;
+                    }
+                    segment_bytes = get_bits(g, bit_index, bits_to_read) as u32;
+                    if segment_bytes != 0 {
+                        // No more placeholder passes.
+                        if !ht_mixed {
+                            // Must be the first HT cleanup pass.
+                            next_segment_passes = 2;
+                            cblk.ht_plhd = 0;
+                            cblk.pass_lengths[0] = segment_bytes;
+                        } else if cblk.lblock > 3
+                            && segment_bytes > 1
+                            && (segment_bytes >> (bits_to_read - 1)) == 0
+                        {
+                            // Must be the first HT cleanup pass (length MSB is 0).
+                            next_segment_passes = 2;
+                            cblk.ht_plhd = 0;
+                            cblk.pass_lengths[0] = segment_bytes;
+                        } else {
+                            // Must have an original (non-HT) block coding pass.
+                            cblk.modes &= !0x40;
+                            cblk.ht_plhd = 0;
+                            segment_passes = newpasses;
+                            while pass_bound <= segment_passes {
+                                bits_to_read += 1;
+                                pass_bound += pass_bound;
+                                segment_bytes <<= 1;
+                                segment_bytes += get_bits(g, bit_index, 1) as u32;
+                            }
+                        }
+                    } else {
+                        // Probably parsing placeholder passes; read an extra
+                        // length bit to verify.
+                        segment_passes = newpasses;
+                        if pass_bound <= segment_passes {
+                            loop {
+                                bits_to_read += 1;
+                                pass_bound += pass_bound;
+                                segment_bytes <<= 1;
+                                segment_bytes += get_bits(g, bit_index, 1) as u32;
+                                if pass_bound > segment_passes {
+                                    break;
+                                }
+                            }
+                            if segment_bytes != 0 && ht_mixed {
+                                cblk.modes &= !0x40;
+                                cblk.ht_plhd = 0;
+                            }
+                        }
+                    }
+                }
+            } else if cblk.modes & 0x40 != 0 {
+                // Quality layer commences with a non-initial HT coding pass.
+                segment_passes = i32::from(cblk.npasses) % 3;
+                if segment_passes == 0 {
+                    // newpasses is a HT cleanup pass; next segment has
+                    // refinement passes.
+                    segment_passes = 1;
+                    next_segment_passes = 2;
+                } else {
+                    // newpasses = 1 means npasses is HT SigProp; 2 means
+                    // newpasses is HT MagRef pass.
+                    segment_passes = if newpasses > 1 { 3 - segment_passes } else { 1 };
+                    next_segment_passes = 1;
+                    bits_to_read = av_log2(segment_passes);
+                }
+                bits_to_read += i32::from(cblk.lblock);
+                segment_bytes = get_bits(g, bit_index, bits_to_read) as u32;
+                // Length information for the HT refinement segment.
+                cblk.pass_lengths[1] = cblk.pass_lengths[1].wrapping_add(segment_bytes);
+            } else if cblk.modes & (CBLK_TERMALL | CBLK_BYPASS) == 0 {
                 // Common case: a single segment per packet.
                 bits_to_read = i32::from(cblk.lblock) + av_log2(i32::from(newpasses as u8));
-                segment_bytes = get_bits(g, bit_index, bits_to_read);
+                segment_bytes = get_bits(g, bit_index, bits_to_read) as u32;
                 segment_passes = newpasses;
             } else if cblk.modes & CBLK_TERMALL != 0 {
                 // Restart mode.
                 bits_to_read = i32::from(cblk.lblock);
-                segment_bytes = get_bits(g, bit_index, bits_to_read);
+                segment_bytes = get_bits(g, bit_index, bits_to_read) as u32;
                 segment_passes = 1;
                 next_segment_passes = 1;
             } else {
@@ -2965,7 +3151,7 @@ fn decode_packet(
                     next_segment_passes = 2;
                 }
                 bits_to_read += i32::from(cblk.lblock);
-                segment_bytes = get_bits(g, bit_index, bits_to_read);
+                segment_bytes = get_bits(g, bit_index, bits_to_read) as u32;
             }
 
             cblk.npasses = cblk.npasses.wrapping_add(segment_passes as u8);
@@ -2974,29 +3160,48 @@ fn decode_packet(
             }
             cblk.nb_lengthinc += 1;
 
-            newpasses -= segment_passes;
-            while newpasses > 0 {
-                if bypass_term_threshold != 0 {
+            if cblk.modes & 0x40 != 0 && cblk.ht_plhd == 0 {
+                newpasses -= segment_passes;
+                while newpasses > 0 {
                     let segment_passes2 = if newpasses > 1 { next_segment_passes } else { 1 };
                     next_segment_passes = 3 - next_segment_passes;
                     bits_to_read = i32::from(cblk.lblock) + av_log2(segment_passes2);
-                    let segment_bytes2 = get_bits(g, bit_index, bits_to_read);
+                    let segment_bytes2 = get_bits(g, bit_index, bits_to_read) as u32;
                     newpasses -= segment_passes2;
+                    // Fast refinement pass.
+                    cblk.pass_lengths[1] = cblk.pass_lengths[1].wrapping_add(segment_bytes2);
                     cblk.npasses = cblk.npasses.wrapping_add(segment_passes2 as u8);
                     if cblk.nb_lengthinc < cblk.lengthinc.len() {
                         cblk.lengthinc[cblk.nb_lengthinc] = segment_bytes2 as u16;
                     }
                     cblk.nb_lengthinc += 1;
-                } else {
-                    // Corrupted packet header (C logs a warning and continues).
-                    bits_to_read = i32::from(cblk.lblock);
-                    let segment_bytes2 = get_bits(g, bit_index, bits_to_read);
-                    newpasses -= 1;
-                    cblk.npasses = cblk.npasses.wrapping_add(1);
-                    if cblk.nb_lengthinc < cblk.lengthinc.len() {
-                        cblk.lengthinc[cblk.nb_lengthinc] = segment_bytes2 as u16;
+                }
+            } else {
+                newpasses -= segment_passes;
+                while newpasses > 0 {
+                    if bypass_term_threshold != 0 {
+                        let segment_passes2 =
+                            if newpasses > 1 { next_segment_passes } else { 1 };
+                        next_segment_passes = 3 - next_segment_passes;
+                        bits_to_read = i32::from(cblk.lblock) + av_log2(segment_passes2);
+                        let segment_bytes2 = get_bits(g, bit_index, bits_to_read) as u32;
+                        newpasses -= segment_passes2;
+                        cblk.npasses = cblk.npasses.wrapping_add(segment_passes2 as u8);
+                        if cblk.nb_lengthinc < cblk.lengthinc.len() {
+                            cblk.lengthinc[cblk.nb_lengthinc] = segment_bytes2 as u16;
+                        }
+                        cblk.nb_lengthinc += 1;
+                    } else {
+                        // Corrupted packet header (C logs a warning and continues).
+                        bits_to_read = i32::from(cblk.lblock);
+                        let segment_bytes2 = get_bits(g, bit_index, bits_to_read) as u32;
+                        newpasses -= 1;
+                        cblk.npasses = cblk.npasses.wrapping_add(1);
+                        if cblk.nb_lengthinc < cblk.lengthinc.len() {
+                            cblk.lengthinc[cblk.nb_lengthinc] = segment_bytes2 as u16;
+                        }
+                        cblk.nb_lengthinc += 1;
                     }
-                    cblk.nb_lengthinc += 1;
                 }
             }
 
@@ -3108,6 +3313,17 @@ impl Jp2Context<'_> {
                 comp.roi_shift = roi_main;
             }
             if !codsty.init {
+                return Err(AVERROR_INVALIDDATA);
+            }
+            if self.is_ht && !self.ccap15_b05 && codsty.transform == 0 {
+                // Lossy DWT in an HTREV HT set.
+                return Err(AVERROR_INVALIDDATA);
+            }
+            if self.is_ht
+                && u8::from(self.ccap15_b14_15) != (codsty.cblk_style >> 6)
+                && self.ccap15_b14_15 != 0
+            {
+                // SPcod/SPcoc does not match bits 14-15 of Ccap15.
                 return Err(AVERROR_INVALIDDATA);
             }
             init_component(comp, &codsty, &qntsty, cbps, cdx, cdy)?;

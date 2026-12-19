@@ -3427,3 +3427,8 @@
 ## wave-166 - filter batch 54: audio filters (aderivative/integral, adynamicsmooth, compensationdelay, crystalizer, earwax) (2026-12-19)
 - [DONE] af_aderivative.c, af_adynamicsmooth.c, af_compensationdelay.c, af_crystalizer.c, af_earwax.c -> filters54.rs. 16 oracle tests byte-exact.
 - Traps: crystalizer's prev uses the unclipped value; earwax accumulates in i32 then >>7 before clipping; adynamicsmooth uses the literal sample rate; aderivative/aintegral share one file.
+
+## wave-167 - image codecs batch 20: HTJ2K / JPEG 2000 encoder / MJPEG common (2026-12-19)
+- [DONE] jpeg2000htdec.c, j2kenc.c, mjpegenc_common.c -> codecs-image. 20 oracle tests: HTJ2K FATE sample pixel-exact, J2K encoder byte-identical in 11 configs, MJPEG headers byte-identical in 7 configs.
+- Traps: zbp is overwritten before cleanup; the forward DWT copies back with the mod offset; init_band uses original component bounds; the MQ pass rate excludes flushed bytes; MJPEG's default Huffman strategy is optimal.
+- prores_raw skipped (no sample and no encoder).

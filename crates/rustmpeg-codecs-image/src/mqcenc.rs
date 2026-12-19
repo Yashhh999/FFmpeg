@@ -48,6 +48,24 @@ impl MqcEncoder {
         }
     }
 
+    /// Number of coded bytes written so far (C: `mqc->bp - mqc->bpstart`).
+    #[must_use]
+    pub fn coded_len(&self) -> i32 {
+        self.bp as i32 - self.bpstart as i32
+    }
+
+    /// The coded bytes written so far (C: the range
+    /// `mqc->bpstart .. mqc->bp` of the output buffer; `bp` is one past the
+    /// last byte once the coder has produced output).
+    #[must_use]
+    pub fn coded_data(&self) -> &[u8] {
+        if self.bp >= self.bpstart {
+            &self.buf[self.bpstart..self.bp]
+        } else {
+            &[]
+        }
+    }
+
     /// `byteout()`: output a byte, propagating the carry.
     fn byteout(&mut self) {
         loop {

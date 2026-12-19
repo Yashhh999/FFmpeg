@@ -28,6 +28,11 @@ pub mod gif;
 pub mod hdr;
 pub mod wbmp;
 pub mod jpeg2000;
+pub mod jpeg2000ht;
+mod jpeg2000ht_tables;
+pub mod j2kenc;
+mod j2kenc_dwt;
+pub mod mjpegenc_common;
 pub mod tiff;
 pub mod exr;
 pub mod exrenc;
@@ -167,6 +172,7 @@ pub use rw2::Rw2Decoder;
 pub use flashsv_enc::FlashSvEncoder;
 pub use flashsv2_enc::FlashSv2Encoder;
 pub use jfdctfst::{ff_fdct_ifast, ff_fdct_ifast248};
+pub use j2kenc::{J2kEncOptions, J2kEncoder};
 pub use jpegapp::JpegAppFilter;
 pub use jpegxl_parse::{
     ff_jpegxl_collect_codestream_header, ff_jpegxl_parse_codestream_header, JxlMetadata,

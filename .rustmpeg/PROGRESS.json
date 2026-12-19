@@ -6746,10 +6746,10 @@
    "c_file": "libavcodec/j2kenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/j2kenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-167: j2kenc.rs + j2kenc_dwt.rs - JPEG 2000 encoder. Oracle: ffmpeg 9.1 native jpeg2000 encoder, 11 configurations BYTE-IDENTICAL (rgb24/yuv420p/gray8, 5/3 and 9/7-int, tiles, RPCL, SOP/EPH, rate control, odd size, raw codestream). Traps: forward DWT must copy back with the mod offset (line+mv), not the buffer base; init_band uses comp->coord_o; a pass rate is flush_to() - flushed_len. Limits: PAL8/16-bit ported but untested; the 9/7 float encoder path is dead code."
   },
   {
    "c_file": "libavcodec/jacosubdec.c",
@@ -6845,10 +6845,10 @@
    "c_file": "libavcodec/jpeg2000htdec.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/jpeg2000ht.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-167: jpeg2000htdec.rs + jpeg2000ht_tables.rs, wired into jpeg2000.rs - HTJ2K block decoder. Oracle: FATE htj2k_bsets_profile0 b11 sample (128x128 gray) decoded by ffmpeg 9.1 -cpuflags 0: PIXEL-EXACT; truncation/mutation never panics. Traps: cblk->zbp is overwritten with S_blk-1 before the cleanup pass; mu_n reconstruction uses 32-clz(v|1). Limit: only b11 is oracle-able (ffmpeg itself fails on b12); HT-MIXED ported but unexercised."
   },
   {
    "c_file": "libavcodec/jpegls.c",
@@ -8987,10 +8987,10 @@
    "c_file": "libavcodec/mjpegenc_common.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-image/src/mjpegenc_common.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-167: mjpegenc_common.rs (incl. gain_map helpers) - MJPEG encoder headers BYTE-IDENTICAL to ffmpeg 9.1 (SOI..SOS, 7 configs incl. 444/422/420 q5, SAR, bitexact, optimal/default huffman) + stuffing round-trip. Trap: the default Huffman strategy is OPTIMAL, not Annex-K. The C mutates PutBitContext via raw pointers, so the escape helper takes/returns the writer by value."
   },
   {
    "c_file": "libavcodec/mjpegenc_huffman.c",
