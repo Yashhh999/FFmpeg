@@ -3383,3 +3383,7 @@
 ## wave-155 - image codecs batch 19: FlashSV2 enc/ProRes parser/ProRes RAW parser/MJPEG VLC (2026-12-19)
 - [DONE] flashsv2enc.c, prores_parser.c, prores_raw_parser.c, mjpegdec_common.c -> codecs-image. 8 oracle tests: FlashSV2 level-0 packets byte-identical (34 frames), ProRes parsers 962 differential cases byte-identical, MJPEG VLC 2344 table entries byte-identical.
 - Traps: FlashSV2 block pointers are absolute; level-0 primed output is a headerless stored block with an Adler-32 over key+new data; ProRes RAW parser only sets poutbuf on success.
+
+## wave-156 - audio codecs batch 16: FTR Voice/G.729 parser/Misc4 parser (2026-12-19)
+- [DONE] ftr.c, g729_parser.c, misc4_parser.c -> codecs-audio. 14 oracle tests; FTR bit-exact, both parsers packet-exact and sample-exact.
+- Traps: FTR payload obfuscation is an involution gated by an ADTS header bit; g729 keeps block_size 0 for >2 channels and flushes a short tail; misc4 segmentation depends on chunking (per-call local index).

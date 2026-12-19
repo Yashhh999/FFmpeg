@@ -5450,10 +5450,10 @@
    "c_file": "libavcodec/ftr.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/ftr.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-156: ftr.rs - FTR Voice decoder (AAC-backed wrapper: ADTS split, payload inversion, channel routing). Oracle: 4 cases (mono, 2 contexts, obfuscated subframes, stereo subframe) decoded by ffmpeg 9.1 - max error 0, bit-exact. Traps: obfuscation is an involution on bytes 8-12 gated by ADTS byte 3 bit 0x20 (the header bit stays set, so refs must decode the original payload); flush keeps sample_rate; a subframe with no frame returns INVALIDDATA, not EAGAIN. Limits: no container demuxer in this build; >8 channels untested (the AAC module writes 8 planes)."
   },
   {
    "c_file": "libavcodec/ftr_parser.c",
@@ -5576,10 +5576,10 @@
    "c_file": "libavcodec/g729_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/g729_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-156: g729_parser.rs - G.729/ACELP.KELVIN parser. Oracle: the FFmpeg 9.1 reference pair - packet list byte-identical for 7 chunk sizes and decoded packets sample-exact (max error 0). Traps: block_size stays 0 for >2 channels (heuristic re-runs each call, buffers pass through); the final partial block flushes at EOF. Limit: 6.4 kbit/s mode exercised structurally only."
   },
   {
    "c_file": "libavcodec/g729dec.c",
@@ -8933,10 +8933,10 @@
    "c_file": "libavcodec/misc4_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/misc4_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-156: misc4_parser.rs - Micronas SC-4 parser. Oracle: packet list reconstructed byte-identically for the whole buffer and decoded output matches the ffmpeg 9.1 reference exactly. Trap: the marker check uses a per-call local index, so segmentation legitimately depends on chunking (chunked feeding asserted lossless instead)."
   },
   {
    "c_file": "libavcodec/mjpeg_parser.c",

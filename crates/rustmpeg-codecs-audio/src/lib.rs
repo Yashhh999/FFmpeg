@@ -151,8 +151,11 @@ pub mod mlp_parser;
 pub mod parse_context;
 pub mod sbc_parser;
 pub mod g723_1_parser;
+pub mod g729_parser;
 pub mod gsm_parser;
+pub mod misc4_parser;
 pub mod adx_parser;
+pub mod ftr;
 
 pub use pcm::{pcm_desc, PcmDecoder, PcmEncoder, PCM_TABLE};
 pub use pcm_bluray::{PcmBlurayDecoder, PcmPamfDecoder};
@@ -218,6 +221,9 @@ pub use roqaudioenc::RoqDpcmEncoder;
 pub use qdmc::QdmcDecoder;
 pub use cngenc::CngEncoder;
 pub use wavarc::WavArcDecoder;
+pub use ftr::FtrDecoder;
+pub use g729_parser::G729Parser;
+pub use misc4_parser::Misc4Parser;
 
 pub use aac::AacDecoder;
 
