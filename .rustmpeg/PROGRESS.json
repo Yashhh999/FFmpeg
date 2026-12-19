@@ -27635,10 +27635,10 @@
    "c_file": "libavutil/downmix_info.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/downmix_info.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-150: oracle_util_batch8 (14 tests) against the unmodified upstream libavutil test programs built from release/9.1. downmix_info.rs - AVDownmixMatrix stores its coefficient array as a Vec (C's self-referential block cannot be built safely); coeffs_offset keeps the C ABI value (24) and access is bounds-checked. sizeof(AVDownmixInfo) = 48."
   },
   {
    "c_file": "libavutil/encryption_info.c",
@@ -27707,10 +27707,10 @@
    "c_file": "libavutil/film_grain_params.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/film_grain_params.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-150: oracle_util_batch8 (14 tests) against the unmodified upstream libavutil test programs built from release/9.1. film_grain_params.rs - AV1/H.274 selection and CHECK rules. Traps: best selection uses strict < on width OR height (a later 1000x1080 wins over 1280x720); AV1 requires exact subsampling while H.274 accepts lower; an unknown type skips the checks (no default case). select returns a copy (C returns a pointer); from_bytes requires the full payload. sizeof(AVFilmGrainParams) = 10848."
   },
   {
    "c_file": "libavutil/fixed_dsp.c",
@@ -28067,10 +28067,10 @@
    "c_file": "libavutil/mastering_display_metadata.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/mastering_display_metadata.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-150: oracle_util_batch8 (14 tests) against the unmodified upstream libavutil test programs built from release/9.1. mastering_display_metadata.rs. sizeof = 88."
   },
   {
    "c_file": "libavutil/mathematics.c",
@@ -28373,10 +28373,10 @@
    "c_file": "libavutil/spherical.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/spherical.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-150: oracle_util_batch8 (14 tests) against the unmodified upstream libavutil test programs built from release/9.1. spherical.rs - av_spherical_tile_bounds over a 930-case C-generated sweep. Traps: UINT32_MAX - right - left wraps and the u64 pixel math wraps (right/bottom can be SIZE_MAX); panics where C is UB. sizeof(AVSphericalMapping) = 36."
   },
   {
    "c_file": "libavutil/stereo3d.c",

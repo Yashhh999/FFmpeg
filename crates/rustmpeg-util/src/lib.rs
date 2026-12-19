@@ -26,13 +26,35 @@ pub mod samplefmt;
 
 pub mod avstring;
 pub mod display;
+pub mod downmix_info;
+pub mod film_grain_params;
+pub mod mastering_display_metadata;
 pub mod mem;
 pub mod parseutils;
+pub mod spherical;
 pub mod timecode;
 pub mod tree;
 pub mod uuid;
 
 pub use display::{av_display_matrix_flip, av_display_rotation_get, av_display_rotation_set};
+pub use downmix_info::{
+    av_downmix_info_update_side_data, av_downmix_matrix_alloc, AVDownmixCoeff, AVDownmixInfo,
+    AVDownmixMatrix,
+};
+pub use film_grain_params::{
+    av_film_grain_params_alloc, av_film_grain_params_create_side_data, av_film_grain_params_select,
+    AVFilmGrainAOMParams, AVFilmGrainCodecParams, AVFilmGrainH274Params, AVFilmGrainParams,
+};
+pub use mastering_display_metadata::{
+    av_content_light_metadata_alloc, av_content_light_metadata_create_side_data,
+    av_mastering_display_metadata_alloc, av_mastering_display_metadata_alloc_size,
+    av_mastering_display_metadata_create_side_data, AVContentLightMetadata,
+    AVMasteringDisplayMetadata,
+};
+pub use spherical::{
+    av_spherical_alloc, av_spherical_from_name, av_spherical_projection_name,
+    av_spherical_tile_bounds, AVSphericalMapping,
+};
 pub use tree::{AVTree, AVTreeFind, AVTreeNode, AV_TREE_NULL};
 pub use uuid::{
     av_uuid_copy, av_uuid_equal, av_uuid_nil, av_uuid_parse, av_uuid_parse_range, av_uuid_unparse,

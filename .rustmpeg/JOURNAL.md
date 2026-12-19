@@ -3361,3 +3361,7 @@
 ## wave-149 - filter batch 49: null/bm3d/gainmap/ssim360/v360 (2026-12-19)
 - [DONE] vf_bm3d.c, vf_gainmap.c, vf_ssim360.c -> filters49.rs (26 oracle tests byte-exact; bm3d group-DCT final mode is the only non-exact path). [PARTIAL] vf_v360.c: full option table and kernels, but only equirectangular/flat projections - left PENDING.
 - Traps: bm3d loop clamps inside for steps; gainmap av_clipf maps NaN low and quantizes at 2^22; ssim360 averages NaN chroma into All; v360 M_PI products are computed in double then narrowed.
+
+## wave-150 - util batch 8: spherical/mastering_display_metadata/downmix_info/film_grain_params (2026-12-19)
+- [DONE] 4 entries -> rustmpeg-util. 14 oracle tests against the unmodified upstream test programs; 930-case tile-bounds sweep.
+- Traps: tile-bounds math wraps (u64 can hit SIZE_MAX); film-grain best selection uses strict < on width OR height so aspect can grow; AV1 needs exact subsampling while H.274 accepts lower; unknown types skip checks.
