@@ -12,7 +12,8 @@ Upstream pinned at `FFmpeg/FFmpeg@6f15ff6` (2026-12-14). Registry of all
 [`.rustmpeg/PROGRESS.json`](.rustmpeg/PROGRESS.json). Progress is tracked
 per-file there; only modules with passing oracle/known-answer tests are
 marked `DONE` (see `done_rule` in that file) - the full 1:1 rewrite is a
-multi-wave effort and most registry entries are still `PENDING`.
+multi-wave effort and roughly a third of the registry is DONE so far
+(42 crates, ~1M lines of Rust, 5,000+ tests).
 
 ## Built with SubQ Savant
 
