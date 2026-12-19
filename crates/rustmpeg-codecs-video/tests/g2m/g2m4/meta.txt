@@ -1,0 +1,4 @@
+w 1280
+h 1024
+pix rgb24
+frames 28

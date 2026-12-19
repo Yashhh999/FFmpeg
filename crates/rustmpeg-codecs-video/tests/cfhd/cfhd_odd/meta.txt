@@ -1,0 +1,4 @@
+w 496
+h 241
+pix yuv422p10le
+frames 10

@@ -1,0 +1,4 @@
+w 720
+h 480
+pix yuv422p10le
+frames 10

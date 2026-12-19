@@ -3767,28 +3767,28 @@
    "c_file": "libavcodec/cfhd.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cfhd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-142: CineForm HD decoder (cfhd.rs + cfhddata/cfhddsp): FATE 4:2:2 10-bit, 4:4:4 12-bit and odd 496x241 - all 10 frames each PIXEL-EXACT. Traps: free_buffers must preserve band width/height (only a_width/a_height/read_ok reset); the simplified VLC builder does not match upstream table sizes - the literal ff_vlc_init_from_lengths_flags path does. Limits: transform_type 2 (3D wavelet) coefficients parse but reconstruction returns PATCHWELCOME; Bayer output unverified."
   },
   {
    "c_file": "libavcodec/cfhddata.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cfhd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-142: CineForm data tables inline in cfhd.rs."
   },
   {
    "c_file": "libavcodec/cfhddsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/cfhd.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-142: CineForm DSP (scalar) inline in cfhd.rs."
   },
   {
    "c_file": "libavcodec/cfhdenc.c",
@@ -5468,10 +5468,10 @@
    "c_file": "libavcodec/g2meet.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/g2meet.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-142: Go2Meeting decoder (g2meet.rs + elsdec.rs + 8-bit simple IDCT): G2M RGB32 path (bpp 32, compression 2/3) with cursor overlay - PIXEL-EXACT on every FATE frame (g2m2 160/160, g2m3 351/351, g2m4 28/28). Traps: G2M AC VLC symbols are val+16 with EOB = 16*256; Rust `!` on u8 is bitwise (ELS LPS bug); unary minus binds after a method chain."
   },
   {
    "c_file": "libavcodec/g722.c",
@@ -10310,10 +10310,10 @@
    "c_file": "libavcodec/pdvenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/pdvenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-142: PDV encoder (pdvenc.rs): round-trips byte-exactly through the delivered oracle-verified PDV decoder. Indirect oracle (no container codec tag for PDV exists upstream). MONOBLACK is bit-packed (linesize (w+7)/8)."
   },
   {
    "c_file": "libavcodec/pel_template.c",
@@ -15710,10 +15710,10 @@
    "c_file": "libavcodec/zmbvenc.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/zmbvenc.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-142: ZMBV encoder (zmbvenc.rs): packets muxed into AVI decode byte-identically under ffmpeg 9.1, and round-trip through the oracle-exact ZMBV decoder. Limit: the deflate is stored-block/fixed, so compressed bytes are not zlib-identical - tests compare decoded pixels."
   },
   {
    "c_file": "libavdevice/alldevices.c",

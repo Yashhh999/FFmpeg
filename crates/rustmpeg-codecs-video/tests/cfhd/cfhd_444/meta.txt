@@ -1,0 +1,4 @@
+w 720
+h 480
+pix gbrp12le
+frames 10

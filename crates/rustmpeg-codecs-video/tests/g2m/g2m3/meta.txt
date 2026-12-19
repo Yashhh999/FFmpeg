@@ -1,0 +1,4 @@
+w 1280
+h 996
+pix rgb24
+frames 351

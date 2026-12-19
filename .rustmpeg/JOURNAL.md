@@ -3323,3 +3323,8 @@
 ## wave-141 - misc formats 29: APM/VPK/GDV (2026-12-19)
 - [DONE] apm.c (demux+mux), vpk.c, gdv.c -> formats-raw. 7 oracle tests / 33 fixtures vs ffprobe 9.1; APM muxer byte-identical.
 - Traps: VPK probe magic is byte-swapped (real files rely on the extension) and its duration wraps; GDV's size table lookup stops one entry early; GDV keeps CORRUPT on short reads but returns 0.
+
+## wave-142 - video codecs batch 12: G2M/CineForm HD + ZMBV/PDV encoders (2026-12-19)
+- [DONE] g2meet.c (+elsdec), cfhd.c (+data/dsp), zmbvenc.c, pdvenc.c -> codecs-video. 12 oracle tests: G2M all FATE frames exact, CFHD all frames exact (422 10-bit, 444 12-bit, odd), encoders round-trip.
+- Traps: G2M AC symbols are val+16 with EOB 16*256; Rust ! on u8 is bitwise; CFHD free_buffers must keep band dims; MONOBLACK is bit-packed.
+- Limits: CFHD 3D wavelet returns PATCHWELCOME; encoder deflate is not zlib-identical (pixel-compared); PDV has no container tag (indirect oracle).

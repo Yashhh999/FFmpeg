@@ -1,4 +1,4 @@
-//! `rustmpeg-codecs-video` â€” video codecs (rawvideo first).
+//! `rustmpeg-codecs-video` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â video codecs (rawvideo first).
 
 #![forbid(unsafe_code)]
 
@@ -372,6 +372,14 @@ pub mod cdtoons;
 pub use cdtoons::CdToonsDecoder;
 pub mod mv30;
 pub use mv30::Mv30Decoder;
+pub mod g2meet;
+pub use g2meet::G2mDecoder;
+pub mod cfhd;
+pub use cfhd::CfhdDecoder;
+pub mod zmbvenc;
+pub use zmbvenc::ZmbvEncoder;
+pub mod pdvenc;
+pub use pdvenc::PdvEncoder;
 
 pub mod sheer;
 pub mod mjpegb;
