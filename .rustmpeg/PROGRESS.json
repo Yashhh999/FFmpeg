@@ -16619,10 +16619,10 @@
    "c_file": "libavfilter/af_asetnsamples.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters53.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-163: filter batch 53 (filters53.rs, audio) - 14 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (flt/dbl/s32/s16 streams). Options parsed with 9.1 opt.c semantics (double range check then llrint; full bool name sets; auto -1 is out of range for 0..1). Little-endian sample storage. asetnsamples: nb_out_samples 1..INT_MAX, pad. The framework's take_samples/skip_samples semantics are part of the behaviour: skipping reduces the queued frame's nb_samples and advances pts; at EOF the last frame is truncated by the framework and padded by the filter only when pad=1. Multi-output: push_frame/flush are exact, FilterInstance concatenates."
   },
   {
    "c_file": "libavfilter/af_asetrate.c",
@@ -16808,10 +16808,10 @@
    "c_file": "libavfilter/af_dcshift.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters53.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-163: filter batch 53 (filters53.rs, audio) - 14 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (flt/dbl/s32/s16 streams). Options parsed with 9.1 opt.c semantics (double range check then llrint; full bool name sets; auto -1 is out of range for 0..1). Little-endian sample storage. dcshift: shift -1..1, limitergain 0..1. av_clipl_int32 gets an int64 (double truncates toward zero); limiterthreshold is computed once from fabs(shift)-limitergain. av_clipf maps NaN to amin."
   },
   {
    "c_file": "libavfilter/af_deesser.c",
@@ -16862,10 +16862,10 @@
    "c_file": "libavfilter/af_extrastereo.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters53.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-163: filter batch 53 (filters53.rs, audio) - 14 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (flt/dbl/s32/s16 streams). Options parsed with 9.1 opt.c semantics (double range check then llrint; full bool name sets; auto -1 is out of range for 0..1). Little-endian sample storage. extrastereo: m -10..10, c."
   },
   {
    "c_file": "libavfilter/af_firequalizer.c",
@@ -16889,10 +16889,10 @@
    "c_file": "libavfilter/af_haas.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters53.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-163: filter batch 53 (filters53.rs, audio) - 14 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (flt/dbl/s32/s16 streams). Options parsed with 9.1 opt.c semantics (double range check then llrint; full bool name sets; auto -1 is out of range for 0..1). Little-endian sample storage. haas: all 17 options. Trap: buffer[write_ptr] = mid happens before the taps are read (delay 0 reads the just-written sample); balance coefficients carry the phase sign."
   },
   {
    "c_file": "libavfilter/af_hdcd.c",
@@ -17042,10 +17042,10 @@
    "c_file": "libavfilter/af_stereowiden.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters53.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-163: filter batch 53 (filters53.rs, audio) - 14 oracle tests byte-exact with -cpuflags 0 -filter_threads 1 (flt/dbl/s32/s16 streams). Options parsed with 9.1 opt.c semantics (double range check then llrint; full bool name sets; auto -1 is out of range for 0..1). Little-endian sample storage. stereowiden: delay, feedback, crossfeed, drymix. Trap: lrintf is ties-to-even and the ring pointer wraps only at buffer+length, advancing by 2 floats."
   },
   {
    "c_file": "libavfilter/af_superequalizer.c",

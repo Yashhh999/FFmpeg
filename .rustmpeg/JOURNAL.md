@@ -3411,3 +3411,7 @@
 ## wave-162 - core batch 2: packet.c, parser.c, bsf.c (2026-12-19)
 - [DONE] 3 files -> rustmpeg-codec-core. 21 oracle tests (ADTS parser vs ffmpeg packet list at 5 chunkings; null/chomp/pcm_rechunk through AVBSFContext and AVBSFList).
 - Traps: AVPacket::default() is the zeroed struct; side-data add caps at 44 and remove swaps in the last; bsf EOF semantics (NULL sets EOF, then EINVAL then EAGAIN); av_rescale_q rounds half away from zero.
+
+## wave-163 - filter batch 53: asetnsamples/dcshift/extrastereo/haas/stereowiden (2026-12-19)
+- [DONE] af_asetnsamples.c, af_dcshift.c, af_extrastereo.c, af_haas.c, af_stereowiden.c -> filters53.rs. 14 oracle tests byte-exact.
+- Traps: asetnsamples depends on framework take/skip semantics; dcshift clips an int64 (double truncates first); haas writes mid before reading taps; stereowiden lrintf is ties-to-even.
