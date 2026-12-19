@@ -1,0 +1,3 @@
+[stderr]
+apm_bad_magic.apm: Invalid data found when processing input
+[rc=1]

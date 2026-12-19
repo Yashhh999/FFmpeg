@@ -1,0 +1,3 @@
+[stderr]
+apm_trunc_extradata.apm: Invalid data found when processing input
+[rc=1]

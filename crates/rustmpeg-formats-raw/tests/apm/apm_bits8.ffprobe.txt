@@ -1,0 +1,3 @@
+[stderr]
+apm_bits8.apm: Invalid data found when processing input
+[rc=1]

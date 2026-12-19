@@ -1,0 +1,3 @@
+[stderr]
+gdv_empty.gdv: Invalid data found when processing input
+[rc=1]

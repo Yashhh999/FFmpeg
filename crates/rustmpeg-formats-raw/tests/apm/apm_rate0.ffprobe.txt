@@ -1,0 +1,15 @@
+[stderr]
+Ignoring attempt to set invalid timebase 1/0 for st:0
+[adpcm_ima_apm @ 00000285ef3dd480] Invalid sample rate: 0
+[apm @ 00000285ef333780] Failed to open codec in avformat_find_stream_info
+[adpcm_ima_apm @ 00000285ef3dd480] Invalid sample rate: 0
+    Last message repeated 1 times
+[apm @ 00000285ef333780] Failed to open codec in avformat_find_stream_info
+[apm @ 00000285ef333780] Could not find codec parameters for stream 0 (Audio: adpcm_ima_apm, 0 channels, s16): unspecified sample rate
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, apm, from 'apm_rate0.apm':
+  Duration: 00:00:00.00, start: 0.000000, bitrate: 2606 kb/s
+  Stream #0:0: Audio: adpcm_ima_apm, mono, s16
+[adpcm_ima_apm @ 00000285ef3f0400] Invalid sample rate: 0
+Could not open codec for input stream 0
+[rc=1]

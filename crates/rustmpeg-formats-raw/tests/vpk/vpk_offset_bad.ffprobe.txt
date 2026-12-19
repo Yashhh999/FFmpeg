@@ -1,0 +1,3 @@
+[stderr]
+vpk_offset_bad.vpk: Invalid data found when processing input
+[rc=1]

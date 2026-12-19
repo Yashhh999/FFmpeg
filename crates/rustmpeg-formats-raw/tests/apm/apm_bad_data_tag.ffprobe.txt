@@ -1,0 +1,3 @@
+[stderr]
+apm_bad_data_tag.apm: Invalid data found when processing input
+[rc=1]

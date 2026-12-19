@@ -1,0 +1,3 @@
+[stderr]
+vpk_rate0.vpk: Invalid data found when processing input
+[rc=1]

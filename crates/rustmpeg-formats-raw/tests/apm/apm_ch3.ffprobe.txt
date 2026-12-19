@@ -1,0 +1,3 @@
+[stderr]
+apm_ch3.apm: Invalid data found when processing input
+[rc=1]

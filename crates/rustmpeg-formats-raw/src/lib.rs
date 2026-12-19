@@ -40,6 +40,12 @@
 //!
 //! Pro Pinball Series Soundbank (pp_bnk), MCA Audio Format and LRC lyrics
 //! (demux + mux) in the same style.
+//!
+//! Deluxe Paint Animation (ANM), SER astronomy video and RCWT closed
+//! captions (demux + mux).
+//!
+//! Ubisoft Rayman 2 APM (demux + mux), Sony PS2 VPK audio and Gremlin
+//! Digital Video demuxers.
 
 #![forbid(unsafe_code)]
 
@@ -48,6 +54,8 @@ pub mod acm;
 pub mod adp;
 pub mod ads;
 pub mod amr;
+pub mod anm;
+pub mod apm;
 pub mod alp;
 pub mod apc;
 pub mod aptx;
@@ -75,6 +83,7 @@ pub mod flic;
 pub mod fourxm;
 pub mod frm;
 pub mod fwse;
+pub mod gdv;
 pub mod g722;
 pub mod g723_1;
 pub mod gsm;
@@ -110,6 +119,7 @@ pub mod pvf;
 pub mod qcp;
 pub mod qoa;
 pub mod rawvideo;
+pub mod rcwt;
 pub mod redspark;
 pub mod rl2;
 pub mod rsd;
@@ -118,6 +128,7 @@ pub mod sds;
 pub mod sdns;
 pub mod sdr2;
 pub mod sdx;
+pub mod ser;
 pub mod sol;
 pub mod sox;
 pub mod siff;
@@ -132,6 +143,7 @@ pub mod tmv;
 pub mod txd;
 pub mod vag;
 pub mod vc1test;
+pub mod vpk;
 pub mod vqf;
 pub mod wady;
 pub mod xa;
@@ -149,6 +161,8 @@ pub use acm::AcmDemuxer;
 pub use adp::AdpDemuxer;
 pub use ads::AdsDemuxer;
 pub use amr::{AmrDemuxer, AmrMuxer};
+pub use anm::AnmDemuxer;
+pub use apm::{ApmDemuxer, ApmMuxer};
 pub use alp::{AlpDemuxer, AlpMuxer, AlpType};
 pub use apc::ApcDemuxer;
 pub use aptx::{AptxDemuxer, AptxKind, AptxMuxer};
@@ -180,6 +194,7 @@ pub use g723_1::G7231Demuxer;
 pub use gsm::GsmDemuxer;
 pub use hcom::HcomDemuxer;
 pub use fwse::FwseDemuxer;
+pub use gdv::GdvDemuxer;
 pub use shorten::{ShortenDemuxer, ShortenMuxer};
 pub use g726::{G726Demuxer, G726Muxer};
 pub use ilbc::{IlbcDemuxer, IlbcMuxer};
@@ -216,6 +231,7 @@ pub use sds::SdsDemuxer;
 pub use sdns::SdnsDemuxer;
 pub use sdr2::Sdr2Demuxer;
 pub use sdx::SdxDemuxer;
+pub use ser::SerDemuxer;
 pub use sol::SolDemuxer;
 pub use sox::{SoxDemuxer, SoxMuxer};
 pub use siff::SiffDemuxer;
@@ -230,6 +246,7 @@ pub use tmv::TmvDemuxer;
 pub use txd::TxdDemuxer;
 pub use vag::VagDemuxer;
 pub use vc1test::{Vc1tDemuxer, Vc1tMuxer};
+pub use vpk::VpkDemuxer;
 pub use vqf::VqfDemuxer;
 pub use xa::XaDemuxer;
 pub use xvag::XvagDemuxer;
@@ -242,4 +259,5 @@ pub use xmd::XmdDemuxer;
 pub use yop::YopDemuxer;
 pub use ppm::{ppm_mux_packet, ppm_parse_header, PpmHeader};
 pub use rawvideo::{RawvideoDemuxer, RawvideoMuxer};
+pub use rcwt::{RcwtDemuxer, RcwtMuxer};
 pub use yuv4mpeg::{Yuv4mpegDemuxer, Yuv4mpegHeader, Yuv4mpegMuxer};

@@ -21938,10 +21938,10 @@
    "c_file": "libavformat/apm.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/apm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-141: Rayman 2 APM demuxer + muxer (formats-raw/src/apm.rs): 13 demux fixtures match ffprobe 9.1 (fields incl. 28-byte extradata, packets, error paths); 3 remuxes BYTE-IDENTICAL to the real ffmpeg 9.1 muxer (write_trailer_seekable and write_trailer+patch_header). Traps: data_size math wraps u32; the muxer preserves only the 28-byte state (other extradata zeroed) and patches sizes at offset 24."
   },
   {
    "c_file": "libavformat/apngdec.c",
@@ -23135,10 +23135,10 @@
    "c_file": "libavformat/gdv.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/gdv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-141: Gremlin GDV demuxer (formats-raw/src/gdv.rs): 11 fixtures match ffprobe 9.1. Traps: the fixed-size table lookup stops one entry early (unknown size_id maps to the last entry); the video path returns 0 even on a short read (CORRUPT kept); sticky avio_feof emulated; the palette always rides the first video packet as native u32."
   },
   {
    "c_file": "libavformat/genh.c",
@@ -27005,10 +27005,10 @@
    "c_file": "libavformat/vpk.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/vpk.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-141: PS2 VPK demuxer (formats-raw/src/vpk.rs): 9 fixtures match ffprobe 9.1. Traps: probe compares AV_RL32 with MKBETAG so only the byte-swapped magic scores 66 (real files rely on the extension); duration wraps u32 (rl32*28/16); block counts are u32 truncations; the last block is per channel with a skipped tail; a short last block is INVALIDDATA but a missing full block is EOF."
   },
   {
    "c_file": "libavformat/vplayerdec.c",

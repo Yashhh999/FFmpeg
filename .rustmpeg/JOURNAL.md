@@ -3319,3 +3319,7 @@
 ## wave-140 - dovi_isom.c (2026-12-19)
 - [DONE] dovi_isom.c -> formats-mp4. 4 oracle tests; dvcC/dvvC box payloads byte-identical to ffmpeg -strict unofficial remuxes, non-canonical inputs normalised like C.
 - Traps: the fourcc is profile-dependent and chosen by the caller; the 24-byte box payload is not the 9-byte record; parse reads 5 bytes but put writes 24.
+
+## wave-141 - misc formats 29: APM/VPK/GDV (2026-12-19)
+- [DONE] apm.c (demux+mux), vpk.c, gdv.c -> formats-raw. 7 oracle tests / 33 fixtures vs ffprobe 9.1; APM muxer byte-identical.
+- Traps: VPK probe magic is byte-swapped (real files rely on the extension) and its duration wraps; GDV's size table lookup stops one entry early; GDV keeps CORRUPT on short reads but returns 0.
