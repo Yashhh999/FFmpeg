@@ -3507,3 +3507,7 @@
 - [DONE] 4 entries -> rustmpeg-format-core. 37 oracle tests; the AVFormatContext option help is byte-identical to ffmpeg -h full and 19 disposition names round-trip through the CLI.
 - Traps: AVIndexEntry bitfields are signed (sign-extended like GCC); ff_gen_search early returns ignore BACKWARD; flush uses NOPTS or RELATIVE_TS_BASE; avformat_seek_file retries with flipped BACKWARD.
 - Note: context::disposition diverges from upstream (TIMED_THUMBNAILS 0x1000 vs 0x800, MULTIPLE vs MULTILAYER) - the new options.rs uses the upstream values and documents it.
+
+## wave-183b - fix disposition constants (2026-12-19)
+- context.rs had TIMED_THUMBNAILS = 0x1000 (upstream 0x0800) and MULTIPLE (upstream MULTILAYER). Now upstream-exact with MULTIPLE kept as an alias.
+- format-core and mpegts suites stay green.

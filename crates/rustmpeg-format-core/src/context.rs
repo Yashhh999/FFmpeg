@@ -21,13 +21,15 @@ pub mod disposition {
     pub const VISUAL_IMPAIRED: i32 = 0x0100;
     pub const CLEAN_EFFECTS: i32 = 0x0200;
     pub const ATTACHED_PIC: i32 = 0x0400;
-    pub const TIMED_THUMBNAILS: i32 = 0x1000;
+    pub const TIMED_THUMBNAILS: i32 = 0x0800;
     pub const CAPTIONS: i32 = 0x10000;
     pub const DESCRIPTIONS: i32 = 0x20000;
     pub const METADATA: i32 = 0x40000;
     pub const DEPENDENT: i32 = 0x80000;
     pub const STILL_IMAGE: i32 = 0x100000;
-    pub const MULTIPLE: i32 = 0x200000;
+    pub const MULTILAYER: i32 = 0x200000;
+    /// Historical alias for [`MULTILAYER`].
+    pub const MULTIPLE: i32 = MULTILAYER;
 }
 
 /// `AVStream`.
