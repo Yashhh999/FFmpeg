@@ -112,8 +112,17 @@ pub mod flags {
     pub const NONBLOCK: i32 = 0x0004;
     pub const IGNDTS: i32 = 0x0008;
     pub const NOFILLIN: i32 = 0x0010;
-    pub const AUTOGENPTS: i32 = 0x0080;
-    pub const BITEXACT: i32 = 0x0200;
+    pub const NOPARSE: i32 = 0x0020;
+    pub const NOBUFFER: i32 = 0x0040;
+    pub const CUSTOM_IO: i32 = 0x0080;
+    pub const DISCARD_CORRUPT: i32 = 0x0100;
+    pub const FLUSH_PACKETS: i32 = 0x0200;
+    pub const BITEXACT: i32 = 0x0400;
+    pub const SORT_DTS: i32 = 0x10000;
+    pub const FAST_SEEK: i32 = 0x80000;
+    pub const AUTO_BSF: i32 = 0x200000;
+    /// Historical alias for [`GENPTS`] (was wrongly `0x0080` = `CUSTOM_IO`).
+    pub const AUTOGENPTS: i32 = GENPTS;
 }
 
 impl AVFormatContext {

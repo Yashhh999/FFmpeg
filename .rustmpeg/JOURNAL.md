@@ -3473,3 +3473,8 @@
 - [DONE] 4 core libavformat files -> rustmpeg-format-core. 49 oracle tests (compute_pkt_fields, interleaving, probe scoring/ties/ID3, URL split, frame filenames, NTP, 2 CLI oracles).
 - Traps: duration truncates to i32 before av_mul_q; presentation_delayed is sticky; probe ties null the winner and rounds start at RETRY; url_split hostname math is pointer-relative after auth; interleave chunks stay contiguous with stream-index tie-breaks.
 - Note: the pre-existing context::flags AUTOGENPTS/BITEXACT values differ from release/9.1 (the new modules define their own correct constants).
+
+## wave-177b - fix AVFMT_FLAG constants (2026-12-19)
+- context.rs had AUTOGENPTS = 0x0080 (that is CUSTOM_IO) and BITEXACT = 0x0200 (that is FLUSH_PACKETS; BITEXACT is 0x0400).
+- The whole AVFMT_FLAG_* set now matches release/9.1 avformat.h (GENPTS..AUTO_BSF), AUTOGENPTS is a documented alias of GENPTS.
+- All format-core and dependent format/codec muxer suites stay green.
