@@ -75,6 +75,12 @@ impl ParseContext {
         self.overread
     }
 
+    /// Overwrite `pc->overread` (parsers like TAK reset it to
+    /// `FFMAX(0, -next)` after a frame end).
+    pub fn set_overread(&mut self, overread: usize) {
+        self.overread = overread;
+    }
+
     /// Read-only view of the internal buffer (`pc->buffer`).
     #[must_use]
     pub fn buffer(&self) -> &[u8] {

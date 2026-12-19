@@ -1481,10 +1481,10 @@
    "c_file": "libavcodec/acelp_pitch_delay.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/acelp_pitch_delay.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-198: acelp_pitch_delay.rs - CELP pitch-delay/gain decode (G.729, AMR-NB/WB, QCELP, SIPR), float path and the G729_BITEXACT variant. Oracle: the real upstream C compiled with gcc -O2 against the shipped helpers - 370 golden lines bit-exact (floats by bit pattern). Traps: sqrtf stays float (promoting to f64 flips 1 ulp); ff_exp10 is exp2(M_LOG2_10*x) in double; the (int)double cast is cvttsd2si, not saturating. Limit: no standalone ffmpeg decode path for this component."
   },
   {
    "c_file": "libavcodec/acelp_vectors.c",
@@ -9059,10 +9059,10 @@
    "c_file": "libavcodec/mlz.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mlz.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-198: mlz.rs - MLZ dictionary decompressor (DTS-HD XLL). Oracle vs compiled upstream C: 521 cases (fixed stream, 400 random buffers, 120 structured valid-code streams with dictionary copies/FLUSH/FREEZE/growth). Traps: a break in the C switch arm does not exit the decode loop (labelled block); decode_string bounds by size - output_chars, not the whole buffer; input bits are MSB-first while codes assemble LSB-first."
   },
   {
    "c_file": "libavcodec/mmaldec.c",
@@ -12569,10 +12569,10 @@
    "c_file": "libavcodec/tak_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/tak_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-198: tak_parser.rs - TAK frame parser (sync scan + header/CRC validation, ParseContext accumulation, complete-frames mode). Oracle: 4 embedded ffmpeg 9.1 streams each parsed back into 3 byte-identical frames and decoded sample-exact (max error 0), plus truncation/bit-flip robustness. Traps: needed is computed from the initial buffer size; the complete-frames path reads t->ti for duration (fresh parser = 0); the parser overwrites pc->overread after a frame end and EOF needs repeated empty calls to drain."
   },
   {
    "c_file": "libavcodec/takdec.c",

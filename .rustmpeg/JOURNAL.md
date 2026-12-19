@@ -3569,3 +3569,7 @@
 ## wave-197 - MPEG-PS muxer + raw MPEG video demuxer (2026-12-19)
 - [DONE] mpegenc.c, mpegvideodec.c -> formats-mpegps. 5 MPEG-PS muxers BYTE-IDENTICAL (mpeg/vob/svcd/dvd/ac3-vob), raw m2v packet list matches ffprobe.
 - Real parser bugs fixed while comparing payload bytes: ff_combine_frame END_NOT_FOUND appended at the buffer end instead of pc->index, the padding-byte memcpy was missing, and header_count=-2 was wrongly applied to valid MPEG-audio headers.
+
+## wave-198 - audio batch 19: ACELP pitch delay / MLZ / TAK parser (2026-12-19)
+- [DONE] acelp_pitch_delay.c, mlz.c, tak_parser.c -> codecs-audio. 9 tests: TAK parser sample-exact on 4 streams, ACELP 370 golden lines and MLZ 521 cases bit-exact vs compiled C.
+- Traps: MLZ switch break does not exit the loop and decode_string bounds by remaining size; ACELP sqrtf stays float; TAK needed is computed once and EOF needs repeated empty calls.

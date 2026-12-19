@@ -9,6 +9,10 @@ use rustmpeg_codec_core::traits::{Decoder, AVERROR_EAGAIN};
 use rustmpeg_util::{AVBuffer, AVERROR_EOF, AVERROR_INVALIDDATA, AVERROR_PATCHWELCOME, AVFrame, AVPacket};
 use std::collections::VecDeque;
 
+/// `TAK_MAX_FRAME_HEADER_BYTES` (`tak.h`): (TAK_MAX_FRAME_HEADER_BITS + 7) / 8
+/// with TAK_MAX_FRAME_HEADER_BITS = 80 + 182 + 31 = 293.
+pub(crate) const TAK_MAX_FRAME_HEADER_BYTES: usize = 37;
+
 const MAX_SUBFRAMES: usize = 8;
 const MAX_PREDICTORS: usize = 256;
 const MAX_CHANNELS: usize = 16;
@@ -107,19 +111,19 @@ fn xcode(mode: i32) -> CParam {
     CParam { init: t.0, escape: t.1, scale: t.2, aescape: t.3, bias: t.4 }
 }
 
-#[derive(Clone, Default)]
-struct StreamInfo {
-    flags: i32,
-    codec: i32,
-    data_type: i32,
-    sample_rate: i32,
-    channels: i32,
-    bps: i32,
-    frame_num: i32,
-    frame_samples: i32,
-    last_frame_samples: i32,
-    ch_layout: u64,
-    samples: i64,
+#[derive(Clone, Default, Debug)]
+pub(crate) struct StreamInfo {
+    pub(crate) flags: i32,
+    pub(crate) codec: i32,
+    pub(crate) data_type: i32,
+    pub(crate) sample_rate: i32,
+    pub(crate) channels: i32,
+    pub(crate) bps: i32,
+    pub(crate) frame_num: i32,
+    pub(crate) frame_samples: i32,
+    pub(crate) last_frame_samples: i32,
+    pub(crate) ch_layout: u64,
+    pub(crate) samples: i64,
 }
 
 fn tak_get_nb_samples(sample_rate: i32, frame_type: i32) -> Result<i32, i32> {
@@ -174,7 +178,7 @@ fn parse_streaminfo_inner(s: &mut StreamInfo, gb: &mut GetBitContext) -> Result<
     Ok(())
 }
 
-fn decode_frame_header(ti: &mut StreamInfo, gb: &mut GetBitContext) -> Result<(), i32> {
+pub(crate) fn decode_frame_header(ti: &mut StreamInfo, gb: &mut GetBitContext) -> Result<(), i32> {
     if gb_get(gb, 16) != 0xA0FF {
         return Err(AVERROR_INVALIDDATA);
     }
@@ -203,7 +207,7 @@ fn decode_frame_header(ti: &mut StreamInfo, gb: &mut GetBitContext) -> Result<()
     Ok(())
 }
 
-fn check_crc(buf: &[u8]) -> bool {
+pub(crate) fn check_crc(buf: &[u8]) -> bool {
     if buf.len() < 4 {
         return false;
     }
