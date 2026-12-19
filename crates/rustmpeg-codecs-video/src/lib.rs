@@ -396,3 +396,9 @@ pub use vp5::Vp5Decoder;
 pub use vp6::Vp6Decoder;
 
 pub use sheer::SheerVideoDecoder;
+
+pub mod dynamic_hdr_vivid;
+pub mod h261_common;
+pub mod mpeg12framerate;
+pub mod startcode;
+pub mod apv;

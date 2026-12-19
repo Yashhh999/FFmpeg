@@ -3349,3 +3349,7 @@
 - [DONE] decode.c, encode.c -> rustmpeg-codec-core (decode.rs, encode.rs). 29 oracle tests; FLAC decoder/encoder cross-checks green.
 - Traps: EAGAIN doubles as the discard_samples signal; last_pkt_props is property-only; the drain path signals flush once per attempt; encoder flush needs AV_CODEC_CAP_ENCODER_FLUSH.
 - Limits: identity BSFs, no frame threading/hwaccel, no coded side data, av_assert0 sites return AVERROR_BUG.
+
+## wave-147 - video batch 13: APV decoder + HDR Vivid/H.261 filter/framerate/startcode (2026-12-19)
+- [DONE] apv_decode/apv_entropy/cbs_apv/apv_dsp (APV decoder), dynamic_hdr_vivid.c, h261.c, mpeg12framerate.c, startcode.c -> codecs-video. 11 oracle tests: APV every frame pixel-exact, the helpers match compiled upstream C.
+- Traps: APV packets start at aPv1 (length prefix); the VLC LUT needs an 8 MiB thread stack; the quant matrix is applied transposed; H.261 filter dest is 2 lines in.

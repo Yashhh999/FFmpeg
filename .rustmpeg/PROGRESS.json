@@ -1832,19 +1832,19 @@
    "c_file": "libavcodec/apv_decode.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/apv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-147: APV (Advanced Professional Video) decoder - apv_decode.c, apv_entropy.c, cbs_apv.c, apv_dsp.c in codecs-video/src/apv.rs: access-unit/PBU framing, frame header, tiles, VLC-LUT construction, entropy block decode, dequant+IDCT, plane output. Oracle: 3 liboapv-encoded samples (yuv422p10le 64x48, yuv444p10le 72x50, yuva444p10le 50x34 with cropping) - every frame pixel-exact vs ffmpeg -cpuflags 0. Traps: the raw muxer prefixes each AU with a u32 length (packets start at aPv1); the 260 KiB VLC LUT overflows the 1 MiB debug stack so it is built on an 8 MiB thread; the quant matrix is read [x][y] but applied transposed; k_run is read but prev_k_level updates only on some paths. Limits: metadata PBUs not attached as side data, auxiliary frames ignored, software path only."
   },
   {
    "c_file": "libavcodec/apv_dsp.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/apv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-147: APV (Advanced Professional Video) decoder - apv_decode.c, apv_entropy.c, cbs_apv.c, apv_dsp.c in codecs-video/src/apv.rs: access-unit/PBU framing, frame header, tiles, VLC-LUT construction, entropy block decode, dequant+IDCT, plane output. Oracle: 3 liboapv-encoded samples (yuv422p10le 64x48, yuv444p10le 72x50, yuva444p10le 50x34 with cropping) - every frame pixel-exact vs ffmpeg -cpuflags 0. Traps: the raw muxer prefixes each AU with a u32 length (packets start at aPv1); the 260 KiB VLC LUT overflows the 1 MiB debug stack so it is built on an 8 MiB thread; the quant matrix is read [x][y] but applied transposed; k_run is read but prev_k_level updates only on some paths. Limits: metadata PBUs not attached as side data, auxiliary frames ignored, software path only."
   },
   {
    "c_file": "libavcodec/apv_encode_vulkan.c",
@@ -1859,10 +1859,10 @@
    "c_file": "libavcodec/apv_entropy.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/apv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-147: APV (Advanced Professional Video) decoder - apv_decode.c, apv_entropy.c, cbs_apv.c, apv_dsp.c in codecs-video/src/apv.rs: access-unit/PBU framing, frame header, tiles, VLC-LUT construction, entropy block decode, dequant+IDCT, plane output. Oracle: 3 liboapv-encoded samples (yuv422p10le 64x48, yuv444p10le 72x50, yuva444p10le 50x34 with cropping) - every frame pixel-exact vs ffmpeg -cpuflags 0. Traps: the raw muxer prefixes each AU with a u32 length (packets start at aPv1); the 260 KiB VLC LUT overflows the 1 MiB debug stack so it is built on an 8 MiB thread; the quant matrix is read [x][y] but applied transposed; k_run is read but prev_k_level updates only on some paths. Limits: metadata PBUs not attached as side data, auxiliary frames ignored, software path only."
   },
   {
    "c_file": "libavcodec/apv_parser.c",
@@ -3497,10 +3497,10 @@
    "c_file": "libavcodec/cbs_apv.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/apv.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-147: APV (Advanced Professional Video) decoder - apv_decode.c, apv_entropy.c, cbs_apv.c, apv_dsp.c in codecs-video/src/apv.rs: access-unit/PBU framing, frame header, tiles, VLC-LUT construction, entropy block decode, dequant+IDCT, plane output. Oracle: 3 liboapv-encoded samples (yuv422p10le 64x48, yuv444p10le 72x50, yuva444p10le 50x34 with cropping) - every frame pixel-exact vs ffmpeg -cpuflags 0. Traps: the raw muxer prefixes each AU with a u32 length (packets start at aPv1); the 260 KiB VLC LUT overflows the 1 MiB debug stack so it is built on an 8 MiB thread; the quant matrix is read [x][y] but applied transposed; k_run is read but prev_k_level updates only on some paths. Limits: metadata PBUs not attached as side data, auxiliary frames ignored, software path only."
   },
   {
    "c_file": "libavcodec/cbs_apv_syntax_template.c",
@@ -4829,10 +4829,10 @@
    "c_file": "libavcodec/dynamic_hdr_vivid.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/dynamic_hdr_vivid.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-147: dynamic_hdr_vivid.rs - matches the unmodified upstream C compiled with gcc across 160 cases (full output state, invalid/truncated inputs included). Never-panic truncation."
   },
   {
    "c_file": "libavcodec/eac3_data.c",
@@ -5711,10 +5711,10 @@
    "c_file": "libavcodec/h261.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h261_common.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-147: h261_common.rs - the H.261 loop filter matches upstream C over 200 cases; short planes never panic. Note it is registered but not yet wired into h261.rs (the roundtrip decoder is unchanged). Trap: dest[0] sits 2 lines into the plane and temp edge rows use a different formula."
   },
   {
    "c_file": "libavcodec/h261_parser.c",
@@ -9212,10 +9212,10 @@
    "c_file": "libavcodec/mpeg12framerate.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/mpeg12framerate.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-147: mpeg12framerate.rs - matches upstream C over 1681 + 568 cases. Trap: n/d extensions only tried when both pointers are non-NULL; defaults to NTSC code 4."
   },
   {
    "c_file": "libavcodec/mpeg4audio.c",
@@ -12479,10 +12479,10 @@
    "c_file": "libavcodec/startcode.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/startcode.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-147: startcode.rs - find_start_code/find_candidate matches upstream C over 400 cases. Trap: the C scan uses native 64-bit loads relying on zero padding past size (missing bytes read as zero here)."
   },
   {
    "c_file": "libavcodec/subviewerdec.c",
