@@ -27599,10 +27599,10 @@
    "c_file": "libavutil/detection_bbox.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/detection_bbox.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-188: oracle_util_batch11 (14 tests) - upstream libavutil tests compiled against release/9.1 C (MSYS2 gcc). detection_bbox.rs. The C raw allocation is modelled as AVBuffer payload bytes; header/boxes decode by value; box access is bounds-checked (Option) where C asserts. Traps: alloc writes out_size only on success; boxes start at offset 280."
   },
   {
    "c_file": "libavutil/dict.c",
@@ -27626,10 +27626,10 @@
    "c_file": "libavutil/dovi_meta.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/dovi_meta.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-188: oracle_util_batch11 (14 tests) - upstream libavutil tests compiled against release/9.1 C (MSYS2 gcc). dovi_meta.rs. A C sizeof/offsetof dump is the layout oracle: header 20, mapping 5144, color 196, dm 76, meta 48, internal 7848; offsets 48/72/5216/5412. Traps: offsetof(Internal, header) is sizeof(AVDOVIMetadata) = 48 (tail padding), not 44; sizeof(AVDOVIDataMapping) is 5144 because mmr_constant is 8-byte aligned at 264. Limit: the C union is flattened (sizeof(AVDOVIDmData) 240 vs C 76) though the block offsets match."
   },
   {
    "c_file": "libavutil/downmix_info.c",
@@ -27644,10 +27644,10 @@
    "c_file": "libavutil/encryption_info.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/encryption_info.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-188: oracle_util_batch11 (14 tests) - upstream libavutil tests compiled against release/9.1 C (MSYS2 gcc). encryption_info.rs. Traps: get_side_data returns NULL even for a valid count=0 payload; appending writes the count over byte 0 and appends at old_side_data_size; allocated_size may be 0 with a non-NULL pointer. Sizes above UINT32_MAX are rejected instead of wrapping."
   },
   {
    "c_file": "libavutil/error.c",
@@ -27671,10 +27671,10 @@
    "c_file": "libavutil/executor.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/executor.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-188: oracle_util_batch11 (14 tests) - upstream libavutil tests compiled against release/9.1 C (MSYS2 gcc). executor.rs. No upstream test exists - scheduling semantics tested directly. Traps: equal priorities are LIFO; the readiness scan skips unready high-priority tasks; a nested execute must not drain (recursion guard); thread_count < 0 queues tasks with no workers, exactly like C. user_data is Arc<U> (interior mutability for shared mutation) and tasks are executor-owned."
   },
   {
    "c_file": "libavutil/fifo.c",

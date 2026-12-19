@@ -43,6 +43,10 @@ pub mod audio_fifo;
 pub mod avsscanf;
 pub mod container_fifo;
 pub mod csp;
+pub mod detection_bbox;
+pub mod dovi_meta;
+pub mod encryption_info;
+pub mod executor;
 
 pub use ambient_viewing_environment::{
     av_ambient_viewing_environment_alloc, av_ambient_viewing_environment_create_side_data,
@@ -327,4 +331,29 @@ pub use csp::{
     av_csp_primaries_id_from_desc, av_csp_trc_func_from_id, av_csp_trc_func_inv_from_id,
     AVCIExy, AVColorPrimariesDesc, AVLumaCoefficients, AVPrimaryCoefficients,
     AVWhitepointCoefficients, CspEotfFn, CspTrcFn,
+};
+pub use detection_bbox::{
+    av_detection_bbox_alloc, av_detection_bbox_create_side_data, av_detection_bbox_header,
+    av_get_detection_bbox, av_set_detection_bbox, av_set_detection_bbox_header,
+    AVDetectionBBox, AVDetectionBBoxHeader, AV_DETECTION_BBOX_LABEL_NAME_MAX_SIZE,
+    AV_NUM_DETECTION_BBOX_CLASSIFY,
+};
+pub use dovi_meta::{
+    av_dovi_alloc, av_dovi_find_level, av_dovi_get_color, av_dovi_get_color_mut, av_dovi_get_ext,
+    av_dovi_get_ext_mut, av_dovi_get_header, av_dovi_get_header_mut, av_dovi_get_mapping,
+    av_dovi_get_mapping_mut, av_dovi_metadata_alloc, AVDOVIDataMapping,
+    AVDOVIDecoderConfigurationRecord, AVDOVIDmData, AVDOVIColorMetadata, AVDOVIMetadata,
+    AVDOVINLQParams, AVDOVIReshapingCurve, AVDOVIRpuDataHeader, AV_DOVI_MAX_EXT_BLOCKS,
+    AV_DOVI_MAX_PIECES,
+};
+pub use encryption_info::{
+    av_encryption_info_add_side_data, av_encryption_info_alloc, av_encryption_info_clone,
+    av_encryption_info_free, av_encryption_info_get_side_data,
+    av_encryption_init_info_add_side_data, av_encryption_init_info_alloc,
+    av_encryption_init_info_append_side_data, av_encryption_init_info_free,
+    av_encryption_init_info_get_side_data, AVEncryptionInfo, AVEncryptionInitInfo,
+    AVSubsampleEncryptionInfo,
+};
+pub use executor::{
+    av_executor_alloc, av_executor_execute, av_executor_free, AVExecutor, AVTaskCallbacks,
 };

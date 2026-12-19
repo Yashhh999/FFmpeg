@@ -3527,3 +3527,7 @@
 ## wave-187 - video batch 17: ProRes RAW + math/reverse/h2645 tables (2026-12-19)
 - [DONE] prores_raw.c, mathtables.c, reverse.c, h2645data.c -> codecs-video. 6 oracle tests; ProRes RAW 7/7 frames pixel-exact (generated prrf packets).
 - Traps: ProRes RAW is Bayer (row step linesize<<1 in u16), component order 2,1,3,0, frame tag MKBETAG(prrf); ff_sqrt_tab is an approximation and ff_square_tab is symmetric around 255.5.
+
+## wave-188 - util batch 11: detection_bbox/dovi_meta/encryption_info/executor (2026-12-19)
+- [DONE] 4 entries -> rustmpeg-util. 14 oracle tests against upstream libavutil tests plus a C layout dump.
+- Traps: DOVI internal header offset is 48 (tail padding) and mapping size is 5144; the executor is LIFO on equal priority and must not drain when nested; encryption init-info get_side_data returns NULL for count=0; bbox boxes start at 280.
