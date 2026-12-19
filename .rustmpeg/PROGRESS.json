@@ -770,10 +770,10 @@
    "c_file": "libavcodec/aac_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/aac_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-153: aac_parser.rs - 88/33 frames split identically to ffprobe -f aac and decoded bit-identically to ffmpeg 9.1 over chunkings {whole,1,7,333,random}. Traps: aac_sync gets a 64-bit state but parses only its last 7 bytes; the buffered path treats ff_combine_frame == -1 like an error and returns buf_size with no packet; splice duration divides by num_aac_frames (guarded max(1))."
   },
   {
    "c_file": "libavcodec/aaccoder.c",
@@ -1724,10 +1724,10 @@
    "c_file": "libavcodec/amr_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/amr_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-153: amr_parser.rs - AMR-WB packet split exact (50x61 bytes). Sample comparison is bounded (<=1e-4) because the delivered AMR-WB decoder is documented as 1-ULP approximate, not because of the parser. Trap: C reads buf[offset] before the bounds check (zero-fill here)."
   },
   {
    "c_file": "libavcodec/amrnbdec.c",
@@ -4613,10 +4613,10 @@
    "c_file": "libavcodec/dvaudio_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/dvaudio_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-153: dvaudio_parser.rs - NTSC16/PAL16/NTSC12 packet passthrough and durations (1585/1060/1455) asserted; decoded samples identical to the oracle refs. Duration is not the decoded sample count (PAL: 1060 vs 2542)."
   },
   {
    "c_file": "libavcodec/dvaudiodec.c",
@@ -9023,10 +9023,10 @@
    "c_file": "libavcodec/mlp_parser.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-audio/src/mlp_parser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-153: mlp_parser.rs (+ mlp_parse.c major-sync reader) - MLP and TrueHD: 1200 packets each split exactly, decoded s16/s32 bytes identical to the oracle, major-sync side info asserted (48 kHz, 2 ch, layout 0x3, 16/24 bits). Traps: checksum is ff_mlp_checksum16(buffer, header_size - 2) (the function subtracts 2 more); the sync state holds the last 4 bytes ending at i so MLP F8726FBB and TrueHD F8726FBA share a masked compare and return i - 7; overread bytes must be replayed before peeking the frame length."
   },
   {
    "c_file": "libavcodec/mlpdec.c",
@@ -21893,10 +21893,10 @@
    "c_file": "libavformat/anm.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/anm.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-154: Deluxe Paint ANM demuxer (formats-raw/src/anm.rs): 12 fixtures match ffprobe 9.1. Traps: FFMAX(nb_records-1,0) wraps unsigned for 0; signed record vs unsigned counts; page data at page_table_offset + 1536 + (page<<16); record sizes re-read by seeking."
   },
   {
    "c_file": "libavformat/apac.c",
@@ -25160,19 +25160,19 @@
    "c_file": "libavformat/rcwtdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/rcwt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-154: RCWT demuxer (formats-raw/src/rcwt.rs): 15 fixtures match ffprobe 9.1. Traps: av_get_packet clears KEY/PTS set by the queue insert (restored after); duplicates compared with strcmp; duration stays 0; cluster PTS -1 differs from AV_NOPTS_VALUE."
   },
   {
    "c_file": "libavformat/rcwtenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/rcwt.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-154: RCWT muxer (rcwt.rs): 8 remuxes BYTE-IDENTICAL to ffmpeg 9.1 (duplicate dropping, invalid-block filtering, cluster regrouping, the 65535-block flush resetting cluster PTS)."
   },
   {
    "c_file": "libavformat/rdt.c",
@@ -26069,10 +26069,10 @@
    "c_file": "libavformat/serdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ser.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-154: SER demuxer (formats-raw/src/ser.rs): 12 fixtures match ffprobe 9.1. Traps: av_image_get_buffer_size lacks C's size guard (applied locally); an invalid framerate keeps 1/90000; nb_frames doubles as duration."
   },
   {
    "c_file": "libavformat/sga.c",

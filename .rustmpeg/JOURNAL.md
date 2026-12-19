@@ -3374,3 +3374,8 @@
 - [DONE] flacdsp.c, flacencdsp.c, flac_parser.c -> codecs-audio. 9 DSP oracle tests + 2 parser tests (3 fixtures x 19 chunk sizes match ffprobe).
 - The decoder now uses the DSP for LPC synthesis, wasted-bit restore and decorrelation; a real bug was fixed (the wasted-bits unary count was inverted - visible on 24-bit streams).
 - Traps: SUINT is unsigned; the decoder LPC coefficient order is reversed vs the encoder template; callers must re-feed bytes when the parser index is 0.
+
+## wave-153/154 - queued batches verified after the FLAC work settled (2026-12-19)
+- [DONE] aac_parser.c, amr_parser.c, dvaudio_parser.c, mlp_parser.c -> codecs-audio (8 tests; AAC/MLP packet splits exact, decoded output identical; AMR-WB split exact with a bounded sample error from the existing decoder).
+- [DONE] serdec.c, anm.c, rcwtdec.c, rcwtenc.c -> formats-raw (9 tests; 39 fixtures vs ffprobe 9.1; RCWT mux byte-identical for 8 remuxes).
+- Traps: aac_sync reads only the last 7 bytes of its 64-bit state; MLP checksum gets header_size-2; SER invalid fps keeps 1/90000; ANM FFMAX(...,0) wraps unsigned; RCWT cluster PTS -1 is not NOPTS.
