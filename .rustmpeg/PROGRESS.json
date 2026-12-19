@@ -27725,10 +27725,10 @@
    "c_file": "libavutil/float2half.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/float2half.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-200: oracle_util_batch13 (6 tests) - C harnesses linked against the real release/9.1 libavutil.a (no upstream tests or CLI path exist for these). float2half.rs (Float2HalfTables 1536 B + ff_init_float2half_tables + float2half). Trap: it TRUNCATES the mantissa (not round-to-nearest) - sNaN payload 1 collapses to infinity and 0x477fffff -> 0x7bff. Limit: only the !HAVE_FAST_FLOAT16 table path (the reference build's)."
   },
   {
    "c_file": "libavutil/float_dsp.c",
@@ -27743,10 +27743,10 @@
    "c_file": "libavutil/float_scalarproduct.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/float_dsp.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-200: oracle_util_batch13 (6 tests) - C harnesses linked against the real release/9.1 libavutil.a (no upstream tests or CLI path exist for these). already ported in float_dsp.rs (ff_scalarproduct_float_c); now oracle-tested. NaN sign propagation is compiler-dependent, so the KAT covers finite LCG inputs."
   },
   {
    "c_file": "libavutil/frame.c",
@@ -27761,19 +27761,19 @@
    "c_file": "libavutil/framepool.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/framepool.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-200: oracle_util_batch13 (6 tests) - C harnesses linked against the real release/9.1 libavutil.a (no upstream tests or CLI path exist for these). framepool.rs (FFFramePool/FFFrameBufferPool + video/audio reinit/get/uninit). Traps: uninit memsets type to 0 = AVMEDIA_TYPE_VIDEO; video reinit compares FFALIGNed geometry only; FFALIGN on int wraps; audio planes > 8 use extended_buf; PAL8 plane 1 has linesize 0 but a real buffer. Limits: AVBuffer has no release callback so a pooled frame reports refcount 2 (C: 1), CoW still works; offsets depend on the 64-byte base model (harness align 16 => 0; align 128 => 64)."
   },
   {
    "c_file": "libavutil/gain_map.c",
    "library": "libavutil",
    "target_crate": "rustmpeg-util",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-util/src/gain_map.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-200: oracle_util_batch13 (6 tests) - C harnesses linked against the real release/9.1 libavutil.a (no upstream tests or CLI path exist for these). gain_map.rs (AVGainMapParams/Channel + ISO 21496 byte codecs, validate, alloc, create_side_data, channels_identical). Traps: base/alternate headroom parse as unsigned (0xFFFFFFFF -> INT32_MAX via bounded av_reduce, not an error) while min/max and offsets are signed; reserved flag bits are rejected only for writer_version 0; trailing bytes are accepted; channels 1-2 copy channel 0; validate checks only nb_channels; the serializer writes one channel when all three are identical even with nb_channels 3."
   },
   {
    "c_file": "libavutil/half2float.c",

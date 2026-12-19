@@ -47,6 +47,9 @@ pub mod detection_bbox;
 pub mod dovi_meta;
 pub mod encryption_info;
 pub mod executor;
+pub mod float2half;
+pub mod framepool;
+pub mod gain_map;
 
 pub use ambient_viewing_environment::{
     av_ambient_viewing_environment_alloc, av_ambient_viewing_environment_create_side_data,
@@ -356,6 +359,19 @@ pub use encryption_info::{
 };
 pub use executor::{
     av_executor_alloc, av_executor_execute, av_executor_free, AVExecutor, AVTaskCallbacks,
+};
+pub use float2half::{ff_init_float2half_tables, float2half, Float2HalfTables};
+pub use framepool::{
+    ff_frame_pool_audio_reinit, ff_frame_pool_get, ff_frame_pool_uninit,
+    ff_frame_pool_video_reinit, FFFrameBufferPool, FFFramePool, AVMEDIA_TYPE_AUDIO,
+    AVMEDIA_TYPE_VIDEO,
+};
+pub use gain_map::{
+    av_gain_map_channels_identical, av_gain_map_params_alloc,
+    av_gain_map_params_create_side_data, av_gain_map_params_from_iso21496,
+    av_gain_map_params_to_iso21496, av_gain_map_params_validate, AVGainMapChannel,
+    AVGainMapParams, AV_GAIN_MAP_MAX_PAYLOAD_SIZE, AV_ISO21496_IDENTIFIER,
+    AV_ISO21496_VERSION,
 };
 
 pub mod fifo;

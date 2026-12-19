@@ -3579,3 +3579,7 @@
 - trim: 23 CLI cases (228 output packets) byte-identical - payload, pts/dts/duration, flags and side data (h264/mpegts, pcm/wav, aac with priming).
 - Traps: AV_PKT_DATA_SKIP_SAMPLES is 11 (not 9); source status returns the positive AVERROR(EOF)=1 sentinel; the start bound anchors on the first packet seen while the end bound anchors on the first exported one; av_adler32 starts at 0.
 - The bitstream-filter crate is now complete for every registered bsf entry.
+
+## wave-200 - util batch 13: float2half/float_scalarproduct/framepool/gain_map (2026-12-19)
+- [DONE] 4 entries -> rustmpeg-util. 6 oracle tests against C harnesses linked with the real libavutil.a.
+- Traps: float2half truncates (sNaN collapses to inf); frame pool uninit sets type to VIDEO; gain-map headroom parses unsigned while min/max are signed, and reserved bits only matter for writer_version 0.
