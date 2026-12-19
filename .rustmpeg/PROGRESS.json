@@ -22721,10 +22721,10 @@
    "c_file": "libavformat/dsicin.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/dsicin.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-160: Delphine CIN demuxer (formats-raw/src/dsicin.rs): 12 fixtures match ffprobe 9.1. Traps: palette count via the (int16_t) sign trick; audio duration = audio_buffer_size - (pts == 0); a short audio read sets CORRUPT while duration still uses the declared size."
   },
   {
    "c_file": "libavformat/dss.c",
@@ -23450,19 +23450,19 @@
    "c_file": "libavformat/icodec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ico.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-160: ICO demuxer (formats-raw/src/ico.rs): 12 fixtures match ffprobe 9.1. Traps: BMP fields are file-relative after the 14-byte advance (biBitCount at packet offset 28, biClrUsed at 46)."
   },
   {
    "c_file": "libavformat/icoenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/ico.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-160: ICO muxer (ico.rs): packets fed to our muxer are BYTE-IDENTICAL to ffmpeg -c copy -f ico for BMP and PNG cases (checked against system output). The muxer is not idempotent (appends an AND mask, doubles height); seekability handled by write_header_seekable/write_trailer_seekable."
   },
   {
    "c_file": "libavformat/id3v1.c",
@@ -23855,10 +23855,10 @@
    "c_file": "libavformat/lafdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/laf.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-160: LAF demuxer (formats-raw/src/laf.rs): 18 fixtures match ffprobe 9.1. Traps: duration divided by stream count; rate 0 rejected through the bpp*streams*rate size check; block bitmasks LSB-first; pos captured at read_packet entry so later packets share the block-end position; probe checks LIMITLESS+HEAD but read_header only HEAD (forced demux works on bad magic)."
   },
   {
    "c_file": "libavformat/latmenc.c",

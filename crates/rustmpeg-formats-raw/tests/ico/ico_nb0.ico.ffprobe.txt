@@ -1,0 +1,3 @@
+[stderr]
+ico_nb0.ico: Invalid data found when processing input
+[rc=1]

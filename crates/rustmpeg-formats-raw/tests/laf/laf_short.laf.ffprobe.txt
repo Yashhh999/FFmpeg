@@ -1,0 +1,3 @@
+[stderr]
+laf_short.laf: Invalid data found when processing input
+[rc=1]

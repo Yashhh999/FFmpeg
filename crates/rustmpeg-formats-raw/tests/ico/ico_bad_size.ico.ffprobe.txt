@@ -1,0 +1,4 @@
+[stderr]
+[ico @ 00000285ef944600] Invalid image size 0
+ico_bad_size.ico: Invalid data found when processing input
+[rc=1]

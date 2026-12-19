@@ -1,0 +1,3 @@
+[stderr]
+laf_rate_huge.laf: Invalid data found when processing input
+[rc=1]

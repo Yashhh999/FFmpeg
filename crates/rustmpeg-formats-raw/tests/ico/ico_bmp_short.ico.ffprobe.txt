@@ -1,0 +1,3 @@
+[stderr]
+ico_bmp_short.ico: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+dsicin_bad_rate.cin: Invalid data found when processing input
+[rc=1]

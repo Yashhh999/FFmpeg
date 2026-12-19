@@ -1,0 +1,3 @@
+[stderr]
+laf_rate0.laf: Invalid data found when processing input
+[rc=1]

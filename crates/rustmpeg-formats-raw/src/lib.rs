@@ -48,6 +48,9 @@
 //! Digital Video demuxers.
 //!
 //! CRI ADX (demux + raw mux), TechnoTrend PVA and MxPEG clip demuxers.
+//!
+//! LAF (Limitless Audio Format), Microsoft Windows ICO (demux + mux) and
+//! Delphine Software International CIN demuxers.
 
 #![forbid(unsafe_code)]
 
@@ -79,6 +82,7 @@ pub mod dcstr;
 pub mod derf;
 pub mod dfpwm;
 pub mod dfa;
+pub mod dsicin;
 pub mod eacdata;
 pub mod epaf;
 pub mod filmstrip;
@@ -91,12 +95,14 @@ pub mod g722;
 pub mod g723_1;
 pub mod gsm;
 pub mod hcom;
+pub mod ico;
 pub mod shorten;
 pub mod g726;
 pub mod ilbc;
 pub mod ircam;
 pub mod jv;
 pub mod kvag;
+pub mod laf;
 pub mod lrc;
 pub mod lvf;
 pub mod mca;
@@ -189,6 +195,7 @@ pub use dcstr::DcstrDemuxer;
 pub use derf::DerfDemuxer;
 pub use dfpwm::DfpwmDemuxer;
 pub use dfa::DfaDemuxer;
+pub use dsicin::DsicinDemuxer;
 pub use eacdata::EacdataDemuxer;
 pub use epaf::EpafDemuxer;
 pub use filmstrip::{FilmstripDemuxer, FilmstripMuxer};
@@ -199,6 +206,7 @@ pub use g722::{G722Demuxer, G722Muxer};
 pub use g723_1::G7231Demuxer;
 pub use gsm::GsmDemuxer;
 pub use hcom::HcomDemuxer;
+pub use ico::{IcoDemuxer, IcoMuxer};
 pub use fwse::FwseDemuxer;
 pub use gdv::GdvDemuxer;
 pub use shorten::{ShortenDemuxer, ShortenMuxer};
@@ -207,6 +215,7 @@ pub use ilbc::{IlbcDemuxer, IlbcMuxer};
 pub use ircam::{IrcamDemuxer, IrcamMuxer};
 pub use jv::JvDemuxer;
 pub use kvag::KvagDemuxer;
+pub use laf::LafDemuxer;
 pub use lrc::{LrcDemuxer, LrcMuxer};
 pub use lvf::LvfDemuxer;
 pub use mca::McaDemuxer;

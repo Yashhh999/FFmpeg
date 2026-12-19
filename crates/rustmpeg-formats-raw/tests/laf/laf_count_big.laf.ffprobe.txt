@@ -1,0 +1,3 @@
+[stderr]
+laf_count_big.laf: Invalid data found when processing input
+[rc=1]

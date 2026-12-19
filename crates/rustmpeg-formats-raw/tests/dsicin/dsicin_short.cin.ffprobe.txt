@@ -1,0 +1,3 @@
+[stderr]
+dsicin_short.cin: Invalid data found when processing input
+[rc=1]
