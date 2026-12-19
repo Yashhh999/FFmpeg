@@ -17294,10 +17294,10 @@
    "c_file": "libavfilter/avf_concat.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters52.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-161: filter batch 52 (filters52.rs) - 16 oracle tests. Multi-pad behavior exposed through explicit push/process methods; the linear FilterInstance path is a one-in/one-out projection. concat: n/v/a/unsafe and the next command. Traps: per-input running pts with mean-duration extrapolation once two frames arrived (av_rescale(pts, nb_frames, nb_frames-1)); the segment delta is the max input pts at flush; the Segment finished log prints delta_ts. Limit: the audio silence path (a > 0) returns ENOSYS."
   },
   {
    "c_file": "libavfilter/avf_showcqt.c",
@@ -17654,19 +17654,19 @@
    "c_file": "libavfilter/f_bench.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters52.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-161: filter batch 52 (filters52.rs) - 16 oracle tests. Multi-pad behavior exposed through explicit push/process methods; the linear FilterInstance path is a one-in/one-out projection. bench/abench: action start/stop. Traps: the clock lives in AVDictionary (lavfi.bench.start_time) re-parsed with strtoll base 0; push_at injects the clock."
   },
   {
    "c_file": "libavfilter/f_cue.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters52.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-161: filter batch 52 (filters52.rs) - 16 oracle tests. Multi-pad behavior exposed through explicit push/process methods; the linear FilterInstance path is a one-in/one-out projection. cue/acue: cue, preroll, buffer. Trap: status never increments past 4 (a one-time gate, not per-frame delay); sleeps ported but clock-injectable (time_override)."
   },
   {
    "c_file": "libavfilter/f_drawgraph.c",
@@ -17699,10 +17699,10 @@
    "c_file": "libavfilter/f_interleave.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters52.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-161: filter batch 52 (filters52.rs) - 16 oracle tests. Multi-pad behavior exposed through explicit push/process methods; the linear FilterInstance path is a one-in/one-out projection. interleave/ainterleave: nb_inputs, duration longest/shortest/first. Traps: the last queued frame is held until an input EOF is acknowledged (nb_inputs_with_frames >= nb_inputs - nb_eofs); pts ties go to the lowest index (strict <)."
   },
   {
    "c_file": "libavfilter/f_latency.c",
@@ -18122,10 +18122,10 @@
    "c_file": "libavfilter/split.c",
    "library": "libavfilter",
    "target_crate": "rustmpeg-filter",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-filter/src/filters52.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-161: filter batch 52 (filters52.rs) - 16 oracle tests. Multi-pad behavior exposed through explicit push/process methods; the linear FilterInstance path is a one-in/one-out projection. split/asplit: outputs 1..INT_MAX."
   },
   {
    "c_file": "libavfilter/src_avsynctest.c",

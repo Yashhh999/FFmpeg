@@ -3403,3 +3403,7 @@
 ## wave-160 - misc formats 31: LAF/ICO demux+mux/DSICIN (2026-12-19)
 - [DONE] lafdec.c, icodec.c, icoenc.c, dsicin.c -> formats-raw. 8 oracle tests; ICO mux byte-identical for BMP and PNG.
 - Traps: ICO BMP fields are file-relative (bit count at packet offset 28); ICO mux is not idempotent (AND mask + doubled height); LAF pos is captured at packet entry; DSICIN audio duration uses the declared size on short reads.
+
+## wave-161 - filter batch 52: split/interleave/concat/bench/cue (2026-12-19)
+- [DONE] split.c, f_interleave.c, avf_concat.c, f_bench.c, f_cue.c -> filters52.rs. 16 oracle tests byte-exact.
+- Traps: interleave holds the last frame until an EOF is acknowledged with pts ties to the lowest index; concat extrapolates the mean duration and logs delta_ts; bench stores its clock in an AVDictionary; cue status never exceeds 4.
