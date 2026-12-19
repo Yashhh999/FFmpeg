@@ -3523,3 +3523,7 @@
 ## wave-186 - CLI: ffmpeg_mux.c + ffmpeg.c + ffmpeg_opt.c + cmdutils.c + opt_common.c (2026-12-19)
 - [DONE] 5 fftools entries -> rustmpeg-cli. cli_mux_oracle 5/5, cli_opt_oracle 22/22 (byte-identical -h, exact listing headers, progress/benchmark keys, group-flag errors), plus the earlier demux/filter/enc oracles.
 - Traps: OPT_EXIT consumes the next argv unconditionally; -i/-dec are separators; -c canonicalizes to codec then folds to c; -h installs a help log callback so the exit line goes to stdout regardless of log level; -limit_filesize defaults to UINT64_MAX.
+
+## wave-187 - video batch 17: ProRes RAW + math/reverse/h2645 tables (2026-12-19)
+- [DONE] prores_raw.c, mathtables.c, reverse.c, h2645data.c -> codecs-video. 6 oracle tests; ProRes RAW 7/7 frames pixel-exact (generated prrf packets).
+- Traps: ProRes RAW is Bayer (row step linesize<<1 in u16), component order 2,1,3,0, frame tag MKBETAG(prrf); ff_sqrt_tab is an approximation and ff_square_tab is symmetric around 255.5.
