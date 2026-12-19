@@ -1,0 +1,3 @@
+[stderr]
+rka_bps4.rka: Invalid data found when processing input
+[rc=1]

@@ -1,0 +1,3 @@
+[stderr]
+roq_trunc_header.roq: Invalid data found when processing input
+[rc=1]

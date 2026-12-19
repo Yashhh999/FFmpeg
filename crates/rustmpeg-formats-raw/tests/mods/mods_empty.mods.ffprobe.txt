@@ -1,0 +1,4 @@
+[stderr]
+Ignoring attempt to set invalid timebase 1/0 for st:0
+mods_empty.mods: Invalid data found when processing input
+[rc=1]

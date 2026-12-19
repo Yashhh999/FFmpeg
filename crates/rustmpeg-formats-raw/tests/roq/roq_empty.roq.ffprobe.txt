@@ -1,0 +1,3 @@
+[stderr]
+roq_empty.roq: Invalid data found when processing input
+[rc=1]

@@ -406,7 +406,9 @@ fn ape_tag_read_field(io: &mut dyn AvioRead, tags: &mut Vec<(String, String)>) -
 }
 
 /// `ff_ape_parse_tag`: returns the tag start offset (0 = no tag).
-fn ape_parse_tag(io: &mut dyn AvioRead, tags: &mut Vec<(String, String)>) -> i64 {
+///
+/// `pub(crate)` so the RKA demuxer can call the same literal port.
+pub(crate) fn ape_parse_tag(io: &mut dyn AvioRead, tags: &mut Vec<(String, String)>) -> i64 {
     let file_size = io.avio_size();
     if file_size < APE_TAG_FOOTER_BYTES {
         return 0;

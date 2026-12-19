@@ -23504,19 +23504,19 @@
    "c_file": "libavformat/idroqdec.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/idroq.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-181: id RoQ demuxer (formats-raw/src/idroq.rs): 12 fixtures match ffprobe 9.1 (replaying the literal compute_pkt_fields so interpolated timestamps are checked too). Traps: VQ/audio packet pos is the payload start but codebook-combined packets use av_get_packet (chunk start); streams are created lazily (mono/stereo depends on chunk order); a zero-size packet is dropped; EOF surfaces as INVALIDDATA not EOF (ffprobe hides it); ffio_limit clamps declared chunk sizes."
   },
   {
    "c_file": "libavformat/idroqenc.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/idroq.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-181: id RoQ muxer (idroq.rs): output BYTE-IDENTICAL to ffmpeg -c copy -copyinkf -r 30 -f roq (8-byte header + verbatim VQ chunks). Note -copyinkf is required because video packets are not marked key, and -r 30 because avg_frame_rate is 0/0."
   },
   {
    "c_file": "libavformat/iff.c",
@@ -24278,10 +24278,10 @@
    "c_file": "libavformat/mods.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/mods.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-181: MODS demuxer (formats-raw/src/mods.rs): 11 fixtures match ffprobe 9.1. Traps: pkt pos is at the size prefix, not the payload; the index lookup reads FFStream.cur_dts (demux.c advances it via compute_pkt_fields - the test replays that), and r_frame_rate is only filled by ff_rfps_calculate after packets are processed."
   },
   {
    "c_file": "libavformat/moflex.c",
@@ -25250,10 +25250,10 @@
    "c_file": "libavformat/rka.c",
    "library": "libavformat",
    "target_crate": "rustmpeg-format-core + rustmpeg-formats-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-formats-raw/src/rka.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-181: RKA demuxer (formats-raw/src/rka.rs): 19 fixtures match ffprobe 9.1. Traps: sticky avio_feof (not positional) changes packet counts; APE tag parsing assumes seekable IO like the C guard. read_seek searches the index with flags 0 (the trait has no flags)."
   },
   {
    "c_file": "libavformat/rl2.c",

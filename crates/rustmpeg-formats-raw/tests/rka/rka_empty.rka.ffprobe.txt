@@ -1,0 +1,4 @@
+[stderr]
+[rka @ 000001d4c138acc0] Failed to read extradata of size 16
+rka_empty.rka: Invalid data found when processing input
+[rc=1]

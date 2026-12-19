@@ -1,0 +1,3 @@
+[stderr]
+rka_ch0.rka: Invalid data found when processing input
+[rc=1]

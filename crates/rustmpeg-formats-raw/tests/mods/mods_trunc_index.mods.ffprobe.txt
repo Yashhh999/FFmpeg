@@ -1,0 +1,3 @@
+[stderr]
+mods_trunc_index.mods: Invalid data found when processing input
+[rc=1]

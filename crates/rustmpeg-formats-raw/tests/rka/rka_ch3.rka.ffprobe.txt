@@ -1,0 +1,10 @@
+[stderr]
+[rka @ 000002944e5b3400] Failed to open codec in avformat_find_stream_info
+    Last message repeated 1 times
+[rka @ 000002944e5b3400] Could not find codec parameters for stream 0 (Audio: rka, 44100 Hz, 0 channels, s16p): unspecified number of channels
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+Input #0, rka, from 'rka_ch3.rka':
+  Duration: 00:00:00.00, start: 0.000000, bitrate: 2174 kb/s
+  Stream #0:0: Audio: rka, 44100 Hz, 3 channels, s16p
+Could not open codec for input stream 0
+[rc=1]
