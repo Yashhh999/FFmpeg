@@ -2453,10 +2453,10 @@
    "c_file": "libavcodec/atsc_a53.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/atsc_a53.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-176: video batch 16 (codecs-video) - oracle from release/9.1 C compiled with gcc 15.2 into deterministic harnesses; the 5 tests replay the vectors with no C or ffmpeg at test time. atsc_a53.rs - ff_alloc_a53_sei/ff_parse_a53_cc over 163 cases. Traps: cc_count*3 >= size-3 is checked before slicing (truncated payloads INVALIDDATA); the user identifier bytes are GA94. Allocation failure uses try_reserve_exact."
   },
   {
    "c_file": "libavcodec/audio_frame_queue.c",
@@ -5864,10 +5864,10 @@
    "c_file": "libavcodec/h264_levels.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h264_levels.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-176: video batch 16 (codecs-video) - oracle from release/9.1 C compiled with gcc 15.2 into deterministic harnesses; the 5 tests replay the vectors with no C or ffmpeg at test time. h264_levels.rs - Table A-1 (21 levels), bitrate factors and ff_h264_guess_level over 4924 cases. Traps: C compares int products against uint32 table fields (wrapping_mul + as u32); when width_mbs*height_mbs wraps to 0 C divides by zero while the port skips the level (checked_div)."
   },
   {
    "c_file": "libavcodec/h264_loopfilter.c",
@@ -6089,10 +6089,10 @@
    "c_file": "libavcodec/h265_profile_level.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/h265_profile_level.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-176: video batch 16 (codecs-video) - oracle from release/9.1 C compiled with gcc 15.2 into deterministic harnesses; the 5 tests replay the vectors with no C or ffmpeg at test time. h265_profile_level.rs - 13 levels, 36 profiles, ff_h265_get_profile/guess_level over 4648 cases. Same unsigned-comparison trap."
   },
   {
    "c_file": "libavcodec/h26x/h2656_deblock_template.c",
@@ -6926,10 +6926,10 @@
    "c_file": "libavcodec/jrevdct.c",
    "library": "libavcodec",
    "target_crate": "rustmpeg-codec-core + rustmpeg-codecs-*",
-   "rust_module": null,
-   "status": "PENDING",
-   "oracle": "PENDING",
-   "notes": ""
+   "rust_module": "rustmpeg-codecs-video/src/jrevdct.rs",
+   "status": "DONE",
+   "oracle": "PASS",
+   "notes": "wave-176: video batch 16 (codecs-video) - oracle from release/9.1 C compiled with gcc 15.2 into deterministic harnesses; the 5 tests replay the vectors with no C or ffmpeg at test time. jrevdct.rs - IJG 8x8/4x4/2x2/1x1 IDCT plus put/add over 201 cases. Traps: pass 1 loads coefficients permuted while pass 2 loads naturally; the 4x4 pass 2 uses a plain >> (no DESCALE); the DC shortcut exists only in pass 1; all ops wrap (wrapping_*)."
   },
   {
    "c_file": "libavcodec/jvdec.c",

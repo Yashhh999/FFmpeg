@@ -3464,3 +3464,7 @@
 ## wave-175 - misc formats 34: ISS/SGA/PGS SUP demux+mux (2026-12-19)
 - [DONE] iss.c, sga.c, supdec.c, supenc.c -> formats-raw. 37 fixtures vs ffprobe 9.1 and 11 SUP remux references BYTE-IDENTICAL.
 - Traps: SGA drains its 2048-byte chunk before the next (padding hides packets) and pos is the entry position; ISS tokens are space-terminated and a clean EOF surfaces as INVALIDDATA; SUP maps stored DTS 0 to NOPTS and splits multi-segment packets on mux.
+
+## wave-176 - video batch 16: H.264/H.265 level guessing, A53 captions, IJG IDCT (2026-12-19)
+- [DONE] h264_levels.c, h265_profile_level.c, atsc_a53.c, jrevdct.c -> codecs-video. 5 oracle tests vs compiled upstream C (4924 + 4648 + 163 + 201 cases).
+- Traps: level guessing compares int products against uint32 fields (wrapping); jrevdct pass 2 loads coefficients naturally (pass 1 permuted) and its 4x4 uses a plain shift.

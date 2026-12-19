@@ -415,3 +415,7 @@ pub mod av1_levels;
 pub mod dctref;
 pub mod faandct;
 pub mod faanidct;
+pub mod h264_levels;
+pub mod h265_profile_level;
+pub mod atsc_a53;
+pub mod jrevdct;
